@@ -50,6 +50,7 @@ describe("iconSlugForImage", () => {
     ["moby/buildkit:nightly-rootless", "docker"],
     ["ghcr.io/fluxerapp/fluxer-unfurl:latest", "fluxer"],
     ["ghcr.io/fluxerapp/fluxer-app-proxy-self-hosted:latest", "fluxer"],
+    ["rtorrent", "rutorrent"],
   ])("resolves %s", (image, slug) => {
     expect(iconSlugForImage(image)).toBe(slug);
   });

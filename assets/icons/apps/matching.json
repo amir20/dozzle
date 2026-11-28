@@ -139,6 +139,7 @@
     "cthulhoo": "tinytinyrss",
     "getarcaneapp": "arcane",
     "fluxerapp": "fluxer",
-    "moby": "docker"
+    "moby": "docker",
+    "rtorrent": "rutorrent"
   }
 }
