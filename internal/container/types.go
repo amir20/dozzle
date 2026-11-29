@@ -251,6 +251,9 @@ type RemovedContainer struct {
 	OOMKilled  bool      `json:"oomKilled,omitempty"`
 	FinishedAt time.Time `json:"finishedAt"`
 	RemovedAt  time.Time `json:"removedAt"`
+	// Workload is what a successor shares with it (see workloadOf), kept to forget
+	// the record once one runs.
+	Workload string `json:"-"`
 }
 
 // ContainerEvent represents events that are triggered

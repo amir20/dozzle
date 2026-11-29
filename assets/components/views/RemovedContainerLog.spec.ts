@@ -2,12 +2,13 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { effectScope, ref } from "vue";
 import { createI18n } from "vue-i18n";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { ComplexLogEntry, SimpleLogEntry } from "@/models/LogEntry";
 import type { RemovedContainer } from "@/types/generated/container";
 import type { CloudLogHit } from "@/composable/cloud/cloudLogSearch";
-import { hitToLogEvent } from "@/composable/cloud/removedContainerLogs";
+import { hitToLogEvent, useRemovedContainerLogs } from "@/composable/cloud/removedContainerLogs";
 import { asLogEntry } from "@/models/LogEntry";
 import RemovedContainerLog from "./RemovedContainerLog.vue";
 
@@ -149,6 +150,30 @@ describe("removed container view", () => {
     const target = wrapper.find("li[data-time='5000']");
     expect(target.classes()).toContain("log-permalink-target");
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "center" });
+  });
+});
+
+describe("useRemovedContainerLogs", () => {
+  test("an older page that fails is an error to retry, never the start of the logs", async () => {
+    responses = [
+      { status: 200, body: { hits: [hit(9000), hit(8000)], hasMore: true, nextBefore: 8000 * NS, windowStart: NS } },
+      { status: 504 },
+      { status: 200, body: { hits: [hit(5000)], hasMore: false, windowStart: NS } },
+    ];
+    const scope = effectScope();
+    const logs = scope.run(() => useRemovedContainerLogs(ref("gone123")))!;
+    await logs.load();
+
+    await logs.loadOlder();
+    expect(logs.olderFailed.value).toBe(true);
+    expect(logs.hasMore.value).toBe(true);
+    expect(logs.startReached.value).toBe(false);
+
+    await logs.loadOlder();
+    expect(requested[2]).toContain(`before=${8000 * NS}`);
+    expect(logs.olderFailed.value).toBe(false);
+    expect(logs.startReached.value).toBe(true);
+    scope.stop();
   });
 });
 

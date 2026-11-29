@@ -40,6 +40,21 @@ func baseName(name string) string {
 	return renamedAway.ReplaceAllString(strings.TrimPrefix(name, "/"), "")
 }
 
+// workloadOf is what c shares with the container that replaces it. A swarm task's
+// name changes on every update, so it is its service; a pod's name changes with each
+// Deployment rollout, so it is the workload at the top of its owner chain plus the
+// container's name in the pod. Anything else is its name, without recreate suffixes.
+func workloadOf(c Container) string {
+	if service := c.Labels[SwarmServiceNameLabel]; service != "" {
+		return "swarm:" + service
+	}
+	if kind := c.Labels["@k8s.workload.kind"]; kind != "" {
+		inPod := c.ID[strings.LastIndex(c.ID, ":")+1:]
+		return "k8s:" + c.Labels["@k8s.namespace"] + "/" + kind + "/" + c.Labels["@k8s.workload.name"] + "/" + inPod
+	}
+	return baseName(c.Name)
+}
+
 // RemovedFrom is the record of c, removed at at.
 func RemovedFrom(c Container, at time.Time) RemovedContainer {
 	r := RemovedContainer{
@@ -50,6 +65,7 @@ func RemovedFrom(c Container, at time.Time) RemovedContainer {
 		OOMKilled:  c.OOMKilled,
 		FinishedAt: c.FinishedAt,
 		RemovedAt:  at.UTC(),
+		Workload:   workloadOf(c),
 	}
 	if c.State == "exited" || c.State == "dead" {
 		code := c.ExitCode
@@ -68,13 +84,19 @@ func (rr *RemovedRecords) Add(r RemovedContainer) {
 	rr.notify()
 }
 
-// Forget drops every record on host whose name a running container now has again, so
-// a redeploy does not leave its old container behind as a ghost.
+// Forget drops every record on host whose workload a running container now has
+// again, so a redeploy does not leave its old container behind as a ghost.
 func (rr *RemovedRecords) Forget(host string, running map[string]bool) {
 	rr.mu.Lock()
 	defer rr.mu.Unlock()
 	records := rr.byHost[host]
-	kept := slices.DeleteFunc(slices.Clone(records), func(r RemovedContainer) bool { return running[baseName(r.Name)] })
+	kept := slices.DeleteFunc(slices.Clone(records), func(r RemovedContainer) bool {
+		workload := r.Workload
+		if workload == "" {
+			workload = baseName(r.Name)
+		}
+		return running[workload]
+	})
 	if len(kept) != len(records) {
 		rr.byHost[host] = kept
 		rr.notify()
@@ -126,8 +148,8 @@ func (rr *RemovedRecords) notify() {
 }
 
 // Follow keeps rr current from a host's events until ctx ends. A destroy carries the
-// last state the store held (see Store.run). runningNames is the set of names running
-// on a host, without the recreate suffixes, or nil when the host could not be listed.
+// last state the store held (see Store.run). runningNames is the set of workloads running
+// on a host as workloadOf gives them, or nil when the host could not be listed.
 func (rr *RemovedRecords) Follow(ctx context.Context, events <-chan ContainerEvent, runningNames func(host string) map[string]bool) {
 	for {
 		select {
@@ -141,7 +163,7 @@ func (rr *RemovedRecords) Follow(ctx context.Context, events <-chan ContainerEve
 				}
 				// A recreate starts the successor before removing the old one, which is
 				// then no ghost at all.
-				if running := runningNames(event.Host); running[baseName(event.Container.Name)] {
+				if running := runningNames(event.Host); running[workloadOf(*event.Container)] {
 					continue
 				}
 				c := *event.Container
@@ -149,7 +171,12 @@ func (rr *RemovedRecords) Follow(ctx context.Context, events <-chan ContainerEve
 					c.Host = event.Host
 				}
 				rr.Add(RemovedFrom(c, rr.now()))
-			case "start":
+			case "start", "create", "update":
+				// Kubernetes never sends a start: a pod that runs arrives as a create
+				// or an update carrying it.
+				if event.Name != "start" && (event.Container == nil || event.Container.State != "running") {
+					continue
+				}
 				if running := runningNames(event.Host); running != nil {
 					rr.Forget(event.Host, running)
 				}
@@ -158,12 +185,12 @@ func (rr *RemovedRecords) Follow(ctx context.Context, events <-chan ContainerEve
 	}
 }
 
-// RunningNames is the set of names running in containers, as Follow compares them.
+// RunningNames is the set of workloads running in containers, as Follow compares them.
 func RunningNames(containers []Container) map[string]bool {
 	names := make(map[string]bool, len(containers))
 	for _, c := range containers {
 		if c.State == "running" {
-			names[baseName(c.Name)] = true
+			names[workloadOf(c)] = true
 		}
 	}
 	return names

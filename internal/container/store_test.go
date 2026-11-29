@@ -13,6 +13,7 @@ import (
 	"github.com/puzpuzpuz/xsync/v4"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 )
 
 type mockedClient struct {
@@ -1428,6 +1429,43 @@ func TestStore_refreshReportsMissedEvents(t *testing.T) {
 	missed, err := store.refresh(true)
 	assert.NoError(t, err)
 	assert.Equal(t, []string{"destroy:removed", "die:died", "start:new", "start:restarted"}, eventNames(missed))
+}
+
+// A container removed while the stream was down is already gone from the map when
+// its destroy is replayed, so the destroy has to bring its last state for Follow.
+func TestStore_replayedDestroyCarriesTheContainer(t *testing.T) {
+	gone := loadedContainer("gone", "exited")
+	gone.Name = "worker"
+	gone.ExitCode = 137
+
+	client := new(mockedClient)
+	client.On("Host").Return(Host{ID: "localhost"})
+	store := bareStore(t, client)
+	store.containers.Store(gone.ID, &gone)
+	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{}, nil)
+
+	missed, err := store.refresh(true)
+	require.NoError(t, err)
+	require.Equal(t, []string{"destroy:gone"}, eventNames(missed))
+	_, inMap := store.containers.Load("gone")
+	require.False(t, inMap, "the refresh already dropped it")
+
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	rr := newTestRemoved(&now)
+	changed := make(chan struct{}, 1)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	rr.Subscribe(ctx, changed)
+	events := make(chan ContainerEvent)
+	go rr.Follow(ctx, events, func(string) map[string]bool { return map[string]bool{} })
+	events <- missed[0]
+	<-changed
+
+	list := rr.List()
+	require.Len(t, list, 1)
+	assert.Equal(t, "worker", list[0].Name)
+	require.NotNil(t, list[0].ExitCode)
+	assert.Equal(t, 137, *list[0].ExitCode)
 }
 
 // A light refresh trusts fully loaded entries: no inspect, only the listed state.

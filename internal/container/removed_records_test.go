@@ -105,6 +105,46 @@ func TestRemovedRecords_Follow(t *testing.T) {
 	assert.Empty(t, rr.List())
 }
 
+func TestRemovedRecords_Follow_forgets_a_redeployed_workload(t *testing.T) {
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	rr := newTestRemoved(&now)
+	running := map[string]bool{}
+	changed := make(chan struct{}, 1)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	rr.Subscribe(ctx, changed)
+	events := make(chan ContainerEvent)
+	go rr.Follow(ctx, events, func(string) map[string]bool { return running })
+
+	pod := func(name string, state string) *Container {
+		return &Container{ID: "ns:" + name + ":app", Name: name + "/app", State: state, Labels: map[string]string{
+			"@k8s.namespace": "ns", "@k8s.workload.kind": "Deployment", "@k8s.workload.name": "web",
+		}}
+	}
+	task := func(id string, state string) *Container {
+		return &Container{ID: id, Name: "web.1." + id, State: state, Labels: map[string]string{SwarmServiceNameLabel: "stack_web"}}
+	}
+
+	events <- ContainerEvent{Name: "destroy", Host: "one", Container: pod("web-7d9f8b6c4d-x2k4l", "exited")}
+	<-changed
+	events <- ContainerEvent{Name: "destroy", Host: "one", Container: task("aaaaaaaaaaaaaaaaaaaaaaaaa", "exited")}
+	<-changed
+	require.Len(t, rr.List(), 2)
+
+	// a pod that is only being created is no successor yet
+	events <- ContainerEvent{Name: "create", Host: "one", Container: pod("web-7d9f8b6c4d-q8z2m", "created")}
+	running[workloadOf(*pod("web-7d9f8b6c4d-q8z2m", "running"))] = true
+	// kubernetes sends no start: the successor arrives as an update that runs
+	events <- ContainerEvent{Name: "update", Host: "one", Container: pod("web-7d9f8b6c4d-q8z2m", "running")}
+	<-changed
+	require.Len(t, rr.List(), 1, "the new pod of the Deployment replaces the old one")
+
+	running[workloadOf(*task("bbbbbbbbbbbbbbbbbbbbbbbbb", "running"))] = true
+	events <- ContainerEvent{Name: "start", Host: "one", ActorID: "bbbbbbbbbbbbbbbbbbbbbbbbb"}
+	<-changed
+	assert.Empty(t, rr.List(), "the new task of the swarm service replaces the old one")
+}
+
 func TestRemovedFrom_only_knows_an_exit_code_once_exited(t *testing.T) {
 	r := RemovedFrom(Container{ID: "a", State: "running"}, time.Now())
 	assert.Nil(t, r.ExitCode)

@@ -50,6 +50,8 @@ export function useRemovedContainerLogs(containerId: Ref<string>) {
   const loaded = ref(false);
   const error = ref(false);
   const hasMore = ref(false);
+  // An older page failed: there is more, it just could not be read this time.
+  const olderFailed = ref(false);
   const windowStart = ref(0);
   let nextBefore = 0;
   let aborter: AbortController | null = null;
@@ -74,11 +76,12 @@ export function useRemovedContainerLogs(containerId: Ref<string>) {
   async function loadOlder() {
     if (loadingMore.value || !hasMore.value) return;
     loadingMore.value = true;
+    olderFailed.value = false;
     const signal = aborter?.signal;
     try {
       apply(await fetchPage(nextBefore, signal!), true);
     } catch (e) {
-      if ((e as DOMException)?.name !== "AbortError") hasMore.value = false;
+      if ((e as DOMException)?.name !== "AbortError") olderFailed.value = true;
     } finally {
       loadingMore.value = false;
     }
@@ -90,6 +93,7 @@ export function useRemovedContainerLogs(containerId: Ref<string>) {
     aborter = new AbortController();
     hits.value = [];
     hasMore.value = false;
+    olderFailed.value = false;
     windowStart.value = 0;
     error.value = false;
     loaded.value = false;
@@ -126,5 +130,18 @@ export function useRemovedContainerLogs(containerId: Ref<string>) {
   /** Cloud reaches back further than the oldest line it holds for this container. */
   const startReached = computed(() => loaded.value && !hasMore.value && (hits.value[0]?.ts ?? 0) > windowStart.value);
 
-  return { hits, messages, loading, loadingMore, loaded, error, hasMore, windowStart, startReached, load, loadOlder };
+  return {
+    hits,
+    messages,
+    loading,
+    loadingMore,
+    loaded,
+    error,
+    hasMore,
+    olderFailed,
+    windowStart,
+    startReached,
+    load,
+    loadOlder,
+  };
 }

@@ -59,6 +59,10 @@
         data-testid="removed-top"
       >
         <span v-if="logs.loadingMore.value" class="loading loading-spinner loading-xs"></span>
+        <span v-else-if="logs.olderFailed.value" class="flex items-center gap-2" data-testid="removed-older-failed">
+          {{ $t("removed-container.load-failed") }}
+          <button type="button" class="btn btn-xs" @click="loadOlder()">{{ $t("button.retry") }}</button>
+        </span>
         <span v-else-if="logs.hasMore.value"></span>
         <span v-else-if="logs.startReached.value">{{ $t("removed-container.start-of-logs") }}</span>
         <span v-else>{{ $t("removed-container.past-retention") }}</span>
@@ -186,12 +190,17 @@ async function load() {
 }
 
 // Scrolling up to the top loads the page before it, keeping the line that was on top in place.
-useIntersectionObserver(top, async ([entry]) => {
-  if (!entry?.isIntersecting || !logs.hasMore.value || logs.loadingMore.value) return;
+// A failed page waits for the retry button rather than refiring on every scroll.
+async function loadOlder() {
   const anchor = list.value?.querySelector<HTMLElement>("li[data-time]");
   await logs.loadOlder();
   await nextTick();
   anchor?.scrollIntoView({ block: "start" });
+}
+
+useIntersectionObserver(top, ([entry]) => {
+  if (!entry?.isIntersecting || !logs.hasMore.value || logs.loadingMore.value || logs.olderFailed.value) return;
+  loadOlder();
 });
 
 onMounted(() => {
