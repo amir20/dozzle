@@ -83,7 +83,10 @@ message StreamRawBytesResponse {
   bytes data = 1;
 }
 
-message StreamEventsRequest {}
+message StreamEventsRequest {
+  // The subscriber needs no stats: the agent does not start its stats streams for it.
+  bool without_stats = 1;
+}
 message StreamEventsResponse {
   ContainerEvent event = 1;
 }

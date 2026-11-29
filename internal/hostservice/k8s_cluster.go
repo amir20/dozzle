@@ -388,7 +388,7 @@ func (m *K8sClusterService) ResetCloudDispatcherBreaker() {
 // FollowRemovals records every pod container the cluster removes in records until ctx ends.
 func (m *K8sClusterService) FollowRemovals(ctx context.Context, records *container.RemovedRecords) {
 	events := make(chan container.ContainerEvent, 64)
-	m.client.SubscribeEvents(container.WithSubscriberName(ctx, "removed-containers"), events)
+	m.client.SubscribeEvents(container.WithoutStats(container.WithSubscriberName(ctx, "removed-containers")), events)
 	go records.Follow(ctx, events, func(host string) map[string]bool {
 		if host == "" {
 			containers, errs := m.ListAllContainers(nil)

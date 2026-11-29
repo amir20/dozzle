@@ -217,7 +217,11 @@ func (s *server) StreamEvents(in *pb.StreamEventsRequest, out pb.AgentService_St
 	// store drop an event for any blip at all rather than only for a real stall
 	events := make(chan container.ContainerEvent, 64)
 
-	s.service.SubscribeEvents(container.WithSubscriberName(out.Context(), "agent-stream"), events)
+	ctx := container.WithSubscriberName(out.Context(), "agent-stream")
+	if in.GetWithoutStats() {
+		ctx = container.WithoutStats(ctx)
+	}
+	s.service.SubscribeEvents(ctx, events)
 
 	for {
 		select {

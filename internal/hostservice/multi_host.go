@@ -839,7 +839,7 @@ func (m *MultiHostService) FetchAgentNotificationStats() map[int]types.Subscript
 // hosts that join later included.
 func (m *MultiHostService) FollowRemovals(ctx context.Context, records *container.RemovedRecords) {
 	events := make(chan container.ContainerEvent, 64)
-	named := container.WithSubscriberName(ctx, "removed-containers")
+	named := container.WithoutStats(container.WithSubscriberName(ctx, "removed-containers"))
 	m.followClients(ctx, func(client container.ClientService, _ bool) {
 		client.SubscribeEvents(named, events)
 	})

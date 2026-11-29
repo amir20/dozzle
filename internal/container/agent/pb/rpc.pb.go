@@ -535,7 +535,9 @@ func (x *StreamRawBytesResponse) GetData() []byte {
 }
 
 type StreamEventsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The subscriber needs no stats: the agent does not start its stats streams for it.
+	WithoutStats  bool `protobuf:"varint,1,opt,name=without_stats,json=withoutStats,proto3" json:"without_stats,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -568,6 +570,13 @@ func (x *StreamEventsRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use StreamEventsRequest.ProtoReflect.Descriptor instead.
 func (*StreamEventsRequest) Descriptor() ([]byte, []int) {
 	return file_rpc_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *StreamEventsRequest) GetWithoutStats() bool {
+	if x != nil {
+		return x.WithoutStats
+	}
+	return false
 }
 
 type StreamEventsResponse struct {
@@ -3188,8 +3197,9 @@ const file_rpc_proto_rawDesc = "" +
 	"\x05until\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\x12 \n" +
 	"\vstreamTypes\x18\x04 \x01(\x05R\vstreamTypes\",\n" +
 	"\x16StreamRawBytesResponse\x12\x12\n" +
-	"\x04data\x18\x01 \x01(\fR\x04data\"\x15\n" +
-	"\x13StreamEventsRequest\"F\n" +
+	"\x04data\x18\x01 \x01(\fR\x04data\":\n" +
+	"\x13StreamEventsRequest\x12#\n" +
+	"\rwithout_stats\x18\x01 \x01(\bR\fwithoutStats\"F\n" +
 	"\x14StreamEventsResponse\x12.\n" +
 	"\x05event\x18\x01 \x01(\v2\x18.protobuf.ContainerEventR\x05event\"\x14\n" +
 	"\x12StreamStatsRequest\"B\n" +

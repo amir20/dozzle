@@ -18,6 +18,21 @@ func WithSubscriberName(ctx context.Context, name string) context.Context {
 	return context.WithValue(ctx, subscriberNameKey{}, name)
 }
 
+type withoutStatsKey struct{}
+
+// WithoutStats marks an event subscription that never needs stats, such as one
+// that lasts the whole process: it would otherwise keep every container's stats
+// stream open for good (SubscribeEvents starts them for the UI's sake).
+func WithoutStats(ctx context.Context) context.Context {
+	return context.WithValue(ctx, withoutStatsKey{}, true)
+}
+
+// StatsWanted is false for a subscription marked WithoutStats.
+func StatsWanted(ctx context.Context) bool {
+	without, _ := ctx.Value(withoutStatsKey{}).(bool)
+	return !without
+}
+
 func subscriberNameFrom(ctx context.Context) string {
 	if name, ok := ctx.Value(subscriberNameKey{}).(string); ok && name != "" {
 		return name

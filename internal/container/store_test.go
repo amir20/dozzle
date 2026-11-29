@@ -1677,3 +1677,30 @@ func TestStore_inspectPartialSkipsWhatLoadedWhileQueued(t *testing.T) {
 
 	client.AssertNumberOfCalls(t, "FindContainer", 1)
 }
+
+type countingStatsCollector struct{ starts, stops atomic.Int32 }
+
+func (c *countingStatsCollector) Subscribe(context.Context, chan<- ContainerStat) {}
+func (c *countingStatsCollector) Start(context.Context) bool                      { c.starts.Add(1); return false }
+func (c *countingStatsCollector) Stop()                                           { c.stops.Add(1) }
+
+// A subscription for the whole process (the removed-containers follower) must not
+// hold every container's stats stream open with no one watching.
+func TestStore_subscribeWithoutStats(t *testing.T) {
+	client := new(mockedClient)
+	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{}, nil)
+	client.On("Host").Return(Host{ID: "localhost"})
+	feedEvents(client)
+	stats := &countingStatsCollector{}
+	store := NewStore(t.Context(), client, stats, ContainerLabels{})
+
+	ctx, cancel := context.WithCancel(t.Context())
+	store.SubscribeEvents(WithoutStats(ctx), make(chan ContainerEvent, 1))
+	cancel()
+	assert.Eventually(t, func() bool { return store.subscribers.Size() == 0 }, 5*time.Second, 5*time.Millisecond)
+	assert.Zero(t, stats.starts.Load())
+	assert.Zero(t, stats.stops.Load(), "never started, so never released")
+
+	store.SubscribeEvents(t.Context(), make(chan ContainerEvent, 1))
+	assert.Eventually(t, func() bool { return stats.starts.Load() == 1 }, time.Second, 5*time.Millisecond, "a plain subscriber still starts stats")
+}

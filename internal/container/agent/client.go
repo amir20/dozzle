@@ -351,7 +351,7 @@ func (c *Client) StreamStats(ctx context.Context, stats chan<- container.Contain
 }
 
 func (c *Client) StreamEvents(ctx context.Context, events chan<- container.ContainerEvent) error {
-	stream, err := c.client.StreamEvents(ctx, &pb.StreamEventsRequest{})
+	stream, err := c.client.StreamEvents(ctx, &pb.StreamEventsRequest{WithoutStats: !container.StatsWanted(ctx)})
 	if err != nil {
 		return err
 	}
