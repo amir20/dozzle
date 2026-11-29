@@ -32,7 +32,13 @@ int:
 
 # Generate certificates, protobuf code and TypeScript types
 generate: certs
-    @go generate ./...
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # protoc finds its plugins on PATH, so put the versions pinned in go.mod there
+    bin="$(mktemp -d)"
+    trap 'rm -rf "$bin"' EXIT
+    GOBIN="$bin" go install google.golang.org/protobuf/cmd/protoc-gen-go google.golang.org/grpc/cmd/protoc-gen-go-grpc
+    PATH="$bin:$PATH" go generate ./...
 
 # Create the shared agent certificate and key if they are missing
 certs:
