@@ -2,28 +2,47 @@
   <ScrollableView :scrollable="scrollable">
     <!-- Unnamed until the local record or Cloud's first line says what it was. -->
     <template #header v-if="removed || firstHit">
-      <div class="mx-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 md:ml-4">
-        <span v-if="hostName" class="font-mono text-sm font-thin max-md:hidden">{{ hostName }} /</span>
-        <span class="truncate font-mono text-sm" data-testid="removed-name">{{ name }}</span>
+      <!-- The live view's title row, so a removed container reads like any other one;
+           what is gone (state, live actions) is said by the pill and the menu instead. -->
+      <div class="@container mx-2 flex min-w-0 items-center gap-1 md:ml-4 md:gap-2">
+        <ContainerTitle :container="containers[0]" :pinnable="false" />
         <span class="status-pill status-pill-neutral shrink-0">{{ $t("removed-container.pill") }}</span>
-        <mdi:cloud-outline v-if="cloud" class="size-4 shrink-0 opacity-60" :title="$t('removed-container.in-cloud')" />
-        <span class="text-base-content/60 flex min-w-0 items-center gap-1.5 text-xs">
-          <span v-if="removed?.image" class="truncate font-mono max-sm:hidden">{{ removed.image }}</span>
+        <span class="text-base-content/60 flex min-w-0 shrink items-center gap-1.5 text-xs">
           <template v-if="exitText">
-            <span class="text-base-content/40">·</span>
             <span class="font-mono whitespace-nowrap">{{ exitText }}</span>
+            <span v-if="removedAt" class="text-base-content/40">·</span>
           </template>
-          <template v-if="removedAt">
-            <span class="text-base-content/40">·</span>
-            <span class="whitespace-nowrap" :title="removedAt.toLocaleString()">
-              {{ $t(atKey, { time: removedAgo }) }}
-            </span>
-          </template>
+          <span v-if="removedAt" class="truncate" :title="removedAt.toLocaleString()">
+            {{ $t(atKey, { time: removedAgo }) }}
+          </span>
         </span>
+        <span
+          v-if="cloud"
+          class="text-base-content/50 ml-auto hidden shrink-0 items-center gap-1 text-xs @3xl:inline-flex"
+          data-testid="removed-banner"
+        >
+          <mdi:cloud-outline class="size-3.5" />{{ $t("removed-container.banner") }}
+        </span>
+        <Popover v-if="cloud" hover sheet placement="bottom-end" panel-class="log-menu-panel" class="ml-auto @3xl:ml-0">
+          <template #trigger>
+            <button type="button" class="icon-btn btn btn-ghost btn-sm w-8 px-0" data-testid="removed-actions">
+              <mdi:dots-vertical class="size-4" />
+            </button>
+          </template>
+          <ul class="menu log-menu w-full p-0">
+            <li class="section">{{ $t("toolbar.section-export") }}</li>
+            <li v-if="config.enableDownload">
+              <a @click="downloadLogs()"><octicon:download-24 /> {{ $t("toolbar.download") }}</a>
+            </li>
+            <li>
+              <a @click="copyLogs()"><mdi:content-copy /> {{ $t("toolbar.copy-logs") }}</a>
+            </li>
+            <li>
+              <a @click="copy(permalink)"><material-symbols:link /> {{ $t("toolbar.copy-permalink") }}</a>
+            </li>
+          </ul>
+        </Popover>
       </div>
-      <p v-if="cloud" class="text-base-content/60 mx-2 mt-1 text-xs md:ml-4" data-testid="removed-banner">
-        {{ $t("removed-container.banner") }}
-      </p>
     </template>
 
     <div v-if="!cloud" class="text-base-content/60 p-4 text-sm" data-testid="removed-local">
@@ -106,7 +125,6 @@ const {
 const emit = defineEmits<{ loaded: [found: boolean] }>();
 
 const { t } = useI18n();
-const { hosts } = useHosts();
 const route = useRoute();
 const logs = useRemovedContainerLogs(toRef(() => id));
 
@@ -116,7 +134,6 @@ const minLevelDocs = "https://dozzle.dev/guide/dozzle-cloud/your-data#dev-dozzle
 const firstHit = computed(() => logs.hits.value.at(-1));
 const name = computed(() => removed?.name || firstHit.value?.containerName || id);
 const host = computed(() => removed?.host || firstHit.value?.hostId || "");
-const hostName = computed(() => (config.hosts.length > 1 ? (hosts.value[host.value]?.name ?? host.value) : ""));
 const removedAt = computed(() => (removed ? new Date(removed.removedAt) : undefined));
 // Read back from Cloud after a restart, the time is only the newest stored line.
 const atKey = computed(() => (removed?.fromCloud ? "removed-container.last-log" : "removed-container.removed-at"));
@@ -140,6 +157,21 @@ const endMarker = computed(() => {
   }
   return parts.join(" · ");
 });
+
+const { copy, copyLazy } = useCopy();
+// The page's own URL: a removed container keeps the address it had.
+const permalink = computed(() => new URL(route.fullPath, window.location.origin).href);
+// Dozzle no longer has the container, so both read Cloud's stored lines instead of the server.
+const copyLogs = () => copyLazy(() => logs.exportText());
+async function downloadLogs() {
+  const blob = new Blob([await logs.exportText()], { type: "text/plain" });
+  const a = Object.assign(document.createElement("a"), {
+    href: URL.createObjectURL(blob),
+    download: `${name.value}.log`,
+  });
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
 
 // The entry components read the view's container off the logging context.
 const containers = computed(() => [

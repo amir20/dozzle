@@ -22,6 +22,8 @@ function escapeValues(value: unknown): unknown {
 
 // The furthest a deep link pages back looking for its line, at 200 lines a page.
 const MAX_SEEK_PAGES = 10;
+// shortcut: copy and download stop at 100 pages (20,000 lines); stream it from the server if people need more.
+const MAX_EXPORT_PAGES = 100;
 
 /**
  * A Cloud hit in the shape the live stream sends, so the same entry components
@@ -125,6 +127,23 @@ export function useRemovedContainerLogs(containerId: Ref<string>) {
     }
   }
 
+  /** Every stored line, oldest first, one per row as "time message", for copy and download. */
+  async function exportText(): Promise<string> {
+    const pages: CloudLogHit[][] = [];
+    let before = "";
+    for (let page = 0; page < MAX_EXPORT_PAGES; page++) {
+      const body = await fetchPage(before, new AbortController().signal);
+      pages.push(body.hits ?? []);
+      if (!body.hasMore || !body.nextBefore) break;
+      before = body.nextBefore;
+    }
+    return pages
+      .flat()
+      .reverse()
+      .map((hit) => `${new Date(hit.ts / 1e6).toISOString()} ${hit.message}`)
+      .join("\n");
+  }
+
   onScopeDispose(() => aborter?.abort());
 
   // Entry ids key the rows and match ?logId=, so Cloud's line id is kept; a line
@@ -156,5 +175,6 @@ export function useRemovedContainerLogs(containerId: Ref<string>) {
     startReached,
     load,
     loadOlder,
+    exportText,
   };
 }

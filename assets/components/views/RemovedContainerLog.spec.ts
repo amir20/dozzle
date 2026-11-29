@@ -70,6 +70,11 @@ async function render(props: { removed?: RemovedContainer; cloud: boolean; date?
       stubs: {
         ScrollableView: { template: "<div><slot name='header' /><slot /></div>" },
         InlineNotice: { template: "<div data-testid='notice'><slot /></div>" },
+        ContainerTitle: {
+          props: ["container"],
+          template: "<span data-testid='removed-name'>{{ container.name }}</span>",
+        },
+        Popover: { template: "<div><slot name='trigger' /><slot /></div>" },
         LogList: {
           props: ["messages"],
           template:
@@ -118,7 +123,7 @@ describe("removed container view", () => {
 
     expect(wrapper.find("[data-testid=removed-banner]").text()).toBe("removed-container.banner");
     expect(wrapper.find("[data-testid=removed-top]").text()).toBe("removed-container.start-of-logs");
-    expect(wrapper.findAll("li").map((li) => li.attributes("data-time"))).toEqual(["2000", "3000"]);
+    expect(wrapper.findAll("li[data-time]").map((li) => li.attributes("data-time"))).toEqual(["2000", "3000"]);
     const end = wrapper.find("[data-testid=removed-end]").text();
     expect(end).toContain("removed-container.stopped");
     expect(end).toContain("removed-container.exit");
@@ -223,5 +228,24 @@ describe("hitToLogEvent", () => {
       nested: { list: ["&lt;img src=x onerror=alert(1)&gt;"] },
     });
     expect(json.rm).toContain(xss);
+  });
+});
+
+describe("removed container export", () => {
+  test("copy and download read every stored page, oldest first, as time and line", async () => {
+    responses = [
+      { status: 200, body: { hits: [hit(9000), hit(8000)], hasMore: true, nextBefore: "7999999999" } },
+      { status: 200, body: { hits: [hit(5000)], hasMore: false } },
+    ];
+    const scope = effectScope();
+    const logs = scope.run(() => useRemovedContainerLogs(ref("gone123")))!;
+    const text = await logs.exportText();
+    expect(requested[1]).toContain("before=7999999999");
+    expect(text.split("\n").map((l) => l.slice(0, 24))).toEqual([
+      new Date(5000).toISOString(),
+      new Date(8000).toISOString(),
+      new Date(9000).toISOString(),
+    ]);
+    scope.stop();
   });
 });

@@ -88,7 +88,9 @@
               class="text-base-content/40"
               data-testid="removed-row"
             >
-              <template #icon><mdi:delete-outline class="size-4 opacity-60" /></template>
+              <template #icon>
+                <ContainerIcon state="deleted" :slug="iconSlugForImage(item.image)" class="size-5" />
+              </template>
               <template #trailing v-if="cloudAvailable">
                 <mdi:cloud-outline class="size-3.5" :title="$t('removed-container.in-cloud')" />
               </template>

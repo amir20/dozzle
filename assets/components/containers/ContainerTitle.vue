@@ -79,6 +79,7 @@
          of the row, so the labelled copy of this lives in the toolbar menu, which is
          the only copy a phone gets: there the name needs the room more. -->
     <button
+      v-if="pinnable"
       class="icon-btn shrink-0 max-md:hidden"
       :class="pinned ? 'text-secondary' : 'text-base-content/40 hover:text-base-content'"
       :aria-pressed="pinned"
@@ -119,7 +120,7 @@
 <script lang="ts" setup>
 import { Container, lastTransition } from "@/models/Container";
 
-const { container } = defineProps<{ container: Container }>();
+const { container, pinnable = true } = defineProps<{ container: Container; pinnable?: boolean }>();
 
 const { copy } = useCopy();
 
