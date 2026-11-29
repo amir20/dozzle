@@ -183,7 +183,6 @@ tooltip:
   memory-new: "Dozzle Cloud가 이 컨테이너에서 이 오류를 본 적이 없습니다. 클릭하면 맥락 속에서 볼 수 있습니다."
   memory-new-since: "이 컨테이너에서 처음 발견: {time}. 클릭하면 처음 시작된 곳을 볼 수 있습니다."
   live-logs: 이 로그는 해당 시점에 고정되어 있습니다. 실시간 스트림을 보려면 클릭하세요.
-  search: 컨테이너 검색 (⌘ + k, ⌃k)
   pin-column: 열로 고정
   unpin-column: 열 고정 해제
   merge-stream: 스트림에 병합
@@ -285,7 +284,6 @@ button:
   refresh: 새로고침
 placeholder:
   filter: "필터…"
-  search-containers: 컨테이너 검색 (⌘ + k, ⌃k)
   find-logs: 로그에서 찾기 또는 정규식
   search: 검색
 settings:

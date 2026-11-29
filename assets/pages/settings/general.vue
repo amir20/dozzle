@@ -80,7 +80,7 @@
         :description="$t('settings.search-desc')"
         class="px-4"
       >
-        <template #label-suffix><key-shortcut char="f" /></template>
+        <template #label-suffix><key-shortcut char="f" :modifiers="['mod']" /></template>
         <input type="checkbox" class="toggle toggle-primary toggle-sm" v-model="search" />
       </SettingRow>
       <SettingRow

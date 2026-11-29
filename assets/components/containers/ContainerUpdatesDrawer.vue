@@ -177,7 +177,7 @@
           @click="updateSelected"
         >
           {{ $t("updates.update-selected", selectedContainers.length) }}
-          <KeyShortcut char="&crarr;" class="opacity-60" />
+          <KeyShortcut char="&crarr;" :modifiers="['mod']" class="opacity-60" />
         </button>
       </div>
     </div>

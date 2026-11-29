@@ -4,14 +4,14 @@
     <a @click="downloadLogs()">
       <octicon:download-24 />
       {{ isFiltered ? $t("toolbar.download-filtered") : $t("toolbar.download") }}
-      <KeyShortcut v-if="shortcuts" char="d" :modifiers="[]" />
+      <KeyShortcut v-if="shortcuts" char="d" />
     </a>
   </li>
   <li>
     <a @click="copyLogs()">
       <mdi:content-copy />
       {{ isFiltered ? $t("toolbar.copy-filtered-logs") : $t("toolbar.copy-logs") }}
-      <KeyShortcut v-if="shortcuts" char="c" :modifiers="[]" />
+      <KeyShortcut v-if="shortcuts" char="c" />
     </a>
   </li>
 </template>

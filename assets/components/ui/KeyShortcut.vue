@@ -1,17 +1,16 @@
 <template>
   <!-- A touch screen has no keyboard to press it on, so the hint is noise there. -->
-  <div v-if="canHover" class="inline-flex items-center">
-    <template v-if="modifiers.includes('shift')">
-      <carbon:mac-shift />
-    </template>
-    <template v-if="modifiers.includes('meta')">
-      <ph:command v-if="isMac" class="size-4" />
-      <ph:control-bold v-else class="size-4" />
-    </template>
-    <kbd class="kbd kbd-xs ml-0.5 uppercase">{{ char }}</kbd>
-  </div>
+  <span v-if="canHover" class="inline-flex shrink-0 items-center gap-0.5">
+    <kbd v-for="key in keys" :key="key" class="kbd kbd-xs">{{ key }}</kbd>
+  </span>
 </template>
 
 <script lang="ts" setup>
-const { modifiers = ["meta"], char } = defineProps<{ char: string; modifiers?: ("^" | "meta" | "shift")[] }>();
+import { canHover } from "@/composable/ui/media";
+import { shortcutKeys, type KeyModifier } from "@/composable/ui/keys";
+
+// The one place a shortcut hint is drawn, so every hint names the modifier the
+// way this platform does (⌘ on a Mac, Ctrl elsewhere) and in the same order.
+const { char, modifiers = [] } = defineProps<{ char: string; modifiers?: KeyModifier[] }>();
+const keys = computed(() => shortcutKeys({ key: char, modifiers }));
 </script>

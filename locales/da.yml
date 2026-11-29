@@ -183,7 +183,6 @@ tooltip:
   memory-new: "Dozzle Cloud har ikke set denne fejl på denne container før. Klik for at se den i sammenhæng."
   memory-new-since: "Først set på denne container: {time}. Klik for at se, hvor den startede."
   live-logs: Disse logs er frosset på dette tidspunkt. Klik for at følge live-streamen.
-  search: Søg containere (⌘ + k, ⌃k)
   pin-column: Fastgør som kolonne
   unpin-column: Frigør kolonne
   merge-stream: Flet ind i strømmen
@@ -283,7 +282,6 @@ button:
   refresh: Opdater
 placeholder:
   filter: "Filtrer…"
-  search-containers: Søg containere (⌘ + k, ⌃k)
   find-logs: Find i logs eller regex
   search: Søg
 settings:

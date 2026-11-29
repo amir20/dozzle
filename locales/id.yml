@@ -185,7 +185,6 @@ tooltip:
   memory-new: "Dozzle Cloud belum pernah melihat error ini di container ini. Klik untuk melihatnya dalam konteks."
   memory-new-since: "Pertama terlihat di container ini: {time}. Klik untuk melihat di mana error ini dimulai."
   live-logs: Log ini dibekukan pada waktu ini. Klik untuk mengikuti aliran langsung.
-  search: Cari kontainer (⌘ + k, ⌃k)
   pin-column: Sematkan sebagai kolom
   unpin-column: Lepas sematan kolom
   merge-stream: Gabungkan ke aliran
@@ -290,7 +289,6 @@ button:
 
 placeholder:
   filter: "Filter…"
-  search-containers: Cari kontainer (⌘ + k, ⌃k)
   find-logs: Cari di log atau regex
   search: Cari
 

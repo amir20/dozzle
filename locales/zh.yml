@@ -183,7 +183,6 @@ tooltip:
   memory-new: "Dozzle Cloud 之前未在此容器中见过此错误。点击在上下文中查看。"
   memory-new-since: "首次在此容器中出现：{time}。点击查看它从哪里开始。"
   live-logs: 这些日志已冻结在该时间点。点击以查看实时日志流。
-  search: 搜索 (⌘ + k, ⌃k)
   pin-column: 固定为列
   unpin-column: 取消固定列
   merge-stream: 合并到日志流
@@ -283,7 +282,6 @@ button:
   refresh: 刷新
 placeholder:
   filter: "筛选…"
-  search-containers: 搜索容器 (⌘ + k, ⌃k)
   find-logs: 在日志中查找或正则
   search: 搜索
 settings:

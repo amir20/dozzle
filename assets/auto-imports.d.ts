@@ -364,6 +364,8 @@ declare global {
   const sharedNamePrefix: typeof import('./composable/logs/logContext').sharedNamePrefix
   const shellAllowedOn: typeof import('./composable/containers/hostRestrictions').shellAllowedOn
   const shortImageRef: typeof import('./utils/index').shortImageRef
+  const shortcutKeys: typeof import('./composable/ui/keys').shortcutKeys
+  const shortcutLabel: typeof import('./composable/ui/keys').shortcutLabel
   const showAllContainers: typeof import('./stores/settings').showAllContainers
   const showAppIcons: typeof import('./stores/settings').showAppIcons
   const showImageUpdateAlert: typeof import('./stores/settings').showImageUpdateAlert
@@ -831,6 +833,9 @@ declare global {
   export type { ScrollSample } from './composable/ui/compactOnScroll'
   import('./composable/ui/compactOnScroll')
   // @ts-ignore
+  export type { KeyModifier, Shortcut } from './composable/ui/keys'
+  import('./composable/ui/keys')
+  // @ts-ignore
   export type { PopoverPlacement } from './composable/ui/popover'
   import('./composable/ui/popover')
   // @ts-ignore
@@ -1079,7 +1084,6 @@ declare module 'vue' {
     readonly mergeRecentDeploys: UnwrapRef<typeof import('./composable/cloud/recentDeploys')['mergeRecentDeploys']>
     readonly mergeTop: UnwrapRef<typeof import('./composable/cloud/hostMetrics')['mergeTop']>
     readonly messageKeyOf: UnwrapRef<typeof import('./composable/logs/similarSearch')['messageKeyOf']>
-    readonly modKey: UnwrapRef<typeof import('./composable/app/commands')['modKey']>
     readonly movingAverage: UnwrapRef<typeof import('./stores/settings')['movingAverage']>
     readonly narrowedLevels: UnwrapRef<typeof import('./composable/logs/viewContext')['narrowedLevels']>
     readonly newerThanOnScreen: UnwrapRef<typeof import('./composable/logs/logWindow')['newerThanOnScreen']>
@@ -1192,6 +1196,8 @@ declare module 'vue' {
     readonly sharedNamePrefix: UnwrapRef<typeof import('./composable/logs/logContext')['sharedNamePrefix']>
     readonly shellAllowedOn: UnwrapRef<typeof import('./composable/containers/hostRestrictions')['shellAllowedOn']>
     readonly shortImageRef: UnwrapRef<typeof import('./utils/index')['shortImageRef']>
+    readonly shortcutKeys: UnwrapRef<typeof import('./composable/ui/keys')['shortcutKeys']>
+    readonly shortcutLabel: UnwrapRef<typeof import('./composable/ui/keys')['shortcutLabel']>
     readonly showAllContainers: UnwrapRef<typeof import('./stores/settings')['showAllContainers']>
     readonly showAppIcons: UnwrapRef<typeof import('./stores/settings')['showAppIcons']>
     readonly showImageUpdateAlert: UnwrapRef<typeof import('./stores/settings')['showImageUpdateAlert']>

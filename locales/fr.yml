@@ -183,7 +183,6 @@ tooltip:
   memory-new: "Dozzle Cloud n'a jamais vu cette erreur sur ce conteneur. Cliquez pour la voir en contexte."
   memory-new-since: "Vue pour la première fois sur ce conteneur : {time}. Cliquez pour voir où elle a commencé."
   live-logs: Ces logs sont figés à cet instant. Cliquez pour suivre le flux en direct.
-  search: Recherche de conteneurs (⌘ + k, ⌃k)
   pin-column: Epinglé en colonne
   unpin-column: Détacher la colonne
   merge-stream: Fusionner dans le flux
@@ -283,7 +282,6 @@ button:
   refresh: Actualiser
 placeholder:
   filter: "Filtrer…"
-  search-containers: Recherche de conteneurs (⌘ + k, ⌃k)
   find-logs: Rechercher dans les logs ou regex
   search: Recherche
 settings:
