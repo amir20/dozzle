@@ -131,6 +131,13 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 		hostService = clusterService
 	}
 
+	// The sidebar and a removed container's page name what was removed lately.
+	if follower, ok := hostService.(interface {
+		FollowRemovals(context.Context, *container.RemovedRecords)
+	}); ok {
+		follower.FollowRemovals(ctx, container.Removed)
+	}
+
 	// Create cloud tool client — does nothing until Notify() is called
 	apiKeyFunc := func() string {
 		if cc := hostService.CloudConfig(); cc != nil {

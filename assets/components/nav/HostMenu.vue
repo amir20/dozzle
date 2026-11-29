@@ -114,8 +114,27 @@
             </template>
           </Popup>
         </NavGroup>
+        <!-- Removed lately: still openable, for what Cloud kept or to say when it went. -->
+        <NavItem
+          v-for="item in removedRows"
+          :key="`removed-${item.id}`"
+          :to="{ name: '/container/[id]', params: { id: item.id } }"
+          :title="item.name"
+          class="border-base-content/20 text-base-content/50 border border-dashed"
+          data-testid="removed-row"
+        >
+          <template #icon><octicon:container-24 class="size-4 opacity-40" /></template>
+          {{ item.name }}
+          <template #trailing>
+            <span class="text-xs whitespace-nowrap">{{ removedAgo(item.removedAt) }}</span>
+            <mdi:cloud-outline v-if="cloudAvailable" class="size-3.5" :title="$t('removed-container.in-cloud')" />
+          </template>
+        </NavItem>
       </ul>
-      <p class="text-base-content/40 px-2 py-1 text-sm" v-if="filtering && visibleMenuItems.length === 0">
+      <p
+        class="text-base-content/40 px-2 py-1 text-sm"
+        v-if="filtering && visibleMenuItems.length === 0 && removedRows.length === 0"
+      >
         {{ $t("label.no-matches") }}
       </p>
     </template>
@@ -127,6 +146,7 @@ import { Container } from "@/models/Container";
 import { sessionHost } from "@/composable/app/storage";
 import { useStreamedContainers } from "@/composable/containers/streamedContainers";
 import { showAllContainers, groupContainers } from "@/stores/settings";
+import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
 
 import Pin from "~icons/ph/map-pin-simple";
 import Stack from "~icons/ph/stack";
@@ -279,7 +299,20 @@ const menuItems = computed(() => {
   return items;
 });
 
-const { query, active: filtering, filterGroups, isOpen, setOpen } = useListFilter();
+const { query, active: filtering, filterGroups, isOpen, setOpen, matches } = useListFilter();
+
+// Shown with stopped containers only: the toggle already means "not just what runs".
+const { removedContainers } = storeToRefs(containerStore);
+const { available: cloudAvailable } = useCloudSearchHandoff();
+const removedRows = computed(() =>
+  showAllContainers.value ? removedContainers.value.filter((c) => c.host === sessionHost.value && matches(c.name)) : [],
+);
+const { t } = useI18n();
+function removedAgo(at: string) {
+  relativeTimeTick.value;
+  const time = toRelativeTime(new Date(at), locale.value === "" ? undefined : locale.value, "narrow");
+  return t("removed-container.removed-at", { time });
+}
 
 // Built-in buckets (pinned, running) are labelled by a locale key, not a name
 // anyone would type, so only a compose project's own name can match a whole group.
@@ -304,7 +337,8 @@ watch(
   [() => route.name, () => (route.params as { id?: string }).id],
   ([name, id]) => {
     if (containerRoutes.includes(name as string) && id) {
-      const container = containerStore.findContainerById(id as string);
+      const container =
+        containerStore.findContainerById(id as string) ?? containerStore.removedContainers.find((c) => c.id === id);
       if (container) {
         setHost(container.host);
       }

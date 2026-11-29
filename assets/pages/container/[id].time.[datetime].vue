@@ -13,12 +13,23 @@
     v-if="currentContainer"
     :key="route.params.datetime"
   />
+  <RemovedContainerLog
+    v-else-if="removedMode"
+    :key="`${id}-${route.params.datetime}`"
+    :id
+    :date
+    :removed
+    :cloud="removedMode === 'cloud'"
+    :scrollable="pinnedLogs.length > 0"
+    @loaded="onLoaded"
+  />
   <NotFound v-else-if="ready" :title="$t('error.container-not-found')" :hint="$t('error.container-not-found-hint')">
     <template #icon><octicon:container-24 class="size-5" /></template>
   </NotFound>
 </template>
 
 <script lang="ts" setup>
+import { useRemovedContainer } from "@/composable/containers/removedContainer";
 import { parseRange } from "@/composable/logs/timeRange";
 const route = useRoute("/container/[id].time.[datetime]");
 const id = toRef(() => route.params.id);
@@ -35,10 +46,14 @@ const { ready } = storeToRefs(containerStore);
 const pinnedLogsStore = usePinnedLogsStore();
 const { pinnedLogs } = storeToRefs(pinnedLogsStore);
 
+const { removed, removedMode, onLoaded } = useRemovedContainer(id);
+
 watchEffect(() => {
   if (ready.value) {
     if (currentContainer.value) {
       setTitle(currentContainer.value.name);
+    } else if (removed.value) {
+      setTitle(removed.value.name);
     } else {
       setTitle("Not Found");
     }

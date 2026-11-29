@@ -5924,12 +5924,19 @@ func (x *NotificationResult) GetMessage() string {
 }
 
 // Cloud log search.
+// Browse mode: an empty (or whitespace-only) query with a container_id returns
+// that container's stored lines, newest first, scoped like any search. It is how
+// Dozzle reads back the logs of a container that was removed. limit defaults to
+// 200 and is capped there; before_ts_ns, has_more, next_before_ts_ns and
+// window_start_ns work as in a search; regex and include_volume are ignored.
+// A Cloud older than browse mode answers it with an empty result or
+// InvalidArgument, which Dozzle treats as no stored lines.
 type SearchLogsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Substring/word-filter query. Empty -> empty result. Whitespace-only
-	// is rejected client-side; server treats as empty.
+	// Substring/word-filter query. Empty without container_id -> empty result.
+	// Empty with container_id -> browse mode (above).
 	Query string `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
-	// Result cap. Default 20, server-capped at 50.
+	// Result cap. Default 20, server-capped at 50; 200 in browse mode.
 	Limit int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
 	// Pagination cursor: return only hits with timestamp_ns < this value.
 	// 0 = newest. Reserved for future use.

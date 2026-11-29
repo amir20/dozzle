@@ -237,6 +237,22 @@ func roundedInt(v float64) int64 {
 	return int64(math.Round(v))
 }
 
+// RemovedContainer is what Dozzle remembers of a container after the engine removed
+// it, so the sidebar can still list it and its page can say what it was. Only the
+// last day is kept, in memory: a restart forgets them, which is fine because Dozzle
+// Cloud holds the logs and this only names them.
+type RemovedContainer struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Host  string `json:"host"`
+	Image string `json:"image"`
+	// ExitCode is set only when the container had exited before it was removed.
+	ExitCode   *int      `json:"exitCode,omitempty"`
+	OOMKilled  bool      `json:"oomKilled,omitempty"`
+	FinishedAt time.Time `json:"finishedAt"`
+	RemovedAt  time.Time `json:"removedAt"`
+}
+
 // ContainerEvent represents events that are triggered
 type ContainerEvent struct {
 	Name            string            `json:"name"`

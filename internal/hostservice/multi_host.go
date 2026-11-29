@@ -834,3 +834,20 @@ func (m *MultiHostService) FetchAgentNotificationStats() map[int]types.Subscript
 
 	return aggregated
 }
+
+// FollowRemovals records every container a host removes in records until ctx ends,
+// hosts that join later included.
+func (m *MultiHostService) FollowRemovals(ctx context.Context, records *container.RemovedRecords) {
+	events := make(chan container.ContainerEvent, 64)
+	named := container.WithSubscriberName(ctx, "removed-containers")
+	m.followClients(ctx, func(client container.ClientService, _ bool) {
+		client.SubscribeEvents(named, events)
+	})
+	go records.Follow(ctx, events, func(host string) map[string]bool {
+		containers, err := m.ListContainersForHost(host, nil)
+		if err != nil {
+			return nil
+		}
+		return container.RunningNames(containers)
+	})
+}

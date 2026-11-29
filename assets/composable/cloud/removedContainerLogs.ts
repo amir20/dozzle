@@ -1,0 +1,130 @@
+import type { CloudLogHit } from "./cloudLogSearch";
+import { asLogEntry, type Level, type LogEntry, type LogEvent, type LogMessage } from "@/models/LogEntry";
+
+interface BrowseResponse {
+  hits?: CloudLogHit[];
+  hasMore?: boolean;
+  nextBefore?: number;
+  windowStart?: number;
+}
+
+// The furthest a deep link pages back looking for its line, at 200 lines a page.
+const MAX_SEEK_PAGES = 10;
+
+/**
+ * A Cloud hit in the shape the live stream sends, so the same entry components
+ * render it: same level colours, same JSON formatting, same multi-line groups.
+ */
+export function hitToLogEvent(hit: CloudLogHit, id: number): LogEvent {
+  const stream: LogEvent["s"] = hit.stream === "stdout" || hit.stream === "stderr" ? hit.stream : "unknown";
+  const base = {
+    ts: Math.floor(hit.ts / 1e6),
+    id,
+    l: (hit.level || "unknown").toLowerCase() as Level,
+    s: stream,
+    c: hit.containerId,
+    rm: hit.message,
+  };
+  const trimmed = hit.message.trim();
+  if (trimmed.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return { ...base, t: "complex", m: parsed };
+    } catch {
+      // not JSON after all; a plain line
+    }
+  }
+  if (trimmed.includes("\n")) return { ...base, t: "group", m: trimmed.split("\n").map((m) => ({ m })) };
+  return { ...base, t: "single", m: hit.message };
+}
+
+/**
+ * The lines Dozzle Cloud stored for one removed container, read back through the
+ * search route's browse mode: newest first from Cloud, kept oldest first here so
+ * the view reads like a log. An older Cloud answers with nothing, never an error.
+ */
+export function useRemovedContainerLogs(containerId: Ref<string>) {
+  const hits = shallowRef<CloudLogHit[]>([]);
+  const loading = ref(false);
+  const loadingMore = ref(false);
+  const loaded = ref(false);
+  const error = ref(false);
+  const hasMore = ref(false);
+  const windowStart = ref(0);
+  let nextBefore = 0;
+  let aborter: AbortController | null = null;
+
+  async function fetchPage(before: number, signal: AbortSignal): Promise<BrowseResponse> {
+    let url = withBase(`/api/cloud/search/logs?containerId=${encodeURIComponent(containerId.value)}&limit=200`);
+    if (before > 0) url += `&before=${before}`;
+    const res = await fetch(url, { signal });
+    if (res.status === 204) return {};
+    if (!res.ok) throw new Error(`cloud browse failed: ${res.status}`);
+    return (await res.json()) as BrowseResponse;
+  }
+
+  function apply(body: BrowseResponse, older: boolean) {
+    const page = [...(body.hits ?? [])].reverse();
+    hits.value = older ? [...page, ...hits.value] : page;
+    hasMore.value = !!body.hasMore && (body.nextBefore ?? 0) > 0;
+    nextBefore = body.nextBefore ?? 0;
+    if (body.windowStart) windowStart.value = body.windowStart;
+  }
+
+  async function loadOlder() {
+    if (loadingMore.value || !hasMore.value) return;
+    loadingMore.value = true;
+    const signal = aborter?.signal;
+    try {
+      apply(await fetchPage(nextBefore, signal!), true);
+    } catch (e) {
+      if ((e as DOMException)?.name !== "AbortError") hasMore.value = false;
+    } finally {
+      loadingMore.value = false;
+    }
+  }
+
+  /** The newest page, then older ones until `until` (ms) is covered, for a deep link. */
+  async function load(until?: number) {
+    aborter?.abort();
+    aborter = new AbortController();
+    hits.value = [];
+    hasMore.value = false;
+    windowStart.value = 0;
+    error.value = false;
+    loaded.value = false;
+    loading.value = true;
+    try {
+      apply(await fetchPage(0, aborter.signal), false);
+      for (let page = 1; until !== undefined && page < MAX_SEEK_PAGES && hasMore.value; page++) {
+        if ((hits.value[0]?.ts ?? 0) / 1e6 <= until) break;
+        apply(await fetchPage(nextBefore, aborter.signal), true);
+      }
+      loaded.value = true;
+    } catch (e) {
+      if ((e as DOMException)?.name !== "AbortError") error.value = true;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  onScopeDispose(() => aborter?.abort());
+
+  // Entry ids key the rows and match ?logId=, so Cloud's line id is kept; a line
+  // without one, or a repeat of one already used, gets a number of its own.
+  const messages = computed<LogEntry<LogMessage>[]>(() => {
+    const used = new Set<number>();
+    let fallback = 0;
+    return hits.value.map((hit) => {
+      let id = hit.logId ?? 0;
+      if (!id || used.has(id)) id = -++fallback;
+      used.add(id);
+      return asLogEntry(hitToLogEvent(hit, id));
+    });
+  });
+
+  /** Cloud reaches back further than the oldest line it holds for this container. */
+  const startReached = computed(() => loaded.value && !hasMore.value && (hits.value[0]?.ts ?? 0) > windowStart.value);
+
+  return { hits, messages, loading, loadingMore, loaded, error, hasMore, windowStart, startReached, load, loadOlder };
+}

@@ -582,7 +582,11 @@ func TestStore_lifecycleEvents(t *testing.T) {
 	assert.Equal(t, "unhealthy", state().Health)
 
 	feed <- ContainerEvent{Name: "destroy", ActorID: "1234"}
-	waitForEvent(t, events, "destroy")
+	destroyed := waitForEvent(t, events, "destroy")
+	// the last state the store held, for whoever remembers removed containers
+	if assert.NotNil(t, destroyed.Container) {
+		assert.Equal(t, "c-1234", destroyed.Container.Name)
+	}
 	containers, err := store.ListContainers(t.Context(), ContainerLabels{})
 	assert.NoError(t, err)
 	assert.Empty(t, containers)

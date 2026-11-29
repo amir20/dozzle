@@ -163,6 +163,25 @@ export interface ContainerStat {
   diskWriteTotal: number /* uint64 */;
 }
 /**
+ * RemovedContainer is what Dozzle remembers of a container after the engine removed
+ * it, so the sidebar can still list it and its page can say what it was. Only the
+ * last day is kept, in memory: a restart forgets them, which is fine because Dozzle
+ * Cloud holds the logs and this only names them.
+ */
+export interface RemovedContainer {
+  id: string;
+  name: string;
+  host: string;
+  image: string;
+  /**
+   * ExitCode is set only when the container had exited before it was removed.
+   */
+  exitCode?: number /* int */;
+  oomKilled?: boolean;
+  finishedAt: string;
+  removedAt: string;
+}
+/**
  * ContainerEvent represents events that are triggered
  */
 export interface ContainerEvent {

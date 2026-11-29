@@ -384,3 +384,16 @@ func (m *K8sClusterService) RemoveCloudConfig() {
 func (m *K8sClusterService) ResetCloudDispatcherBreaker() {
 	m.notificationManager.ResetCloudDispatcherBreaker()
 }
+
+// FollowRemovals records every pod container the cluster removes in records until ctx ends.
+func (m *K8sClusterService) FollowRemovals(ctx context.Context, records *container.RemovedRecords) {
+	events := make(chan container.ContainerEvent, 64)
+	m.client.SubscribeEvents(container.WithSubscriberName(ctx, "removed-containers"), events)
+	go records.Follow(ctx, events, func(host string) map[string]bool {
+		containers, err := m.ListContainersForHost(host, nil)
+		if err != nil {
+			return nil
+		}
+		return container.RunningNames(containers)
+	})
+}

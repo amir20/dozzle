@@ -1,12 +1,23 @@
 <template>
   <Search />
   <ContainerLog :id show-title :scrollable="pinnedLogs.length > 0" :time-range="timeRange" v-if="currentContainer" />
+  <!-- Gone: a recreate's successor wins, then what Cloud or this Dozzle remembers. -->
+  <RemovedContainerLog
+    v-else-if="removedMode && !successor"
+    :key="id"
+    :id
+    :removed
+    :cloud="removedMode === 'cloud'"
+    :scrollable="pinnedLogs.length > 0"
+    @loaded="onLoaded"
+  />
   <NotFound v-else-if="ready" :title="$t('error.container-not-found')" :hint="$t('error.container-not-found-hint')">
     <template #icon><octicon:container-24 class="size-5" /></template>
   </NotFound>
 </template>
 
 <script lang="ts" setup>
+import { useRemovedContainer } from "@/composable/containers/removedContainer";
 import { type Container } from "@/models/Container";
 import { parseSince } from "@/composable/logs/timeRange";
 const route = useRoute("/container/[id]");
@@ -24,10 +35,14 @@ const { showToast } = useToast();
 const { t } = useI18n();
 const router = useRouter();
 
+const { removed, removedMode, onLoaded } = useRemovedContainer(id);
+
 watchEffect(() => {
   if (ready.value) {
     if (currentContainer.value) {
       setTitle(currentContainer.value.name);
+    } else if (removed.value) {
+      setTitle(removed.value.name);
     } else {
       setTitle("Not Found");
     }
@@ -67,19 +82,23 @@ const originalName = (name: string) => name.replace(/-dozzle-old-[0-9a-f]{12}$/,
 const redirectTrigger = ref(false);
 watch(currentContainer, () => (redirectTrigger.value = false));
 
-watchEffect(() => {
-  if (redirectTrigger.value) return;
-  if (automaticRedirect.value === "none") return;
+// The container that replaced the one on screen, when the page should follow it.
+const successor = computed(() => {
+  if (automaticRedirect.value === "none") return undefined;
   const from = redirectFrom.value;
-  if (!from) return;
-  if (sawRunningId.value !== from.id) return;
-  if (from.state === "running") return;
-  if (Date.now() - +from.finishedAt > 5 * 60 * 1000) return;
+  if (!from) return undefined;
+  if (sawRunningId.value !== from.id) return undefined;
+  if (from.state === "running") return undefined;
+  if (Date.now() - +from.finishedAt > 5 * 60 * 1000) return undefined;
 
-  const nextContainer = allContainers.value
+  return allContainers.value
     .filter((c) => c.startedAt > from.startedAt && c.name === originalName(from.name) && c.host === from.host)
     .sort((a, b) => +a.created - +b.created)[0];
+});
 
+watchEffect(() => {
+  if (redirectTrigger.value) return;
+  const nextContainer = successor.value;
   if (!nextContainer) return;
 
   if (automaticRedirect.value === "delayed") {
