@@ -390,6 +390,13 @@ func (m *K8sClusterService) FollowRemovals(ctx context.Context, records *contain
 	events := make(chan container.ContainerEvent, 64)
 	m.client.SubscribeEvents(container.WithSubscriberName(ctx, "removed-containers"), events)
 	go records.Follow(ctx, events, func(host string) map[string]bool {
+		if host == "" {
+			containers, errs := m.ListAllContainers(nil)
+			if len(errs) > 0 {
+				return nil
+			}
+			return container.RunningNames(containers)
+		}
 		containers, err := m.ListContainersForHost(host, nil)
 		if err != nil {
 			return nil

@@ -844,6 +844,11 @@ func (m *MultiHostService) FollowRemovals(ctx context.Context, records *containe
 		client.SubscribeEvents(named, events)
 	})
 	go records.Follow(ctx, events, func(host string) map[string]bool {
+		if host == "" {
+			// a host that could not be listed only costs a ghost row
+			containers, _ := m.ListAllContainers(nil)
+			return container.RunningNames(containers)
+		}
 		containers, err := m.ListContainersForHost(host, nil)
 		if err != nil {
 			return nil

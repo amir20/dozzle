@@ -84,23 +84,34 @@ func (rr *RemovedRecords) Add(r RemovedContainer) {
 	rr.notify()
 }
 
-// Forget drops every record on host whose workload a running container now has
-// again, so a redeploy does not leave its old container behind as a ghost.
+// Forget drops every record whose workload a running container on host now has
+// again, so a redeploy does not leave its old container behind as a ghost. A swarm
+// service or a Kubernetes workload spans nodes, so its records go from every host.
 func (rr *RemovedRecords) Forget(host string, running map[string]bool) {
 	rr.mu.Lock()
 	defer rr.mu.Unlock()
-	records := rr.byHost[host]
-	kept := slices.DeleteFunc(slices.Clone(records), func(r RemovedContainer) bool {
-		workload := r.Workload
-		if workload == "" {
-			workload = baseName(r.Name)
+	changed := false
+	for h, records := range rr.byHost {
+		kept := slices.DeleteFunc(slices.Clone(records), func(r RemovedContainer) bool {
+			workload := r.Workload
+			if workload == "" {
+				workload = baseName(r.Name)
+			}
+			return (h == host || spansHosts(workload)) && running[workload]
+		})
+		if len(kept) != len(records) {
+			rr.byHost[h] = kept
+			changed = true
 		}
-		return running[workload]
-	})
-	if len(kept) != len(records) {
-		rr.byHost[host] = kept
+	}
+	if changed {
 		rr.notify()
 	}
+}
+
+// spansHosts is true for a workload whose successor may run on another node.
+func spansHosts(workload string) bool {
+	return strings.HasPrefix(workload, "swarm:") || strings.HasPrefix(workload, "k8s:")
 }
 
 // List is every record still within the day, newest first.
@@ -149,7 +160,7 @@ func (rr *RemovedRecords) notify() {
 
 // Follow keeps rr current from a host's events until ctx ends. A destroy carries the
 // last state the store held (see Store.run). runningNames is the set of workloads running
-// on a host as workloadOf gives them, or nil when the host could not be listed.
+// on a host as workloadOf gives them (every host for ""), or nil when it could not be listed.
 func (rr *RemovedRecords) Follow(ctx context.Context, events <-chan ContainerEvent, runningNames func(host string) map[string]bool) {
 	for {
 		select {
@@ -163,7 +174,11 @@ func (rr *RemovedRecords) Follow(ctx context.Context, events <-chan ContainerEve
 				}
 				// A recreate starts the successor before removing the old one, which is
 				// then no ghost at all.
-				if running := runningNames(event.Host); running[workloadOf(*event.Container)] {
+				workload, host := workloadOf(*event.Container), event.Host
+				if spansHosts(workload) {
+					host = ""
+				}
+				if running := runningNames(host); running[workload] {
 					continue
 				}
 				c := *event.Container

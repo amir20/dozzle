@@ -149,3 +149,44 @@ func TestRemovedFrom_only_knows_an_exit_code_once_exited(t *testing.T) {
 	r := RemovedFrom(Container{ID: "a", State: "running"}, time.Now())
 	assert.Nil(t, r.ExitCode)
 }
+
+func TestRemovedRecords_Follow_workload_moved_to_another_node(t *testing.T) {
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	rr := newTestRemoved(&now)
+	task := func(id string, state string) *Container {
+		return &Container{ID: id, Name: "web.1." + id, State: state, Labels: map[string]string{SwarmServiceNameLabel: "stack_web"}}
+	}
+	running := map[string]map[string]bool{"one": {}, "two": {}}
+	runningNames := func(host string) map[string]bool {
+		if host == "" {
+			all := map[string]bool{}
+			for _, names := range running {
+				for n := range names {
+					all[n] = true
+				}
+			}
+			return all
+		}
+		return running[host]
+	}
+	changed := make(chan struct{}, 1)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	rr.Subscribe(ctx, changed)
+	events := make(chan ContainerEvent)
+	go rr.Follow(ctx, events, runningNames)
+
+	events <- ContainerEvent{Name: "destroy", Host: "one", Container: task("aaaaaaaaaaaaaaaaaaaaaaaaa", "exited")}
+	<-changed
+	require.Len(t, rr.List(), 1)
+
+	running["two"][workloadOf(*task("bbbbbbbbbbbbbbbbbbbbbbbbb", "running"))] = true
+	events <- ContainerEvent{Name: "start", Host: "two", ActorID: "bbbbbbbbbbbbbbbbbbbbbbbbb"}
+	require.Eventually(t, func() bool { return len(rr.List()) == 0 }, time.Second, 10*time.Millisecond,
+		"the service now runs on node two, so node one keeps no ghost")
+
+	events <- ContainerEvent{Name: "destroy", Host: "one", Container: task("ccccccccccccccccccccccccc", "exited")}
+	events <- ContainerEvent{Name: "destroy", Host: "one", Container: &Container{ID: "plain", Name: "plain", State: "exited"}}
+	events <- ContainerEvent{Name: "create", Host: "one"} // a no-op that returns once the destroys are handled
+	assert.Equal(t, []string{"plain"}, ids(rr.List()), "an old task is no ghost while its service runs on another node")
+}
