@@ -22,10 +22,10 @@
     "dev:auto": "DEV_NO_OPEN=1 bun scripts/dev-ports.mjs bun run dev",
     "build": "bun scripts/fetch-duckdb-extensions.js && bun --bun vite build && bun scripts/compress-dist.js",
     "preview": "LIVE_FS=true air -- --addr localhost:${DOZZLE_PORT:-3100}",
-    "release": "bumpp",
+    "release": "bun --bun bumpp",
     "lint": "bun --bun eslint .",
-    "test": "TZ=UTC vitest",
-    "typecheck": "vue-tsc --noEmit",
+    "test": "TZ=UTC bun --bun vitest",
+    "typecheck": "bun --bun vue-tsc --noEmit",
     "docs:dev": "bun --bun vitepress dev docs --open",
     "docs:build": "bun --bun vitepress build docs",
     "docs:preview": "bun --bun vitepress preview docs"

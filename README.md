@@ -177,18 +177,18 @@ Want to contribute? Great! Dozzle has two parts: a **Go backend** that talks to 
 
 ### 1. Install the prerequisites
 
-You'll need [Go](https://go.dev/doc/install) (1.25+), [Node.js](https://nodejs.org/en/download/), [Bun](https://bun.com/docs/installation), [just](https://just.systems/man/en/packages.html), and [protoc](https://grpc.io/docs/protoc-installation/).
+You'll need [Go](https://go.dev/doc/install) (1.25+), [Bun](https://bun.com/docs/installation), [just](https://just.systems/man/en/packages.html), and [protoc](https://grpc.io/docs/protoc-installation/).
 
 On macOS, you can install everything in one go:
 
 ```bash
-brew install go node oven-sh/bun/bun just protobuf
+brew install go oven-sh/bun/bun just protobuf
 ```
 
 On Linux (Debian/Ubuntu):
 
 ```bash
-sudo apt install golang nodejs just protobuf-compiler
+sudo apt install golang just protobuf-compiler
 curl -fsSL https://bun.com/install | bash
 ```
 

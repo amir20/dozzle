@@ -164,9 +164,9 @@ in confusing ways against this codebase.
 
 `bun run` does not mean the bun runtime: it follows each tool's `#!/usr/bin/env node`
 shebang unless the script says `bun --bun`. Every script in `package.json` that starts a
-JS tool carries that flag except `test` and `typecheck`, which need node: under `--bun` vitest's jsdom
-workers fail to start and `vue-tsc` reports a false TS2614. `release` (bumpp) is
-untested on bun and also left alone. Those are the only reasons node is still required.
+JS tool carries that flag, so node is not needed anywhere: not locally, in CI, or in the
+Docker build. A new script gets the flag too. Bun's global `navigator` has no `language`,
+so `assets/test-setup.ts` fills it in for specs that run outside jsdom.
 
 ### Linting
 
