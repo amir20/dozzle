@@ -28,3 +28,10 @@ if (typeof currentLocalStorage()?.getItem !== "function") {
     } as Storage,
   });
 }
+
+// Bun's global `navigator` has no `language`, which node's and every browser's do.
+// Specs that run outside jsdom still import i18n, which reads it on load.
+if (typeof navigator !== "undefined" && !navigator.language) {
+  Object.defineProperty(navigator, "language", { configurable: true, get: () => "en-US" });
+  Object.defineProperty(navigator, "languages", { configurable: true, get: () => ["en-US"] });
+}

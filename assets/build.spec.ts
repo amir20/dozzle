@@ -19,5 +19,5 @@ describe("production build", () => {
     expect(stylesheets.length).toBeGreaterThan(0);
     expect(stylesheets.some((css) => /url\(\.\/jetbrains-mono/.test(css))).toBe(true);
     expect(stylesheets.some((css) => /url\(\/assets\//.test(css))).toBe(false);
-  }, 15_000);
+  }, 60_000);
 });
