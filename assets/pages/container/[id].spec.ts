@@ -177,6 +177,22 @@ describe("container page decision order", () => {
     expect(currentId()).toBe("new");
   });
 
+  test("with a delayed redirect the removed view stays while the jump is only offered", async () => {
+    settings.value.automaticRedirect = "delayed";
+    cloudAvailable.value = true;
+    const store = useContainerStore();
+    store.containers = [oldRunning()];
+    await open("old");
+
+    store.containers = [container("old", "deleted", minutesAgo(10), minutesAgo(1))];
+    await flushPromises();
+    store.containers = [newRunning()];
+    store.removedContainers = [gone("old")];
+    await flushPromises();
+    expect(currentId()).toBe("old");
+    expect(shown()).toBe("removed-cloud");
+  });
+
   test("a removed container opens the Cloud view when Cloud is configured", async () => {
     cloudAvailable.value = true;
     useContainerStore().removedContainers = [gone("old")];

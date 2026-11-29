@@ -174,12 +174,21 @@ export interface RemovedContainer {
   host: string;
   image: string;
   /**
+   * Group is the sidebar group it was listed in (see Namespace).
+   */
+  group?: string;
+  /**
    * ExitCode is set only when the container had exited before it was removed.
    */
   exitCode?: number /* int */;
   oomKilled?: boolean;
   finishedAt: string;
   removedAt: string;
+  /**
+   * FromCloud marks a record read back from Dozzle Cloud after a restart, whose
+   * RemovedAt is only the newest stored line: Cloud never saw it removed.
+   */
+  fromCloud?: boolean;
 }
 /**
  * ContainerEvent represents events that are triggered

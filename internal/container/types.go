@@ -246,11 +246,16 @@ type RemovedContainer struct {
 	Name  string `json:"name"`
 	Host  string `json:"host"`
 	Image string `json:"image"`
+	// Group is the sidebar group it was listed in (see Namespace).
+	Group string `json:"group,omitempty"`
 	// ExitCode is set only when the container had exited before it was removed.
 	ExitCode   *int      `json:"exitCode,omitempty"`
 	OOMKilled  bool      `json:"oomKilled,omitempty"`
 	FinishedAt time.Time `json:"finishedAt"`
 	RemovedAt  time.Time `json:"removedAt"`
+	// FromCloud marks a record read back from Dozzle Cloud after a restart, whose
+	// RemovedAt is only the newest stored line: Cloud never saw it removed.
+	FromCloud bool `json:"fromCloud,omitempty"`
 	// Workload is what a successor shares with it (see workloadOf), kept to forget
 	// the record once one runs.
 	Workload string `json:"-"`

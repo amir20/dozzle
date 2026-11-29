@@ -1368,6 +1368,7 @@ removed-container:
   in-cloud: "Log disimpan di Dozzle Cloud"
   banner: "Log hanya-baca dari Dozzle Cloud"
   removed-at: "dihapus {time}"
+  last-log: "log terakhir {time}"
   exit: "exit {code}"
   oom: "Dihentikan karena OOM"
   stopped: "Container berhenti"

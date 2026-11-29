@@ -1357,6 +1357,7 @@ removed-container:
   in-cloud: "Dozzle Cloud にログを保存済み"
   banner: "Dozzle Cloud の読み取り専用ログ"
   removed-at: "{time}に削除"
+  last-log: "最終ログ {time}"
   exit: "終了コード {code}"
   oom: "OOM で強制終了"
   stopped: "コンテナ停止"

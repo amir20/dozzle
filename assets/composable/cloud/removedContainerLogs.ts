@@ -4,7 +4,8 @@ import { asLogEntry, type Level, type LogEntry, type LogEvent, type LogMessage }
 interface BrowseResponse {
   hits?: CloudLogHit[];
   hasMore?: boolean;
-  nextBefore?: number;
+  // Nanoseconds as a string: a JS number would round it.
+  nextBefore?: string;
   windowStart?: number;
 }
 
@@ -65,12 +66,12 @@ export function useRemovedContainerLogs(containerId: Ref<string>) {
   // An older page failed: there is more, it just could not be read this time.
   const olderFailed = ref(false);
   const windowStart = ref(0);
-  let nextBefore = 0;
+  let nextBefore = "";
   let aborter: AbortController | null = null;
 
-  async function fetchPage(before: number, signal: AbortSignal): Promise<BrowseResponse> {
+  async function fetchPage(before: string, signal: AbortSignal): Promise<BrowseResponse> {
     let url = withBase(`/api/cloud/search/logs?containerId=${encodeURIComponent(containerId.value)}&limit=200`);
-    if (before > 0) url += `&before=${before}`;
+    if (before) url += `&before=${before}`;
     const res = await fetch(url, { signal });
     if (res.status === 204) return {};
     if (!res.ok) throw new Error(`cloud browse failed: ${res.status}`);
@@ -80,8 +81,8 @@ export function useRemovedContainerLogs(containerId: Ref<string>) {
   function apply(body: BrowseResponse, older: boolean) {
     const page = [...(body.hits ?? [])].reverse();
     hits.value = older ? [...page, ...hits.value] : page;
-    hasMore.value = !!body.hasMore && (body.nextBefore ?? 0) > 0;
-    nextBefore = body.nextBefore ?? 0;
+    hasMore.value = !!body.hasMore && !!body.nextBefore;
+    nextBefore = body.nextBefore ?? "";
     if (body.windowStart) windowStart.value = body.windowStart;
   }
 
@@ -111,7 +112,7 @@ export function useRemovedContainerLogs(containerId: Ref<string>) {
     loaded.value = false;
     loading.value = true;
     try {
-      apply(await fetchPage(0, aborter.signal), false);
+      apply(await fetchPage("", aborter.signal), false);
       for (let page = 1; until !== undefined && page < MAX_SEEK_PAGES && hasMore.value; page++) {
         if ((hits.value[0]?.ts ?? 0) / 1e6 <= until) break;
         apply(await fetchPage(nextBefore, aborter.signal), true);

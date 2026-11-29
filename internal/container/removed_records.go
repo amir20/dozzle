@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	removedKeepFor  = 24 * time.Hour
+	RemovedKeepFor  = 24 * time.Hour
 	removedPerHost  = 20
 	removedBuffered = 64
 )
@@ -35,6 +35,10 @@ var Removed = NewRemovedRecords()
 // appends -dozzle-old-<short id> (swap.OldName).
 var renamedAway = regexp.MustCompile(`^[0-9a-f]{12}_|-dozzle-old-[0-9a-f]{12}$`)
 
+// swarmTaskSuffix is the task id Dozzle Cloud drops from a swarm task's name, keeping
+// its slot (shop_api.1.<25 chars> -> shop_api.1), as it stores every name.
+var swarmTaskSuffix = regexp.MustCompile(`^(.+\..+)\.[a-z0-9]{25}$`)
+
 // baseName is the name a container ran under before a recreate moved it aside.
 func baseName(name string) string {
 	return renamedAway.ReplaceAllString(strings.TrimPrefix(name, "/"), "")
@@ -55,6 +59,17 @@ func workloadOf(c Container) string {
 	return baseName(c.Name)
 }
 
+// Namespace is the sidebar group labels put a container in, as the UI's
+// Container.namespace reads them. Empty for none.
+func Namespace(labels map[string]string) string {
+	for _, k := range []string{"dev.dozzle.group", "coolify.projectName", "com.docker.stack.namespace", "com.docker.compose.project"} {
+		if v := labels[k]; v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
 // RemovedFrom is the record of c, removed at at.
 func RemovedFrom(c Container, at time.Time) RemovedContainer {
 	r := RemovedContainer{
@@ -62,6 +77,7 @@ func RemovedFrom(c Container, at time.Time) RemovedContainer {
 		Name:       c.Name,
 		Host:       c.Host,
 		Image:      c.Image,
+		Group:      Namespace(c.Labels),
 		OOMKilled:  c.OOMKilled,
 		FinishedAt: c.FinishedAt,
 		RemovedAt:  at.UTC(),
@@ -82,6 +98,53 @@ func (rr *RemovedRecords) Add(r RemovedContainer) {
 	kept = append(kept, r)
 	rr.byHost[r.Host] = rr.trim(kept)
 	rr.notify()
+}
+
+// FromCloud is the record of a container Dozzle Cloud holds logs for. Cloud never
+// saw it removed, so its newest stored line stands in for when it went.
+func FromCloud(id, name, host, image, group string, lastLog time.Time) RemovedContainer {
+	return RemovedContainer{
+		ID: id, Name: name, Host: host, Image: image, Group: group,
+		FinishedAt: lastLog.UTC(), RemovedAt: lastLog.UTC(), Workload: baseName(name), FromCloud: true,
+	}
+}
+
+// Seed adds what Dozzle Cloud listed (see cloud.seedRemoved), so containers removed
+// before a restart are listed again. It skips what is still here (live, by id), what
+// a running container of the same workload on its host replaced, and what rr holds
+// already: those carry the exit code Cloud never knew.
+func (rr *RemovedRecords) Seed(records []RemovedContainer, live []Container) {
+	present := make(map[string]bool, len(live))
+	running := map[string]map[string]bool{}
+	for _, c := range live {
+		present[c.ID] = true
+		if c.State == "running" {
+			if running[c.Host] == nil {
+				running[c.Host] = map[string]bool{}
+			}
+			running[c.Host][workloadOf(c)] = true
+			// Cloud names a swarm task by its slot, so a newer task in that slot replaces it.
+			running[c.Host][baseName(swarmTaskSuffix.ReplaceAllString(c.Name, "$1"))] = true
+		}
+	}
+
+	rr.mu.Lock()
+	defer rr.mu.Unlock()
+	changed := false
+	for _, r := range records {
+		held := rr.byHost[r.Host]
+		if present[r.ID] || running[r.Host][r.Workload] ||
+			slices.ContainsFunc(held, func(old RemovedContainer) bool { return old.ID == r.ID }) {
+			continue
+		}
+		held = append(held, r)
+		slices.SortStableFunc(held, func(a, b RemovedContainer) int { return a.RemovedAt.Compare(b.RemovedAt) })
+		rr.byHost[r.Host] = rr.trim(held)
+		changed = true
+	}
+	if changed {
+		rr.notify()
+	}
 }
 
 // Forget drops every record whose workload a running container on host now has
@@ -141,7 +204,7 @@ func (rr *RemovedRecords) Subscribe(ctx context.Context, ch chan<- struct{}) {
 }
 
 func (rr *RemovedRecords) trim(records []RemovedContainer) []RemovedContainer {
-	cutoff := rr.now().Add(-removedKeepFor)
+	cutoff := rr.now().Add(-RemovedKeepFor)
 	records = slices.DeleteFunc(records, func(r RemovedContainer) bool { return r.RemovedAt.Before(cutoff) })
 	if len(records) > removedPerHost {
 		records = slices.Clone(records[len(records)-removedPerHost:])

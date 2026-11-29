@@ -27,14 +27,10 @@ import (
 // container as it starts. Docker only applies a config change by creating a
 // new container, which starts, so a start is where a change shows up. An
 // in-place `docker update` (limits, restart policy) is not seen until the next
-// start. A container whose config is the same as the last one sent for its
-// name is not sent again, and neither is one announced again for a start
-// already sent. The second matters when two running containers share a name on
-// one host (an old Swarm task next to its replacement): their configs
-// alternate, and against the name alone each one would be sent on every
-// announcement. A real start of the same container, such as a failed update
-// reverted to the old one, has a new start time and is compared with the name
-// as usual.
+// start. Every start is sent, even with an unchanged config: Cloud keeps the
+// config only when it changed, but learns each container id from it, which is
+// how it lists a removed container's stored logs (ListRecentContainers). A
+// start announced again (on connect and as it starts) is sent once.
 //
 // Nothing that can hold a secret leaves Dozzle: environment variables are
 // never read here, and label values and the command go only as HMACs keyed by
@@ -73,7 +69,6 @@ func pushConfigs(ctx context.Context, hs ConfigStreamHostService, labels contain
 	started := make(chan container.Container, configChanBuf)
 	hs.SubscribeContainersStarted(ctx, started, func(_ *container.Container) bool { return true })
 
-	lastSent := map[string][]byte{}        // host/name -> the last config sent, marshalled
 	sentStarts := map[string][]sentStart{} // host/name -> its latest starts sent, oldest first
 	pushOne := func(c container.Container) {
 		// A container the store hasn't inspected yet has no config to send;
@@ -84,9 +79,6 @@ func pushConfigs(ctx context.Context, hs ConfigStreamHostService, labels contain
 		cfg := containerConfigProto(c)
 		key := c.Host + "/" + c.Name
 		sig := configSignature(cfg)
-		if prev, ok := lastSent[key]; ok && slices.Equal(prev, sig) {
-			return
-		}
 		if slices.ContainsFunc(sentStarts[key], func(s sentStart) bool {
 			return s.id == c.ID && s.startedAt.Equal(c.StartedAt) && slices.Equal(s.sig, sig)
 		}) {
@@ -97,7 +89,6 @@ func pushConfigs(ctx context.Context, hs ConfigStreamHostService, labels contain
 			log.Debug().Err(err).Str("container", c.Name).Msg("config pusher: send failed")
 			return
 		}
-		lastSent[key] = sig
 		starts := append(sentStarts[key], sentStart{id: c.ID, startedAt: c.StartedAt, sig: sig})
 		if len(starts) > startsPerName {
 			starts = starts[len(starts)-startsPerName:]
@@ -158,6 +149,7 @@ func containerConfigProto(c container.Container) *pb.ContainerConfig {
 		RestartPolicy: c.RestartPolicy,
 		NetworkMode:   c.NetworkMode,
 		StartedAt:     unixNano(c.StartedAt),
+		Group:         container.Namespace(c.Labels),
 	}
 }
 

@@ -1352,6 +1352,7 @@ removed-container:
   in-cloud: "लॉग Dozzle Cloud में रखे गए"
   banner: "Dozzle Cloud से केवल-पढ़ने वाले लॉग"
   removed-at: "{time} हटाया गया"
+  last-log: "अंतिम लॉग {time}"
   exit: "एग्ज़िट {code}"
   oom: "OOM से बंद"
   stopped: "कंटेनर रुका"

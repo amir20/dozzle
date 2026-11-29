@@ -1356,6 +1356,7 @@ removed-container:
   in-cloud: "Journaux conservés dans Dozzle Cloud"
   banner: "Journaux en lecture seule depuis Dozzle Cloud"
   removed-at: "supprimé {time}"
+  last-log: "dernier log {time}"
   exit: "sortie {code}"
   oom: "Arrêté par OOM"
   stopped: "Conteneur arrêté"

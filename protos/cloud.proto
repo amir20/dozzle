@@ -89,6 +89,15 @@ service CloudToolService {
   // to the (user_id, api_key_id) on the connection.
   rpc GetLogResume(GetLogResumeRequest) returns (GetLogResumeResponse);
 
+  // Dozzle-initiated unary call, made on connect: the containers Cloud holds
+  // stored logs for, so Dozzle can list the removed ones after a restart.
+  // Cloud knows a container from the ContainerConfig pushes and keeps those
+  // with a line stored in the window (since_ts_ns, floored at the plan's
+  // retention). Dozzle drops the ones still present. Scoped server-side to the
+  // (user_id, api_key_id) on the connection. A Cloud without this RPC answers
+  // Unimplemented and Dozzle lists only what it saw removed itself.
+  rpc ListRecentContainers(ListRecentContainersRequest) returns (ListRecentContainersResponse);
+
   // One assistant turn, opened by the Dozzle request that started it.
   //
   // Deliberately not served over ToolStream. That stream is owned by the
@@ -588,6 +597,10 @@ message ContainerConfig {
   string restart_policy = 11;
   string network_mode = 12;
   int64 started_at = 13;                // unix nanoseconds
+  // The sidebar group its labels put it in (dev.dozzle.group, Coolify project,
+  // stack namespace or compose project), in clear, so a removed container is
+  // listed in its group. Empty for none.
+  string group = 14;
 }
 
 // One container update, pushed by Dozzle after the swap commits or rolls
@@ -635,6 +648,26 @@ message GetLogResumeRequest {}
 
 message GetLogResumeResponse {
   repeated LogResumePoint points = 1;
+}
+
+message ListRecentContainersRequest {
+  // Oldest last line to include, unix nanoseconds.
+  int64 since_ts_ns = 1;
+}
+
+message ListRecentContainersResponse {
+  repeated RecentContainer containers = 1;
+}
+
+// One container Cloud holds stored lines for, as its newest ContainerConfig
+// named it.
+message RecentContainer {
+  string host_id = 1;
+  string container_id = 2;
+  string name = 3;
+  string image = 4;
+  string group = 5;           // ContainerConfig.group
+  int64 last_log_ts_ns = 6;   // newest stored line, unix nanoseconds
 }
 
 // One container's resume point, keyed like LogBatchEntry.

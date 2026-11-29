@@ -1361,6 +1361,7 @@ removed-container:
   in-cloud: "Dnevniki shranjeni v Dozzle Cloud"
   banner: "Dnevniki samo za branje iz Dozzle Cloud"
   removed-at: "odstranjen {time}"
+  last-log: "zadnji dnevnik {time}"
   exit: "izhod {code}"
   oom: "Ustavljen zaradi OOM"
   stopped: "Vsebnik ustavljen"

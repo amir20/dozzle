@@ -1,9 +1,10 @@
 <template>
   <Search />
   <ContainerLog :id show-title :scrollable="pinnedLogs.length > 0" :time-range="timeRange" v-if="currentContainer" />
-  <!-- Gone: a recreate's successor wins, then what Cloud or this Dozzle remembers. -->
+  <!-- Gone: a successor the page jumps to at once wins, then what Cloud or this Dozzle
+       remembers. A delayed redirect only offers the jump, so the old logs stay on screen. -->
   <RemovedContainerLog
-    v-else-if="removedMode && !successor"
+    v-else-if="removedMode && !(successor && automaticRedirect === 'instant')"
     :key="id"
     :id
     :removed

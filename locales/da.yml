@@ -1356,6 +1356,7 @@ removed-container:
   in-cloud: "Logs gemt i Dozzle Cloud"
   banner: "Skrivebeskyttede logs fra Dozzle Cloud"
   removed-at: "fjernet {time}"
+  last-log: "sidste log {time}"
   exit: "exit {code}"
   oom: "Stoppet af OOM"
   stopped: "Container stoppet"

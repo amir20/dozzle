@@ -1356,6 +1356,7 @@ removed-container:
   in-cloud: "日志保存在 Dozzle Cloud"
   banner: "来自 Dozzle Cloud 的只读日志"
   removed-at: "{time}移除"
+  last-log: "最后日志 {time}"
   exit: "退出码 {code}"
   oom: "因 OOM 终止"
   stopped: "容器已停止"

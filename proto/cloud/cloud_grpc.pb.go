@@ -19,18 +19,19 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CloudToolService_ToolStream_FullMethodName          = "/cloud.CloudToolService/ToolStream"
-	CloudToolService_SearchLogs_FullMethodName          = "/cloud.CloudToolService/SearchLogs"
-	CloudToolService_GetAlerts_FullMethodName           = "/cloud.CloudToolService/GetAlerts"
-	CloudToolService_GetRecentAlerts_FullMethodName     = "/cloud.CloudToolService/GetRecentAlerts"
-	CloudToolService_GetRecentDeploys_FullMethodName    = "/cloud.CloudToolService/GetRecentDeploys"
-	CloudToolService_GetFindings_FullMethodName         = "/cloud.CloudToolService/GetFindings"
-	CloudToolService_IgnoreFinding_FullMethodName       = "/cloud.CloudToolService/IgnoreFinding"
-	CloudToolService_GetPatternContext_FullMethodName   = "/cloud.CloudToolService/GetPatternContext"
-	CloudToolService_GetContainerMetrics_FullMethodName = "/cloud.CloudToolService/GetContainerMetrics"
-	CloudToolService_GetHostMetrics_FullMethodName      = "/cloud.CloudToolService/GetHostMetrics"
-	CloudToolService_GetLogResume_FullMethodName        = "/cloud.CloudToolService/GetLogResume"
-	CloudToolService_Chat_FullMethodName                = "/cloud.CloudToolService/Chat"
+	CloudToolService_ToolStream_FullMethodName           = "/cloud.CloudToolService/ToolStream"
+	CloudToolService_SearchLogs_FullMethodName           = "/cloud.CloudToolService/SearchLogs"
+	CloudToolService_GetAlerts_FullMethodName            = "/cloud.CloudToolService/GetAlerts"
+	CloudToolService_GetRecentAlerts_FullMethodName      = "/cloud.CloudToolService/GetRecentAlerts"
+	CloudToolService_GetRecentDeploys_FullMethodName     = "/cloud.CloudToolService/GetRecentDeploys"
+	CloudToolService_GetFindings_FullMethodName          = "/cloud.CloudToolService/GetFindings"
+	CloudToolService_IgnoreFinding_FullMethodName        = "/cloud.CloudToolService/IgnoreFinding"
+	CloudToolService_GetPatternContext_FullMethodName    = "/cloud.CloudToolService/GetPatternContext"
+	CloudToolService_GetContainerMetrics_FullMethodName  = "/cloud.CloudToolService/GetContainerMetrics"
+	CloudToolService_GetHostMetrics_FullMethodName       = "/cloud.CloudToolService/GetHostMetrics"
+	CloudToolService_GetLogResume_FullMethodName         = "/cloud.CloudToolService/GetLogResume"
+	CloudToolService_ListRecentContainers_FullMethodName = "/cloud.CloudToolService/ListRecentContainers"
+	CloudToolService_Chat_FullMethodName                 = "/cloud.CloudToolService/Chat"
 )
 
 // CloudToolServiceClient is the client API for CloudToolService service.
@@ -110,6 +111,14 @@ type CloudToolServiceClient interface {
 	// and Dozzle starts every container from now, as before. Scoped server-side
 	// to the (user_id, api_key_id) on the connection.
 	GetLogResume(ctx context.Context, in *GetLogResumeRequest, opts ...grpc.CallOption) (*GetLogResumeResponse, error)
+	// Dozzle-initiated unary call, made on connect: the containers Cloud holds
+	// stored logs for, so Dozzle can list the removed ones after a restart.
+	// Cloud knows a container from the ContainerConfig pushes and keeps those
+	// with a line stored in the window (since_ts_ns, floored at the plan's
+	// retention). Dozzle drops the ones still present. Scoped server-side to the
+	// (user_id, api_key_id) on the connection. A Cloud without this RPC answers
+	// Unimplemented and Dozzle lists only what it saw removed itself.
+	ListRecentContainers(ctx context.Context, in *ListRecentContainersRequest, opts ...grpc.CallOption) (*ListRecentContainersResponse, error)
 	// One assistant turn, opened by the Dozzle request that started it.
 	//
 	// Deliberately not served over ToolStream. That stream is owned by the
@@ -242,6 +251,16 @@ func (c *cloudToolServiceClient) GetLogResume(ctx context.Context, in *GetLogRes
 	return out, nil
 }
 
+func (c *cloudToolServiceClient) ListRecentContainers(ctx context.Context, in *ListRecentContainersRequest, opts ...grpc.CallOption) (*ListRecentContainersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListRecentContainersResponse)
+	err := c.cc.Invoke(ctx, CloudToolService_ListRecentContainers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *cloudToolServiceClient) Chat(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[ChatClientEvent, ChatServerEvent], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &CloudToolService_ServiceDesc.Streams[1], CloudToolService_Chat_FullMethodName, cOpts...)
@@ -332,6 +351,14 @@ type CloudToolServiceServer interface {
 	// and Dozzle starts every container from now, as before. Scoped server-side
 	// to the (user_id, api_key_id) on the connection.
 	GetLogResume(context.Context, *GetLogResumeRequest) (*GetLogResumeResponse, error)
+	// Dozzle-initiated unary call, made on connect: the containers Cloud holds
+	// stored logs for, so Dozzle can list the removed ones after a restart.
+	// Cloud knows a container from the ContainerConfig pushes and keeps those
+	// with a line stored in the window (since_ts_ns, floored at the plan's
+	// retention). Dozzle drops the ones still present. Scoped server-side to the
+	// (user_id, api_key_id) on the connection. A Cloud without this RPC answers
+	// Unimplemented and Dozzle lists only what it saw removed itself.
+	ListRecentContainers(context.Context, *ListRecentContainersRequest) (*ListRecentContainersResponse, error)
 	// One assistant turn, opened by the Dozzle request that started it.
 	//
 	// Deliberately not served over ToolStream. That stream is owned by the
@@ -383,6 +410,9 @@ func (UnimplementedCloudToolServiceServer) GetHostMetrics(context.Context, *GetH
 }
 func (UnimplementedCloudToolServiceServer) GetLogResume(context.Context, *GetLogResumeRequest) (*GetLogResumeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetLogResume not implemented")
+}
+func (UnimplementedCloudToolServiceServer) ListRecentContainers(context.Context, *ListRecentContainersRequest) (*ListRecentContainersResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListRecentContainers not implemented")
 }
 func (UnimplementedCloudToolServiceServer) Chat(grpc.BidiStreamingServer[ChatClientEvent, ChatServerEvent]) error {
 	return status.Error(codes.Unimplemented, "method Chat not implemented")
@@ -595,6 +625,24 @@ func _CloudToolService_GetLogResume_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CloudToolService_ListRecentContainers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRecentContainersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CloudToolServiceServer).ListRecentContainers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CloudToolService_ListRecentContainers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CloudToolServiceServer).ListRecentContainers(ctx, req.(*ListRecentContainersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _CloudToolService_Chat_Handler(srv interface{}, stream grpc.ServerStream) error {
 	return srv.(CloudToolServiceServer).Chat(&grpc.GenericServerStream[ChatClientEvent, ChatServerEvent]{ServerStream: stream})
 }
@@ -648,6 +696,10 @@ var CloudToolService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetLogResume",
 			Handler:    _CloudToolService_GetLogResume_Handler,
+		},
+		{
+			MethodName: "ListRecentContainers",
+			Handler:    _CloudToolService_ListRecentContainers_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

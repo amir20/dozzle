@@ -139,10 +139,18 @@ describe("removed container view", () => {
     expect(wrapper.find("[data-testid=removed-end]").text()).toBe("removed-container.stopped");
   });
 
+  test("a record read back from Cloud says when its last line was, even when it arrives after the view", async () => {
+    responses = [{ status: 200, body: { hits: [hit(2000)], hasMore: false } }];
+    const wrapper = await render({ cloud: true });
+    await wrapper.setProps({ removed: { ...record, fromCloud: true } });
+    expect(wrapper.find("[data-testid=removed-end]").text()).toContain("removed-container.last-log");
+    expect(wrapper.text()).not.toContain("removed-container.removed-at");
+  });
+
   test("a deep link pages back until its moment is loaded, then centres that line", async () => {
     responses = [
-      { status: 200, body: { hits: [hit(9000), hit(8000)], hasMore: true, nextBefore: 8000 * NS } },
-      { status: 200, body: { hits: [hit(5000), hit(4000)], hasMore: true, nextBefore: 4000 * NS } },
+      { status: 200, body: { hits: [hit(9000), hit(8000)], hasMore: true, nextBefore: String(8000 * NS) } },
+      { status: 200, body: { hits: [hit(5000), hit(4000)], hasMore: true, nextBefore: String(4000 * NS) } },
     ];
     const wrapper = await render({ removed: record, cloud: true, date: new Date(5000) });
     expect(requested[1]).toContain(`before=${8000 * NS}`);
@@ -154,9 +162,27 @@ describe("removed container view", () => {
 });
 
 describe("useRemovedContainerLogs", () => {
+  test("the cursor goes back exactly as Cloud sent it, nanoseconds and all", async () => {
+    // 1764400000000999999 is past what a JS number holds: as a number it would come
+    // back rounded up to ...001000000, inside the page already read.
+    responses = [
+      { status: 200, body: { hits: [hit(9000)], hasMore: true, nextBefore: "1764400000000999999" } },
+      { status: 200, body: { hits: [hit(5000)], hasMore: false } },
+    ];
+    const scope = effectScope();
+    const logs = scope.run(() => useRemovedContainerLogs(ref("gone123")))!;
+    await logs.load();
+    await logs.loadOlder();
+    expect(requested[1]).toContain("before=1764400000000999999");
+    scope.stop();
+  });
+
   test("an older page that fails is an error to retry, never the start of the logs", async () => {
     responses = [
-      { status: 200, body: { hits: [hit(9000), hit(8000)], hasMore: true, nextBefore: 8000 * NS, windowStart: NS } },
+      {
+        status: 200,
+        body: { hits: [hit(9000), hit(8000)], hasMore: true, nextBefore: String(8000 * NS), windowStart: NS },
+      },
       { status: 504 },
       { status: 200, body: { hits: [hit(5000)], hasMore: false, windowStart: NS } },
     ];

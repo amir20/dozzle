@@ -20,7 +20,8 @@ interface CloudLogSearchResponse {
   hasMore: boolean;
   // Cursor for the next older page. Pass back as `before=` in the URL.
   // Omitted when there's nothing more to load.
-  nextBefore?: number;
+  // Nanoseconds as a string: a JS number would round it.
+  nextBefore?: string;
   // How every match spreads over the window; first page only, and absent when
   // Cloud is older than the field or could not count in time.
   volume?: VolumeBucket[];
@@ -97,7 +98,7 @@ export function useCloudLogSearch(query: Ref<string>, regex: Ref<boolean> = ref(
   const total = ref<number | null>(null);
   // Cursor (timestamp_ns) of the last hit on the current page; 0 = at the
   // newest page. Cleared on every new query.
-  const nextBefore = ref<number>(0);
+  const nextBefore = ref("");
 
   const { available } = useCloudSearchHandoff();
 
@@ -116,7 +117,7 @@ export function useCloudLogSearch(query: Ref<string>, regex: Ref<boolean> = ref(
     loading.value = false;
     loadingMore.value = false;
     hasMore.value = false;
-    nextBefore.value = 0;
+    nextBefore.value = "";
     tookMs.value = null;
     volume.value = [];
     stepNs.value = 0;
@@ -124,11 +125,11 @@ export function useCloudLogSearch(query: Ref<string>, regex: Ref<boolean> = ref(
     total.value = null;
   }
 
-  async function fetchPage(q: string, before: number, signal: AbortSignal): Promise<CloudLogSearchResponse | null> {
+  async function fetchPage(q: string, before: string, signal: AbortSignal): Promise<CloudLogSearchResponse | null> {
     let url = withBase(`/api/cloud/search/logs?q=${encodeURIComponent(q)}&limit=20`);
     if (regex.value) url += "&regex=1";
     // The window's shape does not change as the reader pages back, so only the first page counts it.
-    url += before > 0 ? `&before=${before}` : "&volume=1";
+    url += before ? `&before=${before}` : "&volume=1";
     const res = await fetch(url, { signal });
     if (res.status === 204) return { hits: [], hasMore: false };
     if (!res.ok) {
@@ -151,12 +152,12 @@ export function useCloudLogSearch(query: Ref<string>, regex: Ref<boolean> = ref(
     loading.value = true;
     error.value = null;
     errorDetail.value = null;
-    nextBefore.value = 0;
+    nextBefore.value = "";
     tookMs.value = null;
 
     try {
       const started = performance.now();
-      const body = await fetchPage(q, 0, abortController.signal);
+      const body = await fetchPage(q, "", abortController.signal);
       if (!body) return;
       tookMs.value = Math.round(performance.now() - started);
       results.value = body.hits ?? [];
@@ -165,7 +166,7 @@ export function useCloudLogSearch(query: Ref<string>, regex: Ref<boolean> = ref(
       windowStart.value = body.windowStart ?? 0;
       total.value = body.total ?? null;
       hasMore.value = !!body.hasMore;
-      nextBefore.value = body.nextBefore ?? 0;
+      nextBefore.value = body.nextBefore ?? "";
     } catch (e) {
       if ((e as DOMException)?.name !== "AbortError") {
         error.value = e as Error;
@@ -186,7 +187,7 @@ export function useCloudLogSearch(query: Ref<string>, regex: Ref<boolean> = ref(
   // by hasMore + a separate loading flag so the input-debounced search and
   // the user-triggered pagination don't trip each other.
   async function loadMore() {
-    if (loadingMore.value || !hasMore.value || nextBefore.value <= 0) return;
+    if (loadingMore.value || !hasMore.value || !nextBefore.value) return;
     const q = query.value.trim();
     if (!q) return;
     loadingMore.value = true;
@@ -197,7 +198,7 @@ export function useCloudLogSearch(query: Ref<string>, regex: Ref<boolean> = ref(
       if (!body) return;
       results.value = [...results.value, ...(body.hits ?? [])];
       hasMore.value = !!body.hasMore;
-      nextBefore.value = body.nextBefore ?? 0;
+      nextBefore.value = body.nextBefore ?? "";
     } catch (e) {
       if ((e as DOMException)?.name !== "AbortError") error.value = e as Error;
     } finally {

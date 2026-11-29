@@ -16,7 +16,7 @@
           <template v-if="removedAt">
             <span class="text-base-content/40">·</span>
             <span class="whitespace-nowrap" :title="removedAt.toLocaleString()">
-              {{ $t("removed-container.removed-at", { time: removedAgo }) }}
+              {{ $t(atKey, { time: removedAgo }) }}
             </span>
           </template>
         </span>
@@ -118,6 +118,8 @@ const name = computed(() => removed?.name || firstHit.value?.containerName || id
 const host = computed(() => removed?.host || firstHit.value?.hostId || "");
 const hostName = computed(() => (config.hosts.length > 1 ? (hosts.value[host.value]?.name ?? host.value) : ""));
 const removedAt = computed(() => (removed ? new Date(removed.removedAt) : undefined));
+// Read back from Cloud after a restart, the time is only the newest stored line.
+const atKey = computed(() => (removed?.fromCloud ? "removed-container.last-log" : "removed-container.removed-at"));
 const removedAgo = computed(() => {
   relativeTimeTick.value;
   return removedAt.value ? toRelativeTime(removedAt.value, locale.value === "" ? undefined : locale.value) : "";
@@ -134,7 +136,7 @@ const endMarker = computed(() => {
   if (exitText.value) parts.push(exitText.value);
   if (removedAt.value) {
     const clock = removedAt.value.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    parts.push(t("removed-container.removed-at", { time: clock }));
+    parts.push(t(atKey.value, { time: clock }));
   }
   return parts.join(" · ");
 });

@@ -1359,6 +1359,7 @@ removed-container:
   in-cloud: "Günlükler Dozzle Cloud'da saklanıyor"
   banner: "Dozzle Cloud'dan salt okunur günlükler"
   removed-at: "{time} kaldırıldı"
+  last-log: "son günlük {time}"
   exit: "çıkış {code}"
   oom: "OOM nedeniyle durduruldu"
   stopped: "Konteyner durdu"

@@ -186,8 +186,8 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 	updates := make(chan container.UpdateRecord, 16)
 	container.Updates.Subscribe(r.Context(), updates)
 
-	// Removed containers carry no labels to run a per-user filter against, so a
-	// label-restricted user never gets them. Subscribed before the first send, so a
+	// Removed containers name only their group, not the labels a per-user filter
+	// checks, so a label-restricted user never gets them. Subscribed before the first send, so a
 	// removal in between is not missed.
 	sendRemoved := !h.restrictedUser(r)
 	removedChanged := make(chan struct{}, 1)

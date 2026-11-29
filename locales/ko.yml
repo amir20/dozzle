@@ -1358,6 +1358,7 @@ removed-container:
   in-cloud: "Dozzle Cloud에 로그 보관됨"
   banner: "Dozzle Cloud의 읽기 전용 로그"
   removed-at: "{time} 제거됨"
+  last-log: "마지막 로그 {time}"
   exit: "종료 코드 {code}"
   oom: "OOM으로 종료됨"
   stopped: "컨테이너 중지됨"

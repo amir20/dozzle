@@ -190,3 +190,41 @@ func TestRemovedRecords_Follow_workload_moved_to_another_node(t *testing.T) {
 	events <- ContainerEvent{Name: "create", Host: "one"} // a no-op that returns once the destroys are handled
 	assert.Equal(t, []string{"plain"}, ids(rr.List()), "an old task is no ghost while its service runs on another node")
 }
+
+func TestRemovedRecords_Seed(t *testing.T) {
+	now := time.Now()
+	rr := newTestRemoved(&now)
+	exit := 137
+	rr.Add(RemovedContainer{ID: "known", Name: "db", Host: "h1", ExitCode: &exit, RemovedAt: now})
+
+	rr.Seed([]RemovedContainer{
+		FromCloud("gone", "worker", "h1", "alpine", "shop", now.Add(-time.Hour)),
+		FromCloud("known", "db", "h1", "postgres", "", now.Add(-time.Hour)),                 // held already, with its exit code
+		FromCloud("stopped", "cron", "h1", "alpine", "", now.Add(-time.Hour)),               // still here, stopped
+		FromCloud("old-web", "web", "h1", "nginx", "", now.Add(-time.Hour)),                 // replaced by a running web
+		FromCloud("stale", "batch", "h1", "alpine", "", now.Add(-RemovedKeepFor-time.Hour)), // past the day
+	}, []Container{
+		{ID: "stopped", Name: "cron", Host: "h1", State: "exited"},
+		{ID: "new-web", Name: "web", Host: "h1", State: "running"},
+	})
+
+	list := rr.List()
+	assert.ElementsMatch(t, []string{"gone", "known"}, ids(list))
+	got := map[string]RemovedContainer{}
+	for _, r := range list {
+		got[r.ID] = r
+	}
+	assert.Equal(t, "shop", got["gone"].Group)
+	assert.Equal(t, 137, *got["known"].ExitCode, "what Dozzle saw removed keeps its exit code")
+}
+
+// Cloud names a swarm task by its slot; a newer task running in that slot replaced it.
+func TestRemovedRecords_Seed_swarm_slot_running_again(t *testing.T) {
+	now := time.Now()
+	rr := newTestRemoved(&now)
+	rr.Seed([]RemovedContainer{FromCloud("old-task", "shop_api.1", "h1", "app", "shop", now)}, []Container{
+		{ID: "new-task", Name: "shop_api.1.abcdefghijklmnopqrstuvwxy", Host: "h1", State: "running",
+			Labels: map[string]string{SwarmServiceNameLabel: "shop_api"}},
+	})
+	assert.Empty(t, rr.List())
+}

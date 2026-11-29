@@ -207,6 +207,7 @@ declare module 'vue' {
     'Mdi:console': typeof import('~icons/mdi/console')['default']
     'Mdi:contentCopy': typeof import('~icons/mdi/content-copy')['default']
     'Mdi:databaseAlertOutline': typeof import('~icons/mdi/database-alert-outline')['default']
+    'Mdi:deleteOutline': typeof import('~icons/mdi/delete-outline')['default']
     'Mdi:dotsVertical': typeof import('~icons/mdi/dots-vertical')['default']
     'Mdi:download': typeof import('~icons/mdi/download')['default']
     'Mdi:dragVertical': typeof import('~icons/mdi/drag-vertical')['default']

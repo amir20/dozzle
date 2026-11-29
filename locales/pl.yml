@@ -1358,6 +1358,7 @@ removed-container:
   in-cloud: "Logi zachowane w Dozzle Cloud"
   banner: "Logi tylko do odczytu z Dozzle Cloud"
   removed-at: "usunięty {time}"
+  last-log: "ostatni log {time}"
   exit: "kod wyjścia {code}"
   oom: "Zatrzymany przez OOM"
   stopped: "Kontener zatrzymany"
