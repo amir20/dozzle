@@ -185,4 +185,17 @@ describe("hitToLogEvent", () => {
     expect(plain.level).toBe("error");
     expect(plain.std).toBe("stderr");
   });
+
+  test("escapes HTML like the live stream does, since the entries render with v-html", () => {
+    const xss = "<img src=x onerror=alert(1)>";
+    expect(hitToLogEvent(hit(1, xss), 1).m).toBe("&lt;img src=x onerror=alert(1)&gt;");
+    expect(hitToLogEvent(hit(1, `a\n${xss}`), 1).m).toEqual([{ m: "a" }, { m: "&lt;img src=x onerror=alert(1)&gt;" }]);
+    const json = hitToLogEvent(hit(1, JSON.stringify({ msg: xss, n: 3, nested: { list: [xss] } })), 1);
+    expect(json.m).toEqual({
+      msg: "&lt;img src=x onerror=alert(1)&gt;",
+      n: 3,
+      nested: { list: ["&lt;img src=x onerror=alert(1)&gt;"] },
+    });
+    expect(json.rm).toContain(xss);
+  });
 });

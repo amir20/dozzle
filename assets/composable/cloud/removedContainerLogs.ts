@@ -8,6 +8,17 @@ interface BrowseResponse {
   windowStart?: number;
 }
 
+// Cloud stores lines as logged, but the entry components render with v-html and
+// expect what the live stream sends: every string value HTML-escaped by the server.
+function escapeValues(value: unknown): unknown {
+  if (typeof value === "string") return escapeHtml(value);
+  if (Array.isArray(value)) return value.map(escapeValues);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, escapeValues(v)]));
+  }
+  return value;
+}
+
 // The furthest a deep link pages back looking for its line, at 200 lines a page.
 const MAX_SEEK_PAGES = 10;
 
@@ -29,13 +40,14 @@ export function hitToLogEvent(hit: CloudLogHit, id: number): LogEvent {
   if (trimmed.startsWith("{")) {
     try {
       const parsed = JSON.parse(trimmed);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return { ...base, t: "complex", m: parsed };
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+        return { ...base, t: "complex", m: escapeValues(parsed) as LogEvent["m"] };
     } catch {
       // not JSON after all; a plain line
     }
   }
-  if (trimmed.includes("\n")) return { ...base, t: "group", m: trimmed.split("\n").map((m) => ({ m })) };
-  return { ...base, t: "single", m: hit.message };
+  if (trimmed.includes("\n")) return { ...base, t: "group", m: trimmed.split("\n").map((m) => ({ m: escapeHtml(m) })) };
+  return { ...base, t: "single", m: escapeHtml(hit.message) };
 }
 
 /**
