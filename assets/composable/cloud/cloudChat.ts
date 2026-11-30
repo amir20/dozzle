@@ -64,7 +64,9 @@ const streaming = ref(false);
 // row means that row, and nothing about the composer says so on its own.
 const focused = ref<ViewLogLine>();
 // Cloud keeps the thread too, so after Clear the next turn tells it to forget.
-let newThread = false;
+// Counted, not a flag: a Clear while an answer streams must outlive that turn.
+let clears = 0;
+let clearsSent = 0;
 
 export function useCloudChat() {
   const { openRail, closeRail } = useCloudRail();
@@ -86,7 +88,7 @@ export function useCloudChat() {
   /** Start over. The thread is the only thing the assistant remembers, so this
    *  is also how you tell it to stop carrying an answer that went nowhere. */
   function reset() {
-    newThread = true;
+    clears++;
     messages.value = [];
     focused.value = undefined;
     status.value = "";
@@ -101,6 +103,7 @@ export function useCloudChat() {
 
   async function ask(message: string, context: ViewContext) {
     if (!message.trim() || streaming.value) return;
+    const asOf = clears;
 
     // The focus belongs to the turn that was composed with it on screen, not to
     // the thread: the next question is about whatever the user is looking at
@@ -119,7 +122,7 @@ export function useCloudChat() {
       const res = await fetch(withBase("/api/cloud/chat"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, view, newThread }),
+        body: JSON.stringify({ message, view, newThread: asOf !== clearsSent }),
       });
 
       if (!res.ok || !res.body) {
@@ -167,7 +170,7 @@ export function useCloudChat() {
           } else if (event.kind === "done") {
             reply.visuals = event.visuals ?? [];
             // Kept until a turn lands, so one that failed asks to forget again.
-            newThread = false;
+            clearsSent = asOf;
           } else if (event.kind === "error") {
             reply.text = errorText(event.code, event.text);
             reply.error = true;

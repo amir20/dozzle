@@ -51,4 +51,18 @@ describe("useCloudChat", () => {
 
     expect([0, 1].map(sentNewThread)).toEqual([true, true]);
   });
+
+  test("Clear while an answer streams still starts a new thread next turn", async () => {
+    const chat = useCloudChat();
+    fetchMock.mockImplementation(() => Promise.resolve(sse({ kind: "done" })));
+    await chat.ask("settle", view);
+    fetchMock.mockClear();
+
+    const streaming = chat.ask("first", view);
+    chat.reset();
+    await streaming;
+    await chat.ask("second", view);
+
+    expect([0, 1].map(sentNewThread)).toEqual([false, true]);
+  });
 });
