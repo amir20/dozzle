@@ -66,6 +66,7 @@ declare global {
   const autoResetRef: typeof import('@vueuse/core').autoResetRef
   const autoUpdates: typeof import('./composable/containers/updatePolicy').autoUpdates
   const automaticRedirect: typeof import('./stores/settings').automaticRedirect
+  const baseContainerName: typeof import('./composable/containers/removedContainer').baseContainerName
   const bucketEnd: typeof import('./composable/cloud/alertsTimeline').bucketEnd
   const buildTimeline: typeof import('./composable/cloud/alertsTimeline').buildTimeline
   const buildViewContext: typeof import('./composable/logs/viewContext').buildViewContext
@@ -915,6 +916,7 @@ declare module 'vue' {
     readonly autoResetRef: UnwrapRef<typeof import('@vueuse/core')['autoResetRef']>
     readonly autoUpdates: UnwrapRef<typeof import('./composable/containers/updatePolicy')['autoUpdates']>
     readonly automaticRedirect: UnwrapRef<typeof import('./stores/settings')['automaticRedirect']>
+    readonly baseContainerName: UnwrapRef<typeof import('./composable/containers/removedContainer')['baseContainerName']>
     readonly bucketEnd: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['bucketEnd']>
     readonly buildTimeline: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['buildTimeline']>
     readonly buildViewContext: UnwrapRef<typeof import('./composable/logs/viewContext')['buildViewContext']>

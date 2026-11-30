@@ -374,6 +374,7 @@ declare module 'vue' {
     StackLog: typeof import('./components/views/StackLog.vue')['default']
     StatCard: typeof import('./components/ui/StatCard.vue')['default']
     StepModal: typeof import('./components/ui/StepModal.vue')['default']
+    StoppedContainerStat: typeof import('./components/cloud/StoppedContainerStat.vue')['default']
     'SvgSpinners:ringResize': typeof import('~icons/svg-spinners/ring-resize')['default']
     SwarmMenu: typeof import('./components/nav/SwarmMenu.vue')['default']
     Tag: typeof import('./components/ui/Tag.vue')['default']

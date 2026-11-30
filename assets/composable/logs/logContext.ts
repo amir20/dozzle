@@ -40,21 +40,21 @@ export const provideLoggingContext = (
     timeRange?: MaybeRef<TimeRange>;
   } = {},
 ) => {
-  provide(
-    loggingContextKey,
-    reactive({
-      streamConfig: { stdout, stderr },
-      containers,
-      loadingMore: false,
-      hasComplexLogs: false,
-      levels: new Set<Level>(allLevels),
-      showContainerName,
-      showHostname,
-      namePrefix: computed(() => sharedNamePrefix(containers.value)),
-      historical,
-      timeRange,
-    }),
-  );
+  const context = reactive({
+    streamConfig: { stdout, stderr },
+    containers,
+    loadingMore: false,
+    hasComplexLogs: false,
+    levels: new Set<Level>(allLevels),
+    showContainerName,
+    showHostname,
+    namePrefix: computed(() => sharedNamePrefix(containers.value)),
+    historical,
+    timeRange,
+  });
+  provide(loggingContextKey, context);
+  // The view that provides it reads the filters back when it filters its own lines.
+  return context;
 };
 
 /**

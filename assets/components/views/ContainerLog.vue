@@ -8,6 +8,14 @@
           :containers="[container]"
           v-if="container.state === 'running'"
         />
+        <!-- Stopped, the browser has nothing new to sample; Cloud has the run-up to the exit. -->
+        <StoppedContainerStat
+          v-else-if="cloudLinked && isStopped(container)"
+          :key="container.id"
+          class="ml-auto lg:hidden lg:@3xl:flex"
+          :host="container.host"
+          :id="container.id"
+        />
 
         <!-- A phone or a pinned column has no room for the chip, so the toolbar's
              menu carries its rows instead. -->
@@ -41,6 +49,7 @@
 import ViewerWithSource from "@/components/logs/ViewerWithSource.vue";
 import { ComponentExposed } from "vue-component-type-helpers";
 import type { TimeRange } from "@/composable/logs/timeRange";
+import { isStopped } from "@/models/Container";
 
 const {
   id,
@@ -68,4 +77,7 @@ provideLoggingContext(
   toRef(() => [container.value]),
   { showContainerName: false, showHostname: false, timeRange: toRef(() => timeRange) },
 );
+
+const { cloudConfig } = useCloudConfig();
+const cloudLinked = computed(() => !!cloudConfig.value?.linked);
 </script>

@@ -113,6 +113,7 @@
 
 <script lang="ts" setup>
 import type { CloudAlert } from "@/composable/cloud/cloudAlerts";
+import { Container } from "@/models/Container";
 import { deployOf, mergeRecentDeploys, useRecentDeploys } from "@/composable/cloud/recentDeploys";
 import { updateKind, updateLabels } from "@/models/ContainerUpdate";
 import { containerLiveSeries, MIN_CLOUD_POINTS } from "@/composable/cloud/liveMetrics";
@@ -154,9 +155,33 @@ onMounted(() => (deploysReady = refreshCloudDeploys()));
 // One container at a time: a merged view is many histories, and stacking them
 // in a 550px column reads as noise. The first in view is the one on screen.
 const containerId = computed(() => view.value.containers[0]?.id);
-const container = computed(() => (containerId.value ? store.allContainersById[containerId.value] : undefined));
+const liveContainer = computed(() => (containerId.value ? store.allContainersById[containerId.value] : undefined));
+// A removed container's page still has a history in Cloud, up to when it stopped; it
+// just has no live samples to fall back on.
+const removed = store.removedById(toRef(() => containerId.value ?? ""));
+const container = computed(
+  () =>
+    liveContainer.value ??
+    (removed.value
+      ? new Container({
+          id: removed.value.id,
+          name: baseContainerName(removed.value.name),
+          host: removed.value.host,
+          image: removed.value.image,
+          command: "",
+          created: new Date(0),
+          startedAt: new Date(0),
+          finishedAt: new Date(removed.value.finishedAt),
+          state: "deleted",
+          cpuLimit: 0,
+          memoryLimit: 0,
+        })
+      : undefined),
+);
 const live = computed(() =>
-  container.value ? containerLiveSeries(container.value, hosts.value[container.value.host]?.nCPU ?? 1) : undefined,
+  liveContainer.value
+    ? containerLiveSeries(liveContainer.value, hosts.value[liveContainer.value.host]?.nCPU ?? 1)
+    : undefined,
 );
 // Cloud keys these by name, and the host is half that identity, so the lookup
 // goes through the host route the rest of the container API uses.

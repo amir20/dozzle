@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/amir20/dozzle/internal/cloud"
+	"github.com/amir20/dozzle/internal/container"
 	"github.com/go-chi/chi/v5"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
@@ -38,19 +39,18 @@ func (h *handler) cloudContainerMetrics(w http.ResponseWriter, r *http.Request) 
 	// instance. A container this caller cannot see reads as one that does not
 	// exist. The lookup is also where the name comes from, which is what cloud
 	// keys these samples by.
-	service, err := h.hostService.FindContainer(hostKey(r), chi.URLParam(r, "id"), h.resolveLabels(r))
-	if err != nil {
+	name, host, until, ok := h.metricsTarget(r)
+	if !ok {
 		writeError(w, http.StatusNotFound, "container not found")
 		return
 	}
 
 	window, buckets := metricsWindow(r)
 
-	until := time.Now()
 	ctx, cancel := context.WithTimeout(r.Context(), cloudAlertsTimeout)
 	defer cancel()
 
-	result, err := h.config.Cloud.GetContainerMetrics(ctx, service.Container.Name, service.Container.Host, until.Add(-window).UnixNano(), until.UnixNano(), buckets)
+	result, err := h.config.Cloud.GetContainerMetrics(ctx, name, host, until.Add(-window).UnixNano(), until.UnixNano(), buckets)
 	if err != nil {
 		if errors.Is(err, cloud.ErrNotConfigured) {
 			writeError(w, http.StatusServiceUnavailable, "cloud not configured")
@@ -72,6 +72,37 @@ func (h *handler) cloudContainerMetrics(w http.ResponseWriter, r *http.Request) 
 	}
 
 	writeMetrics(w, result)
+}
+
+// metricsTarget is the name and host Cloud keys a container's samples by, and the end
+// of its history: now for a running container, when it stopped for a stopped or lately
+// removed one. A
+// removed record carries no labels to filter on, so a label-restricted user only
+// ever gets live ones, as the events stream withholds the records from them.
+func (h *handler) metricsTarget(r *http.Request) (name, host string, until time.Time, ok bool) {
+	id := chi.URLParam(r, "id")
+	if service, err := h.hostService.FindContainer(hostKey(r), id, h.resolveLabels(r)); err == nil {
+		c := service.Container
+		// A stopped container's history ends when it stopped, so a short window is the
+		// run-up to the exit rather than the quiet minutes since.
+		if (c.State == "exited" || c.State == "dead") && !c.FinishedAt.IsZero() {
+			return c.Name, c.Host, c.FinishedAt, true
+		}
+		return c.Name, c.Host, time.Now(), true
+	}
+	if h.restrictedUser(r) {
+		return "", "", time.Time{}, false
+	}
+	removed, found := container.Removed.Find(hostKey(r), id)
+	if !found {
+		return "", "", time.Time{}, false
+	}
+	// Its history ends when it stopped; the minutes it sat stopped before removal hold nothing.
+	end := removed.RemovedAt
+	if !removed.FinishedAt.IsZero() && removed.FinishedAt.Before(end) {
+		end = removed.FinishedAt
+	}
+	return removed.RunName(), removed.Host, end, true
 }
 
 // cloudHostMetrics reads back what Cloud kept for every host on the instance,

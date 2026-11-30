@@ -14,7 +14,7 @@
           <li class="min-w-0">
             <!-- Leads with the same icon the sidebar row carries, so health reads
                  in the one place the eye already looks for it. -->
-            <div v-if="otherContainers.length + removedSiblings.length === 0" class="flex min-w-0 items-center gap-1.5">
+            <div v-if="siblingCount <= 1" class="flex min-w-0 items-center gap-1.5">
               <ContainerIcon v-bind="iconProps" class="size-4 shrink-0" />
               <span class="truncate">{{ container.name }}</span>
             </div>
@@ -35,15 +35,13 @@
                     <span class="truncate">{{ container.name }}</span>
                     <!-- The count and caret are the only affordance for the menu, so they
                          must survive a long image tag squeezing this button. -->
-                    <span class="badge badge-xs badge-neutral shrink-0 font-sans">{{
-                      sameNameContainers.length + removedSiblings.length
-                    }}</span>
+                    <span class="badge badge-xs badge-neutral shrink-0 font-sans">{{ siblingCount }}</span>
                     <carbon:caret-down class="text-base-content/50 shrink-0" />
                   </button>
                 </template>
                 <ul class="menu w-full p-0">
                   <li class="menu-title px-2 py-1 text-xs">
-                    {{ $t("label.container", sameNameContainers.length + removedSiblings.length) }}
+                    {{ $t("label.container", siblingCount) }}
                   </li>
                   <li v-for="other in sameNameContainers" :key="other.id">
                     <router-link
@@ -162,18 +160,16 @@ const pinned = computed({
 });
 const sameNameContainers = useSameNameContainers(() => container);
 
-const otherContainers = computed(() => sameNameContainers.value.filter((c) => c.id !== container.id));
-
-// A removed name may carry what the live one drops: a swarm task id, or the rename
-// compose (<id>_name) and a Dozzle update (name-dozzle-old-<id>) make before removing
-// it, as renamedAway in removed_records.go.
-const renamed = /\.[a-z0-9]{25}$|^[0-9a-f]{12}_|-dozzle-old-[0-9a-f]{12}$/g;
+// Removed ones of the same name, this one included when it is removed itself: the menu
+// lists the page it is on, live or removed, so both read the same.
 const { removedContainers } = storeToRefs(useContainerStore());
 const removedSiblings = computed(() =>
   removedContainers.value
-    .filter((r) => r.id !== container.id && r.name.replace(renamed, "") === container.name)
+    .filter((r) => baseContainerName(r.name) === container.name)
     .sort((a, b) => +new Date(b.removedAt) - +new Date(a.removedAt)),
 );
+
+const siblingCount = computed(() => sameNameContainers.value.length + removedSiblings.value.length);
 
 // Same-name containers are usually the same service restarted, so the host only tells them
 // apart when they actually differ.

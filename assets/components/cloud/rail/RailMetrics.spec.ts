@@ -18,8 +18,9 @@ vi.mock("@/stores/config", () => ({
   default: { base: "", hosts: [{ id: "local", name: "local", memTotal: 32 * 1024 ** 3 }] },
   withBase: (p: string) => p,
 }));
+const view = vi.hoisted(() => ({ id: "abc" }));
 vi.mock("@/composable/logs/viewContext", () => ({
-  useViewContext: () => computed(() => ({ containers: [{ id: "abc" }] })),
+  useViewContext: () => computed(() => ({ containers: [{ id: view.id }] })),
 }));
 // The deploys Dozzle itself remembers. Tests set them per case.
 const updates = vi.hoisted(() => ({
@@ -62,6 +63,20 @@ vi.mock("@/stores/container", async () => {
           },
         },
         recentUpdates: updates.list,
+        // Only the store's own records name a removed container.
+        removedById: (id: { value: string }) =>
+          computed(() =>
+            id.value === "gone1"
+              ? {
+                  id: "gone1",
+                  name: "api.1.s94hadg1s1cgtvn9un26pg9rs",
+                  host: "local",
+                  image: "acme/api",
+                  finishedAt: "2026-11-30T10:00:00Z",
+                  removedAt: "2026-11-30T11:00:00Z",
+                }
+              : undefined,
+          ),
       }),
   };
 });
@@ -144,6 +159,20 @@ afterEach(() => {
 describe("<RailMetrics />", () => {
   // A fixed 120 buckets in a ~100-column chart folded pairs into 60 bars with a
   // wide gap between each.
+  test("a removed container's page reads its history under the name it ran as", async () => {
+    view.id = "gone1";
+    try {
+      respond([]);
+      const wrapper = await render();
+      expect(metricsCalls()[0][0]).toContain("/api/cloud/hosts/local/containers/gone1/metrics");
+      expect(wrapper.text()).toContain("api.1");
+      expect(wrapper.text()).not.toContain("s94hadg");
+      expect(wrapper.text()).not.toContain("cloud-rail.metrics-no-container");
+    } finally {
+      view.id = "abc";
+    }
+  });
+
   test("asks cloud for one bucket per chart column", async () => {
     respond([]);
     await render();

@@ -1,0 +1,104 @@
+<template>
+  <!-- The live strip's shape, read from Cloud: the last minutes before the container
+       stopped, since a stopped or removed container has no "now" to sample. Nothing until Cloud has enough
+       to draw, so a container that sent no stats keeps the row it had. -->
+  <div
+    v-if="points.length >= MIN_POINTS"
+    class="bg-base-content/[0.055] divide-base-content/10 flex items-stretch divide-x rounded-lg"
+    data-testid="stopped-stats"
+  >
+    <IOCard
+      v-if="hasIO"
+      :network-rx="last.networkRx ?? 0"
+      :network-tx="last.networkTx ?? 0"
+      :disk-read="last.diskRead ?? 0"
+      :disk-write="last.diskWrite ?? 0"
+    />
+
+    <StatCard label="CPU" class="@4xl:min-w-52">
+      <template #icon><ph:cpu class="size-3.5" /></template>
+      <template #value="{ hoveredValue }">
+        <span class="text-[13px] font-semibold tabular-nums">
+          {{ Math.max(0, hoveredValue ?? last.cpu).toFixed(1) }}%
+        </span>
+      </template>
+      <template #chart="{ onHoverValue, onHoverEnd }">
+        <BarChart
+          :chart-data="cpuData"
+          bar-class="text-primary"
+          class="h-4 w-full max-md:hidden"
+          @hover-value="onHoverValue"
+          @hover-end="onHoverEnd"
+        />
+      </template>
+    </StatCard>
+
+    <StatCard label="MEM" class="@4xl:min-w-52">
+      <template #icon><ph:memory class="size-3.5" /></template>
+      <template #value="{ hoveredValue }">
+        <span class="text-[13px] font-semibold tabular-nums">
+          {{ formatBytes(hoveredValue ?? last.memoryUsage, { short: true, decimals: 1 }) }}
+        </span>
+      </template>
+      <template #chart="{ onHoverValue, onHoverEnd }">
+        <BarChart
+          :chart-data="memoryData"
+          bar-class="text-secondary"
+          class="h-4 w-full max-md:hidden"
+          @hover-value="onHoverValue"
+          @hover-end="onHoverEnd"
+        />
+      </template>
+    </StatCard>
+  </div>
+</template>
+
+<script lang="ts" setup>
+import StatCard from "@/components/ui/StatCard.vue";
+import IOCard from "@/components/ui/IOCard.vue";
+import BarChart from "@/components/ui/BarChart.vue";
+
+type MetricPoint = {
+  ts: number;
+  cpu: number;
+  memory: number;
+  memoryUsage: number;
+  networkRx?: number;
+  networkTx?: number;
+  diskRead?: number;
+  diskWrite?: number;
+};
+
+const WINDOW_MINUTES = 5;
+// Fewer than this is a dot, not a chart.
+const MIN_POINTS = 2;
+
+const { host, id } = defineProps<{ host: string; id: string }>();
+
+const points = shallowRef<MetricPoint[]>([]);
+
+// The server ends a stopped or removed container's window when it stopped, so this is the run-up
+// to the exit and not the empty minutes since.
+watch(
+  () => [host, id],
+  async () => {
+    points.value = [];
+    if (!host) return;
+    try {
+      const res = await fetch(
+        withBase(`/api/cloud/hosts/${host}/containers/${id}/metrics?window=${WINDOW_MINUTES}m&buckets=60`),
+      );
+      if (res.ok) points.value = ((await res.json()) as { points?: MetricPoint[] }).points ?? [];
+    } catch {
+      // No strip is the answer to a failed read, as to an empty one.
+    }
+  },
+  { immediate: true },
+);
+
+const last = computed(() => points.value.at(-1)!);
+// An older Cloud sends no rates, which is not the same as no traffic.
+const hasIO = computed(() => points.value.some((p) => p.networkRx !== undefined || p.diskRead !== undefined));
+const cpuData = computed(() => points.value.map((p) => ({ percent: Math.max(0, p.cpu), value: Math.max(0, p.cpu) })));
+const memoryData = computed(() => points.value.map((p) => ({ percent: p.memory, value: p.memoryUsage })));
+</script>

@@ -2,7 +2,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { effectScope, ref } from "vue";
+import { effectScope, inject, ref } from "vue";
 import { createI18n } from "vue-i18n";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { ComplexLogEntry, SimpleLogEntry } from "@/models/LogEntry";
@@ -10,6 +10,7 @@ import type { RemovedContainer } from "@/types/generated/container";
 import type { CloudLogHit } from "@/composable/cloud/cloudLogSearch";
 import { hitToLogEvent, useRemovedContainerLogs } from "@/composable/cloud/removedContainerLogs";
 import { asLogEntry } from "@/models/LogEntry";
+import { loggingContextKey } from "@/composable/logs/logContext";
 import RemovedContainerLog from "./RemovedContainerLog.vue";
 
 vi.mock("@/stores/config", () => ({
@@ -39,6 +40,7 @@ const record: RemovedContainer = {
   removedAt: "2026-11-29T14:02:05Z",
 };
 
+let filters: { streamConfig: { stdout: boolean; stderr: boolean }; levels: Set<string> };
 let responses: Array<{ status: number; body?: unknown }>;
 let requested: string[];
 
@@ -69,12 +71,21 @@ async function render(props: { removed?: RemovedContainer; cloud: boolean; date?
       plugins: [router, createI18n({ legacy: false, locale: "en", missingWarn: false, fallbackWarn: false })],
       stubs: {
         ScrollableView: { template: "<div><slot name='header' /><slot /></div>" },
+        StoppedContainerStat: true,
         InlineNotice: { template: "<div data-testid='notice'><slot /></div>" },
         ContainerTitle: {
           props: ["container"],
           template: "<span data-testid='removed-name'>{{ container.name }}</span>",
         },
         Popover: { template: "<div><slot name='trigger' /><slot /></div>" },
+        // Stands in for the chip: hands the test the context its rows would change.
+        LogFilterMenu: {
+          setup() {
+            filters = inject(loggingContextKey)!;
+            return {};
+          },
+          template: "<span data-testid='filters' />",
+        },
         LogList: {
           props: ["messages"],
           template:
@@ -121,7 +132,7 @@ describe("removed container view", () => {
     responses = [{ status: 200, body: { hits: [hit(3000), hit(2000)], hasMore: false, windowStart: 1000 * NS } }];
     const wrapper = await render({ removed: record, cloud: true });
 
-    expect(wrapper.find("[data-testid=removed-banner]").text()).toBe("removed-container.banner");
+    expect(wrapper.find("[data-testid=removed-banner]").attributes("title")).toBe("removed-container.banner");
     expect(wrapper.find("[data-testid=removed-top]").text()).toBe("removed-container.start-of-logs");
     expect(wrapper.findAll("li[data-time]").map((li) => li.attributes("data-time"))).toEqual(["2000", "3000"]);
     const end = wrapper.find("[data-testid=removed-end]").text();
@@ -142,6 +153,37 @@ describe("removed container view", () => {
     const wrapper = await render({ cloud: true });
     expect(wrapper.find("[data-testid=removed-name]").text()).toBe("worker");
     expect(wrapper.find("[data-testid=removed-end]").text()).toBe("removed-container.stopped");
+  });
+
+  test("the filter chip narrows Cloud's lines by stream and level, as on a live page", async () => {
+    responses = [
+      {
+        status: 200,
+        body: {
+          hits: [{ ...hit(3000), level: "error", stream: "stderr" }, hit(2000), { ...hit(1000), level: "debug" }],
+          hasMore: false,
+        },
+      },
+    ];
+    const wrapper = await render({ removed: record, cloud: true });
+    expect(wrapper.find("[data-testid=filters]").exists()).toBe(true);
+    expect(wrapper.findAll("li[data-time]")).toHaveLength(3);
+
+    filters.streamConfig.stderr = false;
+    await flushPromises();
+    expect(wrapper.findAll("li[data-time]").map((li) => li.attributes("data-time"))).toEqual(["1000", "2000"]);
+
+    filters.levels.delete("debug");
+    await flushPromises();
+    expect(wrapper.findAll("li[data-time]").map((li) => li.attributes("data-time"))).toEqual(["2000"]);
+  });
+
+  test("a swarm task's removed name is titled as the live one, without its task id", async () => {
+    const wrapper = await render({
+      removed: { ...record, name: "shop_api.1.s94hadg1s1cgtvn9un26pg9rs" },
+      cloud: false,
+    });
+    expect(wrapper.find("[data-testid=removed-name]").text()).toBe("shop_api.1");
   });
 
   test("a record read back from Cloud says when its last line was, even when it arrives after the view", async () => {
