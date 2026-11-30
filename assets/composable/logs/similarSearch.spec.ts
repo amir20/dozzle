@@ -43,6 +43,15 @@ describe("similarSearch", () => {
     expect(finds("Deleted 5 rows", "Deleted 5 rows and more", true)).toBe(false);
   });
 
+  test("preserves surrounding whitespace in a whole field value", () => {
+    const field = { message: "\t Deleted 5 rows  \n" };
+    expect(finds(field.message, field.message, true)).toBe(true);
+    expect(finds(field.message, "\t Deleted 42 rows  \n", true)).toBe(true);
+    expect(finds(field.message, "prefix" + field.message, true)).toBe(false);
+    expect(finds(field.message, field.message + "suffix", true)).toBe(false);
+    expect(similarSearch(field.message, true)?.phrase).toBe("Deleted");
+  });
+
   test("steps over colour codes, since the server searches the line with them in", () => {
     const line = "\u001b[32mINFO\u001b[0m Deleted \u001b[1m5\u001b[0m rows";
     expect(finds(line, line)).toBe(true);
