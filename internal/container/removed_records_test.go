@@ -229,6 +229,15 @@ func TestRemovedRecords_Seed_swarm_slot_running_again(t *testing.T) {
 	assert.Empty(t, rr.List())
 }
 
+// A pod's record names only the pod, which a rollout replaces, so it would stay as a
+// ghost beside the Deployment's running pod: k8s records are not seeded.
+func TestRemovedRecords_Seed_skips_k8s_pods(t *testing.T) {
+	now := time.Now()
+	rr := newTestRemoved(&now)
+	rr.Seed([]RemovedContainer{FromCloud("old-pod", "api-7d9f8b6c4-x2k1q/api", "h1", "app", "", now, nil, false, time.Time{}, time.Time{})}, nil)
+	assert.Empty(t, rr.List())
+}
+
 // A removal Cloud was told about comes back with its exit code and removal time; one
 // it never heard of says only when its last line was.
 func TestFromCloud(t *testing.T) {

@@ -141,7 +141,8 @@ func (rr *RemovedRecords) Seed(records []RemovedContainer, live []Container) {
 	changed := false
 	for _, r := range records {
 		held := rr.byHost[r.Host]
-		if present[r.ID] || running[r.Host][r.Workload] ||
+		// shortcut: a pod's record can't be matched to its Deployment (Cloud keeps only the pod name), so k8s records aren't seeded; send the workload key if k8s needs them.
+		if strings.Contains(r.Workload, "/") || present[r.ID] || running[r.Host][r.Workload] ||
 			slices.ContainsFunc(held, func(old RemovedContainer) bool { return old.ID == r.ID }) {
 			continue
 		}

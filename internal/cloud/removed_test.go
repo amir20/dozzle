@@ -100,6 +100,3 @@ func TestPushRemovals(t *testing.T) {
 	})
 	assert.Empty(t, scoped)
 }
-
-//go:fix inline
-func ptr[T any](v T) *T { return new(v) }

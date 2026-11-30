@@ -64,9 +64,12 @@ func pushRemovals(ctx context.Context, records *container.RemovedRecords, labels
 	records.Subscribe(ctx, changed)
 	sent := map[string]bool{}
 	for {
+		// Only what records still holds, so sent stays within its cap.
+		next := map[string]bool{}
 		for _, r := range records.List() {
 			// Read back from Cloud with nothing new to tell it.
 			if sent[r.ID] || r.FromCloud {
+				next[r.ID] = sent[r.ID]
 				continue
 			}
 			if err := send(&pb.ToolResponse{Type: &pb.ToolResponse_ContainerRemoved{ContainerRemoved: removedProto(r)}}); err != nil {
@@ -74,8 +77,9 @@ func pushRemovals(ctx context.Context, records *container.RemovedRecords, labels
 				log.Debug().Err(err).Str("container", r.Name).Msg("cloud: removal send failed")
 				return
 			}
-			sent[r.ID] = true
+			next[r.ID] = true
 		}
+		sent = next
 		select {
 		case <-ctx.Done():
 			return
