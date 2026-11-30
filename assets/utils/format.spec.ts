@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatBytes, stripVersion, hashCode } from "./format";
+import { formatAgo, formatBytes, stripVersion, hashCode } from "./format";
 
 describe("formatBytes", () => {
   test("zero bytes", () => {
@@ -56,5 +56,14 @@ describe("hashCode", () => {
 
   test("differs for different input", () => {
     expect(hashCode("a")).not.toBe(hashCode("b"));
+  });
+});
+
+describe("formatAgo", () => {
+  test("seconds under a minute, then minutes with any leftover seconds", () => {
+    expect(formatAgo(0)).toBe("-0s");
+    expect(formatAgo(45_400)).toBe("-45s");
+    expect(formatAgo(240_000)).toBe("-4m");
+    expect(formatAgo(750_000)).toBe("-12m 30s");
   });
 });

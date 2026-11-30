@@ -11,11 +11,12 @@
     :title="$t('removed-container.stopped')"
     data-testid="stopped-stats"
   >
-    <!-- How far back the bars reach. A live strip needs no such label, since it is now. -->
+    <!-- How long before the exit the hovered bar is, as the live strip says how long ago. -->
     <span
-      class="text-base-content/40 pointer-events-none absolute top-1 right-2 font-mono text-[10px] leading-none"
-      data-testid="stopped-stats-span"
-      >-{{ WINDOW_MINUTES }}m</span
+      v-if="hoveredAgo"
+      class="text-base-content/50 pointer-events-none absolute top-1 right-2 font-mono text-[10px] leading-none"
+      data-testid="stat-hover-time"
+      >{{ hoveredAgo }}</span
     >
     <span class="flex items-center px-2.5">
       <mdi:history class="size-3.5 opacity-60" />
@@ -40,8 +41,10 @@
           :chart-data="cpuData"
           bar-class="text-base-content/30"
           class="h-4 w-full max-md:hidden"
-          @hover-value="onHoverValue"
-          @hover-end="onHoverEnd"
+          @hover-value="
+            (value: number, index: number, bars: number) => (onHoverValue(value), (hovered = { index, bars }))
+          "
+          @hover-end="(onHoverEnd(), (hovered = null))"
         />
       </template>
     </StatCard>
@@ -58,8 +61,10 @@
           :chart-data="memoryData"
           bar-class="text-base-content/30"
           class="h-4 w-full max-md:hidden"
-          @hover-value="onHoverValue"
-          @hover-end="onHoverEnd"
+          @hover-value="
+            (value: number, index: number, bars: number) => (onHoverValue(value), (hovered = { index, bars }))
+          "
+          @hover-end="(onHoverEnd(), (hovered = null))"
         />
       </template>
     </StatCard>
@@ -112,6 +117,16 @@ watch(
 );
 
 const last = computed(() => points.value.at(-1)!);
+
+// The bar under the pointer. BarChart folds the series into equal runs of
+// ceil(points / bars), so the run's middle point is the moment that bar stands for.
+const hovered = ref<{ index: number; bars: number } | null>(null);
+const hoveredAgo = computed(() => {
+  if (!hovered.value) return "";
+  const size = Math.ceil(points.value.length / Math.max(1, hovered.value.bars));
+  const point = points.value[Math.min(points.value.length - 1, hovered.value.index * size + Math.floor(size / 2))];
+  return point ? formatAgo(last.value.ts - point.ts) : "";
+});
 // An older Cloud sends no rates, which is not the same as no traffic.
 const hasIO = computed(() => points.value.some((p) => p.networkRx !== undefined || p.diskRead !== undefined));
 const cpuData = computed(() => points.value.map((p) => ({ percent: Math.max(0, p.cpu), value: Math.max(0, p.cpu) })));

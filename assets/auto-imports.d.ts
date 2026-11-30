@@ -158,6 +158,7 @@ declare global {
   const flattenJSONToMap: typeof import('./utils/index').flattenJSONToMap
   const foldRepeats: typeof import('./stores/settings').foldRepeats
   const forgetPlaced: typeof import('./composable/cloud/cloudAlerts').forgetPlaced
+  const formatAgo: typeof import('./utils/index').formatAgo
   const formatBucket: typeof import('./composable/cloud/metricCharts').formatBucket
   const formatBytes: typeof import('./utils/index').formatBytes
   const formatCopyBlocks: typeof import('./composable/logs/copyLogs').formatCopyBlocks
@@ -1003,6 +1004,7 @@ declare module 'vue' {
     readonly flattenJSONToMap: UnwrapRef<typeof import('./utils/index')['flattenJSONToMap']>
     readonly foldRepeats: UnwrapRef<typeof import('./stores/settings')['foldRepeats']>
     readonly forgetPlaced: UnwrapRef<typeof import('./composable/cloud/cloudAlerts')['forgetPlaced']>
+    readonly formatAgo: UnwrapRef<typeof import('./utils/index')['formatAgo']>
     readonly formatBucket: UnwrapRef<typeof import('./composable/cloud/metricCharts')['formatBucket']>
     readonly formatBytes: UnwrapRef<typeof import('./utils/index')['formatBytes']>
     readonly formatDuration: UnwrapRef<typeof import('./utils/index')['formatDuration']>
