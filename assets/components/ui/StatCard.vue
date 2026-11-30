@@ -12,6 +12,10 @@
         >{{ label }}</span
       >
       <slot name="value" :hoveredValue="hoveredValue" />
+      <!-- The card's own corner, for whatever qualifies the hovered value (its time). -->
+      <span v-if="$slots.aside" class="text-base-content/50 ms-auto shrink-0 ps-2 font-mono text-[10px]">
+        <slot name="aside" />
+      </span>
     </div>
     <slot name="chart" :onHoverValue="(v: number) => (hoveredValue = v)" :onHoverEnd="() => (hoveredValue = null)" />
   </div>

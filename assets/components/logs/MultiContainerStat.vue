@@ -2,14 +2,7 @@
   <!-- One surface, hairline-separated. Three separately tinted cards made the
        toolbar read as three competing things; here the sparklines are the only
        color, so the eye lands on the numbers. -->
-  <div class="bg-base-content/[0.055] divide-base-content/10 relative flex items-stretch divide-x rounded-lg">
-    <!-- How long ago the hovered bar is: the bars alone do not say how far back they go. -->
-    <span
-      v-if="hoveredAgo"
-      class="text-base-content/50 pointer-events-none absolute top-1 right-2 font-mono text-[10px] leading-none"
-      data-testid="stat-hover-time"
-      >{{ hoveredAgo }}</span
-    >
+  <div class="bg-base-content/[0.055] divide-base-content/10 flex items-stretch divide-x rounded-lg">
     <IOCard
       :network-rx="networkRate.rx"
       :network-tx="networkRate.tx"
@@ -23,6 +16,9 @@
       :title="t('tooltip.cpu-usage', { cpu: totalStat.cpu.toFixed(2), cores: roundCPU(limits.cpu) })"
     >
       <template #icon><ph:cpu class="size-3.5" /></template>
+      <template v-if="hovered?.chart === 'cpu'" #aside
+        ><span data-testid="stat-hover-time">{{ hoveredAgo }}</span></template
+      >
       <template #value="{ hoveredValue }">
         <span class="tabular-nums">
           <span class="text-[13px] font-semibold"> {{ Math.max(0, hoveredValue ?? totalStat.cpu).toFixed(1) }}% </span>
@@ -37,7 +33,10 @@
           bar-class="text-primary"
           class="h-4 w-full max-md:hidden"
           @hover-value="
-            (value: number, index: number, bars: number) => (onHoverValue(value), (hovered = { index, bars }))
+            (value: number, index: number, bars: number) => (
+              onHoverValue(value),
+              (hovered = { chart: 'cpu', index, bars })
+            )
           "
           @hover-end="(onHoverEnd(), (hovered = null))"
         />
@@ -52,6 +51,9 @@
       "
     >
       <template #icon><ph:memory class="size-3.5" /></template>
+      <template v-if="hovered?.chart === 'mem'" #aside
+        ><span data-testid="stat-hover-time">{{ hoveredAgo }}</span></template
+      >
       <template #value="{ hoveredValue }">
         <span class="tabular-nums">
           <span class="text-[13px] font-semibold">{{
@@ -70,7 +72,10 @@
           bar-class="text-secondary"
           class="h-4 w-full max-md:hidden"
           @hover-value="
-            (value: number, index: number, bars: number) => (onHoverValue(value), (hovered = { index, bars }))
+            (value: number, index: number, bars: number) => (
+              onHoverValue(value),
+              (hovered = { chart: 'mem', index, bars })
+            )
           "
           @hover-end="(onHoverEnd(), (hovered = null))"
         />
@@ -224,7 +229,7 @@ useIntervalFn(() => {
 
 // One sample a second, newest last. BarChart folds the series into equal runs of
 // ceil(samples / bars), so the run's middle sample is the moment that bar stands for.
-const hovered = ref<{ index: number; bars: number } | null>(null);
+const hovered = ref<{ chart: "cpu" | "mem"; index: number; bars: number } | null>(null);
 const hoveredAgo = computed(() => {
   if (!hovered.value) return "";
   const length = history.value.length;

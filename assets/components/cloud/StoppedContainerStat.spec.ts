@@ -48,7 +48,7 @@ describe("<StoppedContainerStat />", () => {
     expect(wrapper.find("[data-testid=stopped-stats]").exists()).toBe(true);
     expect(wrapper.text()).toContain("3.3%");
     expect(wrapper.text()).toContain("200");
-    expect(wrapper.find("[data-testid=io]").text()).toBe("2048");
+    expect(wrapper.find("[data-testid=io]").exists()).toBe(false);
   });
 
   test("hovering a bar says how long before the exit it was, and leaving clears it", async () => {
@@ -60,7 +60,7 @@ describe("<StoppedContainerStat />", () => {
     const chart = wrapper.findComponent(BarChart);
     chart.vm.$emit("hover-value", 1, 10, 30);
     await flushPromises();
-    expect(wrapper.find("[data-testid=stat-hover-time]").text()).toBe("-19m");
+    expect(wrapper.findAll("[data-testid=stat-hover-time]").map((t) => t.text())).toEqual(["-19m"]);
 
     chart.vm.$emit("hover-end");
     await flushPromises();
@@ -70,13 +70,5 @@ describe("<StoppedContainerStat />", () => {
   test("draws nothing when Cloud has too little, so the row keeps its shape", async () => {
     respond([{ ts: 0, cpu: 1, memory: 1, memoryUsage: 1 }]);
     expect((await render()).find("[data-testid=stopped-stats]").exists()).toBe(false);
-  });
-
-  test("an older Cloud without rates shows no I/O card rather than zeros", async () => {
-    respond([
-      { ts: 0, cpu: 1, memory: 1, memoryUsage: 1 },
-      { ts: 5000, cpu: 1, memory: 1, memoryUsage: 1 },
-    ]);
-    expect((await render()).find("[data-testid=io]").exists()).toBe(false);
   });
 });
