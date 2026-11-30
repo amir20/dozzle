@@ -3,11 +3,11 @@
        stopped, since a stopped or removed container has no "now" to sample. Nothing until
        Cloud has enough to draw, so a container that sent no stats keeps the row it had.
        In the live strip's colours the numbers read as still running, so this one is the
-       same parts gone quiet: a dashed outline for the filled panel, grey bars, muted
+       same parts gone quiet: an outline for the filled panel, grey bars, muted
        numbers, and a history glyph leading it. -->
   <div
     v-if="points.length >= MIN_POINTS"
-    class="border-base-content/20 divide-base-content/10 text-base-content/60 flex items-stretch divide-x rounded-lg border border-dashed"
+    class="border-base-content/20 divide-base-content/10 text-base-content/60 flex items-stretch divide-x rounded-lg border"
     :title="$t('removed-container.stopped')"
     data-testid="stopped-stats"
   >
