@@ -75,6 +75,24 @@ describe("ContainerTitle same-name menu", () => {
     }
   });
 
+  test("a container just destroyed is listed once, not again as its own removed record", async () => {
+    const store = useContainerStore();
+    store.containers.push(containerFixture({ id: "old1", name: "shop_api.1", state: "deleted" as never }));
+    store.removedContainers.push(gone("old1"));
+
+    const wrapper = await render(store.containers[0]);
+    expect(wrapper.find("[data-testid=switcher]").exists()).toBe(false);
+  });
+
+  test("a removed page with no local record still links to its live namesake", async () => {
+    const store = useContainerStore();
+    store.containers.push(containerFixture({ id: "live1", name: "shop_api.1" }));
+
+    const wrapper = await render(containerFixture({ id: "cloudonly", name: "shop_api.1", state: "deleted" as never }));
+    expect(wrapper.findAll("[data-testid=switcher] li a")).toHaveLength(1);
+    expect(wrapper.find("button .badge").text()).toBe("2");
+  });
+
   test("a lone container has no menu", async () => {
     const wrapper = await render(containerFixture({ id: "solo", name: "solo" }));
     expect(wrapper.find("[data-testid=switcher]").exists()).toBe(false);

@@ -160,16 +160,27 @@ const pinned = computed({
 });
 const sameNameContainers = useSameNameContainers(() => container);
 
-// Removed ones of the same name, this one included when it is removed itself: the menu
-// lists the page it is on, live or removed, so both read the same.
+// Removed ones of the same name. A container just destroyed is still in the live list
+// until its host relists, so a record whose id is listed there already is not a second row.
 const { removedContainers } = storeToRefs(useContainerStore());
-const removedSiblings = computed(() =>
-  removedContainers.value
-    .filter((r) => baseContainerName(r.name) === container.name)
-    .sort((a, b) => +new Date(b.removedAt) - +new Date(a.removedAt)),
-);
+const removedSiblings = computed(() => {
+  const live = new Set(sameNameContainers.value.map((c) => c.id));
+  return removedContainers.value
+    .filter((r) => !live.has(r.id) && baseContainerName(r.name) === container.name)
+    .sort((a, b) => +new Date(b.removedAt) - +new Date(a.removedAt));
+});
 
-const siblingCount = computed(() => sameNameContainers.value.length + removedSiblings.value.length);
+// Every container of this name, the page's own counted once whether or not a list holds
+// it: a removed page Cloud named has no local record, and its live namesake must still
+// make a menu.
+const siblingCount = computed(() => {
+  const ids = new Set([
+    container.id,
+    ...sameNameContainers.value.map((c) => c.id),
+    ...removedSiblings.value.map((r) => r.id),
+  ]);
+  return ids.size;
+});
 
 // Same-name containers are usually the same service restarted, so the host only tells them
 // apart when they actually differ.

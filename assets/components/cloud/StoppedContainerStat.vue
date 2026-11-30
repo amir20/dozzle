@@ -1,12 +1,19 @@
 <template>
   <!-- The live strip's shape, read from Cloud: the last minutes before the container
-       stopped, since a stopped or removed container has no "now" to sample. Nothing until Cloud has enough
-       to draw, so a container that sent no stats keeps the row it had. -->
+       stopped, since a stopped or removed container has no "now" to sample. Nothing until
+       Cloud has enough to draw, so a container that sent no stats keeps the row it had.
+       In the live strip's colours the numbers read as still running, so this one is the
+       same parts gone quiet: a dashed outline for the filled panel, grey bars, muted
+       numbers, and a history glyph leading it. -->
   <div
     v-if="points.length >= MIN_POINTS"
-    class="bg-base-content/[0.055] divide-base-content/10 flex items-stretch divide-x rounded-lg"
+    class="border-base-content/20 divide-base-content/10 text-base-content/60 flex items-stretch divide-x rounded-lg border border-dashed"
+    :title="$t('removed-container.stopped')"
     data-testid="stopped-stats"
   >
+    <span class="flex items-center px-2.5">
+      <mdi:history class="size-3.5 opacity-60" />
+    </span>
     <IOCard
       v-if="hasIO"
       :network-rx="last.networkRx ?? 0"
@@ -18,14 +25,14 @@
     <StatCard label="CPU" class="@4xl:min-w-52">
       <template #icon><ph:cpu class="size-3.5" /></template>
       <template #value="{ hoveredValue }">
-        <span class="text-[13px] font-semibold tabular-nums">
+        <span class="text-base-content/60 text-[13px] font-semibold tabular-nums">
           {{ Math.max(0, hoveredValue ?? last.cpu).toFixed(1) }}%
         </span>
       </template>
       <template #chart="{ onHoverValue, onHoverEnd }">
         <BarChart
           :chart-data="cpuData"
-          bar-class="text-primary"
+          bar-class="text-base-content/30"
           class="h-4 w-full max-md:hidden"
           @hover-value="onHoverValue"
           @hover-end="onHoverEnd"
@@ -36,14 +43,14 @@
     <StatCard label="MEM" class="@4xl:min-w-52">
       <template #icon><ph:memory class="size-3.5" /></template>
       <template #value="{ hoveredValue }">
-        <span class="text-[13px] font-semibold tabular-nums">
+        <span class="text-base-content/60 text-[13px] font-semibold tabular-nums">
           {{ formatBytes(hoveredValue ?? last.memoryUsage, { short: true, decimals: 1 }) }}
         </span>
       </template>
       <template #chart="{ onHoverValue, onHoverEnd }">
         <BarChart
           :chart-data="memoryData"
-          bar-class="text-secondary"
+          bar-class="text-base-content/30"
           class="h-4 w-full max-md:hidden"
           @hover-value="onHoverValue"
           @hover-end="onHoverEnd"
