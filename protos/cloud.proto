@@ -567,6 +567,10 @@ message ToolResponse {
     // and once per connection, so Cloud can keep a history of what changed.
     // request_id is empty.
     ContainerConfig container_config = 8;
+    // Unsolicited server-push: a container Dozzle saw removed, with how it
+    // ended, so a restarted Dozzle can list it again (ListRecentContainers).
+    // request_id is empty.
+    ContainerRemoved container_removed = 9;
   }
   // 7 was image_snapshot, never sent.
   reserved 7;
@@ -668,6 +672,26 @@ message RecentContainer {
   string image = 4;
   string group = 5;           // ContainerConfig.group
   int64 last_log_ts_ns = 6;   // newest stored line, unix nanoseconds
+  // How it ended, as ContainerRemoved reported it. All unset when Cloud never
+  // heard of the removal (it happened while Dozzle was down).
+  optional int32 exit_code = 7;
+  bool oom_killed = 8;
+  int64 finished_at_ns = 9;   // unix nanoseconds, 0 for unknown
+  int64 removed_at_ns = 10;   // unix nanoseconds, 0 for unknown
+}
+
+// A container Dozzle saw removed. Cloud keeps it with the container's name, so
+// the record outlives a Dozzle restart. Times are unix nanoseconds.
+message ContainerRemoved {
+  string host = 1;
+  string container_id = 2;
+  string name = 3;
+  string image = 4;
+  string group = 5;
+  optional int32 exit_code = 6; // set only when it had exited before removal
+  bool oom_killed = 7;
+  int64 finished_at = 8;
+  int64 removed_at = 9;
 }
 
 // One container's resume point, keyed like LogBatchEntry.

@@ -198,11 +198,11 @@ func TestRemovedRecords_Seed(t *testing.T) {
 	rr.Add(RemovedContainer{ID: "known", Name: "db", Host: "h1", ExitCode: &exit, RemovedAt: now})
 
 	rr.Seed([]RemovedContainer{
-		FromCloud("gone", "worker", "h1", "alpine", "shop", now.Add(-time.Hour)),
-		FromCloud("known", "db", "h1", "postgres", "", now.Add(-time.Hour)),                 // held already, with its exit code
-		FromCloud("stopped", "cron", "h1", "alpine", "", now.Add(-time.Hour)),               // still here, stopped
-		FromCloud("old-web", "web", "h1", "nginx", "", now.Add(-time.Hour)),                 // replaced by a running web
-		FromCloud("stale", "batch", "h1", "alpine", "", now.Add(-RemovedKeepFor-time.Hour)), // past the day
+		FromCloud("gone", "worker", "h1", "alpine", "shop", now.Add(-time.Hour), nil, false, time.Time{}, time.Time{}),
+		FromCloud("known", "db", "h1", "postgres", "", now.Add(-time.Hour), nil, false, time.Time{}, time.Time{}),                 // held already, with its exit code
+		FromCloud("stopped", "cron", "h1", "alpine", "", now.Add(-time.Hour), nil, false, time.Time{}, time.Time{}),               // still here, stopped
+		FromCloud("old-web", "web", "h1", "nginx", "", now.Add(-time.Hour), nil, false, time.Time{}, time.Time{}),                 // replaced by a running web
+		FromCloud("stale", "batch", "h1", "alpine", "", now.Add(-RemovedKeepFor-time.Hour), nil, false, time.Time{}, time.Time{}), // past the day
 	}, []Container{
 		{ID: "stopped", Name: "cron", Host: "h1", State: "exited"},
 		{ID: "new-web", Name: "web", Host: "h1", State: "running"},
@@ -222,9 +222,29 @@ func TestRemovedRecords_Seed(t *testing.T) {
 func TestRemovedRecords_Seed_swarm_slot_running_again(t *testing.T) {
 	now := time.Now()
 	rr := newTestRemoved(&now)
-	rr.Seed([]RemovedContainer{FromCloud("old-task", "shop_api.1", "h1", "app", "shop", now)}, []Container{
+	rr.Seed([]RemovedContainer{FromCloud("old-task", "shop_api.1", "h1", "app", "shop", now, nil, false, time.Time{}, time.Time{})}, []Container{
 		{ID: "new-task", Name: "shop_api.1.abcdefghijklmnopqrstuvwxy", Host: "h1", State: "running",
 			Labels: map[string]string{SwarmServiceNameLabel: "shop_api"}},
 	})
 	assert.Empty(t, rr.List())
+}
+
+// A removal Cloud was told about comes back with its exit code and removal time; one
+// it never heard of says only when its last line was.
+func TestFromCloud(t *testing.T) {
+	lastLog := time.Date(2026, 11, 29, 13, 0, 0, 0, time.UTC)
+	removedAt := lastLog.Add(time.Minute)
+	exit := 137
+
+	told := FromCloud("c1", "api", "h", "app", "", lastLog, &exit, true, lastLog, removedAt)
+	assert.False(t, told.FromCloud)
+	assert.Equal(t, removedAt, told.RemovedAt)
+	assert.Equal(t, 137, *told.ExitCode)
+	assert.True(t, told.OOMKilled)
+
+	unseen := FromCloud("c2", "job", "h", "app", "", lastLog, nil, false, time.Time{}, time.Time{})
+	assert.True(t, unseen.FromCloud)
+	assert.Equal(t, lastLog, unseen.RemovedAt)
+	assert.Equal(t, lastLog, unseen.FinishedAt)
+	assert.Nil(t, unseen.ExitCode)
 }

@@ -410,6 +410,11 @@ func (c *Client) connect(ctx context.Context) (wasConnected bool, err error) {
 		})
 	}
 
+	// Removals go to Cloud as they happen, so the list above has them after a restart.
+	if c.mode != deploymentAgent {
+		wg.Go(func() { pushRemovals(streamLifetime, container.Removed, c.deps.Principal.Labels, sendResp) })
+	}
+
 	// Container metrics ride the same connection and the same privacy toggle:
 	// a user who opted out of shipping log contents has opted out of shipping
 	// their containers' resource usage too.

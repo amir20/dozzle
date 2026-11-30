@@ -185,8 +185,8 @@ export interface RemovedContainer {
   finishedAt: string;
   removedAt: string;
   /**
-   * FromCloud marks a record read back from Dozzle Cloud after a restart, whose
-   * RemovedAt is only the newest stored line: Cloud never saw it removed.
+   * FromCloud marks a record read back from Dozzle Cloud whose removal Cloud never
+   * heard of (it went while Dozzle was down): RemovedAt is only its newest stored line.
    */
   fromCloud?: boolean;
 }

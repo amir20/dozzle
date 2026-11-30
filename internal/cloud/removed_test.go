@@ -36,7 +36,7 @@ func (l liveList) ListAllContainers(container.ContainerLabels) ([]container.Cont
 
 func TestSeedRemoved(t *testing.T) {
 	cloud := recentCloud{resp: &pb.ListRecentContainersResponse{Containers: []*pb.RecentContainer{
-		{HostId: "h", ContainerId: "gone", Name: "worker", Group: "shop", LastLogTsNs: time.Now().UnixNano()},
+		{HostId: "h", ContainerId: "gone", Name: "worker", Group: "shop", LastLogTsNs: time.Now().UnixNano(), ExitCode: new(int32(2)), RemovedAtNs: time.Now().UnixNano()},
 		{HostId: "h", ContainerId: "here", Name: "db", LastLogTsNs: time.Now().UnixNano()},
 	}}}
 
@@ -50,7 +50,8 @@ func TestSeedRemoved(t *testing.T) {
 	list := records.List()
 	if assert.Len(t, list, 1) {
 		assert.Equal(t, "gone", list[0].ID)
-		assert.True(t, list[0].FromCloud)
+		assert.Equal(t, 2, *list[0].ExitCode, "how it ended comes back from Cloud")
+		assert.False(t, list[0].FromCloud, "Cloud was told when it went")
 	}
 
 	// A Cloud without the RPC never will have it: done, nothing seeded.
@@ -65,3 +66,40 @@ func TestSearchLogResultCursorIsAString(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Contains(t, string(b), `"nextBefore":"1764400000000999999"`)
 }
+
+// Every removal Dozzle holds goes to Cloud with how it ended, new ones as they come;
+// one read back from Cloud without a removal is not sent back.
+func TestPushRemovals(t *testing.T) {
+	records := container.NewRemovedRecords()
+	exit := 137
+	records.Add(container.RemovedContainer{ID: "held", Name: "api", Host: "h", ExitCode: &exit, OOMKilled: true, RemovedAt: time.Now()})
+	records.Seed([]container.RemovedContainer{
+		container.FromCloud("unseen", "job", "h", "app", "", time.Now(), nil, false, time.Time{}, time.Time{}),
+	}, nil)
+
+	sent := make(chan *pb.ContainerRemoved, 4)
+	send := func(r *pb.ToolResponse) error { sent <- r.GetContainerRemoved(); return nil }
+	go pushRemovals(t.Context(), records, nil, send)
+
+	first := <-sent
+	assert.Equal(t, "held", first.GetContainerId())
+	assert.Equal(t, int32(137), first.GetExitCode())
+	assert.True(t, first.GetOomKilled())
+
+	records.Add(container.RemovedContainer{ID: "later", Name: "worker", Host: "h", RemovedAt: time.Now()})
+	later := <-sent
+	assert.Equal(t, "later", later.GetContainerId())
+	assert.Nil(t, later.ExitCode, "never exited, so no exit code")
+	assert.Empty(t, sent, "the one Cloud never saw removed is not sent back")
+
+	// A label-scoped link sends nothing: a record carries no labels to check.
+	scoped := make(chan *pb.ContainerRemoved, 1)
+	pushRemovals(t.Context(), records, container.ContainerLabels{"app": {"x"}}, func(r *pb.ToolResponse) error {
+		scoped <- r.GetContainerRemoved()
+		return nil
+	})
+	assert.Empty(t, scoped)
+}
+
+//go:fix inline
+func ptr[T any](v T) *T { return new(v) }

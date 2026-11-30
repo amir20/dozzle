@@ -100,13 +100,21 @@ func (rr *RemovedRecords) Add(r RemovedContainer) {
 	rr.notify()
 }
 
-// FromCloud is the record of a container Dozzle Cloud holds logs for. Cloud never
-// saw it removed, so its newest stored line stands in for when it went.
-func FromCloud(id, name, host, image, group string, lastLog time.Time) RemovedContainer {
-	return RemovedContainer{
-		ID: id, Name: name, Host: host, Image: image, Group: group,
-		FinishedAt: lastLog.UTC(), RemovedAt: lastLog.UTC(), Workload: baseName(name), FromCloud: true,
+// FromCloud is the record of a container Dozzle Cloud holds logs for, with how it
+// ended when a Dozzle pushed its removal (removedAt set). Without that, Cloud never
+// saw it go, so its newest stored line stands in for when it went.
+func FromCloud(id, name, host, image, group string, lastLog time.Time, exitCode *int, oomKilled bool, finishedAt, removedAt time.Time) RemovedContainer {
+	r := RemovedContainer{
+		ID: id, Name: name, Host: host, Image: image, Group: group, Workload: baseName(name),
+		ExitCode: exitCode, OOMKilled: oomKilled, FinishedAt: finishedAt.UTC(), RemovedAt: removedAt.UTC(),
 	}
+	if removedAt.IsZero() {
+		r.RemovedAt, r.FromCloud = lastLog.UTC(), true
+	}
+	if finishedAt.IsZero() {
+		r.FinishedAt = r.RemovedAt
+	}
+	return r
 }
 
 // Seed adds what Dozzle Cloud listed (see cloud.seedRemoved), so containers removed

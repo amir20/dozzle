@@ -253,8 +253,8 @@ type RemovedContainer struct {
 	OOMKilled  bool      `json:"oomKilled,omitempty"`
 	FinishedAt time.Time `json:"finishedAt"`
 	RemovedAt  time.Time `json:"removedAt"`
-	// FromCloud marks a record read back from Dozzle Cloud after a restart, whose
-	// RemovedAt is only the newest stored line: Cloud never saw it removed.
+	// FromCloud marks a record read back from Dozzle Cloud whose removal Cloud never
+	// heard of (it went while Dozzle was down): RemovedAt is only its newest stored line.
 	FromCloud bool `json:"fromCloud,omitempty"`
 	// Workload is what a successor shares with it (see workloadOf), kept to forget
 	// the record once one runs.
