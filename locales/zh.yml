@@ -228,6 +228,8 @@ error:
   logs-skipped: 显示 {total} 个隐藏条目
   container-not-found: 容器未找到。
   container-not-found-hint: 它可能已被删除，或其主机已无法访问。
+  removed-logs-connect: "连接 Dozzle Cloud 以保留已删除容器的日志"
+  removed-logs-stream: "将日志发送到 Dozzle Cloud 以保留已删除容器的日志"
   nothing-running: "这里没有运行中的容器"
   nothing-running-hint: "此视图中的容器都没有在运行。只要有一个启动，日志就会显示在这里。"
   action-failed: 操作失败
@@ -1349,3 +1351,19 @@ reclaim:
   schedule-desc: "清理所有主机上未使用的镜像、已停止的容器和构建缓存。永远不会删除卷。"
   last-run: "上次运行于 {when} 释放了 {size}。"
   last-run-failed: "有 {count} 台主机无法清理，请查看日志。 | 有 {count} 台主机无法清理，请查看日志。"
+removed-container:
+  pill: "已移除"
+  in-cloud: "日志保存在 Dozzle Cloud"
+  banner: "来自 Dozzle Cloud 的只读日志"
+  removed-at: "{time}移除"
+  last-log: "最后日志 {time}"
+  exit: "退出码 {code}"
+  oom: "因 OOM 终止"
+  stopped: "容器已停止"
+  start-of-logs: "已存储日志的开头"
+  past-retention: "更早的日志已超出 Dozzle Cloud 的保留期限"
+  no-logs: "此容器没有任何日志发送到 Dozzle Cloud。"
+  no-logs-docs: "选择要发送的内容"
+  local-only: "{name} 已于{time}移除。"
+  cloud-keeps: "Dozzle Cloud 会保留已移除容器的日志。"
+  load-failed: "无法从 Dozzle Cloud 加载日志。"

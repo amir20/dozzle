@@ -237,6 +237,33 @@ func roundedInt(v float64) int64 {
 	return int64(math.Round(v))
 }
 
+// RemovedContainer is what Dozzle remembers of a container after the engine removed
+// it, so the sidebar can still list it and its page can say what it was. Only the
+// last day is kept, in memory: a restart forgets them, which is fine because Dozzle
+// Cloud holds the logs and this only names them.
+type RemovedContainer struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Host  string `json:"host"`
+	Image string `json:"image"`
+	// Group is the sidebar group it was listed in (see Namespace).
+	Group string `json:"group,omitempty"`
+	// ExitCode is set only when the container had exited before it was removed.
+	ExitCode   *int      `json:"exitCode,omitempty"`
+	OOMKilled  bool      `json:"oomKilled,omitempty"`
+	FinishedAt time.Time `json:"finishedAt"`
+	RemovedAt  time.Time `json:"removedAt"`
+	// FromCloud marks a record read back from Dozzle Cloud whose removal Cloud never
+	// heard of (it went while Dozzle was down): RemovedAt is only its newest stored line.
+	FromCloud bool `json:"fromCloud,omitempty"`
+	// Replaced marks a record a running container of the same workload took over:
+	// the sidebar hides it, the container's title menu still lists it.
+	Replaced bool `json:"replaced,omitempty"`
+	// Workload is what a successor shares with it (see workloadOf), kept to forget
+	// the record once one runs.
+	Workload string `json:"-"`
+}
+
 // ContainerEvent represents events that are triggered
 type ContainerEvent struct {
 	Name            string            `json:"name"`

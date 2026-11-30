@@ -237,6 +237,8 @@ error:
       povezovanjem z API-jem. Preverite omrežno povezavo in poskusite znova.
   container-not-found: Zabojnika ni bilo mogoče najti
   container-not-found-hint: Morda je bil odstranjen ali pa njegov gostitelj ni več dosegljiv.
+  removed-logs-connect: "Povežite Dozzle Cloud, da ohranite dnevnike odstranjenih vsebnikov"
+  removed-logs-stream: "Pošiljajte dnevnike v Dozzle Cloud, da ohranite dnevnike odstranjenih vsebnikov"
   nothing-running: "Tu nič ne teče"
   nothing-running-hint: "Noben vsebnik v tem pogledu ne teče. Dnevniki se prikažejo tukaj, ko se kateri zažene."
   action-failed: Dejanje Neuspešno
@@ -1354,3 +1356,19 @@ reclaim:
   schedule-desc: "Neuporabljene slike, ustavljeni vsebniki in predpomnilnik gradnje na vseh gostiteljih. Nosilci se nikoli ne izbrišejo."
   last-run: "Zadnji zagon je sprostil {size} {when}."
   last-run-failed: "{count} gostitelja ni bilo mogoče počistiti, poglejte dnevnike. | {count} gostiteljev ni bilo mogoče počistiti, poglejte dnevnike."
+removed-container:
+  pill: "Odstranjen"
+  in-cloud: "Dnevniki shranjeni v Dozzle Cloud"
+  banner: "Dnevniki samo za branje iz Dozzle Cloud"
+  removed-at: "odstranjen {time}"
+  last-log: "zadnji dnevnik {time}"
+  exit: "izhod {code}"
+  oom: "Ustavljen zaradi OOM"
+  stopped: "Vsebnik ustavljen"
+  start-of-logs: "Začetek shranjenih dnevnikov"
+  past-retention: "Starejše vrstice so zunaj obdobja hrambe Dozzle Cloud"
+  no-logs: "Za ta vsebnik v Dozzle Cloud ni bil poslan noben dnevnik."
+  no-logs-docs: "Izbira, kaj se pošilja"
+  local-only: "{name} je bil odstranjen {time}."
+  cloud-keeps: "Dozzle Cloud hrani dnevnike odstranjenih vsebnikov."
+  load-failed: "Dnevnikov iz Dozzle Cloud ni bilo mogoče naložiti."

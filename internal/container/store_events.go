@@ -110,6 +110,15 @@ func (s *Store) run() {
 		select {
 		case event := <-s.events:
 			log.Trace().Str("event", event.Name).Str("id", event.ActorID).Msg("received container event")
+			// The engine's destroy names nothing but the id, and the container is gone
+			// from the map once handled, so it carries the last state the store held
+			// for whoever remembers removed containers (RemovedRecords.Follow).
+			if event.Name == "destroy" && event.Container == nil {
+				if c, ok := s.containers.Load(event.ActorID); ok {
+					last := *c
+					event.Container = &last
+				}
+			}
 			s.handleEvent(event)
 			s.broadcast(event)
 

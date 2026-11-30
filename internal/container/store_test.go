@@ -13,6 +13,7 @@ import (
 	"github.com/puzpuzpuz/xsync/v4"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 )
 
 type mockedClient struct {
@@ -582,7 +583,11 @@ func TestStore_lifecycleEvents(t *testing.T) {
 	assert.Equal(t, "unhealthy", state().Health)
 
 	feed <- ContainerEvent{Name: "destroy", ActorID: "1234"}
-	waitForEvent(t, events, "destroy")
+	destroyed := waitForEvent(t, events, "destroy")
+	// the last state the store held, for whoever remembers removed containers
+	if assert.NotNil(t, destroyed.Container) {
+		assert.Equal(t, "c-1234", destroyed.Container.Name)
+	}
 	containers, err := store.ListContainers(t.Context(), ContainerLabels{})
 	assert.NoError(t, err)
 	assert.Empty(t, containers)
@@ -1426,6 +1431,43 @@ func TestStore_refreshReportsMissedEvents(t *testing.T) {
 	assert.Equal(t, []string{"destroy:removed", "die:died", "start:new", "start:restarted"}, eventNames(missed))
 }
 
+// A container removed while the stream was down is already gone from the map when
+// its destroy is replayed, so the destroy has to bring its last state for Follow.
+func TestStore_replayedDestroyCarriesTheContainer(t *testing.T) {
+	gone := loadedContainer("gone", "exited")
+	gone.Name = "worker"
+	gone.ExitCode = 137
+
+	client := new(mockedClient)
+	client.On("Host").Return(Host{ID: "localhost"})
+	store := bareStore(t, client)
+	store.containers.Store(gone.ID, &gone)
+	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{}, nil)
+
+	missed, err := store.refresh(true)
+	require.NoError(t, err)
+	require.Equal(t, []string{"destroy:gone"}, eventNames(missed))
+	_, inMap := store.containers.Load("gone")
+	require.False(t, inMap, "the refresh already dropped it")
+
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	rr := newTestRemoved(&now)
+	changed := make(chan struct{}, 1)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	rr.Subscribe(ctx, changed)
+	events := make(chan ContainerEvent)
+	go rr.Follow(ctx, events, func(string) map[string]bool { return map[string]bool{} })
+	events <- missed[0]
+	<-changed
+
+	list := rr.List()
+	require.Len(t, list, 1)
+	assert.Equal(t, "worker", list[0].Name)
+	require.NotNil(t, list[0].ExitCode)
+	assert.Equal(t, 137, *list[0].ExitCode)
+}
+
 // A light refresh trusts fully loaded entries: no inspect, only the listed state.
 func TestStore_lightRefreshDoesNotReinspect(t *testing.T) {
 	client := new(mockedClient)
@@ -1634,4 +1676,31 @@ func TestStore_inspectPartialSkipsWhatLoadedWhileQueued(t *testing.T) {
 	<-done
 
 	client.AssertNumberOfCalls(t, "FindContainer", 1)
+}
+
+type countingStatsCollector struct{ starts, stops atomic.Int32 }
+
+func (c *countingStatsCollector) Subscribe(context.Context, chan<- ContainerStat) {}
+func (c *countingStatsCollector) Start(context.Context) bool                      { c.starts.Add(1); return false }
+func (c *countingStatsCollector) Stop()                                           { c.stops.Add(1) }
+
+// A subscription for the whole process (the removed-containers follower) must not
+// hold every container's stats stream open with no one watching.
+func TestStore_subscribeWithoutStats(t *testing.T) {
+	client := new(mockedClient)
+	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{}, nil)
+	client.On("Host").Return(Host{ID: "localhost"})
+	feedEvents(client)
+	stats := &countingStatsCollector{}
+	store := NewStore(t.Context(), client, stats, ContainerLabels{})
+
+	ctx, cancel := context.WithCancel(t.Context())
+	store.SubscribeEvents(WithoutStats(ctx), make(chan ContainerEvent, 1))
+	cancel()
+	assert.Eventually(t, func() bool { return store.subscribers.Size() == 0 }, 5*time.Second, 5*time.Millisecond)
+	assert.Zero(t, stats.starts.Load())
+	assert.Zero(t, stats.stops.Load(), "never started, so never released")
+
+	store.SubscribeEvents(t.Context(), make(chan ContainerEvent, 1))
+	assert.Eventually(t, func() bool { return stats.starts.Load() == 1 }, time.Second, 5*time.Millisecond, "a plain subscriber still starts stats")
 }

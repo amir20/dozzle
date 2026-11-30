@@ -228,6 +228,8 @@ error:
   logs-skipped: 숨겨진 항목 {total}개 보기
   container-not-found: 컨테이너를 찾을 수 없습니다
   container-not-found-hint: 삭제되었거나 호스트에 더 이상 연결할 수 없습니다.
+  removed-logs-connect: "Dozzle Cloud를 연결하면 제거된 컨테이너의 로그를 보관합니다"
+  removed-logs-stream: "Dozzle Cloud로 로그를 스트리밍하면 제거된 컨테이너의 로그를 보관합니다"
   nothing-running: "실행 중인 항목이 없습니다"
   nothing-running-hint: "이 보기의 컨테이너 중 실행 중인 것이 없습니다. 하나라도 시작되면 여기에 로그가 표시됩니다."
   action-failed: 작업 실패
@@ -1351,3 +1353,19 @@ reclaim:
   schedule-desc: "모든 호스트의 사용하지 않는 이미지, 중지된 컨테이너, 빌드 캐시를 정리합니다. 볼륨은 삭제하지 않습니다."
   last-run: "마지막 실행에서 {when} {size}를 확보했습니다."
   last-run-failed: "호스트 {count}개를 정리하지 못했습니다. 로그를 확인하세요. | 호스트 {count}개를 정리하지 못했습니다. 로그를 확인하세요."
+removed-container:
+  pill: "제거됨"
+  in-cloud: "Dozzle Cloud에 로그 보관됨"
+  banner: "Dozzle Cloud의 읽기 전용 로그"
+  removed-at: "{time} 제거됨"
+  last-log: "마지막 로그 {time}"
+  exit: "종료 코드 {code}"
+  oom: "OOM으로 종료됨"
+  stopped: "컨테이너 중지됨"
+  start-of-logs: "저장된 로그의 시작"
+  past-retention: "이전 줄은 Dozzle Cloud 보관 기간이 지났습니다"
+  no-logs: "이 컨테이너의 로그는 Dozzle Cloud로 전송되지 않았습니다."
+  no-logs-docs: "전송할 항목 선택"
+  local-only: "{name}이(가) {time} 제거되었습니다."
+  cloud-keeps: "Dozzle Cloud는 제거된 컨테이너의 로그를 보관합니다."
+  load-failed: "Dozzle Cloud에서 로그를 불러오지 못했습니다."

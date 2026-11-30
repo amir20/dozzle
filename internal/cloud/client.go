@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
@@ -52,6 +53,10 @@ type Client struct {
 	// that as unknown.
 	mode           string
 	swarmClusterID string
+	// removedSeeded is set once Cloud's list of removed containers was read. It is
+	// read once a process: every instance reconnects at once after a Cloud
+	// deploy, and removals while connected or not are recorded here anyway.
+	removedSeeded  atomic.Bool
 	streamLogsFunc func() bool
 	target         string
 	plaintext      bool
@@ -393,6 +398,21 @@ func (c *Client) connect(ctx context.Context) (wasConnected bool, err error) {
 		})
 	} else {
 		log.Debug().Msg("host service does not support log streaming; skipping")
+	}
+
+	// Removed containers are named from Cloud's list, which outlives a restart. An
+	// agent's host is listed by the server it reports to.
+	if live, ok := c.deps.HostService.(liveContainers); ok && c.mode != deploymentAgent && !c.removedSeeded.Load() {
+		wg.Go(func() {
+			if seedRemoved(metadata.NewOutgoingContext(streamLifetime, md), client, live, c.deps.Principal.Labels, container.Removed) {
+				c.removedSeeded.Store(true)
+			}
+		})
+	}
+
+	// Removals go to Cloud as they happen, so the list above has them after a restart.
+	if c.mode != deploymentAgent {
+		wg.Go(func() { pushRemovals(streamLifetime, container.Removed, c.deps.Principal.Labels, sendResp) })
 	}
 
 	// Container metrics ride the same connection and the same privacy toggle:

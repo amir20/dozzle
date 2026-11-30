@@ -2,6 +2,7 @@ import { acceptHMRUpdate, defineStore } from "pinia";
 import { Ref, UnwrapNestedRefs } from "vue";
 import type { ContainerHealth, ContainerJson, ContainerStat } from "@/types/Container";
 import type { ContainerUpdate } from "@/models/ContainerUpdate";
+import type { RemovedContainer } from "@/types/generated/container";
 import type { AutoPruneRun } from "@/composable/setup/setup";
 import { Container } from "@/models/Container";
 import i18n from "@/modules/i18n";
@@ -33,6 +34,8 @@ type EventsStream = {
   "update-host": Host;
   "host-metrics": HostMetrics;
   "container-health": { actorId: string; health: ContainerHealth };
+  // Every container removed in the last day, newest first, resent whole on each change.
+  "removed-containers": RemovedContainer[];
 };
 
 export const useContainerStore = defineStore("container", () => {
@@ -44,6 +47,9 @@ export const useContainerStore = defineStore("container", () => {
   const recentUpdates = ref<ContainerUpdate[]>([]);
   // The last scheduled clean up, sent only when it is recent and did something.
   const lastAutoPrune = ref<AutoPruneRun>();
+  // What the server remembers of containers removed lately, so their page and the
+  // sidebar can still name them. Never sent to a label-restricted user.
+  const removedContainers = ref<RemovedContainer[]>([]);
 
   let es: EventSource | null = null;
   // True once the first list has arrived, and never false again: views gate their
@@ -169,6 +175,8 @@ export const useContainerStore = defineStore("container", () => {
 
     on("auto-prune", (run) => (lastAutoPrune.value = run ?? undefined));
 
+    on("removed-containers", (list) => (removedContainers.value = list ?? []));
+
     on("update-host", (host) => {
       if (host.removed) {
         removeHost(host.id, host.endpoint);
@@ -283,6 +291,8 @@ export const useContainerStore = defineStore("container", () => {
 
   const findContainerById = (id: string) => allContainersById.value[id];
 
+  const removedById = (id: Ref<string>) => computed(() => removedContainers.value.find((c) => c.id === id.value));
+
   const containersByHost = computed(() =>
     containers.value.reduce(
       (acc, container) => {
@@ -308,6 +318,8 @@ export const useContainerStore = defineStore("container", () => {
     containers,
     recentUpdates,
     lastAutoPrune,
+    removedContainers,
+    removedById,
     allContainersById,
     containersByHost,
     visibleContainers,

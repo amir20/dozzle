@@ -231,6 +231,8 @@ error:
   logs-skipped: Tampilkan {total} entri tersembunyi
   container-not-found: Kontainer tidak ditemukan
   container-not-found-hint: Kontainer mungkin telah dihapus, atau host-nya tidak lagi dapat dijangkau.
+  removed-logs-connect: "Hubungkan Dozzle Cloud untuk menyimpan log container yang dihapus"
+  removed-logs-stream: "Alirkan log ke Dozzle Cloud untuk menyimpan log container yang dihapus"
   nothing-running: "Tidak ada yang berjalan di sini"
   nothing-running-hint: "Tidak ada kontainer di tampilan ini yang sedang berjalan. Log akan muncul di sini begitu salah satunya dimulai."
   action-failed: Tindakan Gagal
@@ -1361,3 +1363,19 @@ reclaim:
   schedule-desc: "Image yang tidak dipakai, kontainer yang berhenti, dan build cache di semua host. Volume tidak pernah dihapus."
   last-run: "Proses terakhir mengosongkan {size} {when}."
   last-run-failed: "{count} host tidak bisa dibersihkan, lihat log. | {count} host tidak bisa dibersihkan, lihat log."
+removed-container:
+  pill: "Dihapus"
+  in-cloud: "Log disimpan di Dozzle Cloud"
+  banner: "Log hanya-baca dari Dozzle Cloud"
+  removed-at: "dihapus {time}"
+  last-log: "log terakhir {time}"
+  exit: "exit {code}"
+  oom: "Dihentikan karena OOM"
+  stopped: "Container berhenti"
+  start-of-logs: "Awal log yang tersimpan"
+  past-retention: "Baris yang lebih lama sudah melewati masa simpan Dozzle Cloud"
+  no-logs: "Tidak ada log yang dikirim ke Dozzle Cloud untuk container ini."
+  no-logs-docs: "Memilih apa yang dikirim"
+  local-only: "{name} dihapus {time}."
+  cloud-keeps: "Dozzle Cloud menyimpan log container yang sudah dihapus."
+  load-failed: "Gagal memuat log dari Dozzle Cloud."

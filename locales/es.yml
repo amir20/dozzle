@@ -228,6 +228,8 @@ error:
   logs-skipped: Mostrar {total} entradas ocultas
   container-not-found: Contenedor no encontrado.
   container-not-found-hint: Puede que se haya eliminado o que su host ya no esté accesible.
+  removed-logs-connect: "Conecta Dozzle Cloud para conservar los logs de los contenedores eliminados"
+  removed-logs-stream: "Envía los logs a Dozzle Cloud para conservar los de los contenedores eliminados"
   nothing-running: "No hay nada en ejecución"
   nothing-running-hint: "Ninguno de los contenedores de esta vista está en ejecución. Los logs aparecerán aquí en cuanto se inicie uno."
   action-failed: Acción Fallida
@@ -1349,3 +1351,19 @@ reclaim:
   schedule-desc: "Imágenes sin usar, contenedores detenidos y caché de compilación en todos los hosts. Los volúmenes nunca se eliminan."
   last-run: "La última ejecución liberó {size} {when}."
   last-run-failed: "{count} host no se pudo limpiar, revisa los logs. | {count} hosts no se pudieron limpiar, revisa los logs."
+removed-container:
+  pill: "Eliminado"
+  in-cloud: "Registros guardados en Dozzle Cloud"
+  banner: "Registros de solo lectura de Dozzle Cloud"
+  removed-at: "eliminado {time}"
+  last-log: "último log {time}"
+  exit: "salida {code}"
+  oom: "Detenido por OOM"
+  stopped: "Contenedor detenido"
+  start-of-logs: "Inicio de los registros guardados"
+  past-retention: "Las líneas más antiguas superan la retención de Dozzle Cloud"
+  no-logs: "No se enviaron registros a Dozzle Cloud para este contenedor."
+  no-logs-docs: "Elegir qué se envía"
+  local-only: "{name} se eliminó {time}."
+  cloud-keeps: "Dozzle Cloud guarda los registros de los contenedores eliminados."
+  load-failed: "No se pudieron cargar los registros de Dozzle Cloud."

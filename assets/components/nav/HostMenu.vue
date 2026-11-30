@@ -74,45 +74,63 @@
           :open="isOpen(label, !collapsedGroups.has(label))"
           @update:open="setOpen(label, $event, (open) => setCollapsed(collapsedGroups, label, open))"
         >
-          <template #actions>
-            <NavMergeLink :to="{ name: '/merged/[ids]', params: { ids: containers.map(({ id }) => id).join(',') } }" />
+          <template #actions v-if="liveIds(containers)">
+            <NavMergeLink :to="{ name: '/merged/[ids]', params: { ids: liveIds(containers) } }" />
           </template>
 
-          <Popup v-for="item in containers" :key="item.id">
+          <template v-for="item in containers" :key="item.id">
+            <!-- Removed lately: a muted row in its own group, opening what Cloud kept. -->
             <NavItem
+              v-if="isRemoved(item)"
               :to="{ name: '/container/[id]', params: { id: item.id } }"
               :label="item.name"
-              :title="item.name"
-              :class="[
-                item.state,
-                {
-                  'highlight-new': item.isNew,
-                  'is-merged': isMerged && isStreaming(item.id),
-                  'is-active': historyId === item.id,
-                },
-              ]"
-              @click.alt.stop.prevent="pinnedStore.pinContainer(item)"
-              @animationend="item.isNew = false"
+              :title="`${item.name} · ${removedAgo(item)}`"
+              class="text-base-content/40"
+              data-testid="removed-row"
             >
               <template #icon>
-                <svg-spinners:ring-resize v-if="item.isNew" class="text-secondary size-4" />
-                <ContainerIcon v-else :state="item.state" :health="item.health" :slug="item.icon" class="size-5" />
+                <ContainerIcon state="deleted" :slug="iconSlugForImage(item.image)" class="size-5" />
               </template>
-              <!-- The tint alone reads as "selected"; the arrows say why several rows
+              <template #trailing v-if="cloudAvailable">
+                <mdi:cloud-outline class="size-3.5" :title="$t('removed-container.in-cloud')" />
+              </template>
+            </NavItem>
+            <Popup v-else>
+              <NavItem
+                :to="{ name: '/container/[id]', params: { id: item.id } }"
+                :label="item.name"
+                :title="item.name"
+                :class="[
+                  item.state,
+                  {
+                    'highlight-new': item.isNew,
+                    'is-merged': isMerged && isStreaming(item.id),
+                    'is-active': historyId === item.id,
+                  },
+                ]"
+                @click.alt.stop.prevent="pinnedStore.pinContainer(item)"
+                @animationend="item.isNew = false"
+              >
+                <template #icon>
+                  <svg-spinners:ring-resize v-if="item.isNew" class="text-secondary size-4" />
+                  <ContainerIcon v-else :state="item.state" :health="item.health" :slug="item.icon" class="size-5" />
+                </template>
+                <!-- The tint alone reads as "selected"; the arrows say why several rows
                    are selected at once, and the clock that the row is open at a past
                    moment rather than live. The history route is a sibling of the live
                    one, so router-link never marks the row active on its own. -->
-              <template #trailing v-if="historyId === item.id">
-                <mdi:history class="size-3.5" />
+                <template #trailing v-if="historyId === item.id">
+                  <mdi:history class="size-3.5" />
+                </template>
+                <template #trailing v-else-if="isMerged && isStreaming(item.id)">
+                  <ph:arrows-merge class="size-3.5" />
+                </template>
+              </NavItem>
+              <template #content>
+                <ContainerPopup :container="item" />
               </template>
-              <template #trailing v-else-if="isMerged && isStreaming(item.id)">
-                <ph:arrows-merge class="size-3.5" />
-              </template>
-            </NavItem>
-            <template #content>
-              <ContainerPopup :container="item" />
-            </template>
-          </Popup>
+            </Popup>
+          </template>
         </NavGroup>
       </ul>
       <p class="text-base-content/40 px-2 py-1 text-sm" v-if="filtering && visibleMenuItems.length === 0">
@@ -124,9 +142,11 @@
 
 <script lang="ts" setup>
 import { Container } from "@/models/Container";
+import type { RemovedContainer } from "@/types/generated/container";
 import { sessionHost } from "@/composable/app/storage";
 import { useStreamedContainers } from "@/composable/containers/streamedContainers";
 import { showAllContainers, groupContainers } from "@/stores/settings";
+import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
 
 import Pin from "~icons/ph/map-pin-simple";
 import Stack from "~icons/ph/stack";
@@ -134,7 +154,7 @@ import Folder from "~icons/ph/folders";
 import Containers from "~icons/octicon/container-24";
 
 const containerStore = useContainerStore();
-const { visibleContainers } = storeToRefs(containerStore);
+const { visibleContainers, removedContainers } = storeToRefs(containerStore);
 
 const pinnedStore = usePinnedLogsStore();
 
@@ -232,10 +252,15 @@ const sorter = (a: Container, b: Container) => {
   }
 };
 
+type Row = Container | RemovedContainer;
+const isRemoved = (row: Row): row is RemovedContainer => !(row instanceof Container);
+// Removed rows can't be merged; a group of only removed ones gets no merge link.
+const liveIds = (rows: Row[]) => rows.flatMap((r) => (isRemoved(r) ? [] : [r.id])).join(",");
+
 const menuItems = computed(() => {
-  const namespaced: Record<string, Container[]> = {};
-  const pinned = [];
-  const singular = [];
+  const namespaced: Record<string, Row[]> = {};
+  const pinned: Row[] = [];
+  const singular: Row[] = [];
 
   for (const item of sortedContainers.value) {
     const namespace = item.namespace;
@@ -246,6 +271,22 @@ const menuItems = computed(() => {
       namespaced[namespace].push(item);
     } else {
       singular.push(item);
+    }
+  }
+
+  // Shown with stopped containers only: the toggle already means "not just what runs".
+  // Appended after the live rows, so each group lists what runs, then what stopped, then what went.
+  if (showAllContainers.value) {
+    for (const item of removedContainers.value) {
+      // A running container took its place: its title menu lists it instead.
+      if (item.host !== sessionHost.value || item.replaced) continue;
+      const namespace = item.group;
+      if (namespace) {
+        namespaced[namespace] ||= [];
+        namespaced[namespace].push(item);
+      } else {
+        singular.push(item);
+      }
     }
   }
 
@@ -266,7 +307,10 @@ const menuItems = computed(() => {
     }
   }
 
-  singular.sort(sorter);
+  singular.sort(
+    (a, b) =>
+      Number(isRemoved(a)) - Number(isRemoved(b)) || (isRemoved(a) ? 0 : sorter(a as Container, b as Container)),
+  );
 
   if (singular.length) {
     items.push({
@@ -280,6 +324,14 @@ const menuItems = computed(() => {
 });
 
 const { query, active: filtering, filterGroups, isOpen, setOpen } = useListFilter();
+
+const { available: cloudAvailable } = useCloudSearchHandoff();
+const { t } = useI18n();
+function removedAgo(item: RemovedContainer) {
+  relativeTimeTick.value;
+  const time = toRelativeTime(new Date(item.removedAt), locale.value === "" ? undefined : locale.value, "narrow");
+  return t(item.fromCloud ? "removed-container.last-log" : "removed-container.removed-at", { time });
+}
 
 // Built-in buckets (pinned, running) are labelled by a locale key, not a name
 // anyone would type, so only a compose project's own name can match a whole group.
@@ -304,7 +356,8 @@ watch(
   [() => route.name, () => (route.params as { id?: string }).id],
   ([name, id]) => {
     if (containerRoutes.includes(name as string) && id) {
-      const container = containerStore.findContainerById(id as string);
+      const container =
+        containerStore.findContainerById(id as string) ?? containerStore.removedContainers.find((c) => c.id === id);
       if (container) {
         setHost(container.host);
       }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/amir20/dozzle/internal/cloud"
@@ -20,11 +21,17 @@ import (
 // short enough that the (debounced) UI stays responsive.
 const cloudSearchTimeout = 3 * time.Second
 
+// browseLimit is the page size, and its cap, for browse mode.
+const browseLimit = 200
+
 // cloudSearchLogs proxies a search query to Doligence Cloud over the existing
 // authenticated gRPC connection. Identity is derived server-side from the
 // API key — this handler passes neither user nor instance ids.
 //
 // Status mapping:
+//
+// With no q but a containerId it browses that container's stored lines instead
+// (see SearchLogsRequest in protos/cloud.proto).
 //
 //	200 — hits returned (may be empty)
 //	204 — streamLogs is disabled; nothing to search
@@ -48,7 +55,14 @@ func (h *handler) cloudSearchLogs(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := r.URL.Query().Get("q")
-	if q == "" {
+	hostID := r.URL.Query().Get("hostId")
+	containerID := r.URL.Query().Get("containerId")
+	// Browse mode: no query but one container is that container's stored lines,
+	// newest first. It is how a removed container's page reads its logs back.
+	browse := strings.TrimSpace(q) == "" && containerID != ""
+	if browse {
+		q = ""
+	} else if q == "" {
 		writeError(w, http.StatusBadRequest, "missing q")
 		return
 	}
@@ -63,17 +77,16 @@ func (h *handler) cloudSearchLogs(w http.ResponseWriter, r *http.Request) {
 	// can't tie up the keystroke path with an oversized request. ParseInt
 	// with bitSize=32 guarantees the value fits in int32, so the cast is
 	// provably safe (out-of-range parses return an error and fall through).
-	limit := int32(20)
+	// Browse mode reads pages of a log rather than matches, so it pages 200 at a time.
+	limit, maxLimit := int64(20), int64(50)
+	if browse {
+		limit, maxLimit = browseLimit, browseLimit
+	}
 	if v := r.URL.Query().Get("limit"); v != "" {
 		if n, err := strconv.ParseInt(v, 10, 32); err == nil && n > 0 {
-			if n > 50 {
-				n = 50
-			}
-			limit = int32(n)
+			limit = min(n, maxLimit)
 		}
 	}
-	hostID := r.URL.Query().Get("hostId")
-	containerID := r.URL.Query().Get("containerId")
 	// Pagination cursor — pass-through to Cloud. 0 (the default) means
 	// "newest"; subsequent pages send back the prior response's nextBefore.
 	var before int64
@@ -86,15 +99,20 @@ func (h *handler) cloudSearchLogs(w http.ResponseWriter, r *http.Request) {
 	// The histogram above the results; the page asks for it on its first page only.
 	// Cloud counts every container on the instance and the buckets carry no
 	// container to filter on, so a label-restricted caller never gets one.
-	volume := r.URL.Query().Get("volume") == "1" && !h.restrictedUser(r)
+	volume := r.URL.Query().Get("volume") == "1" && !h.restrictedUser(r) && !browse
 
 	// Set by the in-log find handoff. Cloud owns what a find query means.
-	regex := r.URL.Query().Get("regex") == "1"
+	regex := r.URL.Query().Get("regex") == "1" && !browse
 
 	ctx, cancel := context.WithTimeout(r.Context(), cloudSearchTimeout)
 	defer cancel()
 
-	result, err := h.config.Cloud.SearchLogs(ctx, q, limit, hostID, containerID, before, volume, regex)
+	result, err := h.config.Cloud.SearchLogs(ctx, q, int32(limit), hostID, containerID, before, volume, regex)
+	// A Cloud older than browse mode refuses an empty query. Nothing it stored can be
+	// read back then, which the page shows the same way as no lines at all.
+	if browse && status.Code(err) == codes.InvalidArgument {
+		result, err = &cloud.SearchLogResult{Hits: []cloud.SearchLogHit{}}, nil
+	}
 	if err != nil {
 		if errors.Is(err, cloud.ErrNotConfigured) {
 			writeError(w, http.StatusServiceUnavailable, "cloud not configured")

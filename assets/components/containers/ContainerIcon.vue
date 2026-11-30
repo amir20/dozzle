@@ -17,6 +17,7 @@
       <cil:check-circle v-if="health === 'healthy'" class="status-badge" />
       <mdi:alert-circle v-else-if="health === 'unhealthy'" class="status-badge" />
       <cil:media-pause v-else-if="state === 'paused'" class="status-badge" />
+      <mdi:delete-outline v-else-if="state === 'deleted'" class="status-badge" />
       <span v-else class="status-badge status-dot"></span>
     </template>
 
@@ -25,6 +26,7 @@
       <cil:check-circle v-if="health === 'healthy'" class="size-full" />
       <mdi:alert-circle v-else-if="health === 'unhealthy'" class="size-full" />
       <cil:media-pause v-else-if="state === 'paused'" class="size-full" />
+      <mdi:delete-outline v-else-if="state === 'deleted'" class="size-full" />
       <mdi:circle-medium v-else class="size-full" />
     </template>
   </div>

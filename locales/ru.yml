@@ -228,6 +228,8 @@ error:
   logs-skipped: Показать {total} скрытых записей
   container-not-found: Контейнер не найден.
   container-not-found-hint: Возможно, он был удалён или его хост больше недоступен.
+  removed-logs-connect: "Подключите Dozzle Cloud, чтобы сохранять логи удалённых контейнеров"
+  removed-logs-stream: "Отправляйте логи в Dozzle Cloud, чтобы сохранять логи удалённых контейнеров"
   nothing-running: "Здесь ничего не запущено"
   nothing-running-hint: "Ни один контейнер в этом представлении не запущен. Логи появятся здесь, как только какой-нибудь запустится."
   action-failed: Действие не выполнено
@@ -1349,3 +1351,19 @@ reclaim:
   schedule-desc: "Неиспользуемые образы, остановленные контейнеры и кэш сборки на всех хостах. Тома никогда не удаляются."
   last-run: "Последний запуск освободил {size} {when}."
   last-run-failed: "Не удалось очистить {count} хост, смотрите логи. | Не удалось очистить {count} хоста, смотрите логи."
+removed-container:
+  pill: "Удалён"
+  in-cloud: "Логи хранятся в Dozzle Cloud"
+  banner: "Логи только для чтения из Dozzle Cloud"
+  removed-at: "удалён {time}"
+  last-log: "последний лог {time}"
+  exit: "код выхода {code}"
+  oom: "Остановлен из-за OOM"
+  stopped: "Контейнер остановлен"
+  start-of-logs: "Начало сохранённых логов"
+  past-retention: "Более старые строки вышли за срок хранения Dozzle Cloud"
+  no-logs: "Для этого контейнера логи в Dozzle Cloud не отправлялись."
+  no-logs-docs: "Выбор того, что отправляется"
+  local-only: "{name} удалён {time}."
+  cloud-keeps: "Dozzle Cloud хранит логи удалённых контейнеров."
+  load-failed: "Не удалось загрузить логи из Dozzle Cloud."

@@ -14,7 +14,7 @@
           <li class="min-w-0">
             <!-- Leads with the same icon the sidebar row carries, so health reads
                  in the one place the eye already looks for it. -->
-            <div v-if="otherContainers.length === 0" class="flex min-w-0 items-center gap-1.5">
+            <div v-if="otherContainers.length + removedSiblings.length === 0" class="flex min-w-0 items-center gap-1.5">
               <ContainerIcon v-bind="iconProps" class="size-4 shrink-0" />
               <span class="truncate">{{ container.name }}</span>
             </div>
@@ -35,13 +35,15 @@
                     <span class="truncate">{{ container.name }}</span>
                     <!-- The count and caret are the only affordance for the menu, so they
                          must survive a long image tag squeezing this button. -->
-                    <span class="badge badge-xs badge-neutral shrink-0 font-sans">{{ sameNameContainers.length }}</span>
+                    <span class="badge badge-xs badge-neutral shrink-0 font-sans">{{
+                      sameNameContainers.length + removedSiblings.length
+                    }}</span>
                     <carbon:caret-down class="text-base-content/50 shrink-0" />
                   </button>
                 </template>
                 <ul class="menu w-full p-0">
                   <li class="menu-title px-2 py-1 text-xs">
-                    {{ $t("label.container", sameNameContainers.length) }}
+                    {{ $t("label.container", sameNameContainers.length + removedSiblings.length) }}
                   </li>
                   <li v-for="other in sameNameContainers" :key="other.id">
                     <router-link
@@ -66,6 +68,22 @@
                       </div>
                     </router-link>
                   </li>
+                  <!-- Removed ones of the same name, newest first: their logs open read-only. -->
+                  <li v-for="gone in removedSiblings" :key="gone.id">
+                    <router-link
+                      :to="{ name: '/container/[id]', params: { id: gone.id } }"
+                      active-class="menu-active"
+                      class="grid grid-cols-[auto_1fr_auto] items-center gap-x-3"
+                      :title="gone.name"
+                    >
+                      <mdi:delete-outline class="text-base-content/50 size-3" />
+                      <span class="text-base-content/70 font-mono text-xs">{{ gone.id.slice(0, 12) }}</span>
+                      <div class="flex flex-col text-right font-sans leading-tight">
+                        <span class="text-base-content/70 text-xs">{{ $t("removed-container.pill") }}</span>
+                        <RelativeTime :date="new Date(gone.removedAt)" class="text-base-content/50 text-[11px]" />
+                      </div>
+                    </router-link>
+                  </li>
                 </ul>
               </Popover>
             </div>
@@ -79,6 +97,7 @@
          of the row, so the labelled copy of this lives in the toolbar menu, which is
          the only copy a phone gets: there the name needs the room more. -->
     <button
+      v-if="pinnable"
       class="icon-btn shrink-0 max-md:hidden"
       :class="pinned ? 'text-secondary' : 'text-base-content/40 hover:text-base-content'"
       :aria-pressed="pinned"
@@ -119,7 +138,7 @@
 <script lang="ts" setup>
 import { Container, lastTransition } from "@/models/Container";
 
-const { container } = defineProps<{ container: Container }>();
+const { container, pinnable = true } = defineProps<{ container: Container; pinnable?: boolean }>();
 
 const { copy } = useCopy();
 
@@ -144,6 +163,17 @@ const pinned = computed({
 const sameNameContainers = useSameNameContainers(() => container);
 
 const otherContainers = computed(() => sameNameContainers.value.filter((c) => c.id !== container.id));
+
+// A removed name may carry what the live one drops: a swarm task id, or the rename
+// compose (<id>_name) and a Dozzle update (name-dozzle-old-<id>) make before removing
+// it, as renamedAway in removed_records.go.
+const renamed = /\.[a-z0-9]{25}$|^[0-9a-f]{12}_|-dozzle-old-[0-9a-f]{12}$/g;
+const { removedContainers } = storeToRefs(useContainerStore());
+const removedSiblings = computed(() =>
+  removedContainers.value
+    .filter((r) => r.id !== container.id && r.name.replace(renamed, "") === container.name)
+    .sort((a, b) => +new Date(b.removedAt) - +new Date(a.removedAt)),
+);
 
 // Same-name containers are usually the same service restarted, so the host only tells them
 // apart when they actually differ.

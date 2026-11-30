@@ -21,7 +21,9 @@ type SearchLogResult struct {
 	// NextBefore is the cursor to pass back as `before` (HTTP) /
 	// before_ts_ns (gRPC) to fetch the next older page. 0 when HasMore
 	// is false.
-	NextBefore int64 `json:"nextBefore,omitempty"`
+	// A string in JSON: nanoseconds since 1970 are past what a JS number holds
+	// exactly, and a rounded cursor repeats or skips lines at the page boundary.
+	NextBefore int64 `json:"nextBefore,string,omitempty"`
 	// Volume is how the matches spread over the window, when the caller asked
 	// for it and Cloud could answer. StepNs is the bucket width.
 	Volume []SearchVolumeBucket `json:"volume,omitempty"`

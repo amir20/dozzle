@@ -228,6 +228,8 @@ error:
   logs-skipped: Pokaż {total} ukrytych wpisów
   container-not-found: Kontener nie został znaleziony
   container-not-found-hint: Mógł zostać usunięty lub jego host nie jest już osiągalny.
+  removed-logs-connect: "Połącz Dozzle Cloud, aby zachować logi usuniętych kontenerów"
+  removed-logs-stream: "Przesyłaj logi do Dozzle Cloud, aby zachować logi usuniętych kontenerów"
   nothing-running: "Nic tu nie działa"
   nothing-running-hint: "Żaden z kontenerów w tym widoku nie działa. Logi pojawią się tutaj, gdy któryś się uruchomi."
   action-failed: Akcja Nieudana
@@ -1351,3 +1353,19 @@ reclaim:
   schedule-desc: "Nieużywane obrazy, zatrzymane kontenery i cache budowania na wszystkich hostach. Wolumeny nigdy nie są usuwane."
   last-run: "Ostatnie uruchomienie zwolniło {size} {when}."
   last-run-failed: "Nie udało się wyczyścić {count} hosta, sprawdź logi. | Nie udało się wyczyścić {count} hostów, sprawdź logi."
+removed-container:
+  pill: "Usunięty"
+  in-cloud: "Logi zachowane w Dozzle Cloud"
+  banner: "Logi tylko do odczytu z Dozzle Cloud"
+  removed-at: "usunięty {time}"
+  last-log: "ostatni log {time}"
+  exit: "kod wyjścia {code}"
+  oom: "Zatrzymany przez OOM"
+  stopped: "Kontener zatrzymany"
+  start-of-logs: "Początek zapisanych logów"
+  past-retention: "Starsze wiersze wykraczają poza okres przechowywania Dozzle Cloud"
+  no-logs: "Do Dozzle Cloud nie wysłano żadnych logów tego kontenera."
+  no-logs-docs: "Wybór tego, co jest wysyłane"
+  local-only: "{name} został usunięty {time}."
+  cloud-keeps: "Dozzle Cloud przechowuje logi usuniętych kontenerów."
+  load-failed: "Nie udało się wczytać logów z Dozzle Cloud."

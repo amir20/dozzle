@@ -297,8 +297,11 @@ func (s *Store) missedEvents(previous map[string]*Container, containers []Contai
 	for _, c := range diff.died {
 		add("die", c)
 	}
+	// The entry is already gone from the map, so the destroy carries the last state
+	// the store held, as Store.run fills in for a live one.
 	for _, c := range diff.removed {
-		add("destroy", c)
+		last := *c
+		missed = append(missed, ContainerEvent{Name: "destroy", ActorID: c.ID, Host: c.Host, Time: time.Now(), Container: &last})
 	}
 	for _, c := range containers {
 		cur, ok := s.containers.Load(c.ID)

@@ -186,6 +186,15 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 	updates := make(chan container.UpdateRecord, 16)
 	container.Updates.Subscribe(r.Context(), updates)
 
+	// Removed containers name only their group, not the labels a per-user filter
+	// checks, so a label-restricted user never gets them. Subscribed before the first send, so a
+	// removal in between is not missed.
+	sendRemoved := !h.restrictedUser(r)
+	removedChanged := make(chan struct{}, 1)
+	if sendRemoved {
+		container.Removed.Subscribe(r.Context(), removedChanged)
+	}
+
 	for _, err := range errors {
 		log.Warn().Err(err).Msg("error listing containers")
 		if hostNotAvailableError, ok := err.(*hostservice.HostUnavailableError); ok {
@@ -204,6 +213,12 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 
 	if err := sseWriter.Event("containers-changed", allContainers); err != nil {
 		logWriteError(err, "error writing containers to event stream")
+	}
+
+	if sendRemoved {
+		if err := sseWriter.Event("removed-containers", container.Removed.List()); err != nil {
+			logWriteError(err, "error writing removed containers to event stream")
+		}
 	}
 
 	for _, u := range recentUpdates(container.Updates.Recent(), time.Now(), updateVisible) {
@@ -367,6 +382,11 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 					logWriteError(err, "error writing event to event stream")
 					return
 				}
+			}
+		case <-removedChanged:
+			if err := sseWriter.Event("removed-containers", container.Removed.List()); err != nil {
+				logWriteError(err, "error writing removed containers to event stream")
+				return
 			}
 		case u := <-updates:
 			if !updateVisible(u) {

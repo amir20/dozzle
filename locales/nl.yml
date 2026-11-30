@@ -228,6 +228,8 @@ error:
   logs-skipped: Toon {total} verborgen items
   container-not-found: Container niet gevonden
   container-not-found-hint: Mogelijk is hij verwijderd, of is de host niet meer bereikbaar.
+  removed-logs-connect: "Verbind Dozzle Cloud om logs van verwijderde containers te bewaren"
+  removed-logs-stream: "Stream logs naar Dozzle Cloud om logs van verwijderde containers te bewaren"
   nothing-running: "Hier draait niets"
   nothing-running-hint: "Geen van de containers in deze weergave draait. Logs verschijnen hier zodra er een start."
   action-failed: Actie Mislukt
@@ -1350,3 +1352,19 @@ reclaim:
   schedule-desc: "Ongebruikte images, gestopte containers en build-cache op alle hosts. Volumes worden nooit verwijderd."
   last-run: "Laatste run maakte {size} vrij, {when}."
   last-run-failed: "{count} host kon niet worden opgeruimd, zie de logs. | {count} hosts konden niet worden opgeruimd, zie de logs."
+removed-container:
+  pill: "Verwijderd"
+  in-cloud: "Logs bewaard in Dozzle Cloud"
+  banner: "Alleen-lezen logs uit Dozzle Cloud"
+  removed-at: "verwijderd {time}"
+  last-log: "laatste log {time}"
+  exit: "exit {code}"
+  oom: "Gestopt door OOM"
+  stopped: "Container gestopt"
+  start-of-logs: "Begin van de bewaarde logs"
+  past-retention: "Oudere regels vallen buiten de bewaartermijn van Dozzle Cloud"
+  no-logs: "Er zijn geen logs naar Dozzle Cloud verzonden voor deze container."
+  no-logs-docs: "Kiezen wat er wordt verzonden"
+  local-only: "{name} is {time} verwijderd."
+  cloud-keeps: "Dozzle Cloud bewaart logs van verwijderde containers."
+  load-failed: "De logs konden niet uit Dozzle Cloud worden geladen."

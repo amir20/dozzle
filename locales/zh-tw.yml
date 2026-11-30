@@ -228,6 +228,8 @@ error:
   logs-skipped: 顯示 {total} 個隱藏項目
   container-not-found: 找不到容器
   container-not-found-hint: 它可能已被移除，或其主機已無法連線。
+  removed-logs-connect: "連接 Dozzle Cloud 以保留已移除容器的日誌"
+  removed-logs-stream: "將日誌傳送到 Dozzle Cloud 以保留已移除容器的日誌"
   nothing-running: "這裡沒有執行中的容器"
   nothing-running-hint: "此檢視中的容器都沒有在執行。只要有一個啟動，日誌就會顯示在這裡。"
   action-failed: 操作失敗
@@ -1351,3 +1353,19 @@ reclaim:
   schedule-desc: "清理所有主機上未使用的映像、已停止的容器和建置快取。永遠不會刪除磁碟區。"
   last-run: "上次執行於 {when} 釋放了 {size}。"
   last-run-failed: "有 {count} 台主機無法清理，請查看日誌。 | 有 {count} 台主機無法清理，請查看日誌。"
+removed-container:
+  pill: "已移除"
+  in-cloud: "日誌保存在 Dozzle Cloud"
+  banner: "來自 Dozzle Cloud 的唯讀日誌"
+  removed-at: "{time}移除"
+  last-log: "最後日誌 {time}"
+  exit: "結束代碼 {code}"
+  oom: "因 OOM 終止"
+  stopped: "容器已停止"
+  start-of-logs: "已儲存日誌的開頭"
+  past-retention: "更早的日誌已超過 Dozzle Cloud 的保留期限"
+  no-logs: "此容器沒有任何日誌傳送到 Dozzle Cloud。"
+  no-logs-docs: "選擇要傳送的內容"
+  local-only: "{name} 已於{time}移除。"
+  cloud-keeps: "Dozzle Cloud 會保留已移除容器的日誌。"
+  load-failed: "無法從 Dozzle Cloud 載入日誌。"

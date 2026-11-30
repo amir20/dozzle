@@ -228,6 +228,8 @@ error:
   logs-skipped: Vis {total} skjulte indtastninger
   container-not-found: Container ikke fundet
   container-not-found-hint: Den kan være fjernet, eller dens vært kan ikke længere nås.
+  removed-logs-connect: "Forbind Dozzle Cloud for at beholde logs fra fjernede containere"
+  removed-logs-stream: "Stream logs til Dozzle Cloud for at beholde fjernede containeres logs"
   nothing-running: "Intet kører her"
   nothing-running-hint: "Ingen af containerne i denne visning kører. Logs vises her, så snart en starter."
   action-failed: Handling Mislykkedes
@@ -1349,3 +1351,19 @@ reclaim:
   schedule-desc: "Ubrugte images, stoppede containere og build-cache på alle værter. Volumes slettes aldrig."
   last-run: "Sidste kørsel frigjorde {size} {when}."
   last-run-failed: "{count} vært kunne ikke ryddes op, se loggene. | {count} værter kunne ikke ryddes op, se loggene."
+removed-container:
+  pill: "Fjernet"
+  in-cloud: "Logs gemt i Dozzle Cloud"
+  banner: "Skrivebeskyttede logs fra Dozzle Cloud"
+  removed-at: "fjernet {time}"
+  last-log: "sidste log {time}"
+  exit: "exit {code}"
+  oom: "Stoppet af OOM"
+  stopped: "Container stoppet"
+  start-of-logs: "Start på gemte logs"
+  past-retention: "Ældre linjer er uden for Dozzle Clouds opbevaringsperiode"
+  no-logs: "Der blev ikke sendt nogen logs til Dozzle Cloud for denne container."
+  no-logs-docs: "Vælg hvad der sendes"
+  local-only: "{name} blev fjernet {time}."
+  cloud-keeps: "Dozzle Cloud gemmer logs fra fjernede containere."
+  load-failed: "Kunne ikke hente logs fra Dozzle Cloud."

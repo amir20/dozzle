@@ -228,6 +228,8 @@ error:
   logs-skipped: Afficher {total} entrées cachées
   container-not-found: Conteneur non trouvé
   container-not-found-hint: Il a peut-être été supprimé, ou son hôte n'est plus joignable.
+  removed-logs-connect: "Connectez Dozzle Cloud pour garder les logs des conteneurs supprimés"
+  removed-logs-stream: "Envoyez les logs à Dozzle Cloud pour garder ceux des conteneurs supprimés"
   nothing-running: "Rien ne tourne ici"
   nothing-running-hint: "Aucun des conteneurs de cette vue n'est en cours d'exécution. Les logs s'afficheront ici dès que l'un d'eux démarrera."
   action-failed: Action Échouée
@@ -1349,3 +1351,19 @@ reclaim:
   schedule-desc: "Images inutilisées, conteneurs arrêtés et cache de build sur tous les hôtes. Les volumes ne sont jamais supprimés."
   last-run: "Le dernier passage a libéré {size} {when}."
   last-run-failed: "{count} hôte n'a pas pu être nettoyé, voir les logs. | {count} hôtes n'ont pas pu être nettoyés, voir les logs."
+removed-container:
+  pill: "Supprimé"
+  in-cloud: "Journaux conservés dans Dozzle Cloud"
+  banner: "Journaux en lecture seule depuis Dozzle Cloud"
+  removed-at: "supprimé {time}"
+  last-log: "dernier log {time}"
+  exit: "sortie {code}"
+  oom: "Arrêté par OOM"
+  stopped: "Conteneur arrêté"
+  start-of-logs: "Début des journaux conservés"
+  past-retention: "Les lignes plus anciennes dépassent la durée de conservation de Dozzle Cloud"
+  no-logs: "Aucun journal n'a été envoyé à Dozzle Cloud pour ce conteneur."
+  no-logs-docs: "Choisir ce qui est envoyé"
+  local-only: "{name} a été supprimé {time}."
+  cloud-keeps: "Dozzle Cloud conserve les journaux des conteneurs supprimés."
+  load-failed: "Impossible de charger les journaux depuis Dozzle Cloud."

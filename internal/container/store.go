@@ -386,13 +386,18 @@ func (s *Store) startStats() {
 }
 
 func (s *Store) SubscribeEvents(ctx context.Context, events chan<- ContainerEvent) {
-	s.startStats()
+	stats := StatsWanted(ctx)
+	if stats {
+		s.startStats()
+	}
 
 	s.subscribers.Store(ctx, &eventSubscriber{ch: events, name: subscriberNameFrom(ctx)})
 	go func() {
 		<-ctx.Done()
 		s.subscribers.Delete(ctx)
-		s.statsCollector.Stop()
+		if stats {
+			s.statsCollector.Stop()
+		}
 	}()
 }
 

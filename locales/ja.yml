@@ -228,6 +228,8 @@ error:
   logs-skipped: 非表示の {total} 件を表示
   container-not-found: コンテナが見つかりません
   container-not-found-hint: 削除されたか、ホストに接続できなくなった可能性があります。
+  removed-logs-connect: "Dozzle Cloud に接続すると、削除されたコンテナのログを保持できます"
+  removed-logs-stream: "ログを Dozzle Cloud に送信すると、削除されたコンテナのログを保持できます"
   nothing-running: "ここで実行中のものはありません"
   nothing-running-hint: "この画面のコンテナはどれも実行されていません。コンテナが起動すると、ここにログが表示されます。"
   action-failed: 操作に失敗しました
@@ -1350,3 +1352,19 @@ reclaim:
   schedule-desc: "すべてのホストで、未使用のイメージ、停止中のコンテナ、ビルドキャッシュを対象にします。ボリュームは削除されません。"
   last-run: "前回の実行で {size} を解放しました ({when})。"
   last-run-failed: "{count} 台のホストをクリーンアップできませんでした。ログを確認してください。 | {count} 台のホストをクリーンアップできませんでした。ログを確認してください。"
+removed-container:
+  pill: "削除済み"
+  in-cloud: "Dozzle Cloud にログを保存済み"
+  banner: "Dozzle Cloud の読み取り専用ログ"
+  removed-at: "{time}に削除"
+  last-log: "最終ログ {time}"
+  exit: "終了コード {code}"
+  oom: "OOM で強制終了"
+  stopped: "コンテナ停止"
+  start-of-logs: "保存されたログの先頭"
+  past-retention: "これより古い行は Dozzle Cloud の保存期間を過ぎています"
+  no-logs: "このコンテナのログは Dozzle Cloud に送信されていません。"
+  no-logs-docs: "送信する内容を選ぶ"
+  local-only: "{name} は{time}に削除されました。"
+  cloud-keeps: "Dozzle Cloud は削除されたコンテナのログを保存します。"
+  load-failed: "Dozzle Cloud からログを読み込めませんでした。"

@@ -62,19 +62,23 @@ func TestPushConfigs(t *testing.T) {
 		return hs.startedCh != nil
 	}, time.Second, 5*time.Millisecond)
 
-	// A restart: new id and start time, same config. Not sent again.
+	// A recreate: new id and start time, same config. Sent, so Cloud learns the
+	// new container id.
 	restarted := configContainer("a2", 2<<30)
 	restarted.StartedAt = time.Unix(1700000600, 0)
 	hs.emitStart(restarted)
+	// The same start announced again. Not sent.
+	hs.emitStart(restarted)
 	// A redeploy with a lower memory limit. Sent.
 	hs.emitStart(configContainer("a3", 1<<30))
-	require.Eventually(t, func() bool { return count() == 2 }, time.Second, 5*time.Millisecond)
+	require.Eventually(t, func() bool { return count() == 3 }, time.Second, 5*time.Millisecond)
 	time.Sleep(20 * time.Millisecond)
-	assert.Equal(t, 2, count(), "the restart with the same config is not sent")
+	assert.Equal(t, 3, count(), "a start announced twice is sent once")
 
 	mu.Lock()
 	defer mu.Unlock()
-	first, changed := sent[0], sent[1]
+	first, recreated, changed := sent[0], sent[1], sent[2]
+	assert.Equal(t, "a2", recreated.ContainerId)
 	assert.Equal(t, uint64(2<<30), first.MemoryLimit)
 	assert.Equal(t, uint64(1<<30), changed.MemoryLimit)
 	assert.Equal(t, "a3", changed.ContainerId)

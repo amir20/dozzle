@@ -133,11 +133,16 @@
               <span v-else class="break-all whitespace-pre-wrap" v-html="highlight(hit.message, committedQuery)"></span>
             </div>
             <div class="flex items-center gap-3">
-              <button v-if="isLive(hit)" type="button" class="btn btn-primary btn-sm" @click="openContainer(hit)">
+              <!-- A removed container opens too: its page reads the lines back from Cloud. -->
+              <button type="button" class="btn btn-primary btn-sm" @click="openContainer(hit)">
                 <material-symbols:eye-tracking class="size-4" />
                 {{ $t("action.see-in-context") }}
               </button>
-              <span v-else :title="$t('cloud-search.container-removed')" class="status-pill status-pill-neutral">
+              <span
+                v-if="!isLive(hit)"
+                :title="$t('cloud-search.container-removed')"
+                class="status-pill status-pill-neutral"
+              >
                 {{ $t("cloud-search.container-removed-pill") }}
               </span>
               <span class="text-base-content/40 font-mono text-xs">{{ hit.containerId.slice(0, 12) }}</span>
@@ -194,8 +199,7 @@ const cloudSearch = useCloudLogSearch(committedQuery, regex);
 const hits = computed<CloudLogHit[]>(() => cloudSearch.results.value);
 
 // Look up containers in the live store so we can mark hits whose containers
-// have been removed (or never existed for this Dozzle instance) as
-// non-clickable. Reactive — if a container is removed mid-session, the
+// have been removed (or never existed for this Dozzle instance). Reactive — if a container is removed mid-session, the
 // corresponding row updates instantly.
 const containerStore = useContainerStore();
 const liveIds = computed(() => new Set(Object.keys(containerStore.allContainersById)));
