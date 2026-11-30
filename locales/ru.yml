@@ -1366,4 +1366,5 @@ removed-container:
   no-logs-docs: "Выбор того, что отправляется"
   local-only: "{name} удалён {time}."
   cloud-keeps: "Dozzle Cloud хранит логи удалённых контейнеров."
+  stats-connect: "Подключите Dozzle Cloud, чтобы сохранять статистику"
   load-failed: "Не удалось загрузить логи из Dozzle Cloud."

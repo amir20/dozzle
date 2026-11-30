@@ -1366,4 +1366,5 @@ removed-container:
   no-logs-docs: "Festlegen, was gesendet wird"
   local-only: "{name} wurde {time} entfernt."
   cloud-keeps: "Dozzle Cloud bewahrt Logs entfernter Container auf."
+  stats-connect: "Dozzle Cloud verbinden, um Statistiken zu behalten"
   load-failed: "Die Logs konnten nicht aus Dozzle Cloud geladen werden."

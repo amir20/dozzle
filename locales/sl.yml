@@ -1371,4 +1371,5 @@ removed-container:
   no-logs-docs: "Izbira, kaj se pošilja"
   local-only: "{name} je bil odstranjen {time}."
   cloud-keeps: "Dozzle Cloud hrani dnevnike odstranjenih vsebnikov."
+  stats-connect: "Povežite Dozzle Cloud, da ohranite statistiko"
   load-failed: "Dnevnikov iz Dozzle Cloud ni bilo mogoče naložiti."

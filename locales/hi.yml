@@ -1362,4 +1362,5 @@ removed-container:
   no-logs-docs: "क्या भेजा जाए, यह चुनें"
   local-only: "{name} {time} हटाया गया।"
   cloud-keeps: "Dozzle Cloud हटाए गए कंटेनरों के लॉग रखता है।"
+  stats-connect: "आंकड़े रखने के लिए Dozzle Cloud कनेक्ट करें"
   load-failed: "Dozzle Cloud से लॉग लोड नहीं हो सके।"

@@ -1368,4 +1368,5 @@ removed-container:
   no-logs-docs: "選擇要傳送的內容"
   local-only: "{name} 已於{time}移除。"
   cloud-keeps: "Dozzle Cloud 會保留已移除容器的日誌。"
+  stats-connect: "連接 Dozzle Cloud 以保留統計資料"
   load-failed: "無法從 Dozzle Cloud 載入日誌。"

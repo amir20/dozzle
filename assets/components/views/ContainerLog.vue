@@ -16,6 +16,17 @@
           :host="container.host"
           :id="container.id"
         />
+        <!-- Unlinked, nothing outlives the run, so the strip's place says what would. -->
+        <RouterLink
+          v-else-if="canLinkCloud && !cloudLinked && isStopped(container)"
+          to="/settings/cloud"
+          class="link link-hover text-base-content/60 ml-auto flex min-w-0 items-center gap-1 text-xs lg:hidden lg:@3xl:flex"
+          :title="$t('removed-container.stats-connect')"
+          data-testid="stats-connect"
+        >
+          <mdi:cloud-outline class="size-3.5 shrink-0" />
+          <span class="truncate">{{ $t("removed-container.stats-connect") }}</span>
+        </RouterLink>
 
         <!-- A phone or a pinned column has no room for the chip, so the toolbar's
              menu carries its rows instead. -->
@@ -78,6 +89,6 @@ provideLoggingContext(
   { showContainerName: false, showHostname: false, timeRange: toRef(() => timeRange) },
 );
 
-const { cloudConfig } = useCloudConfig();
-const cloudLinked = computed(() => !!cloudConfig.value?.linked);
+// Only someone who can link sees the hint; for everyone else it is not theirs to act on.
+const { linked: cloudLinked, canLink: canLinkCloud } = useCloudSurface();
 </script>

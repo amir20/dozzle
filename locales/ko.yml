@@ -1368,4 +1368,5 @@ removed-container:
   no-logs-docs: "전송할 항목 선택"
   local-only: "{name}이(가) {time} 제거되었습니다."
   cloud-keeps: "Dozzle Cloud는 제거된 컨테이너의 로그를 보관합니다."
+  stats-connect: "Dozzle Cloud를 연결하면 통계를 보관합니다"
   load-failed: "Dozzle Cloud에서 로그를 불러오지 못했습니다."
