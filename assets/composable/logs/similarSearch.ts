@@ -117,6 +117,10 @@ export function similarSource(entry: LogEntry<string | JSONObject>): { text: str
   return null;
 }
 
+// Control characters are written as escapes: the regex lands in a text input, which
+// strips a raw newline the moment the user edits the query.
+const CONTROL_ESCAPES: Record<string, string> = { "\n": "\\n", "\r": "\\r", "\t": "\\t" };
+
 function escapeRegex(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[\n\r\t]/g, (c) => CONTROL_ESCAPES[c]);
 }

@@ -50,6 +50,8 @@ describe("similarSearch", () => {
     expect(finds(field.message, "prefix" + field.message, true)).toBe(false);
     expect(finds(field.message, field.message + "suffix", true)).toBe(false);
     expect(similarSearch(field.message, true)?.phrase).toBe("Deleted");
+    // A text input strips raw newlines, so control characters must arrive escaped.
+    expect(similarSearch(field.message, true)?.regex).not.toMatch(/[\n\r\t]/);
   });
 
   test("steps over colour codes, since the server searches the line with them in", () => {
