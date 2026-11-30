@@ -28,6 +28,17 @@ export function formatRate(bytes: number) {
   return formatBytes(bytes, { short: true, decimals: scaled >= 100 ? 0 : 1 }) + "/s";
 }
 
+/**
+ * How far back a moment is, short enough for a chart corner: "-45s", "-4m", "-12m 30s".
+ * Unit letters only, so it reads the same in every locale.
+ */
+export function formatAgo(ms: number) {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  if (seconds < 60) return `-${seconds}s`;
+  const rest = seconds % 60;
+  return `-${Math.floor(seconds / 60)}m${rest ? ` ${rest}s` : ""}`;
+}
+
 export function stripVersion(label: string) {
   const [name, _] = label.split(":");
   return name;

@@ -66,6 +66,7 @@ declare global {
   const autoResetRef: typeof import('@vueuse/core').autoResetRef
   const autoUpdates: typeof import('./composable/containers/updatePolicy').autoUpdates
   const automaticRedirect: typeof import('./stores/settings').automaticRedirect
+  const baseContainerName: typeof import('./composable/containers/removedContainer').baseContainerName
   const bucketEnd: typeof import('./composable/cloud/alertsTimeline').bucketEnd
   const buildTimeline: typeof import('./composable/cloud/alertsTimeline').buildTimeline
   const buildViewContext: typeof import('./composable/logs/viewContext').buildViewContext
@@ -157,6 +158,7 @@ declare global {
   const flattenJSONToMap: typeof import('./utils/index').flattenJSONToMap
   const foldRepeats: typeof import('./stores/settings').foldRepeats
   const forgetPlaced: typeof import('./composable/cloud/cloudAlerts').forgetPlaced
+  const formatAgo: typeof import('./utils/index').formatAgo
   const formatBucket: typeof import('./composable/cloud/metricCharts').formatBucket
   const formatBytes: typeof import('./utils/index').formatBytes
   const formatCopyBlocks: typeof import('./composable/logs/copyLogs').formatCopyBlocks
@@ -915,6 +917,7 @@ declare module 'vue' {
     readonly autoResetRef: UnwrapRef<typeof import('@vueuse/core')['autoResetRef']>
     readonly autoUpdates: UnwrapRef<typeof import('./composable/containers/updatePolicy')['autoUpdates']>
     readonly automaticRedirect: UnwrapRef<typeof import('./stores/settings')['automaticRedirect']>
+    readonly baseContainerName: UnwrapRef<typeof import('./composable/containers/removedContainer')['baseContainerName']>
     readonly bucketEnd: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['bucketEnd']>
     readonly buildTimeline: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['buildTimeline']>
     readonly buildViewContext: UnwrapRef<typeof import('./composable/logs/viewContext')['buildViewContext']>
@@ -1001,6 +1004,7 @@ declare module 'vue' {
     readonly flattenJSONToMap: UnwrapRef<typeof import('./utils/index')['flattenJSONToMap']>
     readonly foldRepeats: UnwrapRef<typeof import('./stores/settings')['foldRepeats']>
     readonly forgetPlaced: UnwrapRef<typeof import('./composable/cloud/cloudAlerts')['forgetPlaced']>
+    readonly formatAgo: UnwrapRef<typeof import('./utils/index')['formatAgo']>
     readonly formatBucket: UnwrapRef<typeof import('./composable/cloud/metricCharts')['formatBucket']>
     readonly formatBytes: UnwrapRef<typeof import('./utils/index')['formatBytes']>
     readonly formatDuration: UnwrapRef<typeof import('./utils/index')['formatDuration']>

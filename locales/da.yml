@@ -1366,4 +1366,5 @@ removed-container:
   no-logs-docs: "Vælg hvad der sendes"
   local-only: "{name} blev fjernet {time}."
   cloud-keeps: "Dozzle Cloud gemmer logs fra fjernede containere."
+  stats-connect: "Forbind Dozzle Cloud for at beholde statistik"
   load-failed: "Kunne ikke hente logs fra Dozzle Cloud."

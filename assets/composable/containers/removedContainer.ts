@@ -27,3 +27,13 @@ export function useRemovedContainer(id: Ref<string>) {
 
   return { removed, removedMode, onLoaded };
 }
+
+// A removed name may carry what the live one drops: a swarm task id, or the rename
+// compose (<id>_name) and a Dozzle update (name-dozzle-old-<id>) make before removing
+// it, as renamedAway in removed_records.go.
+const renamedAway = /\.[a-z0-9]{25}$|^[0-9a-f]{12}_|-dozzle-old-[0-9a-f]{12}$/g;
+
+/** The name a removed container ran under, as the live one of the same workload shows it. */
+export function baseContainerName(name: string) {
+  return name.replace(renamedAway, "");
+}

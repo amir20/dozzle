@@ -1369,4 +1369,5 @@ removed-container:
   no-logs-docs: "Neyin gönderileceğini seçme"
   local-only: "{name} {time} kaldırıldı."
   cloud-keeps: "Dozzle Cloud kaldırılan konteynerlerin günlüklerini saklar."
+  stats-connect: "İstatistikleri saklamak için Dozzle Cloud'a bağlanın"
   load-failed: "Günlükler Dozzle Cloud'dan yüklenemedi."

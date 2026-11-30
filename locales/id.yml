@@ -1378,4 +1378,5 @@ removed-container:
   no-logs-docs: "Memilih apa yang dikirim"
   local-only: "{name} dihapus {time}."
   cloud-keeps: "Dozzle Cloud menyimpan log container yang sudah dihapus."
+  stats-connect: "Hubungkan Dozzle Cloud untuk menyimpan statistik"
   load-failed: "Gagal memuat log dari Dozzle Cloud."

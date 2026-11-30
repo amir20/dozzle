@@ -3,33 +3,51 @@
     <!-- Unnamed until the local record or Cloud's first line says what it was. -->
     <template #header v-if="removed || firstHit">
       <!-- The live view's title row, so a removed container reads like any other one;
-           what is gone (state, live actions) is said by the pill and the menu instead. -->
+           what is gone (state, live actions) is said by the state label and the menu instead. -->
       <div class="@container mx-2 flex min-w-0 items-center gap-1 md:ml-4 md:gap-2">
         <ContainerTitle :container="containers[0]" :pinnable="false" />
-        <span class="status-pill status-pill-neutral shrink-0">{{ $t("removed-container.pill") }}</span>
-        <span class="text-base-content/60 flex min-w-0 shrink items-center gap-1.5 text-xs">
+        <!-- The live strip's place, holding the minutes before it stopped. -->
+        <StoppedContainerStat v-if="cloud" class="lg:hidden lg:@3xl:flex" :host :id />
+        <!-- Where a live page says "● Live", in the same quiet shape: a dot and a word, with
+             the dot muted because nothing is streaming. -->
+        <span
+          class="text-base-content/70 flex min-w-0 shrink items-center gap-1.5 px-2 text-xs"
+          data-testid="removed-state"
+        >
           <template v-if="exitText">
-            <span class="font-mono whitespace-nowrap">{{ exitText }}</span>
-            <span v-if="removedAt" class="text-base-content/40">·</span>
+            <span class="text-base-content/50 font-mono whitespace-nowrap">{{ exitText }}</span>
+            <span class="bg-base-content/15 h-3.5 w-px shrink-0"></span>
           </template>
-          <span v-if="removedAt" class="truncate" :title="removedAt.toLocaleString()">
-            {{ $t(atKey, { time: removedAgo }) }}
+          <span class="bg-base-content/40 size-1.5 shrink-0 rounded-full"></span>
+          <span class="truncate first-letter:uppercase" :title="removedAt?.toLocaleString()">
+            {{ removedAt ? $t(atKey, { time: removedAgo }) : $t("removed-container.pill") }}
           </span>
         </span>
+        <!-- A glyph with the sentence on hover: next to the stat strip, the full line
+             squeezed the container's name down to a few letters. -->
         <span
           v-if="cloud"
-          class="text-base-content/50 ml-auto hidden shrink-0 items-center gap-1 text-xs @3xl:inline-flex"
+          class="text-base-content/50 flex shrink-0 items-center"
+          :title="$t('removed-container.banner')"
+          :aria-label="$t('removed-container.banner')"
           data-testid="removed-banner"
         >
-          <mdi:cloud-outline class="size-3.5" />{{ $t("removed-container.banner") }}
+          <mdi:cloud-outline class="size-4" />
         </span>
-        <Popover v-if="cloud" hover sheet placement="bottom-end" panel-class="log-menu-panel" class="ml-auto @3xl:ml-0">
+        <!-- The live view's filter chip, without the time rows: Cloud's lines are all there is. -->
+        <LogFilterMenu v-if="cloud && !isMobile" />
+        <Popover v-if="cloud" hover sheet placement="bottom-end" panel-class="log-menu-panel">
           <template #trigger>
             <button type="button" class="icon-btn btn btn-ghost btn-sm w-8 px-0" data-testid="removed-actions">
               <mdi:dots-vertical class="size-4" />
             </button>
           </template>
           <ul class="menu log-menu w-full p-0">
+            <!-- A phone has no room for the chip, so its rows land here, as on a live page. -->
+            <template v-if="isMobile">
+              <li class="section">{{ $t("toolbar.section-filters") }}</li>
+              <LogFilterRows />
+            </template>
             <li class="section">{{ $t("toolbar.section-export") }}</li>
             <li v-if="config.enableDownload">
               <a @click="downloadLogs()"><octicon:download-24 /> {{ $t("toolbar.download") }}</a>
@@ -87,7 +105,7 @@
         <span v-else>{{ $t("removed-container.past-retention") }}</span>
       </div>
       <div ref="list">
-        <LogList :messages="logs.messages.value" />
+        <LogList :messages="visibleMessages" />
       </div>
       <div
         ref="end"
@@ -132,7 +150,9 @@ const minLevelDocs = "https://dozzle.dev/guide/dozzle-cloud/your-data#dev-dozzle
 
 // The local record names it when there is one; otherwise the lines Cloud kept do.
 const firstHit = computed(() => logs.hits.value.at(-1));
-const name = computed(() => removed?.name || firstHit.value?.containerName || id);
+// Without the task id or recreate suffix, so the title and its same-name menu match the
+// live container's.
+const name = computed(() => baseContainerName(removed?.name || firstHit.value?.containerName || id));
 const host = computed(() => removed?.host || firstHit.value?.hostId || "");
 const removedAt = computed(() => (removed ? new Date(removed.removedAt) : undefined));
 // Read back from Cloud after a restart, the time is only the newest stored line.
@@ -189,7 +209,16 @@ const containers = computed(() => [
     memoryLimit: 0,
   }),
 ]);
-provideLoggingContext(containers, { historical: true });
+const context = provideLoggingContext(containers, { historical: true });
+// The live stream asks the server for these; Cloud's lines are already here, so they
+// are filtered in place.
+const visibleMessages = computed(() =>
+  logs.messages.value.filter(
+    (m) =>
+      (m.std === "stderr" ? context.streamConfig.stderr : context.streamConfig.stdout) &&
+      context.levels.has(m.level ?? "unknown"),
+  ),
+);
 
 const top = useTemplateRef<HTMLElement>("top");
 const list = useTemplateRef<HTMLElement>("list");

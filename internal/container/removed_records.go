@@ -200,6 +200,24 @@ func (rr *RemovedRecords) List() []RemovedContainer {
 	return all
 }
 
+// Find is the record of the container id removed from host, if it is still within the day.
+func (rr *RemovedRecords) Find(host, id string) (RemovedContainer, bool) {
+	rr.mu.Lock()
+	defer rr.mu.Unlock()
+	records := rr.trim(rr.byHost[host])
+	rr.byHost[host] = records
+	i := slices.IndexFunc(records, func(r RemovedContainer) bool { return r.ID == id })
+	if i < 0 {
+		return RemovedContainer{}, false
+	}
+	return records[i], true
+}
+
+// RunName is the name it ran under, before a recreate moved it aside to remove it.
+func (r RemovedContainer) RunName() string {
+	return baseName(r.Name)
+}
+
 // Subscribe signals ch on every change until ctx ends. Sends never block.
 func (rr *RemovedRecords) Subscribe(ctx context.Context, ch chan<- struct{}) {
 	rr.mu.Lock()

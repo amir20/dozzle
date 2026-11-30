@@ -16,6 +16,9 @@
       :title="t('tooltip.cpu-usage', { cpu: totalStat.cpu.toFixed(2), cores: roundCPU(limits.cpu) })"
     >
       <template #icon><ph:cpu class="size-3.5" /></template>
+      <template v-if="hovered?.chart === 'cpu'" #aside
+        ><span data-testid="stat-hover-time">{{ hoveredAgo }}</span></template
+      >
       <template #value="{ hoveredValue }">
         <span class="tabular-nums">
           <span class="text-[13px] font-semibold"> {{ Math.max(0, hoveredValue ?? totalStat.cpu).toFixed(1) }}% </span>
@@ -29,8 +32,13 @@
           :sampled-from="sampledFrom"
           bar-class="text-primary"
           class="h-4 w-full max-md:hidden"
-          @hover-value="onHoverValue"
-          @hover-end="onHoverEnd"
+          @hover-value="
+            (value: number, index: number, bars: number) => (
+              onHoverValue(value),
+              (hovered = { chart: 'cpu', index, bars })
+            )
+          "
+          @hover-end="(onHoverEnd(), (hovered = null))"
         />
       </template>
     </StatCard>
@@ -43,6 +51,9 @@
       "
     >
       <template #icon><ph:memory class="size-3.5" /></template>
+      <template v-if="hovered?.chart === 'mem'" #aside
+        ><span data-testid="stat-hover-time">{{ hoveredAgo }}</span></template
+      >
       <template #value="{ hoveredValue }">
         <span class="tabular-nums">
           <span class="text-[13px] font-semibold">{{
@@ -60,8 +71,13 @@
           :sampled-from="sampledFrom"
           bar-class="text-secondary"
           class="h-4 w-full max-md:hidden"
-          @hover-value="onHoverValue"
-          @hover-end="onHoverEnd"
+          @hover-value="
+            (value: number, index: number, bars: number) => (
+              onHoverValue(value),
+              (hovered = { chart: 'mem', index, bars })
+            )
+          "
+          @hover-end="(onHoverEnd(), (hovered = null))"
         />
       </template>
     </StatCard>
@@ -210,6 +226,17 @@ useIntervalFn(() => {
     write: Math.max(0, totalStat.value.diskWriteTotal - previousStat.diskWriteTotal),
   };
 }, 1000);
+
+// One sample a second, newest last. BarChart folds the series into equal runs of
+// ceil(samples / bars), so the run's middle sample is the moment that bar stands for.
+const hovered = ref<{ chart: "cpu" | "mem"; index: number; bars: number } | null>(null);
+const hoveredAgo = computed(() => {
+  if (!hovered.value) return "";
+  const length = history.value.length;
+  const size = Math.ceil(length / Math.max(1, hovered.value.bars));
+  const sample = Math.min(length - 1, hovered.value.index * size + Math.floor(size / 2));
+  return formatAgo((length - 1 - sample) * 1000);
+});
 
 const cpuData = computed(() =>
   history.value.map((stat) => ({
