@@ -56,25 +56,28 @@ export function similarSearch(text: string, whole = false): SimilarSearch | null
 
   // The server searches the line with its colour codes still in it, so the regex has to
   // step over them wherever the source line had one. Plain lines get none of this.
-  const sgr = (at: number) => (colored.has(at + start) ? SGR : "");
+  const sgr = (at: number) => (colored.has(at) ? SGR : "");
   const literal = (from: number, to: number) => {
     let out = "";
-    for (let i = from; i < to; i++) out += sgr(i) + escapeRegex(line[i]);
+    for (let i = from; i < to; i++) out += sgr(i) + escapeRegex(clean[i]);
     return out;
   };
 
   const fixed: string[] = [];
-  let regex = "";
+  let regex = whole ? literal(0, start) : "";
   let last = 0;
   for (const match of line.matchAll(VARIABLE)) {
     fixed.push(line.slice(last, match.index));
     regex +=
-      literal(last, match.index) + sgr(match.index) + (/^\d+(?:\.\d+)?$/.test(match[0]) ? "\\d+(?:\\.\\d+)?" : "\\S+");
+      literal(start + last, start + match.index) +
+      sgr(start + match.index) +
+      (/^\d+(?:\.\d+)?$/.test(match[0]) ? "\\d+(?:\\.\\d+)?" : "\\S+");
     last = match.index + match[0].length;
   }
   fixed.push(line.slice(last));
-  regex += literal(last, line.length);
-  if (!truncated) regex += sgr(line.length);
+  const end = start + line.length;
+  regex += literal(start + last, end);
+  if (!truncated) regex += whole ? literal(end, clean.length) + sgr(clean.length) : sgr(end);
 
   const phrase = fixed
     .map((part) => part.trim())
@@ -114,6 +117,10 @@ export function similarSource(entry: LogEntry<string | JSONObject>): { text: str
   return null;
 }
 
+// Control characters are written as escapes: the regex lands in a text input, which
+// strips a raw newline the moment the user edits the query.
+const CONTROL_ESCAPES: Record<string, string> = { "\n": "\\n", "\r": "\\r", "\t": "\\t" };
+
 function escapeRegex(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[\n\r\t]/g, (c) => CONTROL_ESCAPES[c]);
 }
