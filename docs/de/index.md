@@ -59,7 +59,7 @@ features:
     link: /de/guide/alerts-and-webhooks
     linkText: Mehr erfahren
   - title: Dozzle Cloud
-    details: Eine optionale verwaltete Ebene, die sich Alarme merkt, Fehler markiert, die für einen Container neu sind, und dir per E-Mail, Telegram oder Discord sagt, was kaputt ist.
+    details: Eine optionale verwaltete Ebene, die die Logs entfernter Container aufbewahrt, sich Alarme merkt und dir per E-Mail, Telegram, Discord oder auf dem iPhone sagt, was kaputt ist.
     icon:
       src: /icons/cloud.svg
       width: 36
@@ -82,5 +82,5 @@ features:
       height: 36
     link: /de/guide/mcp
     linkText: Mehr erfahren
-sourceHash: 135ab46c4cca
+sourceHash: 3ac23f597d6d
 ---

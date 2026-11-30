@@ -1,58 +1,70 @@
 ---
-title: Novedades de la v11
-description: Qué cambia en Dozzle v11, incluida la interfaz rediseñada, el inicio de sesión con GitHub y OIDC, nuevos formatos de nivel de log, el historial de alertas y el cierre de sesión al actualizar.
-sourceHash: 62007e62e5fa
+title: Novedades de la v11.6
+description: Dozzle v11.6 mantiene los contenedores eliminados en la barra lateral y abre sus logs desde Dozzle Cloud, la app de iPhone de Dozzle Cloud está en beta pública y las líneas de log ganan un estilo legible y el agrupado de repeticiones.
+sourceHash: 76af35cd7df9
 ---
 
-# <Icon icon="mdi:party-popper" inline /> Novedades de la v11
+# <Icon icon="mdi:party-popper" inline /> Novedades de la v11.6
 
-La v11 es el mayor cambio visual que ha tenido Dozzle. Casi todas las superficies se redibujaron con un único lenguaje de diseño: plano, tranquilo, paneles neutros y el color reservado para lo que de verdad pide atención. También llegó el inicio de sesión con GitHub y OIDC, y el flujo de logs aprendió algunos formatos nuevos.
+Lo principal de la v11.6 es lo que pasa cuando un contenedor ya no está. Un contenedor eliminado se queda ahora en la barra lateral y, si Dozzle Cloud tiene sus líneas, puedes seguir leyendo sus logs. Dozzle Cloud para iPhone también está abierto a todo el mundo, como beta pública.
 
-## Un aspecto nuevo
+## Los contenedores eliminados conservan sus logs
 
-- **Barra lateral** reconstruida en torno a grupos plegables con un contador, iconos de aplicación de cada contenedor que llevan el estado como distintivo en la esquina y una fila activa teñida. Combinar un grupo entero es ahora un botón del propio grupo.
-- **Flujo de logs** rediseñado. Las marcas de tiempo son discretas y sin recuadro, una línea simple recibe un punto de nivel y una entrada agrupada recibe una barra, y las filas `warn` y `error` llevan un tinte suave para localizarlas al desplazarse.
-- **Barra de título del contenedor** simplificada. El nombre va primero, la imagen es texto atenuado que se copia al hacer clic, y anclar pasó a una chincheta que combina con la sección «Anclados» de la barra lateral.
-- **Panel de inicio**, **paleta de comandos**, **avisos emergentes**, **paneles de attach y shell** y el **menú del contenedor** se redibujaron todos. El menú está dividido en secciones con nombre en lugar de una lista larga.
-- El **indicador de flujo en vivo** y el **indicador de posición de desplazamiento** son nuevos. Este último flota sobre el flujo, dice en qué punto de la vida del contenedor estás y desaparece cuando dejas de desplazarte.
-- Todos los menús usan ya la API nativa de popover, así que dejaron de recortarse o quedar atrapados dentro de un panel con desplazamiento.
+Hasta ahora, un `docker rm` o un redespliegue se llevaba los logs del contenedor. El fallo que querías revisar ya no estaba cuando abrías Dozzle.
 
-## Inicio de sesión con GitHub y OIDC
+- **Los contenedores eliminados se quedan en la barra lateral.** Con **Mostrar todos los contenedores** activado, un contenedor eliminado en las últimas 24 horas aparece como una fila atenuada dentro de su grupo (proyecto de compose, stack, namespace), con su icono de aplicación y un distintivo de papelera. Pasa el ratón por encima para ver cuándo se eliminó. El filtro de la barra lateral también los encuentra.
+- **Ábrelo y lee sus logs.** Con Dozzle Cloud enlazado, la fila abre los logs guardados del contenedor, en solo lectura, en la misma URL que tenía el contenedor. Un enlace que alguien te envió antes de que se eliminara el contenedor sigue funcionando. La barra de título dice cómo terminó: el código de salida, o que se quedó sin memoria. Desplázate hacia arriba para ver líneas más antiguas, hasta el principio de lo que Cloud guardó.
+- **Descargar y copiar.** El menú tiene Descargar, Copiar registros y Copiar enlace permanente, hasta 20.000 líneas.
+- **Sobrevive a un reinicio.** Cuando Dozzle se reinicia, pregunta a Cloud qué contenedores tienen logs guardados y lista los que ya no existen, incluidos los contenedores eliminados mientras Dozzle estaba caído.
+- **Los redespliegues no dejan fantasmas.** Cuando vuelve el mismo servicio o contenedor de compose, la fila eliminada desaparece y el enlace te lleva al nuevo.
+- **De la búsqueda al contexto.** Un resultado de búsqueda de Cloud en un contenedor eliminado tiene **Ver en contexto**, que abre sus logs en esa línea.
 
-Los usuarios pueden entrar con una cuenta de GitHub o con cualquier proveedor OIDC (Authentik, Keycloak, Pocket ID, Google). Forma parte del proveedor `simple`, así que `users.yml` sigue siendo la lista de permitidos y sigue decidiendo quién entra. Nunca se crea una cuenta automáticamente, y el acceso con contraseña sigue funcionando junto a esto.
+Sin Cloud, un contenedor eliminado sigue apareciendo en la barra lateral con cómo terminó, y su página lo explica en una línea. Se guardan logs de los contenedores que envían a Cloud, que por defecto son todos. Un contenedor con la etiqueta `dev.dozzle.cloud.min_level=disabled` no envía nada, así que no hay nada que mostrar de él. Consulta [Tus datos](/es/guide/dozzle-cloud/your-data) y [Vincular tu instancia](/es/guide/dozzle-cloud/connecting).
 
-```yaml
-environment:
-  DOZZLE_AUTH_PROVIDER: simple
-  DOZZLE_AUTH_GITHUB_CLIENT_ID: Ov23liABCDEFGHIJKLMN
-  DOZZLE_AUTH_GITHUB_CLIENT_SECRET: 0123456789abcdef0123456789abcdef01234567
-```
+**Mostrar todos los contenedores** se aplica ahora también en los stacks, servicios y grupos de Swarm, así que las tareas detenidas aparecen ahí cuando está activado.
 
-La configuración completa está en [Inicio de sesión con GitHub y OIDC](/es/guide/authentication/oauth).
+## Dozzle Cloud para iPhone, ahora en beta pública
+
+La app de iPhone está abierta a todo el mundo a través de TestFlight, sin lista de espera. Abre [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios?from=dozzle_docs_whats_new) en tu iPhone y te lleva directamente a TestFlight. Es gratis con cualquier cuenta de Dozzle Cloud.
+
+- **Alertas push con las que puedes actuar.** Mantén pulsada una alerta para hacer **Restart** del contenedor o **Mute** de ese tipo de alerta, sin abrir la app.
+- **Logs en vivo** de cualquier contenedor, con las líneas guardadas más antiguas cargándose al desplazarte hacia arriba.
+- **Hallazgos, alertas y actualizaciones**, incluido **Roll Back** para una actualización que salió mal.
+- **Pregunta a Dozzle Cloud** por tus contenedores desde cualquier sitio, con gráficos en las respuestas.
+- **Un widget para la pantalla de inicio** con tus hallazgos abiertos, inicio de sesión con Apple, compatibilidad con iPad y la app en siete idiomas.
+
+Consulta [App de iPhone](/es/guide/dozzle-cloud/channels#iphone-app-beta) para configurarla.
 
 ## Logs
 
-- Los campos `severityText` y `severityNumber` de OpenTelemetry se reconocen como niveles de log, y se usa `severityNumber` cuando el texto no es un nombre de nivel.
-- Se interpretan los niveles numéricos de Pino (`30`, `40`, `50`).
-- Los interruptores de campos se aplican también en las vistas de servicio y stack, no solo en contenedores sueltos.
-- Las columnas ancladas viven en la URL, de modo que una vista en paralelo es un enlace que puedes enviar.
+- **Estilo de línea legible.** Activa **Configuración > Logs > Estilo de línea > Legible** y una línea JSON empieza con su mensaje en negrita y su error en rojo. Una petición se lee como `POST /api/orders 201 35ms`, con el estado coloreado. El resto de campos va después, en su orden original. Las líneas de texto plano no cambian.
+- **Agrupar líneas repetidas.** Con **Agrupar líneas repetidas** activado, las líneas seguidas del mismo contenedor que dicen lo mismo aparecen una sola vez con ×N. Haz clic en ×N para desplegar la serie.
+- Los campos `level` y `time` propios de una línea JSON se atenúan, porque la fila ya muestra los dos.
+- Se reconocen los niveles numéricos de Monolog.
+- Al desplazarte hacia atrás por historiales largos se conserva tu posición y se siguen cargando líneas más antiguas, agrupadas o no.
 
-## Alertas y Dozzle Cloud
+## En todo lo demás
 
-- Las alertas se recuerdan. Aparecen en la regla que las disparó y como un punto en la fila del contenedor, y sobreviven a una recarga.
-- Junto al flujo hay un nuevo carril de Cloud con tres paneles: preguntar sobre lo que estás viendo, las métricas que hay detrás del gráfico en vivo y las alertas que se dispararon en los contenedores de la vista. Solo se monta cuando Cloud está enlazado y se pliega en una pestaña en el borde.
-- Las herramientas de Cloud se limitan a quien pregunta, así que el asistente ve exactamente lo que esa cuenta puede ver.
-- `min_level=disabled` ya no detiene también las métricas.
+- **Filtra la barra lateral.** La lupa de la cabecera de la barra lateral filtra contenedores, servicios y namespaces sin salir de ella. Un grupo que coincide conserva todos sus contenedores.
+- **Escala un servicio de Swarm** desde su vista combinada: **⋮ > Escalar servicio** fija el número de réplicas, como `docker service scale`. Funciona desde cualquier nodo, siempre que Dozzle se ejecute al menos en un manager.
+- **Un único carril de iconos en escritorio.** Las novedades, las reglas de notificación, la configuración y tu cuenta pasaron al carril derecho, así que las vistas de logs las tienen a un clic.
+- **OIDC se salta la página de inicio de sesión** y va directamente a tu proveedor. `/login?direct=1` sigue llevando a la página.
+- El panel de chat de Dozzle Cloud dibuja gráficos de tráfico de red y de uso del host.
+- Las indicaciones de atajos muestran Ctrl en lugar de ⌘ cuando no estás en un Mac.
+- Los menús que se abren al pasar el ratón siguen abiertos tras un toque en pantallas táctiles.
+- Traducción al hindi y más iconos de aplicaciones.
 
-## Rendimiento y correcciones
+## Correcciones y refuerzo
 
-- Las primeras líneas de logs se pintan bastante antes.
-- Los flujos de logs que el navegador abandonó en silencio vuelven a conectarse.
-- Los puntos de estadísticas en la carga de cambios de contenedores son mucho más pequeños.
-- Los flujos de logs combinados ya no bloquean el store de contenedores.
+- Guardar la configuración de notificaciones ya no pierde reglas ni webhooks, y un webhook que no pasa la validación se conserva en lugar de descartarse.
+- Los flujos del agente se reabren cuando se caen, y Swarm descarta los peers que salieron del servicio.
+- Las estadísticas, las listas de contenedores y los envíos de notificaciones se mantienen acotados bajo carga.
+- Las rutas de escritura exigen JSON, `pprof` queda detrás del inicio de sesión y la protección de webhooks bloquea más rangos de direcciones internas.
+- Podman: un límite `--cpus` y el nivel de SELinux sobreviven a una actualización, y los contenedores dentro de un pod no se actualizan.
 
 ## Actualización
 
-Los tokens de sesión se firman ahora con un secreto aleatorio guardado en `session_secret`, dentro del directorio de datos, junto a `users.yml`. **Al actualizar, todo el mundo sale de su sesión una vez.** Si `/data` no admite escritura, Dozzle arranca igualmente con un secreto en memoria y avisa de ello, lo que significa que las sesiones se pierden en cada reinicio.
-
-La clave anterior se derivaba solo de `users.yml`, y eso dejó de ser entropía suficiente en cuanto una cuenta puede demostrarse por OAuth y no llevar ningún hash de contraseña.
+- **Sin autenticación en un dominio público se pierde la shell.** Sin un proveedor de autenticación, attach y exec solo responden ya en una IP, `localhost`, un nombre de una sola etiqueta (`nas`) o un nombre bajo `.local`, `.lan`, `.home.arpa`, `.internal` o `.localhost`. Una instalación a la que se llega por algo como `logs.example.com`, con la autenticación hecha solo en un proxy inverso, necesita la [autenticación](/es/guide/authentication) propia de Dozzle para recuperar la shell. Consulta [Seguridad](/es/guide/shell#seguridad).
+- **Los scripts que hacen POST a Dozzle necesitan una cabecera JSON.** Un `curl -X POST` sin más a una ruta de acción recibe ahora un 415. Añade `-H 'Content-Type: application/json'`. Una pestaña del navegador que se quedó abierta durante la actualización necesita recargarse antes de que funcionen sus botones de acción.
+- **OIDC va directamente al proveedor.** Usa `/login?direct=1` si necesitas la propia página de inicio de sesión.
+- Con `--base`, el perfilador de depuración pasa de `/debug/pprof` a `<base>/debug/pprof`.

@@ -59,7 +59,7 @@ features:
     link: /zh/guide/alerts-and-webhooks
     linkText: 了解更多
   - title: Dozzle Cloud
-    details: 可选的托管层，会记住警报、标记容器中新出现的错误，并通过邮件、Telegram 或 Discord 告诉你哪里坏了。
+    details: 可选的托管层，会保留已删除容器的日志、记住警报，并通过邮件、Telegram、Discord 或你的 iPhone 告诉你哪里坏了。
     icon:
       src: /icons/cloud.svg
       width: 36
@@ -82,5 +82,5 @@ features:
       height: 36
     link: /zh/guide/mcp
     linkText: 了解更多
-sourceHash: 135ab46c4cca
+sourceHash: 3ac23f597d6d
 ---

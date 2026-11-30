@@ -59,7 +59,7 @@ features:
     link: /fr/guide/alerts-and-webhooks
     linkText: En savoir plus
   - title: Dozzle Cloud
-    details: Une couche managée optionnelle qui garde la mémoire des alertes, signale les erreurs nouvelles pour un conteneur et vous dit ce qui a cassé par e-mail, Telegram ou Discord.
+    details: Une couche managée optionnelle qui conserve les logs des conteneurs supprimés, garde la mémoire des alertes et vous dit ce qui a cassé par e-mail, Telegram, Discord ou sur votre iPhone.
     icon:
       src: /icons/cloud.svg
       width: 36
@@ -82,5 +82,5 @@ features:
       height: 36
     link: /fr/guide/mcp
     linkText: En savoir plus
-sourceHash: 135ab46c4cca
+sourceHash: 3ac23f597d6d
 ---
