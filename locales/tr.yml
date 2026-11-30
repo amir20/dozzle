@@ -229,6 +229,8 @@ error:
   logs-skipped: "{total} gizli girişi göster"
   container-not-found: Konteyner bulunamadı
   container-not-found-hint: Kaldırılmış olabilir ya da ana makinesine artık ulaşılamıyor.
+  removed-logs-connect: "Kaldırılan konteynerlerin loglarını saklamak için Dozzle Cloud'a bağlanın"
+  removed-logs-stream: "Kaldırılan konteynerlerin loglarını saklamak için logları Dozzle Cloud'a gönderin"
   nothing-running: "Burada çalışan bir şey yok"
   nothing-running-hint: "Bu görünümdeki konteynerlerin hiçbiri çalışmıyor. Biri başladığında loglar burada görünür."
   action-failed: İşlem Başarısız

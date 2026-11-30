@@ -238,6 +238,8 @@ error:
       povezovanjem z API-jem. Preverite omrežno povezavo in poskusite znova.
   container-not-found: Zabojnika ni bilo mogoče najti
   container-not-found-hint: Morda je bil odstranjen ali pa njegov gostitelj ni več dosegljiv.
+  removed-logs-connect: "Povežite Dozzle Cloud, da ohranite dnevnike odstranjenih vsebnikov"
+  removed-logs-stream: "Pošiljajte dnevnike v Dozzle Cloud, da ohranite dnevnike odstranjenih vsebnikov"
   nothing-running: "Tu nič ne teče"
   nothing-running-hint: "Noben vsebnik v tem pogledu ne teče. Dnevniki se prikažejo tukaj, ko se kateri zažene."
   action-failed: Dejanje Neuspešno

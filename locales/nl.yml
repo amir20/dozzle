@@ -229,6 +229,8 @@ error:
   logs-skipped: Toon {total} verborgen items
   container-not-found: Container niet gevonden
   container-not-found-hint: Mogelijk is hij verwijderd, of is de host niet meer bereikbaar.
+  removed-logs-connect: "Verbind Dozzle Cloud om logs van verwijderde containers te bewaren"
+  removed-logs-stream: "Stream logs naar Dozzle Cloud om logs van verwijderde containers te bewaren"
   nothing-running: "Hier draait niets"
   nothing-running-hint: "Geen van de containers in deze weergave draait. Logs verschijnen hier zodra er een start."
   action-failed: Actie Mislukt

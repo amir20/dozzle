@@ -229,6 +229,8 @@ error:
   logs-skipped: Vis {total} skjulte indtastninger
   container-not-found: Container ikke fundet
   container-not-found-hint: Den kan være fjernet, eller dens vært kan ikke længere nås.
+  removed-logs-connect: "Forbind Dozzle Cloud for at beholde logs fra fjernede containere"
+  removed-logs-stream: "Stream logs til Dozzle Cloud for at beholde fjernede containeres logs"
   nothing-running: "Intet kører her"
   nothing-running-hint: "Ingen af containerne i denne visning kører. Logs vises her, så snart en starter."
   action-failed: Handling Mislykkedes

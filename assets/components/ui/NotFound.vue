@@ -7,6 +7,7 @@
     <EmptyState :title :hint>
       <template #icon><slot name="icon" /></template>
       <template #actions>
+        <slot name="actions" />
         <RouterLink to="/" class="btn btn-sm">{{ $t("button.back-to-dashboard") }}</RouterLink>
       </template>
     </EmptyState>

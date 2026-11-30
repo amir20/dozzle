@@ -229,6 +229,8 @@ error:
   logs-skipped: Mostra {total} voci nascoste
   container-not-found: Container non trovato
   container-not-found-hint: Potrebbe essere stato rimosso, oppure il suo host non è più raggiungibile.
+  removed-logs-connect: "Collega Dozzle Cloud per conservare i log dei container rimossi"
+  removed-logs-stream: "Invia i log a Dozzle Cloud per conservare quelli dei container rimossi"
   nothing-running: "Qui non è in esecuzione nulla"
   nothing-running-hint: "Nessuno dei container di questa vista è in esecuzione. I log appariranno qui appena uno si avvia."
   action-failed: Azione Fallita

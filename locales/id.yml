@@ -232,6 +232,8 @@ error:
   logs-skipped: Tampilkan {total} entri tersembunyi
   container-not-found: Kontainer tidak ditemukan
   container-not-found-hint: Kontainer mungkin telah dihapus, atau host-nya tidak lagi dapat dijangkau.
+  removed-logs-connect: "Hubungkan Dozzle Cloud untuk menyimpan log container yang dihapus"
+  removed-logs-stream: "Alirkan log ke Dozzle Cloud untuk menyimpan log container yang dihapus"
   nothing-running: "Tidak ada yang berjalan di sini"
   nothing-running-hint: "Tidak ada kontainer di tampilan ini yang sedang berjalan. Log akan muncul di sini begitu salah satunya dimulai."
   action-failed: Tindakan Gagal

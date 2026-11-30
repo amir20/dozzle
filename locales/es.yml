@@ -229,6 +229,8 @@ error:
   logs-skipped: Mostrar {total} entradas ocultas
   container-not-found: Contenedor no encontrado.
   container-not-found-hint: Puede que se haya eliminado o que su host ya no esté accesible.
+  removed-logs-connect: "Conecta Dozzle Cloud para conservar los logs de los contenedores eliminados"
+  removed-logs-stream: "Envía los logs a Dozzle Cloud para conservar los de los contenedores eliminados"
   nothing-running: "No hay nada en ejecución"
   nothing-running-hint: "Ninguno de los contenedores de esta vista está en ejecución. Los logs aparecerán aquí en cuanto se inicie uno."
   action-failed: Acción Fallida

@@ -229,6 +229,8 @@ error:
   logs-skipped: 非表示の {total} 件を表示
   container-not-found: コンテナが見つかりません
   container-not-found-hint: 削除されたか、ホストに接続できなくなった可能性があります。
+  removed-logs-connect: "Dozzle Cloud に接続すると、削除されたコンテナのログを保持できます"
+  removed-logs-stream: "ログを Dozzle Cloud に送信すると、削除されたコンテナのログを保持できます"
   nothing-running: "ここで実行中のものはありません"
   nothing-running-hint: "この画面のコンテナはどれも実行されていません。コンテナが起動すると、ここにログが表示されます。"
   action-failed: 操作に失敗しました

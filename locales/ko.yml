@@ -229,6 +229,8 @@ error:
   logs-skipped: 숨겨진 항목 {total}개 보기
   container-not-found: 컨테이너를 찾을 수 없습니다
   container-not-found-hint: 삭제되었거나 호스트에 더 이상 연결할 수 없습니다.
+  removed-logs-connect: "Dozzle Cloud를 연결하면 제거된 컨테이너의 로그를 보관합니다"
+  removed-logs-stream: "Dozzle Cloud로 로그를 스트리밍하면 제거된 컨테이너의 로그를 보관합니다"
   nothing-running: "실행 중인 항목이 없습니다"
   nothing-running-hint: "이 보기의 컨테이너 중 실행 중인 것이 없습니다. 하나라도 시작되면 여기에 로그가 표시됩니다."
   action-failed: 작업 실패

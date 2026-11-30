@@ -14,6 +14,13 @@
   />
   <NotFound v-else-if="ready" :title="$t('error.container-not-found')" :hint="$t('error.container-not-found-hint')">
     <template #icon><octicon:container-24 class="size-5" /></template>
+    <!-- Linking now can't bring this one back, so the offer is for the next removal. -->
+    <template #actions v-if="!cloudAvailable">
+      <RouterLink to="/settings/cloud" class="btn btn-primary btn-sm">
+        <mdi:cloud-outline class="size-4" />
+        {{ cloudConfig?.linked ? $t("error.removed-logs-stream") : $t("error.removed-logs-connect") }}
+      </RouterLink>
+    </template>
   </NotFound>
 </template>
 
@@ -21,6 +28,8 @@
 import { useRemovedContainer } from "@/composable/containers/removedContainer";
 import { type Container } from "@/models/Container";
 import { parseSince } from "@/composable/logs/timeRange";
+import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
+import { useCloudConfig } from "@/composable/cloud/cloudConfig";
 const route = useRoute("/container/[id]");
 const id = toRef(() => route.params.id);
 // A relative start ("last 15m") resolves when the query changes, not on every
@@ -37,6 +46,8 @@ const { t } = useI18n();
 const router = useRouter();
 
 const { removed, removedMode, onLoaded } = useRemovedContainer(id);
+const { available: cloudAvailable } = useCloudSearchHandoff();
+const { cloudConfig } = useCloudConfig();
 
 watchEffect(() => {
   if (ready.value) {

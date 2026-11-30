@@ -229,6 +229,8 @@ error:
   logs-skipped: "{total} छिपी हुई एंट्री दिखाएं"
   container-not-found: "कंटेनर नहीं मिला"
   container-not-found-hint: "हो सकता है इसे हटा दिया गया हो, या इसका होस्ट अब पहुंच में न हो।"
+  removed-logs-connect: "हटाए गए कंटेनरों के लॉग रखने के लिए Dozzle Cloud कनेक्ट करें"
+  removed-logs-stream: "हटाए गए कंटेनरों के लॉग रखने के लिए Dozzle Cloud पर लॉग स्ट्रीम करें"
   nothing-running: "यहां कुछ नहीं चल रहा"
   nothing-running-hint: "इस व्यू का कोई भी कंटेनर नहीं चल रहा। किसी के शुरू होते ही लॉग यहां दिखेंगे।"
   action-failed: "एक्शन विफल रहा"
