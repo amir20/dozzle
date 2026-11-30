@@ -215,10 +215,17 @@ func (rr *RemovedRecords) Subscribe(ctx context.Context, ch chan<- struct{}) {
 func (rr *RemovedRecords) trim(records []RemovedContainer) []RemovedContainer {
 	cutoff := rr.now().Add(-RemovedKeepFor)
 	records = slices.DeleteFunc(records, func(r RemovedContainer) bool { return r.RemovedAt.Before(cutoff) })
-	if len(records) > removedPerHost {
-		records = slices.Clone(records[len(records)-removedPerHost:])
+	// Replaced and removed records each keep their newest removedPerHost, so
+	// redeploys never push out a container that was really removed.
+	kept, n := []RemovedContainer{}, map[bool]int{}
+	for _, r := range slices.Backward(records) {
+		if n[r.Replaced] < removedPerHost {
+			n[r.Replaced]++
+			kept = append(kept, r)
+		}
 	}
-	return records
+	slices.Reverse(kept)
+	return kept
 }
 
 func (rr *RemovedRecords) notify() {

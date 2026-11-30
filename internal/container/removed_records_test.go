@@ -236,6 +236,21 @@ func TestRemovedRecords_Seed_swarm_slot_running_again(t *testing.T) {
 	assert.Empty(t, shown(rr.List()))
 }
 
+// Redeploys fill their own slots, so the container that was really removed stays.
+func TestRemovedRecords_replaced_do_not_evict_removed(t *testing.T) {
+	now := time.Now()
+	rr := newTestRemoved(&now)
+	rr.Add(removed("gone", "worker", "h1", now))
+	for i := range removedPerHost + 5 {
+		r := removed(fmt.Sprintf("old-%d", i), "web", "h1", now)
+		r.Replaced = true
+		rr.Add(r)
+	}
+	list := rr.List()
+	assert.Len(t, list, removedPerHost+1)
+	assert.Contains(t, ids(list), "gone")
+}
+
 // A pod's record names only the pod, which a rollout replaces, so it would stay as a
 // ghost beside the Deployment's running pod: k8s records are not seeded.
 func TestRemovedRecords_Seed_skips_k8s_pods(t *testing.T) {

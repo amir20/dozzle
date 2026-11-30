@@ -164,11 +164,14 @@ const sameNameContainers = useSameNameContainers(() => container);
 
 const otherContainers = computed(() => sameNameContainers.value.filter((c) => c.id !== container.id));
 
-// A swarm task's Docker name ends in its 25-character task id, which the live name drops.
+// A removed name may carry what the live one drops: a swarm task id, or the rename
+// compose (<id>_name) and a Dozzle update (name-dozzle-old-<id>) make before removing
+// it, as renamedAway in removed_records.go.
+const renamed = /\.[a-z0-9]{25}$|^[0-9a-f]{12}_|-dozzle-old-[0-9a-f]{12}$/g;
 const { removedContainers } = storeToRefs(useContainerStore());
 const removedSiblings = computed(() =>
   removedContainers.value
-    .filter((r) => r.id !== container.id && r.name.replace(/\.[a-z0-9]{25}$/, "") === container.name)
+    .filter((r) => r.id !== container.id && r.name.replace(renamed, "") === container.name)
     .sort((a, b) => +new Date(b.removedAt) - +new Date(a.removedAt)),
 );
 
