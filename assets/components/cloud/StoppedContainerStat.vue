@@ -7,10 +7,16 @@
        numbers, and a history glyph leading it. -->
   <div
     v-if="points.length >= MIN_POINTS"
-    class="border-base-content/20 divide-base-content/10 text-base-content/60 flex items-stretch divide-x rounded-lg border"
+    class="border-base-content/20 divide-base-content/10 text-base-content/60 relative flex items-stretch divide-x rounded-lg border"
     :title="$t('removed-container.stopped')"
     data-testid="stopped-stats"
   >
+    <!-- How far back the bars reach. A live strip needs no such label, since it is now. -->
+    <span
+      class="text-base-content/40 pointer-events-none absolute top-1 right-2 font-mono text-[10px] leading-none"
+      data-testid="stopped-stats-span"
+      >-{{ WINDOW_MINUTES }}m</span
+    >
     <span class="flex items-center px-2.5">
       <mdi:history class="size-3.5 opacity-60" />
     </span>
@@ -76,7 +82,9 @@ type MetricPoint = {
   diskWrite?: number;
 };
 
-const WINDOW_MINUTES = 5;
+// Cloud keeps one sample per 30s (statsWindow in stats_streamer.go), so this is the
+// shortest window that draws about as densely as the live strip.
+const WINDOW_MINUTES = 30;
 // Fewer than this is a dot, not a chart.
 const MIN_POINTS = 2;
 

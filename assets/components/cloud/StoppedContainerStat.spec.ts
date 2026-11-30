@@ -36,15 +36,16 @@ async function render() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("<StoppedContainerStat />", () => {
-  test("asks Cloud for the five minutes the server ends at the stop, and reads out the last of them", async () => {
+  test("asks Cloud for the half hour the server ends at the stop, says so, and reads out the last of it", async () => {
     const fetch = respond([
       { ts: 0, cpu: 12.5, memory: 10, memoryUsage: 100 * 1024 ** 2, networkRx: 10 },
       { ts: 5000, cpu: 3.25, memory: 20, memoryUsage: 200 * 1024 ** 2, networkRx: 2048 },
     ]);
     const wrapper = await render();
 
-    expect(fetch.mock.calls[0][0]).toBe("/api/cloud/hosts/local/containers/gone1/metrics?window=5m&buckets=60");
+    expect(fetch.mock.calls[0][0]).toBe("/api/cloud/hosts/local/containers/gone1/metrics?window=30m&buckets=60");
     expect(wrapper.find("[data-testid=stopped-stats]").exists()).toBe(true);
+    expect(wrapper.find("[data-testid=stopped-stats-span]").text()).toBe("-30m");
     expect(wrapper.text()).toContain("3.3%");
     expect(wrapper.text()).toContain("200");
     expect(wrapper.find("[data-testid=io]").text()).toBe("2048");
