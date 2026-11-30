@@ -23,7 +23,7 @@ const realChatBody = `{"message":"why is this crashing","view":{` +
 	`"hosts":["localhost"],"search":"connection refused","levels":["warn","error"],` +
 	`"visibleAt":"2026-09-09T14:02:44.123Z","historical":false}}`
 
-func chatHandler(t *testing.T, chat func(context.Context, string, cloud.ViewContext, string, cloud.Principal, func(cloud.ChatEvent)) error) *handler {
+func chatHandler(t *testing.T, chat func(context.Context, string, cloud.ViewContext, string, bool, cloud.Principal, func(cloud.ChatEvent)) error) *handler {
 	t.Helper()
 	// userRef writes a secret next to the other data files; keep it in a temp
 	// dir rather than the repo.
@@ -46,7 +46,7 @@ func postChat(h *handler, body string, user auth.User) *httptest.ResponseRecorde
 
 func Test_cloudChat_acceptsWhatTheBrowserSends(t *testing.T) {
 	var got cloud.ViewContext
-	h := chatHandler(t, func(_ context.Context, message string, view cloud.ViewContext, _ string, _ cloud.Principal, emit func(cloud.ChatEvent)) error {
+	h := chatHandler(t, func(_ context.Context, message string, view cloud.ViewContext, _ string, _ bool, _ cloud.Principal, emit func(cloud.ChatEvent)) error {
 		got = view
 		emit(cloud.ChatEvent{Kind: "delta", Text: "postgres restarted"})
 		emit(cloud.ChatEvent{Kind: "done"})
@@ -64,8 +64,21 @@ func Test_cloudChat_acceptsWhatTheBrowserSends(t *testing.T) {
 	assert.Equal(t, []string{"warn", "error"}, got.Levels)
 }
 
+// Clear in the pane has to reach cloud, which keeps the thread too.
+func Test_cloudChat_passesNewThread(t *testing.T) {
+	var got []bool
+	h := chatHandler(t, func(_ context.Context, _ string, _ cloud.ViewContext, _ string, newThread bool, _ cloud.Principal, _ func(cloud.ChatEvent)) error {
+		got = append(got, newThread)
+		return nil
+	})
+
+	postChat(h, `{"message":"hi","view":{"kind":"index"},"newThread":true}`, auth.User{Username: "amir", Roles: auth.All})
+	postChat(h, `{"message":"hi","view":{"kind":"index"}}`, auth.User{Username: "amir", Roles: auth.All})
+	assert.Equal(t, []bool{true, false}, got)
+}
+
 func Test_cloudChat_rejectsAnEmptyMessage(t *testing.T) {
-	h := chatHandler(t, func(context.Context, string, cloud.ViewContext, string, cloud.Principal, func(cloud.ChatEvent)) error {
+	h := chatHandler(t, func(context.Context, string, cloud.ViewContext, string, bool, cloud.Principal, func(cloud.ChatEvent)) error {
 		t.Fatal("cloud should not be called for an empty message")
 		return nil
 	})
@@ -78,7 +91,7 @@ func Test_cloudChat_rejectsAnEmptyMessage(t *testing.T) {
 // stream inside the request rather than reusing the shared ToolStream.
 func Test_cloudChat_runsAsTheAskingUser(t *testing.T) {
 	var got cloud.Principal
-	h := chatHandler(t, func(_ context.Context, _ string, _ cloud.ViewContext, _ string, p cloud.Principal, _ func(cloud.ChatEvent)) error {
+	h := chatHandler(t, func(_ context.Context, _ string, _ cloud.ViewContext, _ string, _ bool, p cloud.Principal, _ func(cloud.ChatEvent)) error {
 		got = p
 		return nil
 	})
@@ -94,7 +107,7 @@ func Test_cloudChat_runsAsTheAskingUser(t *testing.T) {
 // context and have the assistant discuss it.
 func Test_cloudChat_scopesTheClaimedView(t *testing.T) {
 	var got cloud.ViewContext
-	h := chatHandler(t, func(_ context.Context, _ string, view cloud.ViewContext, _ string, _ cloud.Principal, _ func(cloud.ChatEvent)) error {
+	h := chatHandler(t, func(_ context.Context, _ string, view cloud.ViewContext, _ string, _ bool, _ cloud.Principal, _ func(cloud.ChatEvent)) error {
 		got = view
 		return nil
 	})
@@ -112,7 +125,7 @@ func Test_cloudChat_scopesTheClaimedView(t *testing.T) {
 // the username.
 func Test_cloudChat_sendsAnOpaqueUserRef(t *testing.T) {
 	var refs []string
-	h := chatHandler(t, func(_ context.Context, _ string, _ cloud.ViewContext, ref string, _ cloud.Principal, _ func(cloud.ChatEvent)) error {
+	h := chatHandler(t, func(_ context.Context, _ string, _ cloud.ViewContext, ref string, _ bool, _ cloud.Principal, _ func(cloud.ChatEvent)) error {
 		refs = append(refs, ref)
 		return nil
 	})
@@ -132,7 +145,7 @@ func Test_cloudChat_sendsAnOpaqueUserRef(t *testing.T) {
 // gets the answer without them: a ranking or a run of log lines could name a
 // container outside the filter. Everyone else still gets them.
 func Test_cloudChat_dropsPicturesForAFilteredUser(t *testing.T) {
-	h := chatHandler(t, func(_ context.Context, _ string, _ cloud.ViewContext, _ string, _ cloud.Principal, emit func(cloud.ChatEvent)) error {
+	h := chatHandler(t, func(_ context.Context, _ string, _ cloud.ViewContext, _ string, _ bool, _ cloud.Principal, emit func(cloud.ChatEvent)) error {
 		emit(cloud.ChatEvent{Kind: "done", Text: "prod uses the most memory", Visuals: []cloud.ChatVisual{
 			{Type: "container_ranking", Rows: []cloud.ChatVisualRankRow{{Container: "prod", Value: 900}}},
 		}})

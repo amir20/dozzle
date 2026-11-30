@@ -121,6 +121,7 @@ func (c *Client) Chat(
 	message string,
 	view ViewContext,
 	userRef string,
+	newThread bool,
 	principal Principal,
 	creds ChatCredentials,
 	emit func(ChatEvent),
@@ -153,6 +154,7 @@ func (c *Client) Chat(
 			View:        viewToProto(view),
 			UserRef:     userRef,
 			VisualTypes: VisualTypes,
+			NewThread:   newThread,
 		}},
 	}); err != nil {
 		return fmt.Errorf("cloud: chat send: %w", err)

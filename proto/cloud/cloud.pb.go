@@ -463,7 +463,10 @@ type ChatTurn struct {
 	// picture tools only when this is set, and sends only these types, so a
 	// build that predates visuals keeps getting text answers that never say
 	// "drawn below" over nothing.
-	VisualTypes   []string `protobuf:"bytes,4,rep,name=visual_types,json=visualTypes,proto3" json:"visual_types,omitempty"`
+	VisualTypes []string `protobuf:"bytes,4,rep,name=visual_types,json=visualTypes,proto3" json:"visual_types,omitempty"`
+	// The reader pressed Clear: forget this user_ref's thread before answering.
+	// A build that predates it never sets it, so cloud keeps the thread as before.
+	NewThread     bool `protobuf:"varint,5,opt,name=new_thread,json=newThread,proto3" json:"new_thread,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -524,6 +527,13 @@ func (x *ChatTurn) GetVisualTypes() []string {
 		return x.VisualTypes
 	}
 	return nil
+}
+
+func (x *ChatTurn) GetNewThread() bool {
+	if x != nil {
+		return x.NewThread
+	}
+	return false
 }
 
 type ChatClientEvent struct {
@@ -7701,12 +7711,14 @@ const file_cloud_proto_rawDesc = "" +
 	"\rViewContainer\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
-	"\x04host\x18\x03 \x01(\tR\x04host\"\x8a\x01\n" +
+	"\x04host\x18\x03 \x01(\tR\x04host\"\xa9\x01\n" +
 	"\bChatTurn\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\x12&\n" +
 	"\x04view\x18\x02 \x01(\v2\x12.cloud.ViewContextR\x04view\x12\x19\n" +
 	"\buser_ref\x18\x03 \x01(\tR\auserRef\x12!\n" +
-	"\fvisual_types\x18\x04 \x03(\tR\vvisualTypes\"x\n" +
+	"\fvisual_types\x18\x04 \x03(\tR\vvisualTypes\x12\x1d\n" +
+	"\n" +
+	"new_thread\x18\x05 \x01(\bR\tnewThread\"x\n" +
 	"\x0fChatClientEvent\x12%\n" +
 	"\x04turn\x18\x01 \x01(\v2\x0f.cloud.ChatTurnH\x00R\x04turn\x126\n" +
 	"\vtool_result\x18\x02 \x01(\v2\x13.cloud.ToolResponseH\x00R\n" +

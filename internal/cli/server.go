@@ -194,11 +194,11 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 		GetContainerMetrics: cloudClient.GetContainerMetrics,
 		GetHostMetrics:      cloudClient.GetHostMetrics,
 
-		Chat: func(ctx context.Context, message string, view cloud.ViewContext, userRef string, principal cloud.Principal, emit func(cloud.ChatEvent)) error {
+		Chat: func(ctx context.Context, message string, view cloud.ViewContext, userRef string, newThread bool, principal cloud.Principal, emit func(cloud.ChatEvent)) error {
 			// C10: credentials come from a resolver rather than the stored key.
 			// It always answers with the instance key today. When a user can
 			// attach a personal key, this is the only line that changes.
-			return cloudClient.Chat(ctx, message, view, userRef, principal, apiKeyFunc, emit)
+			return cloudClient.Chat(ctx, message, view, userRef, newThread, principal, apiKeyFunc, emit)
 		},
 	})
 	go srv.RunUsageBeacon(ctx)

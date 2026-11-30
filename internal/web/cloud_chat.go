@@ -18,6 +18,8 @@ const maxChatRequestBytes = 1024 * 1024
 type chatRequest struct {
 	Message string            `json:"message"`
 	View    cloud.ViewContext `json:"view"`
+	// The first turn after Clear: cloud drops the thread it kept for this user.
+	NewThread bool `json:"newThread"`
 }
 
 // cloudChat runs one assistant turn and streams it to the browser as SSE.
@@ -120,7 +122,7 @@ func (h *handler) cloudChat(w http.ResponseWriter, r *http.Request) {
 
 	// r.Context() cancels when the browser goes away, which closes the stream
 	// and ends the turn rather than paying cloud to finish talking to nobody.
-	err := h.config.Cloud.Chat(r.Context(), req.Message, req.View, ref, principal, send)
+	err := h.config.Cloud.Chat(r.Context(), req.Message, req.View, ref, req.NewThread, principal, send)
 	if err != nil {
 		// The text is a fallback for anything reading this stream raw; the
 		// browser renders the code in the reader's own language.
