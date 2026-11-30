@@ -5,6 +5,7 @@ import { useDrawer } from "@/composable/app/drawer";
 import { useContainerActions } from "@/composable/containers/containerActions";
 import { settingsPages, SETTINGS_PAGE_ICONS, SETTINGS_PAGE_LABELS } from "@/composable/app/settingsPages";
 import config from "@/stores/config";
+import type { Shortcut } from "@/composable/ui/keys";
 import {
   lightTheme,
   compact,
@@ -49,7 +50,7 @@ export type Command = {
   icon: Component;
   keywords?: string;
   /** Keys that run this outside the palette, shown on the row so people learn them. */
-  shortcut?: string[];
+  shortcut?: Shortcut;
   /** The current value of an on/off setting, shown as a pill. */
   state?: boolean;
   /** Marks the option already in effect, for a choice between several commands. */
@@ -60,9 +61,6 @@ export type Command = {
   confirm?: string;
   perform: () => unknown;
 };
-
-/** The platform's command key, as the palette prints it. */
-export const modKey = () => (isMac ? "⌘" : "Ctrl");
 
 // Commands only a mounted view can offer, such as analytics over the logs on
 // screen. The view registers a getter for as long as it is mounted, so what the
@@ -198,7 +196,7 @@ export function useContainerCommands(containerRef: Ref<Container | undefined>, o
           icon: mdiLinkVariant,
           title: title("command-palette.attach-shell", "toolbar.attach", name),
           keywords: "attach terminal tty console",
-          shortcut: onPage ? ["A"] : undefined,
+          shortcut: onPage ? { key: "a" } : undefined,
           perform: () => showDrawer(Terminal, { container, action: "attach" }, "lg"),
         },
         {
@@ -207,7 +205,7 @@ export function useContainerCommands(containerRef: Ref<Container | undefined>, o
           icon: mdiConsole,
           title: title("command-palette.exec-shell", "toolbar.shell", name),
           keywords: "exec shell terminal bash sh console",
-          shortcut: onPage ? ["E"] : undefined,
+          shortcut: onPage ? { key: "e" } : undefined,
           perform: () => showDrawer(Terminal, { container, action: "exec" }, "lg"),
         },
       );
@@ -257,7 +255,7 @@ export function useCommands() {
         icon: mdiMessageOutline,
         title: t("command-palette.open-assistant"),
         keywords: "ask assistant chat ai question",
-        shortcut: ["."],
+        shortcut: { key: "." },
         perform: () => openRail("chat"),
       });
     }

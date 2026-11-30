@@ -212,7 +212,7 @@
         <button ref="saveButton" class="btn btn-primary" :disabled="!canSave" @click="save">
           <span v-if="isSaving" class="loading loading-spinner loading-sm"></span>
           {{ isEditing ? $t("notifications.alert-form.save") : $t("notifications.alert-form.create") }}
-          <KeyShortcut char="&crarr;" class="opacity-60" />
+          <KeyShortcut char="&crarr;" :modifiers="['mod']" class="opacity-60" />
         </button>
       </div>
     </div>

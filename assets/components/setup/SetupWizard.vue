@@ -50,7 +50,7 @@
       >
         <span v-if="handle.busy" class="loading loading-spinner loading-xs"></span>
         {{ handle.nextLabel }}
-        <KeyShortcut char="&crarr;" class="opacity-60" />
+        <KeyShortcut char="&crarr;" :modifiers="['mod']" class="opacity-60" />
       </button>
       <button v-else-if="!status && !loading" type="button" class="btn btn-sm" @click="close">
         {{ $t("setup.close") }}

@@ -35,7 +35,7 @@
       <div class="flex items-center gap-3">
         <div class="field-label">{{ $t("analytics.query") }}</div>
         <div class="text-base-content/40 ml-auto flex items-center gap-1.5 text-xs">
-          <KeyShortcut char="&crarr;" />
+          <KeyShortcut char="&crarr;" :modifiers="['mod']" />
           {{ $t("analytics.run") }}
         </div>
       </div>

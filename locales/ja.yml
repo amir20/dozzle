@@ -183,7 +183,6 @@ tooltip:
   memory-new: "Dozzle Cloud は、このコンテナでこのエラーをまだ見たことがありません。クリックすると前後のログを表示します。"
   memory-new-since: "このコンテナでの初回検出: {time}。クリックすると発生箇所を表示します。"
   live-logs: このログはこの時点で固定されています。クリックするとライブストリームに戻ります。
-  search: コンテナを検索 (⌘ + k, ⌃k)
   pin-column: 列として固定
   unpin-column: 列の固定を解除
   merge-stream: ストリームに統合
@@ -284,7 +283,6 @@ button:
   refresh: 再読み込み
 placeholder:
   filter: "フィルタ…"
-  search-containers: コンテナを検索 (⌘ + k, ⌃k)
   find-logs: ログ内を検索または正規表現
   search: 検索
 cloud-rail:

@@ -21,10 +21,7 @@
         <template v-if="cloudReady">{{ $t("cloud-search.hero-title-cloud") }}</template>
         <template v-else>{{ $t("cloud-search.hero-title-plain") }}</template>
       </span>
-      <span v-if="canHover" class="ml-auto flex items-center gap-1">
-        <kbd class="kbd kbd-xs">⌘</kbd>
-        <kbd class="kbd kbd-xs">K</kbd>
-      </span>
+      <KeyShortcut char="k" :modifiers="['mod']" class="ml-auto" />
     </button>
     <!-- The same chat the rail opens, one click from the bar every page has. It
          sits beside search rather than inside the palette because asking is the
@@ -36,7 +33,7 @@
       class="border-base-content/15 hover:bg-base-300/60 flex shrink-0 items-center gap-1.5 rounded-r-md border-l px-3 text-sm transition-colors"
       :class="chatOpen ? 'bg-base-300/60 text-base-content' : 'text-base-content/80'"
       :aria-pressed="chatOpen"
-      :title="`${$t('cloud-rail.chat')} (⇧${mod}K)`"
+      :title="`${$t('cloud-rail.chat')} (${chatShortcut})`"
       @click="toggleRail('chat')"
     >
       <mdi:message-outline class="text-primary size-4" />
@@ -48,10 +45,9 @@
 <script lang="ts" setup>
 import { useFuzzySearch } from "@/composable/app/fuzzySearch";
 import { useCloudConfig } from "@/composable/cloud/cloudConfig";
-import { modKey } from "@/composable/app/commands";
+import { shortcutLabel } from "@/composable/ui/keys";
 
-// The chord's modifier as this platform names it: ⌘ on a Mac, Ctrl elsewhere.
-const mod = modKey();
+const chatShortcut = shortcutLabel({ key: "k", modifiers: ["shift", "mod"] });
 
 const { openSearch } = useFuzzySearch();
 const { cloudConfig } = useCloudConfig();

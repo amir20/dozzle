@@ -183,7 +183,6 @@ tooltip:
   memory-new: "Dozzle Cloud hasn't seen this error on this container before. Click to see it in context."
   memory-new-since: "First seen on this container: {time}. Click to see where it started."
   live-logs: These logs are frozen at this point in time. Click to follow the live stream.
-  search: Search containers (⌘ + k, ⌃k)
   pin-column: Pin as column
   unpin-column: Unpin column
   merge-stream: Merge into stream
@@ -291,7 +290,6 @@ button:
   refresh: Refresh
 placeholder:
   filter: "Filter…"
-  search-containers: Search containers (⌘ + k, ⌃k)
   find-logs: Find in logs or regex
   search: Search
 cloud-rail:

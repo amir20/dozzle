@@ -24,7 +24,7 @@
       <li v-if="!historical">
         <a @click="showSearch = true">
           <mdi:magnify /> {{ $t("toolbar.search") }}
-          <KeyShortcut char="f" />
+          <KeyShortcut char="f" :modifiers="['mod']" />
         </a>
       </li>
       <!-- The title bar's pin is icon-only to keep the row short, so this is where the
@@ -34,19 +34,19 @@
           <ph:map-pin-simple-fill v-if="pinned" class="text-secondary" />
           <ph:map-pin-simple v-else />
           {{ pinned ? $t("toolbar.unpin") : $t("toolbar.pin") }}
-          <KeyShortcut v-if="isMainView" char="p" :modifiers="[]" />
+          <KeyShortcut v-if="isMainView" char="p" />
         </a>
       </li>
       <li v-if="!historical">
         <a @click="clear()">
           <octicon:trash-24 /> {{ $t("toolbar.clear") }}
-          <KeyShortcut char="l" :modifiers="['shift', 'meta']" />
+          <KeyShortcut char="l" :modifiers="['shift', 'mod']" />
         </a>
       </li>
       <li v-if="hasComplexLogs">
         <a @click="openAnalytics()">
           <ph:file-sql /> {{ $t("analytics.title") }}
-          <KeyShortcut v-if="isMainView" char="s" :modifiers="[]" />
+          <KeyShortcut v-if="isMainView" char="s" />
         </a>
       </li>
       <!-- A phone has no rail strip, so this one row is the way into all three
@@ -61,7 +61,7 @@
       <li v-else-if="cloudLinked">
         <a @click="openRail('chat')">
           <mdi:message-outline /> {{ $t("cloud-chat.title") }}
-          <KeyShortcut v-if="isMainView" char="." :modifiers="[]" />
+          <KeyShortcut v-if="isMainView" char="." />
         </a>
       </li>
       <!-- The filter chip in the title bar carries these where it fits; a phone and a
@@ -87,7 +87,7 @@
       <li v-if="!historical">
         <a @click="showDrawer(ContainerInspect, { container })">
           <mdi:information-outline /> {{ $t("toolbar.inspect") }}
-          <KeyShortcut v-if="isMainView" char="i" :modifiers="[]" />
+          <KeyShortcut v-if="isMainView" char="i" />
         </a>
       </li>
       <template v-if="actionsAllowed && !historical">
@@ -133,14 +133,14 @@
           <a @click="showDrawer(Terminal, { container, action: 'attach' }, 'lg')">
             <ri:terminal-window-fill />
             {{ $t("toolbar.attach") }}
-            <KeyShortcut v-if="isMainView" char="a" :modifiers="[]" />
+            <KeyShortcut v-if="isMainView" char="a" />
           </a>
         </li>
         <li>
           <a @click="showDrawer(Terminal, { container, action: 'exec' }, 'lg')">
             <material-symbols:terminal />
             {{ $t("toolbar.shell") }}
-            <KeyShortcut v-if="isMainView" char="e" :modifiers="[]" />
+            <KeyShortcut v-if="isMainView" char="e" />
           </a>
         </li>
       </template>
@@ -199,6 +199,7 @@
 </template>
 
 <script lang="ts" setup>
+import type { Shortcut } from "@/composable/ui/keys";
 import { Container, canRestart, powerAction } from "@/models/Container";
 // Drawer-only, and it drags in apache-arrow; loading it eagerly put both on every log view.
 const LogAnalytics = defineAsyncComponent(() => import("@/components/logs/LogAnalytics.vue"));
@@ -301,7 +302,7 @@ if (isMainView) {
             icon: MdiChartBoxOutline,
             title: t("command-palette.open-analytics"),
             keywords: "analytics sql query table duckdb",
-            shortcut: ["S"],
+            shortcut: { key: "s" } satisfies Shortcut,
             perform: openAnalytics,
           },
         ]
@@ -316,7 +317,7 @@ if (isMainView) {
             icon: MdiNotificationClearAll,
             title: t("command-palette.clear-logs"),
             keywords: "clear empty reset logs",
-            shortcut: [modKey(), "⇧", "L"],
+            shortcut: { key: "l", modifiers: ["shift", "mod"] } satisfies Shortcut,
             perform: clear,
           },
         ]),

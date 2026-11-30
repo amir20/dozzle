@@ -52,7 +52,7 @@
           <mdi:close class="size-5" />
         </button>
         <button v-else class="cursor-pointer">
-          <kbd class="kbd kbd-xs">esc</kbd>
+          <KeyShortcut char="esc" />
         </button>
       </form>
     </div>
@@ -106,8 +106,8 @@
                       {{ entry.command.state ? $t("command-palette.state-on") : $t("command-palette.state-off") }}
                     </span>
                     <mdi:check v-if="entry.command.active" class="text-primary size-4 shrink-0" data-testid="active" />
-                    <span v-if="entry.command.shortcut && canHover" class="hidden shrink-0 gap-0.5 sm:flex">
-                      <kbd v-for="key in entry.command.shortcut" :key="key" class="kbd kbd-xs">{{ key }}</kbd>
+                    <span v-if="entry.command.shortcut" class="hidden shrink-0 sm:flex">
+                      <KeyShortcut :char="entry.command.shortcut.key" :modifiers="entry.command.shortcut.modifiers" />
                     </span>
                   </template>
                 </template>
@@ -210,12 +210,8 @@
                       {{ $t("cloud-chat.ask-hint") }}
                     </span>
                   </div>
-                  <!-- ⇧⌘, the same pair that opens the chat from anywhere (⇧⌘K). -->
-                  <template v-if="canHover">
-                    <kbd class="kbd kbd-xs shrink-0">⇧</kbd>
-                    <kbd class="kbd kbd-xs shrink-0">{{ isMac ? "⌘" : "Ctrl" }}</kbd>
-                    <kbd class="kbd kbd-xs shrink-0">↵</kbd>
-                  </template>
+                  <!-- The same pair that opens the chat from anywhere (Shift+Mod+K). -->
+                  <KeyShortcut char="↵" :modifiers="['shift', 'mod']" />
                 </template>
 
                 <!-- Cloud log search -->
@@ -244,10 +240,7 @@
                       </template>
                     </span>
                   </div>
-                  <template v-if="cloudSearchAvailable && canHover">
-                    <kbd class="kbd kbd-xs shrink-0">⇧</kbd>
-                    <kbd class="kbd kbd-xs shrink-0">↵</kbd>
-                  </template>
+                  <KeyShortcut v-if="cloudSearchAvailable" char="↵" :modifiers="['shift']" />
                 </template>
               </a>
             </li>
@@ -261,13 +254,13 @@
           data-testid="prefix-hints"
         >
           <span class="flex items-center gap-1">
-            <kbd class="kbd kbd-xs">&gt;</kbd> {{ $t("command-palette.prefix-commands") }}
+            <KeyShortcut char="&gt;" /> {{ $t("command-palette.prefix-commands") }}
           </span>
           <span class="flex items-center gap-1">
-            <kbd class="kbd kbd-xs">@</kbd> {{ $t("command-palette.prefix-hosts") }}
+            <KeyShortcut char="@" /> {{ $t("command-palette.prefix-hosts") }}
           </span>
           <span v-if="askAvailable" class="flex items-center gap-1">
-            <kbd class="kbd kbd-xs">?</kbd> {{ $t("command-palette.prefix-ask") }}
+            <KeyShortcut char="?" /> {{ $t("command-palette.prefix-ask") }}
           </span>
         </div>
       </div>
@@ -284,30 +277,30 @@
       <div class="flex h-5 min-w-0 flex-1 flex-wrap content-start gap-x-4 gap-y-5 overflow-hidden *:h-5">
         <template v-if="canHover">
           <span v-if="flatEntries.length > 1" class="hidden items-center gap-1 sm:flex">
-            <kbd class="kbd kbd-xs">↑</kbd><kbd class="kbd kbd-xs">↓</kbd>
+            <KeyShortcut char="↑" /><KeyShortcut char="↓" />
             <span class="ml-0.5">{{ $t("cloud-search.nav-hint") }}</span>
           </span>
           <span v-if="enterHint" class="hidden items-center gap-1 sm:flex">
-            <kbd class="kbd kbd-xs">↵</kbd> <span class="ml-0.5">{{ enterHint }}</span>
+            <KeyShortcut char="↵" /> <span class="ml-0.5">{{ enterHint }}</span>
           </span>
           <span v-if="selectedContainerItem && !drilled" class="hidden items-center gap-1 md:flex">
-            <kbd class="kbd kbd-xs">tab</kbd>
+            <KeyShortcut char="tab" />
             <span class="ml-0.5">{{ $t("command-palette.actions-hint") }}</span>
           </span>
           <span v-if="drilled" class="hidden items-center gap-1 sm:flex">
-            <kbd class="kbd kbd-xs">esc</kbd>
+            <KeyShortcut char="esc" />
             <span class="ml-0.5">{{ $t("command-palette.back-hint") }}</span>
           </span>
           <!-- Pin and merge only apply to a container, not to a service or stack row. -->
           <span v-if="selectedContainerItem" class="hidden items-center gap-1 md:flex">
-            <kbd class="kbd kbd-xs">⌥</kbd><kbd class="kbd kbd-xs">↵</kbd>
+            <KeyShortcut char="↵" :modifiers="['alt']" />
             <span class="ml-0.5">{{ $t("cloud-search.pin-shortcut") }}</span>
           </span>
           <span
             v-if="selectedContainerItem && canToggle(selectedContainerItem.id)"
             class="hidden items-center gap-1 md:flex"
           >
-            <kbd class="kbd kbd-xs">{{ isMac ? "⌘" : "Ctrl" }}</kbd><kbd class="kbd kbd-xs">↵</kbd>
+            <KeyShortcut char="↵" :modifiers="['mod']" />
             <span class="ml-0.5">{{
               isStreaming(selectedContainerItem.id)
                 ? $t("cloud-search.unmerge-shortcut")

@@ -10,19 +10,19 @@
       <li>
         <a @click="showSearch = true">
           <mdi:magnify /> {{ $t("toolbar.search") }}
-          <KeyShortcut char="f" />
+          <KeyShortcut char="f" :modifiers="['mod']" />
         </a>
       </li>
       <li>
         <a @click="clear()">
           <octicon:trash-24 /> {{ $t("toolbar.clear") }}
-          <KeyShortcut char="l" :modifiers="['shift', 'meta']" />
+          <KeyShortcut char="l" :modifiers="['shift', 'mod']" />
         </a>
       </li>
       <li v-if="canAnalyze">
         <a @click="openAnalytics()">
           <ph:file-sql /> {{ $t("analytics.title") }}
-          <KeyShortcut char="s" :modifiers="[]" />
+          <KeyShortcut char="s" />
         </a>
       </li>
 
@@ -116,6 +116,7 @@
 </template>
 
 <script lang="ts" setup>
+import type { Shortcut } from "@/composable/ui/keys";
 import type { K8sWorkload } from "@/composable/containers/rolloutRestart";
 import type { Service } from "@/models/Stack";
 import type { BulkAction, BulkPlan } from "@/composable/containers/bulkContainerActions";
@@ -163,7 +164,7 @@ if (isViewContextOwner()) {
             icon: MdiChartBoxOutline,
             title: t("command-palette.open-analytics"),
             keywords: "analytics sql query table duckdb",
-            shortcut: ["S"],
+            shortcut: { key: "s" } satisfies Shortcut,
             perform: openAnalytics,
           },
         ]
@@ -174,7 +175,7 @@ if (isViewContextOwner()) {
       icon: MdiNotificationClearAll,
       title: t("command-palette.clear-logs"),
       keywords: "clear empty reset logs",
-      shortcut: [modKey(), "⇧", "L"],
+      shortcut: { key: "l", modifiers: ["shift", "mod"] } satisfies Shortcut,
       perform: clear,
     },
   ]);

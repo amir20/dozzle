@@ -66,7 +66,7 @@
           class="icon-btn text-base-content/50 hover:bg-base-content/10 hover:text-base-content inline-flex size-6 shrink-0 items-center justify-center rounded-md transition-colors"
           data-testid="search-cloud"
           @click="openInCloud()"
-          :title="`${$t('toolbar.search-all-containers')} (⇧↵)`"
+          :title="`${$t('toolbar.search-all-containers')} (${searchAllShortcut})`"
         >
           <mdi:cloud-search-outline class="size-4" />
         </button>
@@ -101,6 +101,9 @@
 </template>
 
 <script lang="ts" setup>
+import { shortcutLabel } from "@/composable/ui/keys";
+
+const searchAllShortcut = shortcutLabel({ key: "↵", modifiers: ["shift"] });
 const input = ref<HTMLInputElement>();
 const container = ref<HTMLDivElement>();
 const card = ref<HTMLDivElement>();
