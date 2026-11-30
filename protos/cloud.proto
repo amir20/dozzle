@@ -166,6 +166,9 @@ message ChatTurn {
   // build that predates visuals keeps getting text answers that never say
   // "drawn below" over nothing.
   repeated string visual_types = 4;
+  // The reader pressed Clear: forget this user_ref's thread before answering.
+  // A build that predates it never sets it, so cloud keeps the thread as before.
+  bool new_thread = 5;
 }
 
 message ChatClientEvent {

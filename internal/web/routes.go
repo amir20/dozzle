@@ -144,7 +144,7 @@ type CloudHooks struct {
 	// Chat runs one assistant turn. The handler passes the principal it
 	// resolved from the request, so cloud's tool calls for that turn execute
 	// as the person who asked. Nil when cloud is not wired.
-	Chat func(ctx context.Context, message string, view cloud.ViewContext, userRef string, principal cloud.Principal, emit func(cloud.ChatEvent)) error
+	Chat func(ctx context.Context, message string, view cloud.ViewContext, userRef string, newThread bool, principal cloud.Principal, emit func(cloud.ChatEvent)) error
 }
 
 type Authorization struct {
