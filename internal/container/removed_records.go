@@ -118,9 +118,9 @@ func FromCloud(id, name, host, image, group string, lastLog time.Time, exitCode 
 }
 
 // Seed adds what Dozzle Cloud listed (see cloud.seedRemoved), so containers removed
-// before a restart are listed again. It skips what is still here (live, by id), what
-// a running container of the same workload on its host replaced, and what rr holds
-// already: those carry the exit code Cloud never knew.
+// before a restart are listed again. It skips what is still here (live, by id) and
+// what rr holds already, and marks Replaced what a running container of the same
+// workload on its host took over.
 func (rr *RemovedRecords) Seed(records []RemovedContainer, live []Container) {
 	present := make(map[string]bool, len(live))
 	running := map[string]map[string]bool{}
@@ -142,10 +142,11 @@ func (rr *RemovedRecords) Seed(records []RemovedContainer, live []Container) {
 	for _, r := range records {
 		held := rr.byHost[r.Host]
 		// shortcut: a pod's record can't be matched to its Deployment (Cloud keeps only the pod name), so k8s records aren't seeded; send the workload key if k8s needs them.
-		if strings.Contains(r.Workload, "/") || present[r.ID] || running[r.Host][r.Workload] ||
+		if strings.Contains(r.Workload, "/") || present[r.ID] ||
 			slices.ContainsFunc(held, func(old RemovedContainer) bool { return old.ID == r.ID }) {
 			continue
 		}
+		r.Replaced = running[r.Host][r.Workload]
 		held = append(held, r)
 		slices.SortStableFunc(held, func(a, b RemovedContainer) int { return a.RemovedAt.Compare(b.RemovedAt) })
 		rr.byHost[r.Host] = rr.trim(held)
@@ -156,24 +157,23 @@ func (rr *RemovedRecords) Seed(records []RemovedContainer, live []Container) {
 	}
 }
 
-// Forget drops every record whose workload a running container on host now has
-// again, so a redeploy does not leave its old container behind as a ghost. A swarm
-// service or a Kubernetes workload spans nodes, so its records go from every host.
+// Forget marks Replaced every record whose workload a running container on host now
+// has again, so a redeploy does not leave its old container in the sidebar as a ghost.
+// A swarm service or a Kubernetes workload spans nodes, so it reaches every host.
 func (rr *RemovedRecords) Forget(host string, running map[string]bool) {
 	rr.mu.Lock()
 	defer rr.mu.Unlock()
 	changed := false
 	for h, records := range rr.byHost {
-		kept := slices.DeleteFunc(slices.Clone(records), func(r RemovedContainer) bool {
+		for i, r := range records {
 			workload := r.Workload
 			if workload == "" {
 				workload = baseName(r.Name)
 			}
-			return (h == host || spansHosts(workload)) && running[workload]
-		})
-		if len(kept) != len(records) {
-			rr.byHost[h] = kept
-			changed = true
+			if !r.Replaced && (h == host || spansHosts(workload)) && running[workload] {
+				records[i].Replaced = true
+				changed = true
+			}
 		}
 	}
 	if changed {
@@ -245,19 +245,18 @@ func (rr *RemovedRecords) Follow(ctx context.Context, events <-chan ContainerEve
 					continue
 				}
 				// A recreate starts the successor before removing the old one, which is
-				// then no ghost at all.
+				// then replaced from the start.
 				workload, host := workloadOf(*event.Container), event.Host
 				if spansHosts(workload) {
 					host = ""
-				}
-				if running := runningNames(host); running[workload] {
-					continue
 				}
 				c := *event.Container
 				if c.Host == "" {
 					c.Host = event.Host
 				}
-				rr.Add(RemovedFrom(c, rr.now()))
+				r := RemovedFrom(c, rr.now())
+				r.Replaced = runningNames(host)[workload]
+				rr.Add(r)
 			case "start", "create", "update":
 				// Kubernetes never sends a start: a pod that runs arrives as a create
 				// or an update carrying it.

@@ -3,6 +3,7 @@ package container
 import (
 	"context"
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -18,6 +19,11 @@ func newTestRemoved(now *time.Time) *RemovedRecords {
 
 func removed(id, name, host string, at time.Time) RemovedContainer {
 	return RemovedContainer{ID: id, Name: name, Host: host, RemovedAt: at}
+}
+
+// shown is what the sidebar lists: records no running container replaced.
+func shown(records []RemovedContainer) []RemovedContainer {
+	return slices.DeleteFunc(records, func(r RemovedContainer) bool { return r.Replaced })
 }
 
 func ids(records []RemovedContainer) []string {
@@ -65,7 +71,7 @@ func TestRemovedRecords_drops_a_name_running_again(t *testing.T) {
 
 	rr.Forget("one", RunningNames([]Container{{Name: "web", State: "running"}, {Name: "api", State: "exited"}}))
 
-	assert.ElementsMatch(t, []string{"api", "web3"}, ids(rr.List()), "only running names on that host count, recreate names included")
+	assert.ElementsMatch(t, []string{"api", "web3"}, ids(shown(rr.List())), "only running names on that host count, recreate names included")
 }
 
 func TestRemovedRecords_Follow(t *testing.T) {
@@ -94,15 +100,15 @@ func TestRemovedRecords_Follow(t *testing.T) {
 	assert.True(t, list[0].OOMKilled)
 	assert.Equal(t, now, list[0].RemovedAt)
 
-	// a recreate that started its successor first leaves no ghost
+	// a recreate that started its successor first is replaced from the start
 	events <- ContainerEvent{Name: "destroy", Host: "one", ActorID: "db1", Container: &Container{ID: "db1", Name: "0123456789ab_db"}}
 	// a destroy the store never knew carries nothing to remember
 	events <- ContainerEvent{Name: "destroy", Host: "one", ActorID: "x"}
 
 	running["one"]["web"] = true
 	events <- ContainerEvent{Name: "start", Host: "one", ActorID: "web2"}
-	<-changed
-	assert.Empty(t, rr.List())
+	require.Eventually(t, func() bool { return len(shown(rr.List())) == 0 }, time.Second, 10*time.Millisecond)
+	assert.ElementsMatch(t, []string{"web1", "db1"}, ids(rr.List()), "replaced records stay for the title menu")
 }
 
 func TestRemovedRecords_Follow_forgets_a_redeployed_workload(t *testing.T) {
@@ -137,12 +143,12 @@ func TestRemovedRecords_Follow_forgets_a_redeployed_workload(t *testing.T) {
 	// kubernetes sends no start: the successor arrives as an update that runs
 	events <- ContainerEvent{Name: "update", Host: "one", Container: pod("web-7d9f8b6c4d-q8z2m", "running")}
 	<-changed
-	require.Len(t, rr.List(), 1, "the new pod of the Deployment replaces the old one")
+	require.Len(t, shown(rr.List()), 1, "the new pod of the Deployment replaces the old one")
 
 	running[workloadOf(*task("bbbbbbbbbbbbbbbbbbbbbbbbb", "running"))] = true
 	events <- ContainerEvent{Name: "start", Host: "one", ActorID: "bbbbbbbbbbbbbbbbbbbbbbbbb"}
 	<-changed
-	assert.Empty(t, rr.List(), "the new task of the swarm service replaces the old one")
+	assert.Empty(t, shown(rr.List()), "the new task of the swarm service replaces the old one")
 }
 
 func TestRemovedFrom_only_knows_an_exit_code_once_exited(t *testing.T) {
@@ -182,13 +188,13 @@ func TestRemovedRecords_Follow_workload_moved_to_another_node(t *testing.T) {
 
 	running["two"][workloadOf(*task("bbbbbbbbbbbbbbbbbbbbbbbbb", "running"))] = true
 	events <- ContainerEvent{Name: "start", Host: "two", ActorID: "bbbbbbbbbbbbbbbbbbbbbbbbb"}
-	require.Eventually(t, func() bool { return len(rr.List()) == 0 }, time.Second, 10*time.Millisecond,
+	require.Eventually(t, func() bool { return len(shown(rr.List())) == 0 }, time.Second, 10*time.Millisecond,
 		"the service now runs on node two, so node one keeps no ghost")
 
 	events <- ContainerEvent{Name: "destroy", Host: "one", Container: task("ccccccccccccccccccccccccc", "exited")}
 	events <- ContainerEvent{Name: "destroy", Host: "one", Container: &Container{ID: "plain", Name: "plain", State: "exited"}}
 	events <- ContainerEvent{Name: "create", Host: "one"} // a no-op that returns once the destroys are handled
-	assert.Equal(t, []string{"plain"}, ids(rr.List()), "an old task is no ghost while its service runs on another node")
+	assert.Equal(t, []string{"plain"}, ids(shown(rr.List())), "an old task is no ghost while its service runs on another node")
 }
 
 func TestRemovedRecords_Seed(t *testing.T) {
@@ -209,7 +215,8 @@ func TestRemovedRecords_Seed(t *testing.T) {
 	})
 
 	list := rr.List()
-	assert.ElementsMatch(t, []string{"gone", "known"}, ids(list))
+	assert.ElementsMatch(t, []string{"gone", "known"}, ids(shown(slices.Clone(list))))
+	assert.Contains(t, ids(list), "old-web", "a replaced one stays for the title menu")
 	got := map[string]RemovedContainer{}
 	for _, r := range list {
 		got[r.ID] = r
@@ -226,7 +233,7 @@ func TestRemovedRecords_Seed_swarm_slot_running_again(t *testing.T) {
 		{ID: "new-task", Name: "shop_api.1.abcdefghijklmnopqrstuvwxy", Host: "h1", State: "running",
 			Labels: map[string]string{SwarmServiceNameLabel: "shop_api"}},
 	})
-	assert.Empty(t, rr.List())
+	assert.Empty(t, shown(rr.List()))
 }
 
 // A pod's record names only the pod, which a rollout replaces, so it would stay as a

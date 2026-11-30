@@ -189,6 +189,11 @@ export interface RemovedContainer {
    * heard of (it went while Dozzle was down): RemovedAt is only its newest stored line.
    */
   fromCloud?: boolean;
+  /**
+   * Replaced marks a record a running container of the same workload took over:
+   * the sidebar hides it, the container's title menu still lists it.
+   */
+  replaced?: boolean;
 }
 /**
  * ContainerEvent represents events that are triggered

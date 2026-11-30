@@ -278,7 +278,8 @@ const menuItems = computed(() => {
   // Appended after the live rows, so each group lists what runs, then what stopped, then what went.
   if (showAllContainers.value) {
     for (const item of removedContainers.value) {
-      if (item.host !== sessionHost.value) continue;
+      // A running container took its place: its title menu lists it instead.
+      if (item.host !== sessionHost.value || item.replaced) continue;
       const namespace = item.group;
       if (namespace) {
         namespaced[namespace] ||= [];

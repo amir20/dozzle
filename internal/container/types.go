@@ -256,6 +256,9 @@ type RemovedContainer struct {
 	// FromCloud marks a record read back from Dozzle Cloud whose removal Cloud never
 	// heard of (it went while Dozzle was down): RemovedAt is only its newest stored line.
 	FromCloud bool `json:"fromCloud,omitempty"`
+	// Replaced marks a record a running container of the same workload took over:
+	// the sidebar hides it, the container's title menu still lists it.
+	Replaced bool `json:"replaced,omitempty"`
 	// Workload is what a successor shares with it (see workloadOf), kept to forget
 	// the record once one runs.
 	Workload string `json:"-"`
