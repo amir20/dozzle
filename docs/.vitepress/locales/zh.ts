@@ -25,6 +25,7 @@ export const zh: Labels = {
     "what-is-dozzle": "什么是 Dozzle？",
     "getting-started": "快速开始",
     "setup-wizard": "设置向导",
+    "whats-new-11-6": "v11.6 新变化",
     "whats-new": "v11 新变化",
     "dozzle-vs-portainer": "Portainer",
     "dozzle-vs-loki": "Grafana Loki",

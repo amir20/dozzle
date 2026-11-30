@@ -10,38 +10,38 @@ const IOS_URL = "https://cloud.dozzle.dev/ios?from=dozzle_docs_showcase";
 const COPY = {
   en: {
     eyebrow: "Dozzle Cloud for iPhone",
-    badge: "New · Private beta",
+    badge: "New · Public beta",
     title: "Your containers, in your pocket.",
     body: "Alerts as push notifications, with Restart and Mute right on them. Ask about a container from anywhere.",
-    cta: "Request early access",
+    cta: "Join the beta",
   },
   de: {
     eyebrow: "Dozzle Cloud fürs iPhone",
-    badge: "Neu · Private Beta",
+    badge: "Neu · Öffentliche Beta",
     title: "Deine Container, immer in der Tasche.",
     body: "Warnungen als Push-Benachrichtigungen, mit Neustart und Stummschalten direkt daran. Frag von überall nach einem Container.",
-    cta: "Frühen Zugang anfragen",
+    cta: "Der Beta beitreten",
   },
   fr: {
     eyebrow: "Dozzle Cloud pour iPhone",
-    badge: "Nouveau · Bêta privée",
+    badge: "Nouveau · Bêta publique",
     title: "Vos conteneurs, dans votre poche.",
     body: "Les alertes arrivent en notifications push, avec Redémarrer et Couper le son directement dessus. Posez une question sur un conteneur, où que vous soyez.",
-    cta: "Demander un accès anticipé",
+    cta: "Rejoindre la bêta",
   },
   es: {
     eyebrow: "Dozzle Cloud para iPhone",
-    badge: "Nuevo · Beta privada",
+    badge: "Nuevo · Beta pública",
     title: "Tus contenedores, en el bolsillo.",
     body: "Las alertas llegan como notificaciones push, con Reiniciar y Silenciar ahí mismo. Pregunta por un contenedor desde donde estés.",
-    cta: "Solicitar acceso anticipado",
+    cta: "Unirse a la beta",
   },
   zh: {
     eyebrow: "Dozzle Cloud iPhone 版",
-    badge: "新功能 · 私密测试",
+    badge: "新功能 · 公开测试",
     title: "你的容器，尽在掌中。",
     body: "告警直接以推送通知送达，通知上就能重启或静音。不管在哪，都能随时询问某个容器的情况。",
-    cta: "申请抢先体验",
+    cta: "加入测试",
   },
 } as const;
 

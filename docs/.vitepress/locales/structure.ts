@@ -18,6 +18,7 @@ export const SECTIONS: Section[] = [
       { group: "compared", items: ["dozzle-vs-portainer", "dozzle-vs-loki", "dozzle-vs-docker-logs"] },
       "getting-started",
       "setup-wizard",
+      "whats-new-11-6",
       "whats-new",
     ],
   },

@@ -59,7 +59,7 @@ features:
     link: /guide/alerts-and-webhooks
     linkText: Learn More
   - title: Dozzle Cloud
-    details: An optional managed layer that remembers alerts, flags errors that are new to a container, and tells you what broke on email, Telegram, or Discord.
+    details: An optional managed layer that keeps the logs of removed containers, remembers alerts, and tells you what broke on email, Telegram, Discord, or your iPhone.
     icon:
       src: /icons/cloud.svg
       width: 36

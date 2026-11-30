@@ -25,6 +25,7 @@ export const de: Labels = {
     "what-is-dozzle": "Was ist Dozzle?",
     "getting-started": "Erste Schritte",
     "setup-wizard": "Einrichtungsassistent",
+    "whats-new-11-6": "Neu in v11.6",
     "whats-new": "Neu in v11",
     "dozzle-vs-portainer": "Portainer",
     "dozzle-vs-loki": "Grafana Loki",

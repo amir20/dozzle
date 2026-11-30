@@ -59,7 +59,7 @@ features:
     link: /es/guide/alerts-and-webhooks
     linkText: Saber más
   - title: Dozzle Cloud
-    details: Una capa gestionada opcional que recuerda las alertas, marca los errores nuevos para un contenedor y te cuenta qué se ha roto por correo, Telegram o Discord.
+    details: Una capa gestionada opcional que conserva los logs de los contenedores eliminados, recuerda las alertas y te cuenta qué se ha roto por correo, Telegram, Discord o en tu iPhone.
     icon:
       src: /icons/cloud.svg
       width: 36
@@ -82,5 +82,5 @@ features:
       height: 36
     link: /es/guide/mcp
     linkText: Saber más
-sourceHash: 135ab46c4cca
+sourceHash: 3ac23f597d6d
 ---
