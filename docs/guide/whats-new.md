@@ -1,57 +1,69 @@
 ---
-title: What's New in v11
-description: What changed in Dozzle v11, including the redesigned UI, sign in with GitHub and OIDC, new log level formats, alert history, and the upgrade sign-out.
+title: What's New in v11.6
+description: Dozzle v11.6 keeps removed containers in the sidebar and opens their logs from Dozzle Cloud, the Dozzle Cloud iPhone app is in public beta, and log lines get a readable style and folding.
 ---
 
-# <Icon icon="mdi:party-popper" inline /> What's New in v11
+# <Icon icon="mdi:party-popper" inline /> What's New in v11.6
 
-v11 is the biggest visual change Dozzle has had. Almost every surface was redrawn on one design language: flat, quiet, neutral panels, with colour reserved for the thing that actually needs attention. Sign in with GitHub and OIDC landed too, and the log stream learned a few new formats.
+The headline in v11.6 is what happens after a container is gone. A removed container now stays in the sidebar, and if Dozzle Cloud has its lines, you can still read its logs. Dozzle Cloud for iPhone is also open to everyone now, as a public beta.
 
-## A new look
+## Removed containers keep their logs
 
-- **Sidebar** rebuilt around collapsible groups with a count, container app icons carrying status as a corner badge, and a tinted selected row. Merging a whole group is a button on the group itself.
-- **Log stream** redesigned. Timestamps are unboxed and quiet, single lines get a level dot while grouped entries get a rail, and warn and error rows carry a light level tint so they are findable while scrolling.
-- **Container title bar** simplified. The name leads, the image is plain dimmed text you click to copy, and pinning moved to a map pin that matches the sidebar's Pinned section.
-- **Homepage dashboard**, **command palette**, **toasts**, **attach and shell drawers** and the **container menu** were all redrawn. The menu is grouped into labeled sections instead of one long list.
-- **Live log indicator** and the **scroll position readout** are new. The readout floats over the stream, says where in the container's lifetime you are, and leaves once you stop scrolling.
-- Every menu moved to the native popover API, so menus no longer get clipped or trapped inside a scrolling panel.
+Until now, `docker rm` or a redeploy took a container's logs with it. The crash you wanted to look at was gone by the time you opened Dozzle.
 
-## Sign in with GitHub and OIDC
+- **Removed containers stay in the sidebar.** With **Show all containers** on, a container removed in the last 24 hours shows as a muted row inside its group (compose project, stack, namespace), with its app icon and a trash badge. Hover it to see when it was removed. The sidebar filter finds them too.
+- **Open one and read its logs.** With Dozzle Cloud linked, the row opens the container's stored logs, read-only, at the same URL the container had. A link someone sent you before the container was removed still works. The title bar says how it ended: the exit code, or that it ran out of memory. Scroll up for older lines, back to the start of what Cloud kept.
+- **Download and copy.** The menu has Download, Copy logs and Copy permanent link, up to 20,000 lines.
+- **It survives a restart.** After Dozzle restarts, it asks Cloud which containers have stored logs and lists the ones that are gone, including containers removed while Dozzle was down.
+- **Redeploys don't leave ghosts.** When the same service or compose container comes back, the removed row is dropped and the link takes you to the new one.
+- **From search to context.** A Cloud search hit on a removed container has **See in context**, which opens its logs at that line.
 
-Users can sign in with a GitHub account or any OIDC provider (Authentik, Keycloak, Pocket ID, Google). It is part of the `simple` provider, so `users.yml` is still the allowlist and still decides who gets in. No account is ever created automatically, and password login keeps working next to it.
+Without Cloud, a removed container still shows in the sidebar with how it ended, and its page says so in one line. Logs are kept for containers that stream to Cloud, which is every container by default. A container labelled `dev.dozzle.cloud.min_level=disabled` sends nothing, so there is nothing to show for it. See [Your Data](/guide/dozzle-cloud/your-data) and [Connecting Your Instance](/guide/dozzle-cloud/connecting).
 
-```yaml
-environment:
-  DOZZLE_AUTH_PROVIDER: simple
-  DOZZLE_AUTH_GITHUB_CLIENT_ID: Ov23liABCDEFGHIJKLMN
-  DOZZLE_AUTH_GITHUB_CLIENT_SECRET: 0123456789abcdef0123456789abcdef01234567
-```
+**Show all containers** now applies in Swarm stacks, services and groups as well, so stopped tasks show there when it is on.
 
-See [Sign in with GitHub & OIDC](/guide/authentication/oauth) for the full setup.
+## Dozzle Cloud for iPhone, now a public beta
+
+The iPhone app is open to everyone through TestFlight, with no waitlist. Open [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios?from=dozzle_docs_whats_new) on your iPhone and it takes you straight to TestFlight. It is free with any Dozzle Cloud account.
+
+- **Push alerts you can act on.** Long-press an alert to **Restart** the container or **Mute** that kind of alert, without opening the app.
+- **Live logs** for any container, with older stored lines loading as you scroll up.
+- **Findings, alerts and updates**, including **Roll Back** for an update that went wrong.
+- **Ask Dozzle Cloud** about your containers from anywhere, with charts in the answers.
+- **A Home Screen widget** with your open findings, Sign in with Apple, iPad support, and the app in seven languages.
+
+See [iPhone app](/guide/dozzle-cloud/channels#iphone-app-beta) for setup.
 
 ## Logs
 
-- OpenTelemetry `severityText` and `severityNumber` are recognized as log levels, with `severityNumber` used when the text is not a level name.
-- Pino numeric levels (`30`, `40`, `50`) are parsed.
-- Field toggles apply in service and stack views, not only single containers.
-- Pinned columns live in the URL, so a side-by-side view is a link you can send someone.
+- **Readable line style.** Turn on **Settings > Logs > Line style > Readable** and a JSON line leads with its message in bold and its error in red. A request reads as `POST /api/orders 201 35ms` with the status colored. Every other field follows, in its original order. Plain text lines are unchanged.
+- **Fold repeated lines.** With **Fold repeated lines** on, lines in a row from the same container that say the same thing show once with ×N. Click ×N to open the run.
+- A JSON line's own `level` and `time` fields are dimmed, since the row already shows both.
+- Monolog numeric levels are recognized.
+- Scrolling back through long histories keeps your place and keeps loading older lines, folded or not.
 
-## Alerts and Dozzle Cloud
+## Everywhere else
 
-- Alerts are remembered. They show up on the rule that fired them and as a dot on the container row, and they survive a reload.
-- A new cloud rail sits beside the stream with three panels: ask a question about what you are looking at, the metrics behind the live chart, and the alerts that fired on the containers in view. It is mounted only when Cloud is linked, and it collapses to a tab on the edge.
-- Cloud tools are scoped to the user who asked, so what the assistant can see matches what that account can see.
-- `min_level=disabled` no longer stops metrics along with logs.
+- **Filter the sidebar.** The magnifier in the sidebar header filters containers, services and namespaces in place. A matching group keeps all of its containers.
+- **Scale a Swarm service** from its merged view: **⋮ > Scale service** sets the replica count, like `docker service scale`. It works from any node, as long as Dozzle runs on at least one manager.
+- **One icon rail on desktop.** What's new, notification rules, settings and your account moved to the right rail, so log views get them one click away.
+- **OIDC skips the login page** and goes straight to your provider. `/login?direct=1` still reaches the page.
+- The Dozzle Cloud chat pane draws network traffic and host usage charts.
+- Shortcut hints show Ctrl instead of ⌘ when you are not on a Mac.
+- Hover menus stay open after a tap on touchscreens.
+- Hindi translation, and more app icons.
 
-## Performance and fixes
+## Fixes and hardening
 
-- First log lines paint noticeably sooner.
-- Log streams the browser silently gave up on now reconnect.
-- Stat points in the containers-changed payload are much smaller.
-- Merged log streams no longer deadlock the container store.
+- Saving notification settings no longer loses rules or webhooks, and a webhook that fails validation is kept instead of dropped.
+- Agent streams reopen after they drop, and Swarm drops peers that left the service.
+- Stats, container lists and notification sends stay bounded under load.
+- Write routes require JSON, `pprof` sits behind login, and the webhook guard blocks more internal address ranges.
+- Podman: a `--cpus` limit and the SELinux level survive an update, and containers in a pod are not updated.
 
 ## Upgrading
 
-Session tokens are now signed with a random secret persisted to `session_secret` in the data directory, next to `users.yml`. **Everyone is signed out once after upgrading.** If `/data` is not writable, Dozzle still boots with an in-memory secret and warns, which means sessions drop on every restart.
-
-The old key was derived from `users.yml`, which was not enough entropy once an account can be proven by OAuth and carry no password hash at all.
+- **No auth on a public domain loses the shell.** Without an auth provider, attach and exec now only answer on an IP, `localhost`, a single-label name (`nas`), or a name under `.local`, `.lan`, `.home.arpa`, `.internal` or `.localhost`. An install reached at something like `logs.example.com`, with auth done only at a reverse proxy, needs Dozzle's own [authentication](/guide/authentication) to get the shell back. See [Security](/guide/shell#security).
+- **Scripts that POST to Dozzle need a JSON header.** A plain `curl -X POST` to an action route now gets 415. Add `-H 'Content-Type: application/json'`. A browser tab left open across the upgrade needs a reload before its action buttons work.
+- **OIDC goes straight to the provider.** Use `/login?direct=1` if you need the login page itself.
+- With `--base`, the debug profiler moves from `/debug/pprof` to `<base>/debug/pprof`.
