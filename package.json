@@ -36,7 +36,7 @@
     "@codemirror/lang-json": "^6.0.2",
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.44.1",
+    "@codemirror/view": "^6.44.2",
     "@duckdb/duckdb-wasm": "1.33.1-dev57.0",
     "@iconify-json/carbon": "^1.2.30",
     "@iconify-json/cil": "^1.2.3",
@@ -74,7 +74,7 @@
     "vitepress": "1.6.4",
     "vue": "^3.5.46",
     "vue-i18n": "^11.4.24",
-    "vue-router": "^5.5.2"
+    "vue-router": "^5.5.3"
   },
   "devDependencies": {
     "@apache-arrow/esnext-esm": "^21.2.0",
@@ -96,10 +96,10 @@
     "@vue/test-utils": "^2.6.0",
     "bumpp": "^12.3.0",
     "concurrently": "^10.0.7",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-tailwindcss": "^4.4.0",
     "jsdom": "^31.0.1",
-    "lint-staged": "^17.6.2",
+    "lint-staged": "^17.6.3",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "simple-git-hooks": "^2.14.0",
