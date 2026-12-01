@@ -389,8 +389,9 @@ describe("<ContainerEventSource />", () => {
     await vi.advanceTimersByTimeAsync(1100);
 
     // @ts-ignore
-    const messages: LogEntry<string>[] = wrapper.vm.messages;
-    expect(messages.map((m) => m.message)).toEqual(["line 0", "line 1", "line 2", "line 3", "line 4"]);
+    const [head, ...rest]: LogEntry<string>[] = wrapper.vm.messages;
+    expect(head).toBeInstanceOf(LoadMoreLogEntry);
+    expect(rest.map((m) => m.message)).toEqual(["line 0", "line 1", "line 2", "line 3", "line 4"]);
     search.searchQueryFilter.value = "";
     search.showSearch.value = false;
     wrapper.unmount();
@@ -432,6 +433,25 @@ describe("<ContainerEventSource />", () => {
     const [head, ...rest]: LogEntry<string>[] = wrapper.vm.messages;
     expect(head).toBeInstanceOf(LoadMoreLogEntry);
     expect(rest.map((m) => m.message)).toEqual(["line 1", "line 2", "line 5"]);
+    search.searchQueryFilter.value = "";
+    search.showSearch.value = false;
+    wrapper.unmount();
+  });
+
+  test("a filtered quiet container can still load older lines", async () => {
+    const wrapper = createLogEventSource({ searchFilter: "line" });
+    await vi.advanceTimersByTimeAsync(1000);
+    const url = Object.keys(sources).find((k) => k.includes("filter=line"))!;
+    const event = (id: number) => ({ ts: 1560336942459 + id, m: `line ${id}`, id, rm: `line ${id}`, c: "abc" });
+    sources[url].emitOpen();
+    // No live line ever comes, so nothing flushes.
+    sources[url].emit("logs-backfill", { data: JSON.stringify([event(1), event(2)]) });
+    await vi.advanceTimersByTimeAsync(2000);
+
+    // @ts-ignore
+    const [head, ...rest]: LogEntry<string>[] = wrapper.vm.messages;
+    expect(head).toBeInstanceOf(LoadMoreLogEntry);
+    expect(rest.map((m) => m.message)).toEqual(["line 1", "line 2"]);
     search.searchQueryFilter.value = "";
     search.showSearch.value = false;
     wrapper.unmount();

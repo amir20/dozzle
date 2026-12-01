@@ -163,6 +163,20 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
     },
   );
 
+  const canLoadOlder = () => Boolean(container) || containers.value.length > 0;
+
+  // The window under its load-more row: the one on screen, or a new one if it has
+  // none yet. The row is dated now, so it is held out of the merge.
+  function withLoader(
+    window: LogEntry<LogMessage>[],
+    merge: (lines: LogEntry<LogMessage>[]) => LogEntry<LogMessage>[],
+  ): LogEntry<LogMessage>[] {
+    const [first] = window;
+    if (first instanceof LoadMoreLogEntry) return [first, ...merge(window.slice(1))];
+    const head = canLoadOlder() ? [new LoadMoreLogEntry(new Date(), loadOlderLogs)] : [];
+    return [...head, ...merge(window)];
+  }
+
   function flushNow() {
     // Only merged views need this. A single container's stream already arrives in
     // order, and sorting it would reorder stdout against stderr, which are separate
@@ -185,12 +199,10 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
     const wasInitial = initial;
     initial = false;
     const overflows = messages.value.length + batch.length > config.maxLogs;
-    const canLoadOlder = container || containers.value.length > 0;
     const paused = scrollingPaused.value === true;
     if (wasInitial && !overflows) {
       // A search's backfill can get here first, so what is on screen stays.
-      const head = canLoadOlder ? [new LoadMoreLogEntry(new Date(), loadOlderLogs)] : [];
-      messages.value = [...head, ...mergeByTime(messages.value, batch)];
+      messages.value = withLoader(messages.value, (lines) => mergeByTime(lines, batch));
     } else {
       const appended = appendBatch(messages.value, batch, {
         maxLogs: config.maxLogs,
@@ -208,7 +220,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
       const [top] = messages.value;
       const since = top instanceof LoadMoreLogEntry ? top.date : new Date();
       if (trimmed) windowTrimmed(messages.value.slice(0, messages.value.length + batch.length - appended.length));
-      messages.value = trimmed && canLoadOlder ? [new LoadMoreLogEntry(since, loadOlderLogs), ...appended] : appended;
+      messages.value = trimmed && canLoadOlder() ? [new LoadMoreLogEntry(since, loadOlderLogs), ...appended] : appended;
     }
     settleMarkers({ opening: wasInitial });
     if (wasInitial) decorateWithAlerts();
@@ -350,14 +362,9 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
         }
       }
       if (logs.length === 0) return;
-      // Below the load-more row, which has to stay first and is dated now, so it is
-      // held out of the merge.
-      const [first] = messages.value;
-      messages.value = repositionMarkers(
-        first instanceof LoadMoreLogEntry
-          ? [first, ...mergeByTime(messages.value.slice(1), logs)]
-          : mergeByTime(messages.value, logs),
-      );
+      // A narrowed stream's history arrives only here, so on a quiet container no
+      // live line ever flushes to put the load-more row on top.
+      messages.value = repositionMarkers(withLoader(messages.value, (lines) => mergeByTime(lines, logs)));
       settleMarkers();
       decorateWithAlerts();
     });
