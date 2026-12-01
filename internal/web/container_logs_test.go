@@ -51,6 +51,51 @@ func Test_handler_download_logs(t *testing.T) {
 	mockedClient.AssertExpectations(t)
 }
 
+func Test_handler_download_logs_duplicate_container_names(t *testing.T) {
+	mockedClient := new(MockedClient)
+	mockedClient.On("Host").Return(container.Host{ID: "localhost"})
+	mockedClient.On("ContainerEvents", mock.Anything, mock.Anything).Return(nil)
+	mockedClient.On("ListContainers", mock.Anything, mock.Anything).Return([]container.Container{}, nil)
+	hosts := &fleetHosts{
+		client: docker.NewService(mockedClient, nil),
+		hosts: []container.Host{
+			{ID: "h1", Name: "host-a"},
+			{ID: "h2", Name: "host-b"},
+		},
+		containers: []container.Container{
+			{ID: "1", Name: "web", Host: "h1"},
+			{ID: "2", Name: "web", Host: "h2"},
+		},
+	}
+	for i, host := range hosts.hosts {
+		mockedClient.On("ContainerLogsBetweenDates", mock.Anything, hosts.containers[i].ID, mock.Anything, mock.Anything, container.STDOUT).
+			Return(io.NopCloser(bytes.NewReader(makeMessage("logs from "+host.Name, container.STDOUT))), nil)
+	}
+
+	h := &handler{config: &Config{Authorization: Authorization{Provider: NONE}}, hostService: hosts}
+	req, err := containerLogsRequest("format=zip&container=h1/1&container=h2/2&stdout=1")
+	require.NoError(t, err)
+	rr := httptest.NewRecorder()
+	h.containerLogs(rr, req)
+	require.Equal(t, http.StatusOK, rr.Code)
+
+	body := rr.Body.Bytes()
+	zr, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
+	require.NoError(t, err)
+	require.Len(t, zr.File, len(hosts.hosts))
+
+	for i, entry := range zr.File {
+		host := hosts.hosts[i].Name
+		require.True(t, strings.HasPrefix(entry.Name, "web--"+host+"--"), "unexpected ZIP entry %q", entry.Name)
+		reader, err := entry.Open()
+		require.NoError(t, err)
+		data, err := io.ReadAll(reader)
+		require.NoError(t, reader.Close())
+		require.NoError(t, err)
+		require.Equal(t, "logs from "+host, string(data))
+	}
+}
+
 func Test_handler_download_logs_inverse_filter(t *testing.T) {
 	id := "123456"
 	data := append(
