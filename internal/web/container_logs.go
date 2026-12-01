@@ -79,7 +79,7 @@ func (h *handler) containerLogs(w http.ResponseWriter, r *http.Request) {
 
 	if zipped {
 		analytics.Count("logs.download")
-		writeLogsZip(w, r, services, win.from, to, stdTypes, filter)
+		writeLogsZip(w, r, services, win.from, to, stdTypes, filter, copyHeaders(services, h.hostService.Hosts))
 		return
 	}
 
@@ -369,7 +369,7 @@ func copyHeaders(services []*container.ContainerService, hosts func() []containe
 
 // writeLogsZip is the download: one timestamped .log file per container. With no
 // search or level filter it copies the raw stream, which is faster than parsing it.
-func writeLogsZip(w http.ResponseWriter, r *http.Request, services []*container.ContainerService, from, to time.Time, stdTypes container.StdType, filter logFilter) {
+func writeLogsZip(w http.ResponseWriter, r *http.Request, services []*container.ContainerService, from, to time.Time, stdTypes container.StdType, filter logFilter, names []string) {
 	now := time.Now()
 	nowFmt := now.Format("2006-01-02T15-04-05")
 
@@ -384,19 +384,27 @@ func writeLogsZip(w http.ResponseWriter, r *http.Request, services []*container.
 	defer zw.Close()
 
 	filtered := !filter.empty()
+	entryCounts := make(map[string]int, len(services))
 
 	// Errors from here on are logged only, since the response has started. A
 	// container whose logs cannot be read is skipped; a failed write ends the zip.
-	for _, service := range services {
+	for i, service := range services {
 		id := service.Container.ID
-		// Container names come from the engine or an agent, so they can carry path
-		// separators or "..". Entry names must stay a plain file name.
-		baseName := sanitizeFileName(service.Container.Name)
+		// Container and host names can carry path separators or "..".
+		// Entry names must stay a plain file name.
+		baseName := sanitizeFileName(names[i])
 		if baseName == "" {
 			baseName = sanitizeFileName(id)
 		}
+		stem := fmt.Sprintf("%s-%s", baseName, nowFmt)
+		// Count case-insensitively for extraction on case-insensitive filesystems.
+		key := strings.ToLower(stem)
+		entryCounts[key]++
+		if count := entryCounts[key]; count > 1 {
+			stem = fmt.Sprintf("%s-%d", stem, count)
+		}
 		f, err := zw.CreateHeader(&zip.FileHeader{
-			Name:     fmt.Sprintf("%s-%s.log", baseName, nowFmt),
+			Name:     stem + ".log",
 			Modified: now,
 			Method:   zip.Deflate,
 		})
