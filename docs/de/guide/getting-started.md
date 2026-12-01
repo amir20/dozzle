@@ -1,14 +1,14 @@
 ---
 title: Erste Schritte
 description: Starte Dozzle als einzelnen Container mit docker run, Docker Compose, Docker Swarm oder Kubernetes und lies deine Docker-Logs auf Port 8080.
-sourceHash: c6183319823c
+sourceHash: bd76fbbe54cb
 ---
 
 # Erste Schritte
 
 Dozzle läuft als einzelner Container. Wähle unten Docker CLI, Docker Compose, Swarm oder Kubernetes.
 
-## <Icon icon="mdi:docker" inline /> Docker als Einzelinstanz
+## <Icon icon="dozzle:docker" inline /> Docker als Einzelinstanz
 
 Binde `docker.sock` ein, damit Dozzle die Container lesen kann, hänge ein Volume unter `/data` ein, damit die Einstellungen einen Neustart überstehen, und veröffentliche Port 8080.
 

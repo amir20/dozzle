@@ -1,14 +1,14 @@
 ---
 title: Primeros pasos
 description: Ejecuta Dozzle como un único contenedor con docker run, Docker Compose, Docker Swarm o Kubernetes y empieza a leer logs de Docker en el puerto 8080.
-sourceHash: c6183319823c
+sourceHash: bd76fbbe54cb
 ---
 
 # Primeros pasos
 
 Dozzle se ejecuta como un único contenedor. Elige abajo entre la CLI de Docker, Docker Compose, Swarm o Kubernetes.
 
-## <Icon icon="mdi:docker" inline /> Docker independiente
+## <Icon icon="dozzle:docker" inline /> Docker independiente
 
 Monta `docker.sock` para que Dozzle pueda leer los contenedores, monta un volumen en `/data` para que la configuración sobreviva a un reinicio y publica el puerto 8080.
 

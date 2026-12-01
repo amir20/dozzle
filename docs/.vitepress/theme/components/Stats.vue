@@ -32,7 +32,7 @@ const stats = computed(() =>
       href: "https://github.com/amir20/dozzle/stargazers",
     },
     {
-      icon: "simple-icons:docker",
+      icon: "dozzle:docker",
       label: "Docker Pulls",
       value: data.pulls,
       href: "https://hub.docker.com/r/amir20/dozzle",

@@ -1,14 +1,14 @@
 ---
 title: Démarrage
 description: Lancez Dozzle dans un seul conteneur avec docker run, Docker Compose, Docker Swarm ou Kubernetes, et lisez vos logs Docker sur le port 8080.
-sourceHash: c6183319823c
+sourceHash: bd76fbbe54cb
 ---
 
 # Démarrage
 
 Dozzle s'exécute dans un seul conteneur. Choisissez la CLI Docker, Docker Compose, Swarm ou Kubernetes ci-dessous.
 
-## <Icon icon="mdi:docker" inline /> Docker autonome
+## <Icon icon="dozzle:docker" inline /> Docker autonome
 
 Montez `docker.sock` pour que Dozzle puisse lire les conteneurs, montez un volume sur `/data` pour que les paramètres survivent à un redémarrage, et publiez le port 8080.
 

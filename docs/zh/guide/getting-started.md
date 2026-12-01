@@ -1,14 +1,14 @@
 ---
 title: 快速开始
 description: 用 docker run、Docker Compose、Docker Swarm 或 Kubernetes 以单个容器运行 Dozzle，并在 8080 端口开始查看 Docker 日志。
-sourceHash: c6183319823c
+sourceHash: bd76fbbe54cb
 ---
 
 # 快速开始
 
 Dozzle 以单个容器的方式运行。请在下面选择 Docker CLI、Docker Compose、Swarm 或 Kubernetes。
 
-## <Icon icon="mdi:docker" inline /> 独立 Docker
+## <Icon icon="dozzle:docker" inline /> 独立 Docker
 
 挂载 `docker.sock`，让 Dozzle 能读取容器；在 `/data` 挂载一个卷，让设置在重启后依然保留；并映射 8080 端口。
 
