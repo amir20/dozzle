@@ -7,7 +7,7 @@ description: Run Dozzle as a single container with docker run, Docker Compose, D
 
 Dozzle runs as a single container. Pick Docker CLI, Docker Compose, Swarm, or Kubernetes below.
 
-## <Icon icon="mdi:docker" inline /> Standalone Docker
+## <Icon icon="dozzle:docker" inline /> Standalone Docker
 
 Mount `docker.sock` so Dozzle can read containers, mount a volume at `/data` so settings survive a restart, and publish port 8080.
 

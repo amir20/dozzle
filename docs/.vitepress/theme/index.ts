@@ -1,7 +1,8 @@
 // https://vitepress.dev/guide/custom-theme
 import { h } from "vue";
 import DefaultTheme from "vitepress/theme";
-import { Icon } from "@iconify/vue";
+import { Icon, addIcon } from "@iconify/vue";
+import dockerSvg from "../../../assets/icons/apps/docker.svg?raw";
 
 import "@fontsource-variable/playfair-display";
 import "./style.css";
@@ -18,6 +19,17 @@ import Testimonials from "./components/Testimonials.vue";
 import FinalCta from "./components/FinalCta.vue";
 import SponsoredBy from "./components/SponsoredBy.vue";
 import IPhoneShowcase from "./components/IPhoneShowcase.vue";
+
+// Docker's 2026 symbol, shared with the app's icon so there is one copy of it.
+// Iconify sets (mdi, simple-icons) still ship the old whale.
+const [, left, top, width, height] = dockerSvg.match(/viewBox="([^ ]+) ([^ ]+) ([^ ]+) ([^"]+)"/)!.map(Number);
+addIcon("dozzle:docker", {
+  body: dockerSvg.replace(/^[\s\S]*?<svg[^>]*>|<\/svg>\s*$/g, "").replace(/fill="#000000"/g, 'fill="currentColor"'),
+  left,
+  top,
+  width,
+  height,
+});
 
 export default {
   ...DefaultTheme,
