@@ -74,7 +74,7 @@
     "vitepress": "1.6.4",
     "vue": "^3.5.46",
     "vue-i18n": "^11.4.24",
-    "vue-router": "^5.5.3"
+    "vue-router": "^5.6.0"
   },
   "devDependencies": {
     "@apache-arrow/esnext-esm": "^21.2.0",
@@ -83,7 +83,7 @@
     "@iconify-json/ion": "^1.2.8",
     "@iconify-json/material-symbols-light": "^1.2.102",
     "@iconify-json/ri": "^1.2.10",
-    "@iconify-json/simple-icons": "^1.2.104",
+    "@iconify-json/simple-icons": "^1.2.105",
     "@iconify-json/svg-spinners": "^1.2.4",
     "@iconify/vue": "^5.0.5",
     "@pinia/testing": "^2.0.2",
