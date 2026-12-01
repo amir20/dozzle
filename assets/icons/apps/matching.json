@@ -140,6 +140,10 @@
     "getarcaneapp": "arcane",
     "fluxerapp": "fluxer",
     "moby": "docker",
-    "rtorrent": "rutorrent"
+    "rtorrent": "rutorrent",
+    "jitsi-web": "jitsi",
+    "exo-community": "exo",
+    "exo-enterprise": "exo",
+    "exoplatform": "exo"
   }
 }

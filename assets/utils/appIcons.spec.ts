@@ -51,6 +51,11 @@ describe("iconSlugForImage", () => {
     ["ghcr.io/fluxerapp/fluxer-unfurl:latest", "fluxer"],
     ["ghcr.io/fluxerapp/fluxer-app-proxy-self-hosted:latest", "fluxer"],
     ["rtorrent", "rutorrent"],
+    ["exoplatform/exo-community:latest", "exo"],
+    ["exoplatform/exo-enterprise:7.1", "exo"],
+    ["docker.io/exoplatform/exo-community", "exo"],
+    ["exoplatform/jitsi:latest", "jitsi"],
+    ["exoplatform/jitsi-web:latest", "jitsi"],
   ])("resolves %s", (image, slug) => {
     expect(iconSlugForImage(image)).toBe(slug);
   });
