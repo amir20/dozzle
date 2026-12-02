@@ -1,7 +1,7 @@
 ---
 title: 容器终端访问
 description: 如何在 Dozzle 中开启终端访问，从浏览器附加到 Docker 和 Kubernetes 容器或在其中执行命令，以及如何保障其安全。
-sourceHash: cf38b963c353
+sourceHash: ef2f41ed7ef8
 ---
 
 # 附加到容器并执行命令
@@ -45,6 +45,8 @@ DOZZLE_SHELL_ALLOWED_HOSTS=logs.example.com,.home.example.org
 ```
 
 只列出你能控制的域名，并注意任何能访问这些域名的人都无需登录即可获得终端。如果某个公共域名直接暴露在互联网上且前面没有认证，请改为启用认证。
+
+这些规则只用于防止 DNS 重绑定，并不能让暴露在外的 Dozzle 变得安全：任何把它发布到互联网的方式，例如公网 IP 或 [Tailscale Funnel](https://tailscale.com/kb/1223/funnel)，在开启终端之前仍然需要启用认证。
 
 ## <Icon icon="mdi:kubernetes" inline /> Kubernetes
 

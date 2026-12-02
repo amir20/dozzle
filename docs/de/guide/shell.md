@@ -1,7 +1,7 @@
 ---
 title: Shell-Zugriff auf Container
 description: Wie du in Dozzle den Shell-Zugriff einschaltest, um dich aus dem Browser an Docker- und Kubernetes-Container anzuhängen oder Befehle darin auszuführen, und wie du ihn absicherst.
-sourceHash: cf38b963c353
+sourceHash: ef2f41ed7ef8
 ---
 
 # Anhängen und Shell-Befehle ausführen
@@ -45,6 +45,8 @@ DOZZLE_SHELL_ALLOWED_HOSTS=logs.example.com,.home.example.org
 ```
 
 Trage nur Namen ein, die du kontrollierst, und bedenke, dass jeder, der diese Namen erreicht, ohne Anmeldung eine Shell bekommt. Ist eine öffentliche Domain ohne vorgeschaltete Authentifizierung aus dem Internet erreichbar, aktiviere stattdessen die Authentifizierung.
+
+Diese Regeln verhindern nur DNS-Rebinding. Ein offen erreichbares Dozzle machen sie nicht sicher: Alles, was es ins Internet stellt, etwa eine öffentliche IP oder [Tailscale Funnel](https://tailscale.com/kb/1223/funnel), braucht trotzdem Authentifizierung, bevor du die Shell einschaltest.
 
 ## <Icon icon="mdi:kubernetes" inline /> Kubernetes
 

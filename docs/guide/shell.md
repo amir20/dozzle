@@ -45,6 +45,8 @@ DOZZLE_SHELL_ALLOWED_HOSTS=logs.example.com,.home.example.org
 
 Only list names you control, and keep in mind that anyone who can reach those names gets a shell without logging in. If a public domain is open to the internet with no auth in front of it, turn on authentication instead.
 
+These rules only stop DNS rebinding. They do not make an exposed Dozzle safe: anything that publishes it to the internet, such as a public IP or [Tailscale Funnel](https://tailscale.com/kb/1223/funnel), still needs authentication before you turn on the shell.
+
 ## <Icon icon="mdi:kubernetes" inline /> Kubernetes
 
 In k8s mode, shell access uses the Kubernetes API rather than `docker exec`. The target pod must contain an executable shell (`/bin/sh`, `/bin/bash`, etc.) — minimal images built `FROM scratch` or distroless images without a shell will not be attachable.
