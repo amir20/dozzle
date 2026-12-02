@@ -59,6 +59,7 @@ type Profile struct {
 	VisibleKeys           []any     `json:"visibleKeys,omitempty"`
 	ReleaseSeen           string    `json:"releaseSeen,omitempty"`
 	CollapsedGroups       []string  `json:"collapsedGroups"`
+	PinnedHosts           []string  `json:"pinnedHosts"`
 	DismissedImageUpdates []string  `json:"dismissedImageUpdates,omitempty"`
 	DismissedLinkHint     bool      `json:"dismissedLinkHint,omitempty"`
 	SetupSeen             bool      `json:"setupSeen,omitempty"`

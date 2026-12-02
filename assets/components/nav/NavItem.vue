@@ -1,10 +1,10 @@
 <template>
-  <li>
+  <li class="group/nav-row relative">
     <component
       :is="tag"
       v-bind="{ ...bindings, ...$attrs }"
       class="nav-item group/nav-item"
-      :class="{ 'is-active': active, 'is-muted': muted }"
+      :class="{ 'is-active': active, 'is-muted': muted, 'pr-8': $slots.actions }"
     >
       <span class="flex size-5 shrink-0 items-center justify-center" v-if="$slots.icon">
         <slot name="icon" />
@@ -16,6 +16,10 @@
         <slot name="trailing" />
       </span>
     </component>
+    <!-- A sibling of the row, not inside it: a button can't nest in the row's button or link. -->
+    <span class="absolute inset-y-0 right-1 flex items-center" v-if="$slots.actions">
+      <slot name="actions" />
+    </span>
   </li>
 </template>
 

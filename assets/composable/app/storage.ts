@@ -38,6 +38,10 @@ export function persistentVisibleKeysForContainer(container: Ref<Container | und
 
 export const pinnedContainers = useProfileStorage("pinned", new Set<string>());
 
+// Hosts and host groups the user wants first in the sidebar. One set for both, keyed
+// with hostPinKey/groupPinKey so a host id can never collide with a group name.
+export const pinnedHosts = useProfileStorage("pinnedHosts", new Set<string>());
+
 // Keyed by "image@remoteDigest" so dismissing an available update stays
 // dismissed only until the image actually moves again.
 export const dismissedImageUpdates = useProfileStorage("dismissedImageUpdates", new Set<string>());
