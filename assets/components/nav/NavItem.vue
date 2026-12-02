@@ -75,7 +75,7 @@ const bindings = computed(() => (to ? { to, activeClass: "is-active" } : { type:
 }
 
 li:hover > .nav-item.has-actions,
-li:focus-within > .nav-item.has-actions,
+li:has(.nav-btn:focus-visible) > .nav-item.has-actions,
 .nav-item.has-actions.keep-actions {
   @apply pr-8;
 }
