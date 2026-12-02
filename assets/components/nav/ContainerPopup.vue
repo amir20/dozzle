@@ -179,17 +179,7 @@ const isPinnedColumn = computed(() => pinnedStore.isPinned(container));
 const togglePinnedColumn = () =>
   isPinnedColumn.value ? pinnedStore.unPinContainer(container) : pinnedStore.pinContainer(container);
 
-// Name-based, like the sidebar's "Pinned" group and the title bar's pin.
-const pinned = computed({
-  get: () => pinnedContainers.value.has(container.name),
-  set: (value) => {
-    if (value) {
-      pinnedContainers.value.add(container.name);
-    } else {
-      pinnedContainers.value.delete(container.name);
-    }
-  },
-});
+const pinned = usePinnedContainer(() => container);
 
 const rows = computed(() => {
   const rows: { label: string; value: string; title?: string }[] = [

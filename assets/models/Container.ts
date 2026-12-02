@@ -332,6 +332,18 @@ export class Container {
     );
   }
 
+  /**
+   * What the sidebar pin is stored under. Compose project + service survives a
+   * redeploy that renames the container (`app-web-1` becomes `app-web-2`); anything
+   * without those labels falls back to the name. Docker names can't contain `/`, so
+   * the two forms never collide.
+   */
+  get pinKey() {
+    const project = this.labels["com.docker.compose.project"];
+    const service = this.labels["com.docker.compose.service"];
+    return project && service ? `${project}/${service}` : this.name;
+  }
+
   get customGroup() {
     return this.group;
   }
