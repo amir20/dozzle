@@ -1,7 +1,7 @@
 ---
 title: Container-Namen
 description: Überschreibe mit dem Label dev.dozzle.name den Namen, den Dozzle für einen Docker-Container anzeigt, und erfahre, wie die Benennung bei Kubernetes-Pods und Coolify funktioniert.
-sourceHash: c90729cfb0cb
+sourceHash: 80c2e0c7fd0a
 ---
 
 # Container-Namen
@@ -29,6 +29,8 @@ services:
 ```
 
 :::
+
+Angeheftete Container in der Seitenleiste folgen dem Compose-Service, nicht dem Containernamen. Ein Container mit den Labels `com.docker.compose.project` und `com.docker.compose.service` bleibt angeheftet, wenn ein Redeploy ihn unter einem neuen Namen ersetzt, zum Beispiel wenn aus `app-web-1` `app-web-2` wird. Wenn du ein Replika eines skalierten Services anheftest, werden alle angeheftet. Container ohne diese Labels werden über ihren Namen angeheftet.
 
 ## Kubernetes
 
