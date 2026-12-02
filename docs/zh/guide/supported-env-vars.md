@@ -1,7 +1,7 @@
 ---
 title: 环境变量与子命令
 description: Dozzle 全部环境变量和标志（包括身份验证），以及 generate、agent、generate-certs 和 healthcheck 子命令。
-sourceHash: 20f0b8f77f21
+sourceHash: 32aa0c06ac9b
 ---
 
 # 环境变量
@@ -45,6 +45,7 @@ DOZZLE_REMOTE_AGENT=167.99.1.1:7007,167.99.1.2:7007
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------- |
 | `DOZZLE_ENABLE_ACTIONS`<br>`--enable-actions`             | 允许在界面中启动、停止、重启、删除和更新容器。参见[容器操作](/zh/guide/actions)。                                                                                         | `true`、`false`              | `false`                             |
 | `DOZZLE_ENABLE_SHELL`<br>`--enable-shell`                 | 允许在界面中附加到容器或在容器内运行 shell。参见 [shell](/zh/guide/shell)。                                                                                               | `true`、`false`              | `false`                             |
+| `DOZZLE_SHELL_ALLOWED_HOSTS`<br>`--shell-allowed-hosts`   | 未启用认证时，额外允许在这些主机名上使用终端。以点开头表示允许其下所有名称。参见 [shell](/zh/guide/shell)。                                                               | 逗号分隔的名称               |                                     |
 | `DOZZLE_ENABLE_MCP`<br>`--enable-mcp`                     | 为 LLM 客户端开放 [MCP](/zh/guide/mcp) 端点。                                                                                                                             | `true`、`false`              | `false`                             |
 | `DOZZLE_MCP_TOKEN`<br>`--mcp-token`                       | [MCP](/zh/guide/mcp#无浏览器客户端的静态令牌) 为无浏览器客户端接受的静态 Bearer 令牌。至少 32 个字符。                                                                    | string                       |                                     |
 | `DOZZLE_DISABLE_AVATARS`<br>`--disable-avatars`           | 启用身份验证时隐藏用户头像。                                                                                                                                              | `true`、`false`              | `false`                             |

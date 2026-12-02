@@ -1,7 +1,7 @@
 ---
 title: Shell-Zugriff auf Container
 description: Wie du in Dozzle den Shell-Zugriff einschaltest, um dich aus dem Browser an Docker- und Kubernetes-Container anzuhängen oder Befehle darin auszuführen, und wie du ihn absicherst.
-sourceHash: b05b9efe58ae
+sourceHash: cf38b963c353
 ---
 
 # Anhängen und Shell-Befehle ausführen
@@ -38,7 +38,13 @@ services:
 
 Jeder, der die Dozzle-Oberfläche erreicht, kann eine Shell in deinen Containern öffnen, gleichbedeutend mit `docker exec`. Bevor du `--enable-shell` bei einem öffentlich erreichbaren Dozzle aktivierst, stelle eine [Authentifizierung](/de/guide/authentication) davor. Mit rollenbasierten Berechtigungen lässt sich der Shell-Zugriff auf bestimmte Benutzer beschränken.
 
-Ohne Authentifizierung funktioniert die Shell nur, wenn du Dozzle über einen Namen öffnest, den niemand sonst registrieren kann: eine IP-Adresse, `localhost`, einen einteiligen Namen wie `nas` oder einen Namen, der auf `.local`, `.lan`, `.home.arpa` oder `.internal` endet (zum Beispiel `http://192.168.1.10:8080` oder `http://dozzle.lan:8080`). Über eine öffentliche Domain wie `logs.example.com`, auch hinter einem Reverse Proxy, wird sie abgelehnt, weil eine bösartige Webseite Dozzle per DNS-Rebinding unter einer Domain erreichen kann, die ihr gehört. Aktiviere die [Authentifizierung](/de/guide/authentication), um die Shell über eine öffentliche Domain zu nutzen.
+Ohne Authentifizierung funktioniert die Shell nur, wenn du Dozzle über einen Namen öffnest, den niemand sonst registrieren kann: eine IP-Adresse, `localhost`, einen einteiligen Namen wie `nas` oder einen Namen, der auf `.local`, `.lan`, `.home.arpa`, `.internal` oder `.ts.net` (Tailscale) endet (zum Beispiel `http://192.168.1.10:8080` oder `http://dozzle.lan:8080`). Über eine öffentliche Domain wie `logs.example.com`, auch hinter einem Reverse Proxy, wird sie abgelehnt, weil eine bösartige Webseite Dozzle per DNS-Rebinding unter einer Domain erreichen kann, die ihr gehört. Aktiviere die [Authentifizierung](/de/guide/authentication), um die Shell über eine öffentliche Domain zu nutzen, oder trage die Namen, die dir gehören, in `DOZZLE_SHELL_ALLOWED_HOSTS` ein (durch Kommas getrennt, ein führender Punkt erlaubt jeden Namen darunter):
+
+```sh
+DOZZLE_SHELL_ALLOWED_HOSTS=logs.example.com,.home.example.org
+```
+
+Trage nur Namen ein, die du kontrollierst, und bedenke, dass jeder, der diese Namen erreicht, ohne Anmeldung eine Shell bekommt. Ist eine öffentliche Domain ohne vorgeschaltete Authentifizierung aus dem Internet erreichbar, aktiviere stattdessen die Authentifizierung.
 
 ## <Icon icon="mdi:kubernetes" inline /> Kubernetes
 

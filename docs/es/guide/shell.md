@@ -1,7 +1,7 @@
 ---
 title: Acceso a la shell del contenedor
 description: Cómo activar el acceso a la shell en Dozzle para conectarte a contenedores de Docker y Kubernetes o ejecutar comandos en ellos desde el navegador, y cómo protegerlo.
-sourceHash: b05b9efe58ae
+sourceHash: cf38b963c353
 ---
 
 # Conectarse y ejecutar comandos de shell
@@ -38,7 +38,13 @@ services:
 
 Cualquiera que pueda llegar a la interfaz de Dozzle podrá abrir una shell dentro de tus contenedores, lo que equivale a un `docker exec`. Antes de activar `--enable-shell` en un Dozzle accesible públicamente, ponlo detrás de [autenticación](/es/guide/authentication). Los permisos por rol permiten restringir el acceso a la shell a determinados usuarios.
 
-Sin autenticación, la shell solo funciona si abres Dozzle con un nombre que nadie más puede registrar: una dirección IP, `localhost`, un nombre de una sola palabra como `nas`, o un nombre que termine en `.local`, `.lan`, `.home.arpa` o `.internal` (por ejemplo `http://192.168.1.10:8080` o `http://dozzle.lan:8080`). Con un dominio público como `logs.example.com`, también detrás de un proxy inverso, se rechaza, porque una página web maliciosa puede usar DNS rebinding para llegar a Dozzle con un dominio que le pertenece. Activa la [autenticación](/es/guide/authentication) para usar la shell desde un dominio público.
+Sin autenticación, la shell solo funciona si abres Dozzle con un nombre que nadie más puede registrar: una dirección IP, `localhost`, un nombre de una sola palabra como `nas`, o un nombre que termine en `.local`, `.lan`, `.home.arpa`, `.internal` o `.ts.net` (Tailscale) (por ejemplo `http://192.168.1.10:8080` o `http://dozzle.lan:8080`). Con un dominio público como `logs.example.com`, también detrás de un proxy inverso, se rechaza, porque una página web maliciosa puede usar DNS rebinding para llegar a Dozzle con un dominio que le pertenece. Activa la [autenticación](/es/guide/authentication) para usar la shell desde un dominio público, o añade los nombres que te pertenecen a `DOZZLE_SHELL_ALLOWED_HOSTS` (separados por comas, un punto inicial permite todos los nombres por debajo):
+
+```sh
+DOZZLE_SHELL_ALLOWED_HOSTS=logs.example.com,.home.example.org
+```
+
+Añade solo nombres que controlas, y ten en cuenta que cualquiera que pueda llegar a esos nombres obtiene una shell sin iniciar sesión. Si un dominio público está abierto a Internet sin autenticación delante, activa la autenticación en su lugar.
 
 ## <Icon icon="mdi:kubernetes" inline /> Kubernetes
 

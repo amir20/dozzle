@@ -35,17 +35,11 @@ func upgrade(w http.ResponseWriter, r *http.Request) (*websocket.Conn, error) {
 // shellHostAllowed guards attach and exec against DNS rebinding. With no login
 // the websocket's Origin == Host check is all there is, and a rebound page has
 // both set to its own name. Rebinding needs a name the attacker can register,
-// so without auth the shell only answers on an IP, a single-label name, or a
-// name under a TLD that public DNS never serves.
+// so without auth the shell only answers on an IP, a single-label name, a name
+// under a TLD that public DNS never serves, or a name the user listed in
+// --shell-allowed-hosts (theirs, so nobody else can point it anywhere).
 func (h *handler) shellHostAllowed(w http.ResponseWriter, r *http.Request) bool {
-	if h.config.Authorization.Provider != NONE {
-		return true
-	}
-	host, _, err := net.SplitHostPort(r.Host)
-	if err != nil {
-		host = r.Host
-	}
-	if isLocalHostname(host) {
+	if h.shellAllowedOnHost(r.Host) {
 		return true
 	}
 	log.Warn().Str("host", r.Host).Msg("shell refused: without auth it only answers on an IP or a local name")
@@ -53,9 +47,25 @@ func (h *handler) shellHostAllowed(w http.ResponseWriter, r *http.Request) bool 
 	return false
 }
 
+// shellAllowedOnHost is the shellHostAllowed rule for a request's Host header.
+// The page config carries its answer so the UI hides the shell where it would
+// be refused.
+func (h *handler) shellAllowedOnHost(hostport string) bool {
+	if h.config.Authorization.Provider != NONE {
+		return true
+	}
+	host, _, err := net.SplitHostPort(hostport)
+	if err != nil {
+		host = hostport
+	}
+	return isLocalHostname(host) || hostMatches(host, h.config.ShellAllowedHosts)
+}
+
 // localTLDs are never delegated in public DNS (.lan only by convention, but it
-// is what most home routers hand out). Mirrored in hostRestrictions.ts.
-var localTLDs = []string{".local", ".lan", ".home.arpa", ".internal", ".localhost"}
+// is what most home routers hand out). .ts.net is Tailscale's: its public DNS
+// never points a name at a tailnet address, so only MagicDNS inside the
+// tailnet resolves one to Dozzle.
+var localTLDs = []string{".local", ".lan", ".home.arpa", ".internal", ".localhost", ".ts.net"}
 
 func isLocalHostname(host string) bool {
 	if net.ParseIP(strings.Trim(host, "[]")) != nil {
@@ -65,8 +75,26 @@ func isLocalHostname(host string) bool {
 	if host != "" && !strings.Contains(host, ".") {
 		return true
 	}
-	for _, tld := range localTLDs {
-		if strings.HasSuffix(host, tld) {
+	return hostMatches(host, localTLDs)
+}
+
+// hostMatches reports whether host is one of patterns, where a pattern with a
+// leading dot matches any name ending in it and anything else must match whole.
+func hostMatches(host string, patterns []string) bool {
+	host = strings.TrimSuffix(strings.ToLower(host), ".")
+	if host == "" {
+		return false
+	}
+	for _, p := range patterns {
+		p = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(p)), ".")
+		if p == "" || p == "." {
+			continue
+		}
+		if strings.HasPrefix(p, ".") {
+			if strings.HasSuffix(host, p) {
+				return true
+			}
+		} else if host == p {
 			return true
 		}
 	}

@@ -37,7 +37,13 @@ services:
 
 Anyone who can reach the Dozzle UI will be able to open a shell inside your containers — equivalent to `docker exec`. Before enabling `--enable-shell` on a publicly reachable Dozzle, put it behind [authentication](/guide/authentication). Role-based permissions can restrict shell access to specific users.
 
-Without authentication, the shell only works when you open Dozzle by a name no one else can register: an IP address, `localhost`, a single-word name such as `nas`, or a name ending in `.local`, `.lan`, `.home.arpa` or `.internal` (for example `http://192.168.1.10:8080` or `http://dozzle.lan:8080`). On a public domain such as `logs.example.com`, including behind a reverse proxy, it is refused, because a malicious web page can use DNS rebinding to reach Dozzle under a domain it owns. Turn on [authentication](/guide/authentication) to use the shell from a public domain.
+Without authentication, the shell only works when you open Dozzle by a name no one else can register: an IP address, `localhost`, a single-word name such as `nas`, or a name ending in `.local`, `.lan`, `.home.arpa`, `.internal` or `.ts.net` (Tailscale) (for example `http://192.168.1.10:8080` or `http://dozzle.lan:8080`). On a public domain such as `logs.example.com`, including behind a reverse proxy, it is refused, because a malicious web page can use DNS rebinding to reach Dozzle under a domain it owns. Turn on [authentication](/guide/authentication) to use the shell from a public domain, or list the names you own in `DOZZLE_SHELL_ALLOWED_HOSTS` (comma-separated, a leading dot allows every name under it):
+
+```sh
+DOZZLE_SHELL_ALLOWED_HOSTS=logs.example.com,.home.example.org
+```
+
+Only list names you control, and keep in mind that anyone who can reach those names gets a shell without logging in. If a public domain is open to the internet with no auth in front of it, turn on authentication instead.
 
 ## <Icon icon="mdi:kubernetes" inline /> Kubernetes
 

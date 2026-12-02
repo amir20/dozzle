@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -400,6 +401,7 @@ func createServer(args Args, content fs.FS, freshInstall bool, hostService web.H
 		},
 		EnableActions:      args.EnableActions,
 		EnableShell:        args.EnableShell,
+		ShellAllowedHosts:  splitCommas(args.ShellAllowedHosts),
 		EnableMCP:          args.EnableMCP,
 		MCPToken:           mcpToken(args, provider),
 		DisableAvatars:     args.DisableAvatars,
@@ -471,4 +473,18 @@ func mcpToken(args Args, provider web.AuthProvider) string {
 
 	log.Debug().Msg("Accepting --mcp-token on /api/mcp")
 	return token
+}
+
+// splitCommas flattens a slice flag so "a,b" works on the command line too,
+// where go-arg only splits on spaces (the env var it already splits on commas).
+func splitCommas(values []string) []string {
+	var out []string
+	for _, v := range values {
+		for part := range strings.SplitSeq(v, ",") {
+			if part = strings.TrimSpace(part); part != "" {
+				out = append(out, part)
+			}
+		}
+	}
+	return out
 }
