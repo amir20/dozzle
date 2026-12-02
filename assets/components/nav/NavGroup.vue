@@ -9,9 +9,11 @@
       </button>
 
       <!-- Row actions stay out of the way on a pointer device and stay put on
-           touch, where there is no hover to reveal them with. -->
+           touch, where there is no hover to reveal them with. Collapsed rather than
+           only transparent, so an idle header gives the label the whole width;
+           w-0 keeps the buttons focusable, and focus opens it back up. -->
       <div
-        class="flex shrink-0 items-center gap-0.5 focus-within:opacity-100 md:opacity-0 md:group-hover/header:opacity-100"
+        class="flex shrink-0 items-center gap-0.5 focus-within:opacity-100 md:w-0 md:overflow-hidden md:opacity-0 md:group-hover/header:w-auto md:group-hover/header:opacity-100 md:focus-within:w-auto"
         v-if="$slots.actions"
       >
         <slot name="actions" />
