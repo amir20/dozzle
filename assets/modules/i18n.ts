@@ -19,6 +19,9 @@ export const availableLocales = ["en", ...Object.keys(localesMap)].sort();
 
 function setI18nLanguage(lang: Locale) {
   i18n.global.locale.value = lang;
+  // `lang` lets CSS scope per-language rules (see :lang(ar) in main.css) and tells
+  // assistive tech which language the page is in.
+  if (typeof document !== "undefined") document.documentElement.lang = lang;
   return lang;
 }
 

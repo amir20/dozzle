@@ -19,6 +19,20 @@
     "Liberation Mono", monospace;
 }
 
+/* Arabic uses the system's own Arabic-capable fonts, so nothing new is downloaded.
+ * Scoped by the html lang attribute, which i18n sets. Arabic letters join, so
+ * letter-spacing is zeroed, and the rule is unlayered so it also beats the
+ * tracking-* utilities that the rest of the UI uses on labels. */
+:root:lang(ar) {
+  --font-sans: "Segoe UI", "Geeza Pro", Tahoma, "Noto Sans Arabic", Arial, ui-sans-serif, system-ui, sans-serif;
+}
+
+:root:lang(ar) *,
+:root:lang(ar) *::before,
+:root:lang(ar) *::after {
+  letter-spacing: 0;
+}
+
 /* Sets padding-top outright, and is emitted after the core spacing utilities, so
  * it BEATS `pt-*`/`py-*` on the same element and collapses the padding to 0 where
  * there is no inset. Put it on a wrapper instead of next to a padding utility. */
