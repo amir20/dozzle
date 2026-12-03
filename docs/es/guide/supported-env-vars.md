@@ -1,7 +1,7 @@
 ---
 title: Variables de entorno y subcomandos
 description: Todas las variables de entorno y flags de Dozzle, incluida la autenticación, más los subcomandos generate, agent, generate-certs y healthcheck.
-sourceHash: 20f0b8f77f21
+sourceHash: 32aa0c06ac9b
 ---
 
 # Variables de entorno
@@ -45,6 +45,7 @@ DOZZLE_REMOTE_AGENT=167.99.1.1:7007,167.99.1.2:7007
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------- |
 | `DOZZLE_ENABLE_ACTIONS`<br>`--enable-actions`             | Permite iniciar, detener, reiniciar, eliminar y actualizar contenedores desde la interfaz. Consulta [acciones](/es/guide/actions).                                                                                                                                | `true`, `false`              | `false`                               |
 | `DOZZLE_ENABLE_SHELL`<br>`--enable-shell`                 | Permite conectarse a los contenedores y abrir una shell en ellos desde la interfaz. Consulta [shell](/es/guide/shell).                                                                                                                                            | `true`, `false`              | `false`                               |
+| `DOZZLE_SHELL_ALLOWED_HOSTS`<br>`--shell-allowed-hosts`   | Sin autenticación, permite también la shell en estos nombres de host. Un punto inicial permite todos los nombres por debajo. Consulta [shell](/es/guide/shell).                                                                                                   | nombres separados por comas  |                                       |
 | `DOZZLE_ENABLE_MCP`<br>`--enable-mcp`                     | Expone el endpoint [MCP](/es/guide/mcp) para clientes LLM.                                                                                                                                                                                                        | `true`, `false`              | `false`                               |
 | `DOZZLE_MCP_TOKEN`<br>`--mcp-token`                       | Token Bearer estático que acepta [MCP](/es/guide/mcp#token-estatico-para-clientes-sin-navegador) para clientes sin navegador. Al menos 32 caracteres.                                                                                                             | string                       |                                       |
 | `DOZZLE_DISABLE_AVATARS`<br>`--disable-avatars`           | Oculta los avatares de usuario cuando la autenticación está activada.                                                                                                                                                                                             | `true`, `false`              | `false`                               |

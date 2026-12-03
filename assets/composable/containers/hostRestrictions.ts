@@ -8,21 +8,8 @@ export const actionsAllowedOn = (hostId: string) => !!config.enableActions && !h
 
 export const updatesAllowedOn = (hostId: string) => !!config.enableUpdates && !hosts.value[hostId]?.actionsDisabled;
 
-// Mirrors shellHostAllowed in internal/web/terminal.go: with no login the server
-// only opens a shell on a name nobody can register (an IP, a single label, or a
-// TLD public DNS never serves), since a public hostname can be DNS-rebound.
-const localTLDs = [".local", ".lan", ".home.arpa", ".internal", ".localhost"];
-export const isLocalHostname = (hostname: string) => {
-  const h = hostname
-    .replace(/^\[|\]$/g, "")
-    .toLowerCase()
-    .replace(/\.$/, "");
-  return (
-    /^\d{1,3}(\.\d{1,3}){3}$/.test(h) || h.includes(":") || !h.includes(".") || localTLDs.some((t) => h.endsWith(t))
-  );
-};
-
+// The server works out whether the shell answers on the name this page was
+// loaded from (shellHostAllowed in internal/web/terminal.go), so the UI hides it
+// rather than opening a terminal that closes with no reason.
 export const shellAllowedOn = (hostId: string) =>
-  !!config.enableShell &&
-  !hosts.value[hostId]?.shellDisabled &&
-  (config.authProvider !== "none" || isLocalHostname(location.hostname));
+  !!config.enableShell && !!config.shellHostAllowed && !hosts.value[hostId]?.shellDisabled;

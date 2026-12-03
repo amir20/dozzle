@@ -67,7 +67,7 @@ func TestEntryAssetsMissingEntry(t *testing.T) {
 // history at all from `linked`, so fetching it put a round trip in front of both.
 // The server knows it at render time; this pins that the shell says so.
 func Test_index_inlines_cloud_config(t *testing.T) {
-	render := func(t *testing.T, cc *notification.CloudConfig) (map[string]any, string) {
+	render := func(t *testing.T, cc *notification.CloudConfig, host string) (map[string]any, string) {
 		t.Helper()
 
 		// The same script context the real shell uses: html/template escapes for the
@@ -88,7 +88,9 @@ func Test_index_inlines_cloud_config(t *testing.T) {
 		}
 
 		rr := httptest.NewRecorder()
-		createRouter(h).ServeHTTP(rr, httptest.NewRequest(http.MethodGet, "/", nil))
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.Host = host
+		createRouter(h).ServeHTTP(rr, req)
 		require.Equal(t, http.StatusOK, rr.Code)
 
 		body := rr.Body.String()
@@ -103,7 +105,7 @@ func Test_index_inlines_cloud_config(t *testing.T) {
 	}
 
 	t.Run("linked instance ships what /api/cloud/config would answer", func(t *testing.T) {
-		config, body := render(t, &notification.CloudConfig{APIKey: "super-secret-key", Prefix: "acme"})
+		config, body := render(t, &notification.CloudConfig{APIKey: "super-secret-key", Prefix: "acme"}, "localhost")
 
 		assert.Equal(t, map[string]any{"prefix": "acme", "linked": true, "streamLogs": true}, config["cloudConfig"])
 		// Knowing the instance is linked does not need the key that does the
@@ -112,11 +114,21 @@ func Test_index_inlines_cloud_config(t *testing.T) {
 	})
 
 	t.Run("unlinked instance says so rather than staying quiet", func(t *testing.T) {
-		config, _ := render(t, nil)
+		config, _ := render(t, nil, "localhost")
 
 		// Present and null, not absent: the page seeds from this key, and an absent
 		// one is indistinguishable from an older shell that never carried it.
 		require.Contains(t, config, "cloudConfig")
 		assert.Nil(t, config["cloudConfig"])
+	})
+
+	// The UI hides the shell from this, so it must follow the request's Host the
+	// same way shellHostAllowed does.
+	t.Run("shellHostAllowed follows the request host", func(t *testing.T) {
+		config, _ := render(t, nil, "dozzle.tail1234.ts.net")
+		assert.Equal(t, true, config["shellHostAllowed"])
+
+		config, _ = render(t, nil, "logs.example.com")
+		assert.Equal(t, false, config["shellHostAllowed"])
 	})
 }

@@ -93,18 +93,20 @@ func TestShellRefusesHostnameWithoutAuth(t *testing.T) {
 	for _, route := range []string{"exec", "attach"} {
 		path := "/api/hosts/localhost/containers/123/" + route
 		for host, refused := range map[string]bool{
-			"rebind.example:8080": true,
-			"logs.example.com":    true,
-			"dozzle.lan.example":  true,
-			"dozzle.lan":          false,
-			"NAS.LOCAL:8080":      false,
-			"dozzle.home.arpa":    false,
-			"dozzle.internal.":    false,
-			"nas:8080":            false,
-			"127.0.0.1:8080":      false,
-			"192.168.1.10":        false,
-			"[::1]:8080":          false,
-			"localhost:8080":      false,
+			"rebind.example:8080":    true,
+			"logs.example.com":       true,
+			"dozzle.lan.example":     true,
+			"dozzle.lan":             false,
+			"NAS.LOCAL:8080":         false,
+			"dozzle.home.arpa":       false,
+			"dozzle.internal.":       false,
+			"dozzle.tail1234.ts.net": false,
+			"ts.net.example":         true,
+			"nas:8080":               false,
+			"127.0.0.1:8080":         false,
+			"192.168.1.10":           false,
+			"[::1]:8080":             false,
+			"localhost:8080":         false,
 		} {
 			req := httptest.NewRequest("GET", path, nil)
 			req.Host = host
@@ -117,6 +119,35 @@ func TestShellRefusesHostnameWithoutAuth(t *testing.T) {
 				// Not a real websocket handshake, so the upgrade itself fails, but not with our 403.
 				assert.NotEqual(t, http.StatusForbidden, rr.Code, "%s on %s", route, host)
 			}
+		}
+	}
+}
+
+func TestShellAllowedHostsWithoutAuth(t *testing.T) {
+	h := createHandler(nil, nil, Config{
+		Base: "/", Mode: "server", EnableShell: true,
+		Authorization:     Authorization{Provider: NONE},
+		ShellAllowedHosts: []string{"logs.example.com", ".home.example.org."},
+	})
+
+	for host, refused := range map[string]bool{
+		"logs.example.com":         false,
+		"LOGS.EXAMPLE.COM:8443":    false,
+		"nas.home.example.org":     false,
+		"home.example.org":         true, // ".home.example.org" only matches names under it
+		"other.example.com":        true,
+		"logs.example.com.evil.io": true,
+		"evilhome.example.org":     true,
+	} {
+		req := httptest.NewRequest("GET", "/api/hosts/localhost/containers/123/exec", nil)
+		req.Host = host
+		req.Header.Set("Origin", "http://"+host)
+		rr := httptest.NewRecorder()
+		h.ServeHTTP(rr, req)
+		if refused {
+			assert.Equal(t, http.StatusForbidden, rr.Code, host)
+		} else {
+			assert.NotEqual(t, http.StatusForbidden, rr.Code, host)
 		}
 	}
 }

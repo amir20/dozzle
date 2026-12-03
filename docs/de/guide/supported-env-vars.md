@@ -1,7 +1,7 @@
 ---
 title: Umgebungsvariablen und Unterbefehle
 description: Alle Umgebungsvariablen und Optionen von Dozzle, einschließlich der Authentifizierung, dazu die Unterbefehle generate, agent, generate-certs und healthcheck.
-sourceHash: 20f0b8f77f21
+sourceHash: 32aa0c06ac9b
 ---
 
 # Umgebungsvariablen
@@ -45,6 +45,7 @@ DOZZLE_REMOTE_AGENT=167.99.1.1:7007,167.99.1.2:7007
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------- |
 | `DOZZLE_ENABLE_ACTIONS`<br>`--enable-actions`             | Erlaubt Starten, Stoppen, Neustarten, Entfernen und Aktualisieren von Containern aus der Oberfläche. Siehe [Aktionen](/de/guide/actions).                                                                                                                   | `true`, `false`              | `false`                         |
 | `DOZZLE_ENABLE_SHELL`<br>`--enable-shell`                 | Erlaubt, sich aus der Oberfläche an Container anzuhängen und darin eine Shell zu starten. Siehe [Shell](/de/guide/shell).                                                                                                                                   | `true`, `false`              | `false`                         |
+| `DOZZLE_SHELL_ALLOWED_HOSTS`<br>`--shell-allowed-hosts`   | Erlaubt die Shell ohne Authentifizierung zusätzlich auf diesen Hostnamen. Ein führender Punkt erlaubt jeden Namen darunter. Siehe [Shell](/de/guide/shell).                                                                                                 | durch Kommas getrennte Namen |                                 |
 | `DOZZLE_ENABLE_MCP`<br>`--enable-mcp`                     | Stellt den [MCP](/de/guide/mcp)-Endpunkt für LLM-Clients bereit.                                                                                                                                                                                            | `true`, `false`              | `false`                         |
 | `DOZZLE_MCP_TOKEN`<br>`--mcp-token`                       | Statisches Bearer-Token, das [MCP](/de/guide/mcp#statisches-token-fur-clients-ohne-browser) für Clients ohne Browser akzeptiert. Mindestens 32 Zeichen.                                                                                                     | string                       |                                 |
 | `DOZZLE_DISABLE_AVATARS`<br>`--disable-avatars`           | Blendet Benutzeravatare aus, wenn die Authentifizierung aktiv ist.                                                                                                                                                                                          | `true`, `false`              | `false`                         |

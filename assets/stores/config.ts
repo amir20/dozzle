@@ -18,6 +18,9 @@ export interface Config {
   enableActions: boolean;
   enableUpdates: boolean;
   enableShell: boolean;
+  // Whether the shell answers on the hostname this page was loaded from. Without
+  // auth the server refuses it on public names, see shellHostAllowed.
+  shellHostAllowed?: boolean;
   enableDownload: boolean;
   enableNotifications: boolean;
   enableCloud: boolean;
