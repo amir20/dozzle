@@ -1,5 +1,6 @@
 <template>
-  <div class="flex flex-col gap-1">
+  <div dir="ltr" class="flex flex-col gap-1">
+    <!-- dir="ltr": a value axis grows rightward in every language, like the other charts. -->
     <!-- pt-4 is headroom for the count above the tallest bar. -->
     <div class="flex h-28 items-end gap-0.5 pt-4" @mouseleave="leave">
       <!-- A column is the full height so the whole strip is the hover target, not
