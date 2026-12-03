@@ -54,6 +54,7 @@ type Args struct {
 	MCPToken               string              `arg:"--mcp-token,env:DOZZLE_MCP_TOKEN" help:"sets a static Bearer token /api/mcp accepts, for headless clients such as an MCP gateway. At least 32 characters. Works with --auth-provider simple or oidc; the token sees what --filter allows."`
 	DisableAvatars         bool                `arg:"--disable-avatars,env:DOZZLE_DISABLE_AVATARS" default:"false" help:"disables avatars for authenticated users."`
 	DisableSetupWizard     bool                `arg:"--disable-setup-wizard,env:DOZZLE_DISABLE_SETUP_WIZARD" default:"false" help:"stops the setup wizard from opening by itself on a fresh install."`
+	CloudPauseUploads      bool                `arg:"--cloud-pause-uploads,env:DOZZLE_CLOUD_PAUSE_UPLOADS" help:"pauses background log and metric uploads while keeping access to stored cloud logs."`
 	FilterStrings          []string            `arg:"env:DOZZLE_FILTER,--filter,separate" help:"filters docker containers using Docker syntax."`
 	Filter                 map[string][]string `arg:"-"`
 	ReleaseCheckMode       string              `arg:"--release-check-mode,env:DOZZLE_RELEASE_CHECK_MODE" default:"automatic" help:"sets the release check mode. When manual, releases will not be automatically fetched."`

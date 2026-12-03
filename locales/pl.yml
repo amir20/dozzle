@@ -716,6 +716,7 @@ cloud:
   unlink: Rozłącz
   unlink-confirm: Czy na pewno chcesz rozłączyć się z Dozzle Cloud? Spowoduje to usunięcie wszystkich miejsc docelowych powiadomień w chmurze.
   privacy:
+    uploads-paused: Przesyłanie w tle zostało wstrzymane na tym serwerze Dozzle. Agenci nadal mogą przesyłać dane.
     details-link: "Co jest wysyłane"
     toggle: "Przesyłaj logi i metryki do Dozzle Cloud"
     sends-heading: "Gdy ta opcja jest włączona, kontenery stale wysyłają:"

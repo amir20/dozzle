@@ -1,7 +1,7 @@
 ---
 title: Deine Daten
 description: Was Dozzle Cloud von deinem Docker-Host erhält, wie du die Weiterleitung der Logs eines Containers stoppst, was Cloud speichert und wie du dein Konto schließt.
-sourceHash: cd238d48fe2d
+sourceHash: 8bfb9ce34176
 ---
 
 # Deine Daten
@@ -49,6 +49,12 @@ services:
 ```
 
 Der Filter läuft auf deiner Dozzle-Instanz, **bevor Logs den Host verlassen**. Verworfene Zeilen berühren also nie das Netzwerk und zählen nie auf dein Kontingent. Das lokale Betrachten der Logs in Dozzle ist davon nicht betroffen.
+
+### Hintergrund-Uploads pausieren
+
+Setze `DOZZLE_CLOUD_PAUSE_UPLOADS=true` (oder verwende `--cloud-pause-uploads`), um Hintergrund-Uploads von Logs und Metriken zu pausieren. Lass das Log-Streaming in den Cloud-Einstellungen aktiviert, damit du gespeicherte Logs innerhalb der Aufbewahrungsfrist weiter durchsuchen und ansehen kannst. Setze die Option auf jedem Dozzle-Server oder -Agenten, dessen Uploads du pausieren möchtest. Wenn ein Hub Daten von Remote-Agenten sammelt, pausiere die Uploads auch auf dem Hub.
+
+Die Cloud-Verbindung bleibt für andere Funktionen offen, etwa für Container-Metadaten und Warnmeldungen. Cloud-Werkzeuge können weiterhin Live-Logs abrufen. Log-Warnmeldungen können weiterhin die passende Logzeile senden.
 
 ## Was Cloud speichert
 

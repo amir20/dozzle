@@ -103,6 +103,7 @@ type SetupConfig struct {
 // land. Nil-valued fields mean "feature unavailable" — handlers should
 // degrade gracefully (e.g. SearchLogs nil → 503).
 type CloudHooks struct {
+	UploadsPaused bool
 	// OnSetup signals that cloud configuration has been (re)written and
 	// the client should reconnect / re-authenticate.
 	OnSetup func()

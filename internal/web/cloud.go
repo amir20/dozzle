@@ -245,10 +245,11 @@ func (h *handler) cloudStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 type cloudConfigResponse struct {
-	Prefix     string  `json:"prefix"`
-	ExpiresAt  *string `json:"expiresAt,omitempty"`
-	Linked     bool    `json:"linked"`
-	StreamLogs bool    `json:"streamLogs"`
+	Prefix        string  `json:"prefix"`
+	ExpiresAt     *string `json:"expiresAt,omitempty"`
+	Linked        bool    `json:"linked"`
+	StreamLogs    bool    `json:"streamLogs"`
+	UploadsPaused bool    `json:"uploadsPaused,omitempty"`
 }
 
 // cloudConfigPayload is what /api/cloud/config answers with, and what the shell
@@ -261,9 +262,10 @@ func (h *handler) cloudConfigPayload() *cloudConfigResponse {
 	}
 
 	resp := &cloudConfigResponse{
-		Prefix:     cc.Prefix,
-		Linked:     true,
-		StreamLogs: cc.StreamLogsEnabled(),
+		Prefix:        cc.Prefix,
+		Linked:        true,
+		StreamLogs:    cc.StreamLogsEnabled(),
+		UploadsPaused: h.config.Cloud.UploadsPaused,
 	}
 	if cc.ExpiresAt != nil {
 		s := cc.ExpiresAt.Format(time.RFC3339)

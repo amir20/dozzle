@@ -104,7 +104,9 @@
           <label class="flex cursor-pointer items-center justify-between gap-4">
             <div class="flex flex-col gap-0.5">
               <span class="text-sm font-medium">{{ $t("cloud.privacy.toggle") }}</span>
-              <span class="text-base-content/60 text-xs">{{ $t("cloud.privacy.required-for") }}</span>
+              <span class="text-base-content/60 text-xs">
+                {{ $t(cloudConfig?.uploadsPaused ? "cloud.privacy.uploads-paused" : "cloud.privacy.required-for") }}
+              </span>
             </div>
             <input
               type="checkbox"
@@ -115,9 +117,11 @@
             />
           </label>
 
-          <p v-if="!streamLogs" class="text-base-content/60 mt-2 text-xs">{{ $t("cloud.privacy.off-note") }}</p>
+          <p v-if="!cloudConfig?.uploadsPaused && !streamLogs" class="text-base-content/60 mt-2 text-xs">
+            {{ $t("cloud.privacy.off-note") }}
+          </p>
 
-          <details v-else class="group mt-2">
+          <details v-else-if="!cloudConfig?.uploadsPaused" class="group mt-2">
             <summary
               class="text-base-content/60 hover:text-base-content inline-flex cursor-pointer list-none items-center gap-1 text-xs transition-colors [&::-webkit-details-marker]:hidden"
             >

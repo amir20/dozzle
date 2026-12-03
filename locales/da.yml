@@ -714,6 +714,7 @@ cloud:
   unlink: Fjern tilknytning
   unlink-confirm: Er du sikker på, at du vil fjerne tilknytningen til Dozzle Cloud? Dette fjerner alle cloud-notifikationsdestinationer.
   privacy:
+    uploads-paused: Baggrundsoverførsel er sat på pause på denne Dozzle-server. Agenter kan stadig overføre data.
     details-link: "Hvad der sendes"
     toggle: "Stream logs og metrikker til Dozzle Cloud"
     sends-heading: "Så længe dette er slået til, sender dine containere løbende:"

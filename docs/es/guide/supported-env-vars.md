@@ -1,7 +1,7 @@
 ---
 title: Variables de entorno y subcomandos
 description: Todas las variables de entorno y flags de Dozzle, incluida la autenticación, más los subcomandos generate, agent, generate-certs y healthcheck.
-sourceHash: 20f0b8f77f21
+sourceHash: 022b42cc9af3
 ---
 
 # Variables de entorno
@@ -43,6 +43,7 @@ DOZZLE_REMOTE_AGENT=167.99.1.1:7007,167.99.1.2:7007
 
 | Variable                                                  | Descripción                                                                                                                                                                                                                                                       | Valores                      | Por defecto                           |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------- |
+| `DOZZLE_CLOUD_PAUSE_UPLOADS`<br>`--cloud-pause-uploads` | Pausa el envío de logs y métricas en segundo plano. Consulta [los controles de datos de Cloud](/es/guide/dozzle-cloud/your-data#pausar-los-envios-en-segundo-plano). | `true`, `false` | `false` |
 | `DOZZLE_ENABLE_ACTIONS`<br>`--enable-actions`             | Permite iniciar, detener, reiniciar, eliminar y actualizar contenedores desde la interfaz. Consulta [acciones](/es/guide/actions).                                                                                                                                | `true`, `false`              | `false`                               |
 | `DOZZLE_ENABLE_SHELL`<br>`--enable-shell`                 | Permite conectarse a los contenedores y abrir una shell en ellos desde la interfaz. Consulta [shell](/es/guide/shell).                                                                                                                                            | `true`, `false`              | `false`                               |
 | `DOZZLE_ENABLE_MCP`<br>`--enable-mcp`                     | Expone el endpoint [MCP](/es/guide/mcp) para clientes LLM.                                                                                                                                                                                                        | `true`, `false`              | `false`                               |

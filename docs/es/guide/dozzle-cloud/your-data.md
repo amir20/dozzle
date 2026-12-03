@@ -1,7 +1,7 @@
 ---
 title: Tus datos
 description: Qué recibe Dozzle Cloud de tu host Docker, cómo evitar que se reenvíen los logs de un contenedor, qué almacena Cloud y cómo cerrar tu cuenta.
-sourceHash: cd238d48fe2d
+sourceHash: 8bfb9ce34176
 ---
 
 # Tus datos
@@ -49,6 +49,12 @@ services:
 ```
 
 El filtro se ejecuta en tu instancia de Dozzle **antes de que los logs salgan del host**, así que las líneas descartadas nunca tocan la red ni cuentan para tu plan. La visualización local de logs en Dozzle no se ve afectada.
+
+### Pausar los envíos en segundo plano
+
+Configura `DOZZLE_CLOUD_PAUSE_UPLOADS=true` (o usa `--cloud-pause-uploads`) para pausar el envío de logs y métricas en segundo plano. Mantén activada la transmisión de logs en los ajustes de Cloud para seguir buscando y viendo los logs guardados durante el periodo de retención. Configura la opción en cada servidor o agente Dozzle cuyos envíos quieras pausar. Si un concentrador recopila datos de agentes remotos, pausa también sus envíos.
+
+La conexión con Cloud sigue abierta para otras funciones, como los metadatos de contenedores y las alertas. Las herramientas de Cloud todavía pueden solicitar logs en directo. Las alertas de logs aún pueden enviar la línea que coincide.
 
 ## Qué almacena Cloud
 

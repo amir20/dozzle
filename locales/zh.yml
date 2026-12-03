@@ -714,6 +714,7 @@ cloud:
   unlink: 取消关联
   unlink-confirm: 确定要取消与 Dozzle Cloud 的关联吗？这将移除所有云通知目标。
   privacy:
+    uploads-paused: 此 Dozzle 服务器的后台上传已暂停。代理仍可上传数据。
     details-link: "发送了哪些内容"
     toggle: "将日志和指标流式传输到 Dozzle Cloud"
     sends-heading: "启用期间，您的容器会持续发送："

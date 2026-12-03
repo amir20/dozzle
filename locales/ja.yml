@@ -955,6 +955,7 @@ cloud:
   unlink: リンクを解除
   unlink-confirm: Dozzle Cloud とのリンクを解除してもよろしいですか？ Cloud の通知の送信先がすべて削除されます。
   privacy:
+    uploads-paused: この Dozzle サーバーのバックグラウンドアップロードは一時停止中です。エージェントは引き続きアップロードできます。
     details-link: 送信される内容
     toggle: ログとメトリクスを Dozzle Cloud にストリーム
     sends-heading: "オンの間、コンテナから次の情報を継続的に送信します:"

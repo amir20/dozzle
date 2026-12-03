@@ -1,7 +1,7 @@
 ---
 title: Umgebungsvariablen und Unterbefehle
 description: Alle Umgebungsvariablen und Optionen von Dozzle, einschließlich der Authentifizierung, dazu die Unterbefehle generate, agent, generate-certs und healthcheck.
-sourceHash: 20f0b8f77f21
+sourceHash: 022b42cc9af3
 ---
 
 # Umgebungsvariablen
@@ -43,6 +43,7 @@ DOZZLE_REMOTE_AGENT=167.99.1.1:7007,167.99.1.2:7007
 
 | Variable                                                  | Beschreibung                                                                                                                                                                                                                                                | Werte                        | Standard                        |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------- |
+| `DOZZLE_CLOUD_PAUSE_UPLOADS`<br>`--cloud-pause-uploads` | Pausiert Hintergrund-Uploads von Logs und Metriken. Siehe [Cloud-Dateneinstellungen](/de/guide/dozzle-cloud/your-data#hintergrund-uploads-pausieren). | `true`, `false` | `false` |
 | `DOZZLE_ENABLE_ACTIONS`<br>`--enable-actions`             | Erlaubt Starten, Stoppen, Neustarten, Entfernen und Aktualisieren von Containern aus der Oberfläche. Siehe [Aktionen](/de/guide/actions).                                                                                                                   | `true`, `false`              | `false`                         |
 | `DOZZLE_ENABLE_SHELL`<br>`--enable-shell`                 | Erlaubt, sich aus der Oberfläche an Container anzuhängen und darin eine Shell zu starten. Siehe [Shell](/de/guide/shell).                                                                                                                                   | `true`, `false`              | `false`                         |
 | `DOZZLE_ENABLE_MCP`<br>`--enable-mcp`                     | Stellt den [MCP](/de/guide/mcp)-Endpunkt für LLM-Clients bereit.                                                                                                                                                                                            | `true`, `false`              | `false`                         |

@@ -14,7 +14,10 @@
       streaming toggle, and only when streaming is off.
     ------------------------------------------------------------------- -->
     <template v-if="step === 1">
-      <template v-if="streamLogs">
+      <h2 v-if="cloudConfig?.uploadsPaused" class="mt-3 text-2xl font-bold">
+        {{ $t("cloud.privacy.uploads-paused") }}
+      </h2>
+      <template v-else-if="streamLogs">
         <span class="status-pill status-pill-success">
           <span class="size-1.5 rounded-full bg-current"></span>
           {{ $t("cloud.connected") }}
@@ -75,7 +78,7 @@
           <mdi:shield-check-outline class="size-5" />
         </span>
         <p class="text-base-content/70 min-w-0 text-sm">
-          {{ $t("cloud.welcome.privacy") }}
+          <template v-if="!cloudConfig?.uploadsPaused">{{ $t("cloud.welcome.privacy") }}</template>
           <a :href="`${cloudUrl}/privacy`" target="_blank" rel="noreferrer noopener" class="link link-primary">
             {{ $t("cloud.welcome.privacy-link") }}
             <mdi:open-in-new class="inline size-3.5 align-[-0.1em] opacity-40" />
@@ -204,7 +207,7 @@
           </span>
           <div class="min-w-0 flex-1">
             <div class="text-sm font-semibold">{{ $t("cloud.welcome.where-findings") }}</div>
-            <p class="text-base-content/60 mt-0.5 text-sm">
+            <p v-if="!cloudConfig?.uploadsPaused" class="text-base-content/60 mt-0.5 text-sm">
               {{ $t("cloud.welcome.where-findings-detail", { day: firstScanDay }) }}
             </p>
           </div>
@@ -228,7 +231,9 @@
                 })
               }}
             </p>
-            <p v-else class="text-base-content/60 mt-0.5 text-sm">{{ $t("cloud.welcome.where-alerts-off") }}</p>
+            <p v-else-if="!cloudConfig?.uploadsPaused" class="text-base-content/60 mt-0.5 text-sm">
+              {{ $t("cloud.welcome.where-alerts-off") }}
+            </p>
           </div>
           <button v-if="createdCount === 0" type="button" class="btn btn-sm" @click="step = 2">
             {{ $t("cloud.welcome.turn-on-short") }}

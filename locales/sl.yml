@@ -719,6 +719,7 @@ cloud:
   unlink: Prekini povezavo
   unlink-confirm: Ali ste prepričani, da želite prekiniti povezavo z Dozzle Cloud? To bo odstranilo vse cilje obvestil v oblaku.
   privacy:
+    uploads-paused: Nalaganje v ozadju je na tem strežniku Dozzle začasno ustavljeno. Agenti lahko še vedno nalagajo podatke.
     details-link: "Kaj se pošilja"
     toggle: "Pretakanje dnevnikov in meritev v Dozzle Cloud"
     sends-heading: "Dokler je to vklopljeno, vaši vsebniki nenehno pošiljajo:"

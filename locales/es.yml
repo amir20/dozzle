@@ -954,6 +954,7 @@ cloud:
   unlink: Desvincular
   unlink-confirm: ¿Está seguro de que desea desvincular de Dozzle Cloud? Esto eliminará todos los destinos de notificación en la nube.
   privacy:
+    uploads-paused: Los envíos en segundo plano están pausados en este servidor Dozzle. Los agentes aún pueden enviar datos.
     details-link: "Qué se envía"
     toggle: "Transmitir registros y métricas a Dozzle Cloud"
     sends-heading: "Mientras esto esté activado, sus contenedores envían continuamente:"

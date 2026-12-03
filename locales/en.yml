@@ -962,6 +962,7 @@ cloud:
   unlink: Unlink
   unlink-confirm: Are you sure you want to unlink from Dozzle Cloud? This will remove all cloud notification destinations.
   privacy:
+    uploads-paused: Background uploads are paused on this Dozzle server. Agents can still upload.
     details-link: What gets sent
     toggle: Stream logs and metrics to Dozzle Cloud
     sends-heading: "While this is on, your containers continuously send:"

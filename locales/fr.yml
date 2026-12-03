@@ -714,6 +714,7 @@ cloud:
   unlink: Délier
   unlink-confirm: Êtes-vous sûr de vouloir délier de Dozzle Cloud ? Cela supprimera toutes les destinations de notification cloud.
   privacy:
+    uploads-paused: Les envois en arrière-plan sont suspendus sur ce serveur Dozzle. Les agents peuvent toujours envoyer des données.
     details-link: "Ce qui est envoyé"
     toggle: "Diffuser les journaux et les métriques vers Dozzle Cloud"
     sends-heading: "Tant que cette option est activée, vos conteneurs envoient en continu :"

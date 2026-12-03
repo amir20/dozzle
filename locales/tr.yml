@@ -717,6 +717,7 @@ cloud:
   unlink: Bağlantıyı kaldır
   unlink-confirm: Dozzle Cloud bağlantısını kaldırmak istediğinizden emin misiniz? Bu, tüm bulut bildirim hedeflerini kaldıracaktır.
   privacy:
+    uploads-paused: Bu Dozzle sunucusunda arka plan yüklemeleri duraklatıldı. Aracılar veri yüklemeye devam edebilir.
     details-link: "Neler gönderiliyor"
     toggle: "Günlükleri ve metrikleri Dozzle Cloud'a yayınla"
     sends-heading: "Bu açıkken konteynerleriniz sürekli olarak şunları gönderir:"

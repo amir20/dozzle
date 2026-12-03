@@ -49,6 +49,12 @@ services:
 
 The filter runs on your Dozzle instance **before logs leave the host**, so dropped lines never touch the network and never count against your plan. Local log viewing in Dozzle is unaffected.
 
+### Pause background uploads
+
+Set `DOZZLE_CLOUD_PAUSE_UPLOADS=true` (or pass `--cloud-pause-uploads`) to pause background log and metric uploads. Keep log streaming enabled in Cloud settings to continue searching and viewing stored logs within the retention window. Set the option on each Dozzle server or agent whose uploads you want to pause. If a hub collects from remote agents, pause uploads on the hub too.
+
+The Cloud connection stays open for other features, including container metadata and alerts. Cloud tools can still request live logs. Log alerts can still send the matching log line.
+
 ## What Cloud stores
 
 - **Log lines** forwarded from your linked instances, for full-text search.

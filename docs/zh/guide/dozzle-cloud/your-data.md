@@ -1,7 +1,7 @@
 ---
 title: 你的数据
 description: Dozzle Cloud 会从你的 Docker 主机收到什么、如何阻止某个容器的日志被转发、Cloud 存了些什么，以及如何注销账号。
-sourceHash: cd238d48fe2d
+sourceHash: 8bfb9ce34176
 ---
 
 # 你的数据
@@ -49,6 +49,12 @@ services:
 ```
 
 过滤在**日志离开主机之前**、在你的 Dozzle 实例上完成，所以被丢弃的行永远不会走网络，也不会计入你的套餐额度。Dozzle 里的本地日志查看不受影响。
+
+### 暂停后台上传
+
+设置 `DOZZLE_CLOUD_PAUSE_UPLOADS=true`（或传入 `--cloud-pause-uploads`）可暂停后台上传日志和指标。请在 Cloud 设置中保持日志流开启，以便在保留期内继续搜索和查看已保存的日志。请在每台需要暂停上传的 Dozzle 服务器或代理上设置此选项。 如果中心节点从远程代理收集数据，也请暂停中心节点的上传。
+
+Cloud 连接会保持打开，以继续提供容器元数据和告警等其他功能。Cloud 工具仍可请求实时日志。 日志告警仍可发送匹配的日志行。
 
 ## Cloud 存了什么
 

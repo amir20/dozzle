@@ -164,7 +164,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 	})
 	cloudClient.SetDeployment(args.Mode, swarmClusterID)
 	cloudClient.SetStreamLogsFunc(func() bool {
-		return hostService.CloudConfig().StreamLogsEnabled()
+		return !args.CloudPauseUploads && hostService.CloudConfig().StreamLogsEnabled()
 	})
 	go cloudClient.Run(ctx)
 
@@ -180,10 +180,11 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 	}
 
 	srv := createServer(args, content, freshInstall, hostService, web.CloudHooks{
-		OnSetup:    cloudClient.Notify,
-		OnUpdate:   cloudClient.Reconnect,
-		SearchLogs: cloudClient.SearchLogs,
-		GetAlerts:  cloudClient.GetAlerts,
+		UploadsPaused: args.CloudPauseUploads,
+		OnSetup:       cloudClient.Notify,
+		OnUpdate:      cloudClient.Reconnect,
+		SearchLogs:    cloudClient.SearchLogs,
+		GetAlerts:     cloudClient.GetAlerts,
 
 		GetRecentAlerts:   cloudClient.GetRecentAlerts,
 		GetRecentDeploys:  cloudClient.GetRecentDeploys,

@@ -715,6 +715,7 @@ cloud:
   unlink: Ontkoppelen
   unlink-confirm: Weet je zeker dat je de koppeling met Dozzle Cloud wilt opheffen? Dit verwijdert alle cloudmeldingsbestemmingen.
   privacy:
+    uploads-paused: Achtergronduploads zijn gepauzeerd op deze Dozzle-server. Agents kunnen nog steeds gegevens uploaden.
     details-link: "Wat wordt verstuurd"
     toggle: "Logs en metrieken streamen naar Dozzle Cloud"
     sends-heading: "Zolang dit aanstaat, sturen je containers continu:"

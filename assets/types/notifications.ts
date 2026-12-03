@@ -92,6 +92,7 @@ export interface CloudConfig {
   expiresAt?: string;
   linked: boolean;
   streamLogs: boolean;
+  uploadsPaused?: boolean;
 }
 
 export interface CloudStatus {

@@ -35,6 +35,22 @@ func TestTypedFlags(t *testing.T) {
 	assert.Error(t, err)
 }
 
+func TestCloudPauseUploads(t *testing.T) {
+	t.Setenv("DOZZLE_CLOUD_PAUSE_UPLOADS", "false")
+	args, err := parseFlags(t)
+	require.NoError(t, err)
+	assert.False(t, args.CloudPauseUploads)
+
+	args, err = parseFlags(t, "--cloud-pause-uploads")
+	require.NoError(t, err)
+	assert.True(t, args.CloudPauseUploads)
+
+	t.Setenv("DOZZLE_CLOUD_PAUSE_UPLOADS", "true")
+	args, err = parseFlags(t, "agent")
+	require.NoError(t, err)
+	assert.True(t, args.CloudPauseUploads)
+}
+
 func TestValidateServer(t *testing.T) {
 	valid := func() Args {
 		return Args{AuthProvider: "none", AuthTTL: "session", Mode: "server", ReleaseCheckMode: "automatic"}

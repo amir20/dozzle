@@ -256,7 +256,7 @@ func (a *AgentCmd) Run(args Args, embeddedCerts embed.FS) error {
 	cloudClient.SetDeployment("agent", swarmClusterID)
 	cloudClient.SetStreamLogsFunc(func() bool {
 		cc := notificationHandler.CloudConfig()
-		return cc != nil && cc.StreamLogsEnabled()
+		return !args.CloudPauseUploads && cc != nil && cc.StreamLogsEnabled()
 	})
 	notificationHandler.onCloudSet = cloudClient.Refresh
 	go cloudClient.Run(ctx)
