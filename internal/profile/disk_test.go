@@ -2,6 +2,7 @@ package profile
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -38,4 +39,18 @@ func TestSettingsOmitsUnsetFields(t *testing.T) {
 	assert.NotContains(t, got, "terminalFontSize")
 	assert.NotContains(t, got, "hiddenColumns")
 	assert.NotContains(t, got, "movingAverage")
+}
+
+func TestUpdateKeepsCollapsedHostGroups(t *testing.T) {
+	old := dataPath
+	dataPath = t.TempDir()
+	t.Cleanup(func() { dataPath = old })
+
+	require.NoError(t, UpdateFromReader("alice", strings.NewReader(`{"collapsedHostGroups":["Testing"]}`)))
+	// A later PATCH of another key must not wipe it.
+	require.NoError(t, UpdateFromReader("alice", strings.NewReader(`{"releaseSeen":"v1"}`)))
+
+	got, err := Load("alice")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Testing"}, got.CollapsedHostGroups)
 }
