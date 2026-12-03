@@ -23,7 +23,7 @@
           ></span>
         </span>
         <span class="text-base-content/80 font-mono">{{ fullest.percent }}%</span>
-        <mdi:chevron-down class="-ml-1 size-3 opacity-40" />
+        <mdi:chevron-down class="-ms-1 size-3 opacity-40" />
       </button>
     </template>
 
@@ -40,9 +40,9 @@
           <span class="text-base-content/40 font-mono [word-spacing:-0.4ch]">
             {{ size(drive.used) }} / {{ size(drive.total) }}
           </span>
-          <span class="w-10 text-right font-mono">{{ drive.percent }}%</span>
+          <span class="w-10 text-end font-mono">{{ drive.percent }}%</span>
         </div>
-        <div class="bg-base-content/10 mt-1 ml-6 h-1 overflow-hidden rounded-full">
+        <div class="bg-base-content/10 ms-6 mt-1 h-1 overflow-hidden rounded-full">
           <div
             class="h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none"
             :class="fill(drive.percent)"

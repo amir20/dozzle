@@ -16,7 +16,7 @@
     <template v-else>
       <div class="mb-4 flex items-center gap-2">
         <span class="truncate font-mono text-sm font-semibold">{{ container.name }}</span>
-        <div role="tablist" class="tabs tabs-box tabs-xs ml-auto shrink-0">
+        <div role="tablist" class="tabs tabs-box tabs-xs ms-auto shrink-0">
           <button
             v-for="option in windows"
             :key="option.value"

@@ -202,7 +202,7 @@ function onResized({ panes, event, index }: { panes: { size: number }[]; event?:
  * easier to start without making the divider itself any wider. */
 :deep(.splitpanes--vertical > .splitpanes__splitter)::before {
   content: "";
-  @apply absolute inset-y-0 -right-1 -left-1 z-20;
+  @apply absolute inset-y-0 -start-1 -end-1 z-20;
 }
 
 :deep(.splitpanes--vertical > .splitpanes__splitter):hover,

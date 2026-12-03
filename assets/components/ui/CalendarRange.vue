@@ -126,8 +126,8 @@ const days = computed(() => {
         : between
           ? "bg-primary/15"
           : "hover:bg-base-300 rounded-md",
-      isStart && to && !isEnd ? "rounded-l-md" : "",
-      isEnd && from && !isStart ? "rounded-r-md" : "",
+      isStart && to && !isEnd ? "rounded-s-md" : "",
+      isEnd && from && !isStart ? "rounded-e-md" : "",
       endpoint && (!to || isStart === isEnd) ? "rounded-md" : "",
       !inMonth && !endpoint ? "text-base-content/30" : "",
       same(date, today) && !endpoint ? "underline decoration-2 underline-offset-4" : "",

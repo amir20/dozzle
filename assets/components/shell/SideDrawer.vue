@@ -6,7 +6,7 @@
       <!-- h-full gives an occupant's min-h-full something to resolve against, so a short
            form's mt-auto footer reaches the bottom instead of stopping under its content. -->
       <div class="pt-safe relative h-full">
-        <div class="absolute right-0 z-10 flex items-center gap-3">
+        <div class="absolute end-0 z-10 flex items-center gap-3">
           <button
             v-if="!isMobile"
             class="icon-btn hover:text-base-content/60 outline-hidden"
@@ -76,7 +76,7 @@ useEventListener(panel, "close", () => (open.value = false));
 .modal-right :where(.modal-box) {
   /* dvh, not lvh or 100vh: on iOS those are the largest viewport, which runs under the
      browser's toolbar, so a footer pinned to the bottom of the drawer lands off screen. */
-  @apply bg-base-100 fixed right-0 h-dvh max-h-dvh translate-x-24 scale-100 rounded-none shadow-none;
+  @apply bg-base-100 fixed end-0 h-dvh max-h-dvh translate-x-24 scale-100 rounded-none shadow-none;
   /* A dialog sits in the top layer, out of reach of the body's safe-area padding. The
      iPhone Duo reports its side status column as a right inset, and the close button
      landed under it. */

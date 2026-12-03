@@ -104,7 +104,7 @@
         >
           <component :is="item.icon" class="size-6" />
           <span class="max-w-full truncate">{{ item.label }}</span>
-          <span v-if="item.dot" class="bg-warning absolute top-1.5 left-[calc(50%+0.5rem)] size-2 rounded-full"></span>
+          <span v-if="item.dot" class="bg-warning absolute start-[calc(50%+0.5rem)] top-1.5 size-2 rounded-full"></span>
         </button>
       </nav>
     </section>

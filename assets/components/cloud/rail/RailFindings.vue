@@ -50,7 +50,7 @@
       <div v-for="finding in findings" :key="finding.id">
         <button
           type="button"
-          class="hover:bg-base-300 flex w-full items-start gap-3 p-3 text-left transition-colors"
+          class="hover:bg-base-300 flex w-full items-start gap-3 p-3 text-start transition-colors"
           :aria-expanded="expanded === finding.id"
           @click="expanded = expanded === finding.id ? undefined : finding.id"
         >
@@ -75,7 +75,7 @@
           </span>
         </button>
 
-        <div v-if="expanded === finding.id" class="space-y-3 px-3 pb-3 pl-13">
+        <div v-if="expanded === finding.id" class="space-y-3 px-3 ps-13 pb-3">
           <p v-if="finding.why" class="text-base-content/60 text-sm wrap-anywhere">{{ finding.why }}</p>
           <p v-if="finding.fix" class="text-sm wrap-anywhere">{{ finding.fix }}</p>
           <div class="flex flex-wrap items-center gap-2">
@@ -107,7 +107,7 @@
               :href="finding.url"
               target="_blank"
               rel="noreferrer noopener"
-              class="hover:bg-base-300 ml-auto flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm transition-colors"
+              class="hover:bg-base-300 ms-auto flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm transition-colors"
             >
               {{ $t("cloud-findings.investigate") }}
               <mdi:open-in-new class="size-3.5 opacity-40" />

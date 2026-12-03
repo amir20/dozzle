@@ -12,7 +12,7 @@
             <span class="font-mono font-semibold">{{ s.name }}</span>
           </template>
         </i18n-t>
-        <span class="text-base-content/40 ml-auto shrink-0 font-mono text-xs tabular-nums">
+        <span class="text-base-content/40 ms-auto shrink-0 font-mono text-xs tabular-nums">
           <template v-if="hovered[s.name]">
             {{ formatRange(hovered[s.name]!) }} · {{ $t("analytics.rows", hovered[s.name]!.count) }}
           </template>

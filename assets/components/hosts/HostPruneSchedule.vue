@@ -24,7 +24,7 @@
       <span v-else-if="schedule.mode === 'off'" class="text-base-content/60 shrink-0">
         {{ $t("setup.restart.off") }}
       </span>
-      <span v-else class="shrink-0 text-right">
+      <span v-else class="shrink-0 text-end">
         {{ $t(`setup.update.${schedule.mode}`) }}
         <span class="text-base-content/60 block font-mono text-xs">{{ schedule.time }} {{ schedule.zone }}</span>
       </span>

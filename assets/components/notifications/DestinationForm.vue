@@ -32,7 +32,7 @@
           v-for="option in types"
           :key="option.type"
           type="button"
-          class="card border text-left transition-colors"
+          class="card border text-start transition-colors"
           :class="[
             type === option.type
               ? 'border-primary bg-primary/10 ring-primary/40 ring-1'

@@ -6,7 +6,7 @@
       <button
         v-if="entry.id !== currentId && byId[entry.id]"
         type="button"
-        class="hover:bg-base-300 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors"
+        class="hover:bg-base-300 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start transition-colors"
         @click="showDrawer(ContainerInspect, { container: byId[entry.id] })"
       >
         <span class="size-1.5 shrink-0 rounded-full" :class="dotClass(entry.id)"></span>

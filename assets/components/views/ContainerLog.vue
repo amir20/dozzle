@@ -1,10 +1,10 @@
 <template>
   <ScrollableView :scrollable="scrollable" :owns-view-context="!closable" v-if="container">
     <template #header v-if="showTitle">
-      <div class="@container mx-2 flex items-center gap-1 md:ml-4 md:gap-2">
+      <div class="@container mx-2 flex items-center gap-1 md:ms-4 md:gap-2">
         <ContainerTitle :container="container" />
         <MultiContainerStat
-          class="ml-auto lg:hidden lg:@3xl:flex"
+          class="ms-auto lg:hidden lg:@3xl:flex"
           :containers="[container]"
           v-if="container.state === 'running'"
         />
@@ -12,7 +12,7 @@
         <StoppedContainerStat
           v-else-if="cloudLinked && isStopped(container)"
           :key="container.id"
-          class="ml-auto lg:hidden lg:@3xl:flex"
+          class="ms-auto lg:hidden lg:@3xl:flex"
           :host="container.host"
           :id="container.id"
         />
@@ -20,7 +20,7 @@
         <RouterLink
           v-else-if="canLinkCloud && !cloudLinked && isStopped(container)"
           to="/settings/cloud"
-          class="link link-hover text-base-content/60 ml-auto flex min-w-0 items-center gap-1 text-xs lg:hidden lg:@3xl:flex"
+          class="link link-hover text-base-content/60 ms-auto flex min-w-0 items-center gap-1 text-xs lg:hidden lg:@3xl:flex"
           :title="$t('removed-container.stats-connect')"
           data-testid="stats-connect"
         >

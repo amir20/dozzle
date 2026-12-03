@@ -15,7 +15,7 @@
       :class="!cloudStatusError ? 'text-info' : cloudStatusError === 'unavailable' ? 'text-warning' : 'text-error'"
     />
     <span
-      class="absolute top-0.5 right-0.5 size-2 rounded-full"
+      class="absolute end-0.5 top-0.5 size-2 rounded-full"
       :class="!cloudStatusError ? 'bg-success' : cloudStatusError === 'unavailable' ? 'bg-warning' : 'bg-error'"
     ></span>
   </button>

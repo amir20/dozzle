@@ -1,7 +1,7 @@
 <template>
   <div class="flex min-h-full flex-col">
     <div class="space-y-6 p-4 pb-8">
-      <div class="pr-20">
+      <div class="pe-20">
         <h2 class="truncate text-2xl font-bold">{{ container.name }}</h2>
         <p class="text-base-content/60 truncate font-mono text-sm">{{ container.image }}</p>
       </div>
@@ -104,7 +104,7 @@
         <ul class="border-base-content/15 bg-base-200/40 divide-base-content/10 divide-y rounded-lg border">
           <li v-for="(entry, i) in details.env" :key="i" class="flex items-center gap-3 px-4 py-2 font-mono text-xs">
             <span class="shrink-0 font-semibold">{{ entry.key }}</span>
-            <span class="text-base-content/60 min-w-0 flex-1 text-right wrap-anywhere">
+            <span class="text-base-content/60 min-w-0 flex-1 text-end wrap-anywhere">
               <template v-if="!details.envRevealed">••••••</template>
               <template v-else-if="revealed.has(i)">{{ entry.value }}</template>
               <template v-else-if="entry.value">••••••</template>

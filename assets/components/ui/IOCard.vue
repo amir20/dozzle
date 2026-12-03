@@ -10,9 +10,9 @@
         >{{ row.label }}</span
       >
       <PhArrowUp class="text-base-content/35 size-2.5" :class="{ 'opacity-40': row.idle }" />
-      <span class="text-right" :class="{ 'text-base-content/40': !row.up }">{{ formatRate(row.up) }}</span>
+      <span class="text-end" :class="{ 'text-base-content/40': !row.up }">{{ formatRate(row.up) }}</span>
       <PhArrowDown class="text-base-content/35 size-2.5" :class="{ 'opacity-40': row.idle }" />
-      <span class="text-right" :class="{ 'text-base-content/40': !row.down }">{{ formatRate(row.down) }}</span>
+      <span class="text-end" :class="{ 'text-base-content/40': !row.down }">{{ formatRate(row.down) }}</span>
     </template>
   </div>
 </template>

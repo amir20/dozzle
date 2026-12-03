@@ -172,7 +172,7 @@
                       ><span class="font-mono" :title="container.image">{{ shortImageRef(container.image) }}</span
                       ><span
                         v-if="container.imageVersion"
-                        class="text-base-content/35 ml-1 font-mono"
+                        class="text-base-content/35 ms-1 font-mono"
                         :title="
                           $t('toolbar.image-version', {
                             image: shortImageRef(container.image),
@@ -263,7 +263,7 @@
           :options="pageSizes.map((i) => ({ label: i.toLocaleString(), value: i }))"
         />
       </div>
-      <nav class="join ml-auto" v-if="isPaginated && totalPages <= 15">
+      <nav class="join ms-auto" v-if="isPaginated && totalPages <= 15">
         <input
           class="btn btn-square btn-sm join-item"
           type="radio"
@@ -275,7 +275,7 @@
       </nav>
       <DropdownMenu
         v-else-if="isPaginated"
-        class="btn-xs ml-auto"
+        class="btn-xs ms-auto"
         v-model="currentPage"
         :options="Array.from({ length: totalPages }, (_, i) => ({ label: `${i + 1}`, value: i + 1 }))"
       />

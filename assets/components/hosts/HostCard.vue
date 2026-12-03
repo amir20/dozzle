@@ -12,7 +12,7 @@
         <span class="bg-base-content/5 text-base-content/70 relative flex-none rounded-md p-1.5" :title="agentTooltip">
           <HostIcon :type="host.type" class="size-4" />
           <span
-            class="ring-base-100 absolute -top-0.5 -right-0.5 size-2 rounded-full ring-2"
+            class="ring-base-100 absolute -end-0.5 -top-0.5 size-2 rounded-full ring-2"
             :class="host.available ? 'bg-success' : 'bg-base-content/30'"
           ></span>
         </span>
@@ -21,7 +21,7 @@
              sidebar's merge button is for. -->
         <button
           type="button"
-          class="hover:decoration-base-content/40 truncate text-left text-lg font-semibold tracking-tight hover:underline hover:underline-offset-4"
+          class="hover:decoration-base-content/40 truncate text-start text-lg font-semibold tracking-tight hover:underline hover:underline-offset-4"
           :title="host.name"
           @click="sessionHost = host.id"
         >
@@ -41,7 +41,7 @@
         <span v-else>{{ $t("label.host-unreachable") }}</span>
         <span
           v-if="agentOutdated"
-          class="status-pill status-pill-warning ml-1"
+          class="status-pill status-pill-warning ms-1"
           :title="$t('tooltip.agent-version-mismatch', { version: host.agentVersion, current: config.version })"
         >
           {{ $t("label.agent-outdated", { version: host.agentVersion }) }}
@@ -57,7 +57,7 @@
            not known. A phone has no room beside the name; see the footer below. -->
       <div
         v-if="host.available && hasHostMetrics && !isMobile"
-        class="border-base-content/10 text-base-content/50 ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-2 py-0.5 text-xs tabular-nums"
+        class="border-base-content/10 text-base-content/50 ms-auto flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-2 py-0.5 text-xs tabular-nums"
       >
         <!-- the title sits on the icon, not the strip: the reclaimable panel opens
              inside the strip and would show "Host" over itself -->

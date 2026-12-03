@@ -8,7 +8,7 @@
     type="button"
     class="border-base-content/15 bg-base-200 hover:bg-base-300 hover:text-base-content text-base-content/60 fixed top-1/2 z-30 -translate-y-1/2 border py-3 shadow-sm transition-colors"
     :class="
-      side === 'left' ? 'left-0 rounded-r-md border-l-0 pr-1 pl-0.5' : 'right-0 rounded-l-md border-r-0 pr-0.5 pl-1'
+      side === 'left' ? 'start-0 rounded-e-md border-s-0 ps-0.5 pe-1' : 'end-0 rounded-s-md border-e-0 ps-1 pe-0.5'
     "
     :title="label"
     :aria-label="label"

@@ -2,7 +2,7 @@
   <li>
     <button
       type="button"
-      class="hover:bg-base-300/50 flex w-full items-center gap-3 px-4 py-3 text-left transition-colors"
+      class="hover:bg-base-300/50 flex w-full items-center gap-3 px-4 py-3 text-start transition-colors"
       :aria-expanded="open"
       @click="open = !open"
     >
@@ -17,7 +17,7 @@
       <span v-if="network.ip" class="text-base-content/60 shrink-0 font-mono text-xs">{{ network.ip }}</span>
     </button>
 
-    <div v-if="open" class="space-y-4 px-4 pb-4 pl-11">
+    <div v-if="open" class="space-y-4 px-4 ps-11 pb-4">
       <p v-if="error" class="text-base-content/60 text-xs">{{ $t("inspect.details-failed") }}</p>
       <template v-else-if="details">
         <div v-for="subnet in details.subnets" :key="subnet.subnet" class="space-y-3">

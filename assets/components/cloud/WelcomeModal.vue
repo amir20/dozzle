@@ -125,7 +125,7 @@
             so hiding them behind a disclosure defeats the point of the screen
             and buries rules people never discover.
           -->
-          <div class="space-y-1.5 pt-0 pr-4 pb-4 pl-12">
+          <div class="space-y-1.5 ps-12 pe-4 pt-0 pb-4">
             <label
               v-for="rule in category.rules"
               :key="rule.key"
@@ -145,7 +145,7 @@
             </label>
             <p
               v-if="category.caution"
-              class="border-base-content/20 text-base-content/60 mt-1 border-l-2 py-1 pl-2 text-xs leading-relaxed"
+              class="border-base-content/20 text-base-content/60 mt-1 border-s-2 py-1 ps-2 text-xs leading-relaxed"
             >
               {{ category.caution }}
             </p>
@@ -163,7 +163,7 @@
           :href="`${cloudUrl}/settings`"
           target="_blank"
           rel="noreferrer noopener"
-          class="link link-primary ml-auto whitespace-nowrap"
+          class="link link-primary ms-auto whitespace-nowrap"
         >
           {{ $t("cloud.welcome.change") }}
           <mdi:open-in-new class="inline size-3.5 align-[-0.1em] opacity-40" />
@@ -176,7 +176,7 @@
       >
         <mdi:chat-processing-outline class="size-4 shrink-0" />
         <span>{{ $t("cloud.welcome.chat-also") }}</span>
-        <a :href="chatConnectHref" target="_blank" rel="noreferrer noopener" class="btn btn-sm ml-auto">
+        <a :href="chatConnectHref" target="_blank" rel="noreferrer noopener" class="btn btn-sm ms-auto">
           {{ $t("cloud.welcome.chat-connect") }}
           <mdi:open-in-new class="size-3.5 opacity-40" />
         </a>

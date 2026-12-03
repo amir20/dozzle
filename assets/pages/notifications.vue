@@ -52,7 +52,7 @@
               {{ option.label }}
             </button>
           </div>
-          <button class="btn btn-primary btn-sm ml-auto" @click="openCreateAlert">
+          <button class="btn btn-primary btn-sm ms-auto" @click="openCreateAlert">
             <mdi:plus class="size-4" />
             {{ $t("notifications.add-alert") }}
           </button>
@@ -90,7 +90,7 @@
         </EmptyState>
 
         <div v-else class="mb-4 flex flex-wrap items-center gap-3">
-          <button class="btn btn-primary btn-sm ml-auto" @click="openAddDestination">
+          <button class="btn btn-primary btn-sm ms-auto" @click="openAddDestination">
             <mdi:plus class="size-4" />
             {{ $t("notifications.add-destination") }}
           </button>

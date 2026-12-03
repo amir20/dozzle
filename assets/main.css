@@ -349,7 +349,7 @@
 
 /* A row inside a sidebar overflow dropdown. */
 @utility nav-menu-item {
-  @apply hover:bg-base-300 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors;
+  @apply hover:bg-base-300 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm transition-colors;
 }
 
 @utility nav-menu-panel {
@@ -535,7 +535,7 @@ html {
 }
 
 .cm-completionDetail {
-  @apply text-base-content/60! ml-2 italic;
+  @apply text-base-content/60! ms-2 italic;
 }
 
 .cm-completionMatchedText {
@@ -543,7 +543,7 @@ html {
 }
 
 .cm-completionIcon {
-  @apply mr-2 opacity-70;
+  @apply me-2 opacity-70;
 }
 
 .cm-editor.cm-focused {

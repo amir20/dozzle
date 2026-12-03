@@ -10,7 +10,7 @@
         <li v-for="item in list" :key="item.key" class="flex items-center gap-2 py-0.5">
           <span class="min-w-0 flex-1 truncate font-mono" :title="item.title">{{ item.label }}</span>
           <span v-if="item.aside" class="text-base-content/40 shrink-0">{{ item.aside }}</span>
-          <span class="w-16 shrink-0 text-right font-mono">{{ item.size }}</span>
+          <span class="w-16 shrink-0 text-end font-mono">{{ item.size }}</span>
         </li>
       </ul>
       <p class="text-base-content/40 border-base-content/10 mt-1.5 border-t pt-1.5">{{ $t("reclaim.preview-note") }}</p>

@@ -14,7 +14,7 @@
     the top holds only the muted way in, for those who can link.
   -->
   <nav
-    class="rail fixed inset-y-0 right-0 z-40 flex flex-col items-center gap-1 border-l py-3"
+    class="rail fixed inset-y-0 end-0 z-40 flex flex-col items-center gap-1 border-s py-3"
     :class="panel ? 'bg-base-100 border-transparent' : 'border-base-content/10 bg-base-200/40'"
     :style="{ width: `${RAIL_WIDTH}px` }"
     :aria-label="$t('cloud-rail.title')"
@@ -30,7 +30,7 @@
       <!-- One highlight that moves between the icons, rather than one per icon. -->
       <span
         v-if="active !== -1"
-        class="highlight bg-base-300 absolute top-0 left-0 size-8 rounded-md"
+        class="highlight bg-base-300 absolute start-0 top-0 size-8 rounded-md"
         :style="{ translate: `0 ${active * STEP}px` }"
       ></span>
       <button

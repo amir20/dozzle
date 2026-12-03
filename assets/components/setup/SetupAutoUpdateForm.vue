@@ -61,7 +61,7 @@
         <span v-if="autoUpdate.mode === 'off'" class="text-base-content/60 shrink-0 text-sm">
           {{ $t("setup.restart.off") }}
         </span>
-        <span v-else class="shrink-0 text-right text-sm">
+        <span v-else class="shrink-0 text-end text-sm">
           {{ $t(`setup.update.${autoUpdate.mode}`) }}
           <span class="text-base-content/60 block font-mono text-xs">{{ scheduleTime }}</span>
         </span>
@@ -116,7 +116,7 @@
           </i18n-t>
           <SetupLocked v-if="status.locked.updateContainers" env="DOZZLE_UPDATE_CONTAINERS" class="mt-1" />
         </span>
-        <span class="shrink-0 text-right text-sm">
+        <span class="shrink-0 text-end text-sm">
           {{ $t(`auto-update.mode-${savedContainers}`) }}
         </span>
       </div>

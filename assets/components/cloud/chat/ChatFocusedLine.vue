@@ -15,7 +15,7 @@
     <button
       v-if="removable"
       type="button"
-      class="btn btn-ghost btn-xs btn-square -mt-0.5 -mr-1 shrink-0"
+      class="btn btn-ghost btn-xs btn-square -me-1 -mt-0.5 shrink-0"
       :aria-label="$t('cloud-chat.remove-log')"
       @click="$emit('remove')"
     >

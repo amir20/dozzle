@@ -98,7 +98,7 @@
           <div class="relative shrink-0">
             <HostIcon type="agent" class="size-4 opacity-60" />
             <span
-              class="ring-base-200 absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full ring-2"
+              class="ring-base-200 absolute -end-0.5 -bottom-0.5 size-1.5 rounded-full ring-2"
               :class="agent.hostId ? 'bg-success' : 'bg-error'"
             ></span>
           </div>

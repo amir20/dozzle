@@ -78,7 +78,7 @@
           </span>
           <span class="status-pill status-pill-primary">{{ cloudStatus.plan.name }}</span>
           <span class="text-base-content/50 truncate text-sm">{{ cloudStatus.user.email }}</span>
-          <div class="ml-auto flex gap-2">
+          <div class="ms-auto flex gap-2">
             <a :href="cloudUrl" target="_blank" rel="noreferrer noopener" class="btn btn-sm">
               {{ $t("cloud.dashboard") }}
             </a>

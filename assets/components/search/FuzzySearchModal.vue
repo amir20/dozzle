@@ -278,30 +278,30 @@
         <template v-if="canHover">
           <span v-if="flatEntries.length > 1" class="hidden items-center gap-1 sm:flex">
             <KeyShortcut char="↑" /><KeyShortcut char="↓" />
-            <span class="ml-0.5">{{ $t("cloud-search.nav-hint") }}</span>
+            <span class="ms-0.5">{{ $t("cloud-search.nav-hint") }}</span>
           </span>
           <span v-if="enterHint" class="hidden items-center gap-1 sm:flex">
-            <KeyShortcut char="↵" /> <span class="ml-0.5">{{ enterHint }}</span>
+            <KeyShortcut char="↵" /> <span class="ms-0.5">{{ enterHint }}</span>
           </span>
           <span v-if="selectedContainerItem && !drilled" class="hidden items-center gap-1 md:flex">
             <KeyShortcut char="tab" />
-            <span class="ml-0.5">{{ $t("command-palette.actions-hint") }}</span>
+            <span class="ms-0.5">{{ $t("command-palette.actions-hint") }}</span>
           </span>
           <span v-if="drilled" class="hidden items-center gap-1 sm:flex">
             <KeyShortcut char="esc" />
-            <span class="ml-0.5">{{ $t("command-palette.back-hint") }}</span>
+            <span class="ms-0.5">{{ $t("command-palette.back-hint") }}</span>
           </span>
           <!-- Pin and merge only apply to a container, not to a service or stack row. -->
           <span v-if="selectedContainerItem" class="hidden items-center gap-1 md:flex">
             <KeyShortcut char="↵" :modifiers="['alt']" />
-            <span class="ml-0.5">{{ $t("cloud-search.pin-shortcut") }}</span>
+            <span class="ms-0.5">{{ $t("cloud-search.pin-shortcut") }}</span>
           </span>
           <span
             v-if="selectedContainerItem && canToggle(selectedContainerItem.id)"
             class="hidden items-center gap-1 md:flex"
           >
             <KeyShortcut char="↵" :modifiers="['mod']" />
-            <span class="ml-0.5">{{
+            <span class="ms-0.5">{{
               isStreaming(selectedContainerItem.id)
                 ? $t("cloud-search.unmerge-shortcut")
                 : $t("cloud-search.merge-shortcut")
@@ -313,7 +313,7 @@
       <!-- Cloud status. Skipped while the log search row is on screen, which
            already carries the same call to action. A failed status check wins over
            the config, the same as the cloud icon in the top bar. -->
-      <span v-if="cloudConfig?.linked && cloudStatusError" class="ml-auto flex shrink-0 items-center gap-1.5">
+      <span v-if="cloudConfig?.linked && cloudStatusError" class="ms-auto flex shrink-0 items-center gap-1.5">
         <mdi:cloud-alert-outline
           class="size-3.5"
           :class="cloudStatusError === 'unavailable' ? 'text-warning' : 'text-error'"
@@ -322,18 +322,18 @@
           {{ $t("cloud-search.cloud-error") }}
         </RouterLink>
       </span>
-      <span v-else-if="cloudSearchAvailable" class="ml-auto flex shrink-0 items-center gap-1.5">
+      <span v-else-if="cloudSearchAvailable" class="ms-auto flex shrink-0 items-center gap-1.5">
         <mdi:cloud-check-outline class="text-primary size-3.5" />
         {{ $t("cloud-search.cloud-connected") }}
       </span>
       <template v-else-if="logSearchVisible"></template>
-      <span v-else-if="cloudConfig?.linked" class="ml-auto flex shrink-0 items-center gap-1.5">
+      <span v-else-if="cloudConfig?.linked" class="ms-auto flex shrink-0 items-center gap-1.5">
         <mdi:cloud-off-outline class="size-3.5" />
         <RouterLink to="/settings/cloud" class="link link-hover" @click.stop>
           {{ $t("cloud-search.enable-streaming-to-search") }}
         </RouterLink>
       </span>
-      <span v-else class="ml-auto flex shrink-0 items-center gap-1.5">
+      <span v-else class="ms-auto flex shrink-0 items-center gap-1.5">
         <mdi:cloud-off-outline class="size-3.5" />
         <RouterLink to="/settings/cloud" class="link link-hover" @click.stop>
           {{ $t("cloud-search.connect-to-enable") }}

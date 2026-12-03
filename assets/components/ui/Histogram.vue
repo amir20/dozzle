@@ -42,7 +42,7 @@
     <div class="text-base-content/40 flex items-baseline gap-2 font-mono text-xs tabular-nums">
       <span v-if="!ranged">{{ format(bins[0].start) }}</span>
       <span v-if="label" class="text-base-content/50 mx-auto truncate">{{ label }} &rarr;</span>
-      <span v-if="!ranged" :class="{ 'ml-auto': !label }">{{ format(bins[bins.length - 1].end) }}</span>
+      <span v-if="!ranged" :class="{ 'ms-auto': !label }">{{ format(bins[bins.length - 1].end) }}</span>
     </div>
   </div>
 </template>

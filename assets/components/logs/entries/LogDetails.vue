@@ -1,7 +1,7 @@
 <template>
-  <!-- pr-24 keeps the title clear of the drawer's maximize/close buttons, which
+  <!-- pe-24 keeps the title clear of the drawer's maximize/close buttons, which
        float over this slot. -->
-  <header class="border-base-content/10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b pr-24 pb-4">
+  <header class="border-base-content/10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b pe-24 pb-4">
     <span class="level-pill" :data-pill-level="entry.level ?? 'unknown'" v-if="entry.level">{{ entry.level }}</span>
     <h1 class="font-mono text-base tabular-nums max-md:hidden">
       <DateTime :date="entry.date" />
@@ -76,7 +76,7 @@
         <div class="field-label">{{ $t("log-details.raw-json") }}</div>
 
         <button
-          class="icon-btn swap ml-auto outline-hidden"
+          class="icon-btn swap ms-auto outline-hidden"
           @click="copy(entry.rawMessage, { quiet: true })"
           :class="{ 'hover:swap-active': copied }"
           :title="$t('log-details.copy')"
@@ -107,13 +107,13 @@
         <table class="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr class="border-base-content/10 border-b">
-              <th class="field-label py-2 pr-3 pl-4 text-left md:w-1/3">{{ $t("log-details.field") }}</th>
+              <th class="field-label py-2 ps-4 pe-3 text-start md:w-1/3">{{ $t("log-details.field") }}</th>
               <!-- The cell stays at every width so header and rows keep the same column
                    count; only the label goes, since the value beside it does too. -->
-              <th class="field-label py-2 pr-3 text-left max-md:w-10">
+              <th class="field-label py-2 pe-3 text-start max-md:w-10">
                 <span class="max-md:hidden">{{ $t("log-details.value") }}</span>
               </th>
-              <th class="w-12 py-1 pr-2 text-right">
+              <th class="w-12 py-1 pe-2 text-end">
                 <button
                   class="icon-btn text-base-content/50 hover:text-base-content outline-hidden"
                   :title="$t('log-details.toggle-all')"
@@ -132,11 +132,11 @@
               class="field-row"
               :class="{ 'field-hidden': !enabled }"
             >
-              <td class="relative cursor-move py-2 pr-3 pl-4 font-mono break-all">
-                <mdi:drag-vertical class="drag-handle absolute top-1/2 left-0 size-4 -translate-y-1/2" />
+              <td class="relative cursor-move py-2 ps-4 pe-3 font-mono break-all">
+                <mdi:drag-vertical class="drag-handle absolute start-0 top-1/2 size-4 -translate-y-1/2" />
                 <span class="field-dim">{{ key.join(".") }}</span>
               </td>
-              <td class="py-2 pr-3 font-mono">
+              <td class="py-2 pe-3 font-mono">
                 <div class="flex min-w-0 items-center gap-2">
                   <span class="field-dim min-w-0 truncate max-md:hidden" :title="JSON.stringify(value)">
                     <!-- A string is shown as the string it is: JsonFormatted would parse
@@ -154,7 +154,7 @@
                   </button>
                 </div>
               </td>
-              <td class="py-1 pr-2 text-right">
+              <td class="py-1 pe-2 text-end">
                 <button
                   class="icon-btn outline-hidden"
                   :class="enabled ? 'text-base-content/60 hover:text-base-content' : 'text-base-content/30'"

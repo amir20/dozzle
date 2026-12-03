@@ -36,7 +36,7 @@
       <template v-else>
         <span>{{ format(columns[0].start) }}</span>
         <Band v-for="band in bandsOf(totals)" :key="band.key" :dot="band.dot" :name="band.name" :count="band.count" />
-        <span class="ml-auto">{{ format(columns[columns.length - 1].start) }}</span>
+        <span class="ms-auto">{{ format(columns[columns.length - 1].start) }}</span>
       </template>
     </div>
   </div>

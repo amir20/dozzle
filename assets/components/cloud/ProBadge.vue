@@ -34,7 +34,7 @@ watch(
  * right padding drops the tracking added after the final letter so the text
  * stays optically centered. */
 .pro-badge {
-  @apply border-secondary/50 relative shrink-0 overflow-hidden rounded-[3px] py-px pl-[0.3rem] text-[0.6875rem] leading-[1.25] font-bold;
+  @apply border-secondary/50 relative shrink-0 overflow-hidden rounded-[3px] py-px ps-[0.3rem] text-[0.6875rem] leading-[1.25] font-bold;
   padding-right: calc(0.3rem - 0.1em);
   transition:
     border-color 150ms ease-out,

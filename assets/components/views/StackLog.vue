@@ -1,7 +1,7 @@
 <template>
   <ScrollableView :scrollable="scrollable" v-if="found">
     <template #header>
-      <div class="@container mx-2 flex items-center gap-2 md:ml-4">
+      <div class="@container mx-2 flex items-center gap-2 md:ms-4">
         <div class="@container flex flex-1 items-center gap-1.5 md:gap-2">
           <ph:stack />
           <div class="font-mono text-sm font-semibold">{{ stack.name }}</div>
@@ -9,7 +9,7 @@
             {{ $t("label.container", stack.containers.length) }}
           </ContainerDropdown>
         </div>
-        <MultiContainerStat class="ml-auto" :containers="stack.containers" />
+        <MultiContainerStat class="ms-auto" :containers="stack.containers" />
         <LogFilterMenu v-if="!isMobile" />
         <MultiContainerActionToolbar class="max-md:hidden" :name="stack.name" @clear="viewer?.clear()" />
       </div>

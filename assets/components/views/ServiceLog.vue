@@ -1,10 +1,10 @@
 <template>
   <ScrollableView :scrollable="scrollable" v-if="found">
     <template #header>
-      <div class="@container mx-2 flex items-center gap-2 md:ml-4">
+      <div class="@container mx-2 flex items-center gap-2 md:ms-4">
         <ph:stack-simple />
         <ContainerDropdown :containers="service.containers">{{ service.name }}</ContainerDropdown>
-        <MultiContainerStat class="ml-auto" :containers="service.containers" />
+        <MultiContainerStat class="ms-auto" :containers="service.containers" />
         <LogFilterMenu v-if="!isMobile" />
         <MultiContainerActionToolbar class="max-md:hidden" :name="service.name" :service @clear="viewer?.clear()" />
       </div>

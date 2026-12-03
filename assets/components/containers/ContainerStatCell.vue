@@ -20,7 +20,7 @@
         :style="{ width: `${Math.min(Math.max(averageValue, 0), 100)}%` }"
       ></div>
     </div>
-    <span class="min-w-11 text-right font-mono text-xs font-semibold">{{ mobileValue }}</span>
+    <span class="min-w-11 text-end font-mono text-xs font-semibold">{{ mobileValue }}</span>
   </div>
   <div v-else class="flex flex-row items-center gap-2">
     <template v-if="mode === 'chart'">
@@ -36,7 +36,7 @@
     <template v-else>
       <progress class="progress flex-1" :class="progressClass" :value="averageValue" max="100"></progress>
     </template>
-    <span class="min-w-12 text-right text-sm tabular-nums">{{ displayValue }}</span>
+    <span class="min-w-12 text-end text-sm tabular-nums">{{ displayValue }}</span>
   </div>
 </template>
 

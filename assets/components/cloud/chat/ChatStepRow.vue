@@ -5,7 +5,7 @@
     <component :is="stepIcon(step.tool)" v-else class="text-base-content/40 size-3.5 shrink-0" />
     <span class="text-base-content/70 shrink-0">{{ stepText(step) }}</span>
     <span v-if="step.detail" class="text-base-content/40 min-w-0 truncate font-mono">{{ step.detail }}</span>
-    <span v-if="result" class="text-base-content/40 ml-auto shrink-0 pl-3 tabular-nums">{{ result }}</span>
+    <span v-if="result" class="text-base-content/40 ms-auto shrink-0 ps-3 tabular-nums">{{ result }}</span>
   </div>
 </template>
 

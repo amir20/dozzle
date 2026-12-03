@@ -9,7 +9,7 @@
       <span class="text-base-content/60 truncate text-xs font-semibold tracking-wide uppercase">
         {{ $t("cloud-rail.alerts-chart") }}
       </span>
-      <div role="tablist" class="tabs tabs-box tabs-xs ml-auto shrink-0">
+      <div role="tablist" class="tabs tabs-box tabs-xs ms-auto shrink-0">
         <button
           v-for="option in windows"
           :key="option"

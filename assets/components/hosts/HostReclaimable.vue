@@ -23,7 +23,7 @@
       >
         {{ $t("label.reclaimable") }}
         <span class="text-base-content/80 font-mono [word-spacing:-0.4ch]">{{ size(total) }}</span>
-        <mdi:chevron-down class="-ml-1 size-3 opacity-40" />
+        <mdi:chevron-down class="-ms-1 size-3 opacity-40" />
       </button>
     </template>
 
@@ -50,16 +50,16 @@
             <button
               v-if="listable(row.key)"
               type="button"
-              class="hover:bg-base-300 flex w-full items-center gap-2 px-2 py-1.5 text-left transition-colors"
+              class="hover:bg-base-300 flex w-full items-center gap-2 px-2 py-1.5 text-start transition-colors"
               :aria-expanded="expanded === row.key"
               @click="expand(row.key)"
             >
               <component :is="row.icon" class="size-4 shrink-0 opacity-60" />
               <span class="min-w-0 flex-1 truncate">{{ row.label }}</span>
               <span v-if="row.count !== undefined" class="text-base-content/40 font-mono">{{ row.count }}</span>
-              <span class="w-20 text-right font-mono">{{ size(row.size) }}</span>
+              <span class="w-20 text-end font-mono">{{ size(row.size) }}</span>
               <mdi:chevron-down
-                class="-ml-1 size-3.5 shrink-0 opacity-40 transition-transform"
+                class="-ms-1 size-3.5 shrink-0 opacity-40 transition-transform"
                 :class="{ 'rotate-180': expanded === row.key }"
               />
             </button>
@@ -67,7 +67,7 @@
               <component :is="row.icon" class="size-4 shrink-0 opacity-60" />
               <span class="min-w-0 flex-1 truncate">{{ row.label }}</span>
               <span v-if="row.count !== undefined" class="text-base-content/40 font-mono">{{ row.count }}</span>
-              <span class="w-20 text-right font-mono">{{ size(row.size) }}</span>
+              <span class="w-20 text-end font-mono">{{ size(row.size) }}</span>
               <span class="w-2.5 shrink-0"></span>
             </div>
             <HostReclaimableItems v-if="expanded === row.key" :kind="row.key as ListKind" :preview="preview" />
@@ -92,7 +92,7 @@
         <!-- A running delete stays on this step, so the panel keeps its shape and
            the list shows what is going while it goes. -->
         <div class="mt-3 flex items-center justify-end gap-2">
-          <span v-if="step === 'running'" class="text-base-content/60 mr-auto text-xs">
+          <span v-if="step === 'running'" class="text-base-content/60 me-auto text-xs">
             {{ $t("reclaim.deleting", { size: size(selectedTotal) }) }}
           </span>
           <button v-else type="button" class="btn btn-sm" @click="step = 'view'">{{ $t("button.cancel") }}</button>
@@ -153,7 +153,7 @@
               <component :is="row.icon" v-else class="size-4 shrink-0 opacity-60" />
               <span class="min-w-0 flex-1 truncate">{{ row.label }}</span>
               <span v-if="row.count !== undefined" class="text-base-content/40 font-mono">{{ row.count }}</span>
-              <span class="w-20 text-right font-mono">{{ size(row.size) }}</span>
+              <span class="w-20 text-end font-mono">{{ size(row.size) }}</span>
             </component>
           </li>
         </ul>

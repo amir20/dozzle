@@ -2,7 +2,7 @@
   <div :data-row="row.key" class="transition-colors" :class="{ 'bg-base-300': highlighted }">
     <button
       type="button"
-      class="hover:bg-base-300 flex w-full items-start gap-3 p-3 text-left transition-colors"
+      class="hover:bg-base-300 flex w-full items-start gap-3 p-3 text-start transition-colors"
       :aria-expanded="open"
       @click="open = !open"
     >
@@ -75,7 +75,7 @@
       <li
         v-for="(o, i) in row.occurrences"
         :key="i"
-        class="flex flex-wrap items-center gap-x-3 py-1 pr-2 pl-13 text-xs"
+        class="flex flex-wrap items-center gap-x-3 py-1 ps-13 pe-2 text-xs"
       >
         <span class="text-base-content/60 shrink-0 font-mono tabular-nums">{{
           clock.format(new Date(o.ts / 1e6))
@@ -89,12 +89,12 @@
           >{{ o.text }}</span
         >
         <AlertRowActions
-          class="max-sm:ml-auto"
+          class="max-sm:ms-auto"
           v-if="readable(o.containerId)"
           :moment="{ containerId: o.containerId, date: new Date(o.ts / 1e6), logId: o.logId }"
         />
       </li>
-      <li v-if="row.kind === 'problem' && row.url" class="p-1.5 pl-11">
+      <li v-if="row.kind === 'problem' && row.url" class="p-1.5 ps-11">
         <a
           :href="row.url"
           target="_blank"

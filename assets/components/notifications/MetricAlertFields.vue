@@ -45,26 +45,26 @@
         <thead>
           <tr>
             <th>{{ $t("notifications.alert-form.metric-container") }}</th>
-            <th class="text-right">{{ $t("notifications.alert-form.metric-cpu") }}</th>
-            <th class="text-right">{{ $t("notifications.alert-form.metric-memory") }}</th>
-            <th class="text-right">{{ $t("notifications.alert-form.metric-window-match") }}</th>
+            <th class="text-end">{{ $t("notifications.alert-form.metric-cpu") }}</th>
+            <th class="text-end">{{ $t("notifications.alert-form.metric-memory") }}</th>
+            <th class="text-end">{{ $t("notifications.alert-form.metric-window-match") }}</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="sample in samples" :key="sample.containerId">
             <td class="max-w-40 truncate font-medium">{{ sample.name }}</td>
-            <td class="text-right font-mono" :class="{ 'text-warning': sample.matches }">
+            <td class="text-end font-mono" :class="{ 'text-warning': sample.matches }">
               {{ sample.totalSamples ? `${sample.cpu.toFixed(1)}%` : "—" }}
             </td>
-            <td class="text-right font-mono" :class="{ 'text-warning': sample.matches }">
+            <td class="text-end font-mono" :class="{ 'text-warning': sample.matches }">
               {{ sample.totalSamples ? `${sample.memory.toFixed(1)}%` : "—" }}
             </td>
-            <td class="text-base-content/70 text-right font-mono">
+            <td class="text-base-content/70 text-end font-mono">
               <template v-if="sample.totalSamples">{{ sample.matchedSamples }}/{{ sample.totalSamples }}</template>
               <template v-else>—</template>
             </td>
-            <td class="text-right">
+            <td class="text-end">
               <span v-if="sample.wouldTrigger" class="badge badge-sm badge-warning">
                 {{ $t("notifications.alert-form.metric-firing") }}
               </span>

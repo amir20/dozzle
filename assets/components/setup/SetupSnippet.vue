@@ -1,9 +1,9 @@
 <template>
   <div class="bg-base-300 relative rounded-lg">
-    <pre class="overflow-x-auto p-3 pr-11 font-mono text-xs leading-relaxed">{{ code }}</pre>
+    <pre class="overflow-x-auto p-3 pe-11 font-mono text-xs leading-relaxed">{{ code }}</pre>
     <button
       type="button"
-      class="btn btn-ghost btn-sm btn-square absolute top-1 right-1"
+      class="btn btn-ghost btn-sm btn-square absolute end-1 top-1"
       :aria-label="$t('setup.copy')"
       :title="$t('setup.copy')"
       @click="copy(code, { manual: code })"
