@@ -356,16 +356,7 @@ onKeyStroke(
   ),
 );
 
-const pinned = computed({
-  get: () => pinnedContainers.value.has(container.name),
-  set: (value) => {
-    if (value) {
-      pinnedContainers.value.add(container.name);
-    } else {
-      pinnedContainers.value.delete(container.name);
-    }
-  },
-});
+const pinned = usePinnedContainer(() => container);
 
 // Nothing to act on once the container is deleted, and Docker will not start a paused one.
 const power = computed(() => powerAction(container));

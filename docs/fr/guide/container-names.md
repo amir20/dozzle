@@ -1,7 +1,7 @@
 ---
 title: Noms de conteneurs
 description: Remplacez le nom que Dozzle affiche pour un conteneur Docker avec le label dev.dozzle.name, et découvrez comment sont nommés les pods Kubernetes et les déploiements Coolify.
-sourceHash: c90729cfb0cb
+sourceHash: 80c2e0c7fd0a
 ---
 
 # Noms de conteneurs
@@ -29,6 +29,8 @@ services:
 ```
 
 :::
+
+Les épingles de la barre latérale suivent le service Compose plutôt que le nom du conteneur. Un conteneur portant les labels `com.docker.compose.project` et `com.docker.compose.service` reste épinglé quand un redéploiement le remplace sous un nouveau nom, par exemple `app-web-1` qui devient `app-web-2`, et épingler une réplica d'un service mis à l'échelle les épingle toutes. Les conteneurs sans ces labels sont épinglés par leur nom.
 
 ## Kubernetes
 

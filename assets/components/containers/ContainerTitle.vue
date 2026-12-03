@@ -148,16 +148,7 @@ async function copyImage() {
   await copy(imageTag.value);
 }
 
-const pinned = computed({
-  get: () => pinnedContainers.value.has(container.name),
-  set: (value) => {
-    if (value) {
-      pinnedContainers.value.add(container.name);
-    } else {
-      pinnedContainers.value.delete(container.name);
-    }
-  },
-});
+const pinned = usePinnedContainer(() => container);
 const sameNameContainers = useSameNameContainers(() => container);
 
 // Removed ones of the same name. A container just destroyed is still in the live list
