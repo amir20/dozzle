@@ -104,7 +104,7 @@
               <div v-if="checkOnly(container)" class="text-base-content/60 mt-1 text-xs">
                 <i18n-t scope="global" keypath="updates.check-only">
                   <template #label>
-                    <code class="font-mono">{{ UPDATE_LABEL }}=check</code>
+                    <code dir="ltr" class="font-mono">{{ UPDATE_LABEL }}=check</code>
                   </template>
                 </i18n-t>
               </div>
@@ -137,7 +137,7 @@
         </i18n-t>
         <i18n-t scope="global" v-else keypath="updates.auto-footnote">
           <template #label>
-            <code class="font-mono">{{ UPDATE_LABEL }}=auto</code>
+            <code dir="ltr" class="font-mono">{{ UPDATE_LABEL }}=auto</code>
           </template>
         </i18n-t>
       </p>

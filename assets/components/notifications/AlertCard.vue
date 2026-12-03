@@ -21,7 +21,7 @@
           <span v-if="!alert.enabled" class="status-pill status-pill-warning">
             {{ $t("notifications.alert.paused") }}
           </span>
-          <mdi:arrow-right class="text-base-content/40 size-3.5" />
+          <mdi:arrow-right class="text-base-content/40 size-3.5 rtl:-scale-x-100" />
           <Popover class="group/dispatch" hover panel-class="bg-base-200 rounded-box w-48 p-2 shadow-lg">
             <template #trigger>
               <button

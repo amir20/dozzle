@@ -8,7 +8,7 @@
         :title="previousLabel"
         @click="shift(-1)"
       >
-        <mdi:chevron-left />
+        <mdi:chevron-left class="rtl:-scale-x-100" />
       </button>
       <span class="text-sm font-semibold">{{ monthLabel }}</span>
       <button
@@ -19,7 +19,7 @@
         :disabled="atLastMonth"
         @click="shift(1)"
       >
-        <mdi:chevron-right />
+        <mdi:chevron-right class="rtl:-scale-x-100" />
       </button>
     </div>
     <div class="grid grid-cols-7 gap-y-0.5 text-center" role="grid">

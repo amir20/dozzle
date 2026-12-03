@@ -27,7 +27,7 @@
             :aria-label="$t('time-range.shift-earlier')"
             @click="shift(-1)"
           >
-            <mdi:chevron-left />
+            <mdi:chevron-left class="rtl:-scale-x-100" />
           </button>
           <!-- The toolbar is hidden on a phone here, so the chip stays. -->
           <LogFilterMenu :container="container" :range="timeRange" :anchor="until ? undefined : date" />
@@ -40,7 +40,7 @@
             :aria-label="$t('time-range.shift-later')"
             @click="shift(1)"
           >
-            <mdi:chevron-right />
+            <mdi:chevron-right class="rtl:-scale-x-100" />
           </button>
         </div>
 

@@ -31,6 +31,7 @@
           @hover-end="hovered = null"
         />
         <div
+          dir="ltr"
           v-if="range.from && range.to"
           class="text-base-content/40 mt-2 flex justify-between gap-2 font-mono tabular-nums"
           data-range
@@ -52,6 +53,7 @@
         @hover-end="hovered = null"
       />
       <div
+        dir="ltr"
         v-if="range.from && range.to"
         class="text-base-content/40 mt-2 flex justify-between gap-2 font-mono tabular-nums"
         data-range
@@ -76,6 +78,7 @@
         />
       </section>
       <div
+        dir="ltr"
         v-if="range.from && range.to"
         class="text-base-content/40 mt-2 flex justify-between gap-2 font-mono tabular-nums"
         data-range

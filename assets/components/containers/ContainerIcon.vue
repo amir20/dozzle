@@ -52,12 +52,12 @@ const src = computed(() => (showAppIcons.value ? iconUrl(slug, isDark.value) : u
 <style scoped>
 @reference "@/main.css";
 
-/* Overhangs the logo's top-right corner. The ring punches a hole in whatever the logo
+/* Overhangs the logo's top end corner (top-left under rtl). The ring punches a hole in whatever the logo
    puts underneath so the badge stays legible on busy artwork. */
 .status-badge {
   position: absolute;
   top: -18%;
-  right: -18%;
+  inset-inline-end: -18%;
   width: 58%;
   height: 58%;
   min-width: 9px;
@@ -69,7 +69,7 @@ const src = computed(() => (showAppIcons.value ? iconUrl(slug, isDark.value) : u
 /* No glyph of its own, so it paints in the status colour rather than inheriting it. */
 .status-dot {
   top: -10%;
-  right: -10%;
+  inset-inline-end: -10%;
   width: 40%;
   height: 40%;
   min-width: 7px;

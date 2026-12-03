@@ -10,7 +10,7 @@
       class="pointer-events-none fixed z-50 flex w-full justify-end p-2"
       v-show="showSearch"
       ref="container"
-      :style="[style, { paddingRight: railOffset ? `${railOffset + 8}px` : undefined }]"
+      :style="[style, { paddingInlineEnd: railOffset ? `${railOffset + 8}px` : undefined }]"
     >
       <!-- Primary on the border, not on a filled control: this is the one thing
            on screen the user is driving while it is open, and a neutral card

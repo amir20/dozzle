@@ -2,7 +2,10 @@
   <li>
     <div class="group/header flex h-7 items-center gap-1 rounded-md ps-1 pe-0.5">
       <button type="button" class="nav-group-toggle" :aria-expanded="open" @click="open = !open">
-        <mdi:chevron-right class="size-3.5 shrink-0 transition-transform duration-150" :class="{ 'rotate-90': open }" />
+        <mdi:chevron-right
+          class="size-3.5 shrink-0 transition-transform duration-150 rtl:-scale-x-100"
+          :class="{ 'rotate-90 rtl:-rotate-90': open }"
+        />
         <component :is="icon" v-if="icon" class="size-3.5 shrink-0" />
         <span class="truncate">{{ label }}</span>
         <span class="shrink-0 font-normal tabular-nums opacity-60" v-if="count !== undefined">{{ count }}</span>

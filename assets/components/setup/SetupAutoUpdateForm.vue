@@ -93,7 +93,7 @@
                 class="text-base-content/60 block text-xs"
               >
                 <template #label>
-                  <code class="font-mono">{{ option === "all" ? OFF_LABEL : AUTO_LABEL }}</code>
+                  <code dir="ltr" class="font-mono">{{ option === "all" ? OFF_LABEL : AUTO_LABEL }}</code>
                 </template>
               </i18n-t>
             </span>
@@ -111,7 +111,7 @@
             class="text-base-content/60 mt-0.5 block text-xs"
           >
             <template #label>
-              <code class="font-mono">{{ savedContainers === "all" ? OFF_LABEL : AUTO_LABEL }}</code>
+              <code dir="ltr" class="font-mono">{{ savedContainers === "all" ? OFF_LABEL : AUTO_LABEL }}</code>
             </template>
           </i18n-t>
           <SetupLocked v-if="status.locked.updateContainers" env="DOZZLE_UPDATE_CONTAINERS" class="mt-1" />
@@ -143,7 +143,7 @@
           </p>
           <i18n-t scope="global" keypath="auto-update.risky-hint" tag="p" class="text-base-content/60 mt-2 text-xs">
             <template #label>
-              <code class="font-mono">{{ OFF_LABEL }}</code>
+              <code dir="ltr" class="font-mono">{{ OFF_LABEL }}</code>
             </template>
           </i18n-t>
         </div>

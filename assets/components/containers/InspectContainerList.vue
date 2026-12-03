@@ -12,7 +12,7 @@
         <span class="size-1.5 shrink-0 rounded-full" :class="dotClass(entry.id)"></span>
         <span class="min-w-0 flex-1 truncate">{{ entry.name }}</span>
         <span v-if="entry.ip" class="text-base-content/60 shrink-0 font-mono text-xs">{{ entry.ip }}</span>
-        <mdi:chevron-right class="size-3.5 shrink-0 opacity-40" />
+        <mdi:chevron-right class="size-3.5 shrink-0 opacity-40 rtl:-scale-x-100" />
       </button>
       <div v-else class="flex items-center gap-2 px-2 py-1.5">
         <span class="size-1.5 shrink-0 rounded-full" :class="dotClass(entry.id)"></span>

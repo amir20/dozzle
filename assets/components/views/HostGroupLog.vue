@@ -1,5 +1,5 @@
 <template>
-  <NotFound v-if="groupHosts.length === 0" :title="$t('error.host-group-not-found', { name })">
+  <NotFound v-if="groupHosts.length === 0" :title="$t('error.host-group-not-found', { name: isolate(name) })">
     <template #icon><ph:computer-tower class="size-5" /></template>
   </NotFound>
   <ScrollableView :scrollable="scrollable" v-else>

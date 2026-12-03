@@ -12,7 +12,7 @@
         rel="noopener noreferrer"
         class="status-pill status-pill-warning hover:bg-warning/15 transition-colors"
       >
-        {{ $t("settings.new-version", { version: latestRelease?.name }) }}
+        {{ $t("settings.new-version", { version: isolate(latestRelease?.name) }) }}
       </a>
     </div>
     <div class="flex gap-2">

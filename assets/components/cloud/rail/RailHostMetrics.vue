@@ -151,7 +151,7 @@
           class="btn btn-ghost btn-xs text-base-content/60"
           @click="selected = null"
         >
-          <mdi:arrow-left class="size-3.5" /> {{ $t("cloud-rail.scope-all-hosts") }}
+          <mdi:arrow-left class="size-3.5 rtl:-scale-x-100" /> {{ $t("cloud-rail.scope-all-hosts") }}
         </button>
       </div>
 
@@ -178,7 +178,7 @@
         />
       </section>
 
-      <div class="text-base-content/40 mt-3 flex justify-between font-mono text-xs tabular-nums" data-range>
+      <div dir="ltr" class="text-base-content/40 mt-3 flex justify-between font-mono text-xs tabular-nums" data-range>
         <span>{{ clock.format(new Date(view.range.from)) }}</span>
         <span>{{ clock.format(new Date(view.range.to)) }}</span>
       </div>
@@ -228,7 +228,7 @@
                 · {{ row.peak }}</span
               >
             </span>
-            <mdi:chevron-right class="size-4 shrink-0 opacity-40" />
+            <mdi:chevron-right class="size-4 shrink-0 opacity-40 rtl:-scale-x-100" />
           </button>
         </div>
         <button

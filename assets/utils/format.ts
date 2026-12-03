@@ -66,3 +66,13 @@ export function escapeHtml(value: string) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
+
+/**
+ * Wraps a value spliced into a translated sentence (a container name, an image, a path)
+ * in Unicode isolates, the text form of `<bdi>`. Without them, in a right-to-left
+ * sentence a name like `api-v2` or a trailing `/` reorders with the words around it.
+ * Unlike `<bdi>` it also works inside a `title` or `placeholder`.
+ */
+export function isolate(value: string | number | undefined | null): string {
+  return value === undefined || value === null ? "" : `⁨${value}⁩`;
+}

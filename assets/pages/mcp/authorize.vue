@@ -8,9 +8,9 @@
           <p v-if="request" class="text-base-content/60 mt-1 text-sm">
             <i18n-t scope="global" keypath="mcp-authorize.subtitle">
               <template #client>
-                <span class="text-base-content font-semibold">{{
+                <bdi class="text-base-content font-semibold">{{
                   request.clientName || $t("mcp-authorize.unnamed-client")
-                }}</span>
+                }}</bdi>
               </template>
             </i18n-t>
           </p>

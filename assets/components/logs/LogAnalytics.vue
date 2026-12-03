@@ -67,7 +67,9 @@
 
       <details class="group">
         <summary class="text-base-content/50 hover:text-base-content/80 flex w-fit cursor-pointer items-center gap-1">
-          <ph:caret-right class="size-3 transition-transform group-open:rotate-90" />
+          <ph:caret-right
+            class="size-3 transition-transform group-open:rotate-90 rtl:-scale-x-100 rtl:group-open:-rotate-90"
+          />
           <span class="field-label">{{ $t("analytics.columns") }}</span>
           <span class="text-xs opacity-60">{{ columns.length }}</span>
         </summary>

@@ -1,7 +1,10 @@
 <template>
   <div class="mt-2">
     <button type="button" class="btn btn-ghost btn-xs gap-1" @click="expanded = !expanded">
-      <mdi:chevron-right class="transition-transform" :class="{ 'rotate-90': expanded }" />
+      <mdi:chevron-right
+        class="transition-transform rtl:-scale-x-100"
+        :class="{ 'rotate-90 rtl:-rotate-90': expanded }"
+      />
       {{ $t("notifications.destination-form.variables") }}
     </button>
 

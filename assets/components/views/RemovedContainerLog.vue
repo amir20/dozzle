@@ -64,7 +64,7 @@
     </template>
 
     <div v-if="!cloud" class="text-base-content/60 p-4 text-sm" data-testid="removed-local">
-      <p>{{ $t("removed-container.local-only", { name, time: removedAgo }) }}</p>
+      <p>{{ $t("removed-container.local-only", { name: isolate(name), time: removedAgo }) }}</p>
       <p class="mt-1">
         {{ $t("removed-container.cloud-keeps") }}
         <router-link to="/settings/cloud" class="link">{{ $t("cloud-search.cta-settings") }}</router-link>

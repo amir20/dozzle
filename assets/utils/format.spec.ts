@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatAgo, formatBytes, stripVersion, hashCode } from "./format";
+import { formatAgo, formatBytes, stripVersion, hashCode, isolate } from "./format";
 
 describe("formatBytes", () => {
   test("zero bytes", () => {
@@ -65,5 +65,13 @@ describe("formatAgo", () => {
     expect(formatAgo(45_400)).toBe("-45s");
     expect(formatAgo(240_000)).toBe("-4m");
     expect(formatAgo(750_000)).toBe("-12m 30s");
+  });
+});
+
+describe("isolate", () => {
+  test("wraps a value in first-strong isolates and drops a missing one", () => {
+    expect(isolate("api-v2/")).toBe("⁨api-v2/⁩");
+    expect(isolate(3)).toBe("⁨3⁩");
+    expect(isolate(undefined)).toBe("");
   });
 });

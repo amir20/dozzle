@@ -22,3 +22,12 @@ test.describe("dark", () => {
     await expect(page.getByTestId("navigation")).toHaveScreenshot();
   });
 });
+
+test.describe("rtl", () => {
+  test.use({ locale: "ar" });
+  test("settings", async ({ page }) => {
+    await page.goto("http://dozzle:8080/settings");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page).toHaveScreenshot();
+  });
+});

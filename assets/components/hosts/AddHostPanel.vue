@@ -85,7 +85,7 @@
 
       <InlineNotice v-if="error" type="error" class="mt-3">{{ error }}</InlineNotice>
       <InlineNotice v-else-if="added" type="success" class="mt-3">
-        {{ $t("setup.hosts.added", { name: added }) }}
+        {{ $t("setup.hosts.added", { name: isolate(added) }) }}
       </InlineNotice>
     </section>
 

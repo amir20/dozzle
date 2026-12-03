@@ -14,7 +14,7 @@
         data-testid="drill-crumb"
         @click="drillOut"
       >
-        <mdi:chevron-left class="size-4 shrink-0" />
+        <mdi:chevron-left class="size-4 shrink-0 rtl:-scale-x-100" />
         <span class="truncate">{{ drilled.name }}</span>
       </button>
       <input
@@ -202,7 +202,7 @@
                     <span class="text-primary truncate text-sm">
                       <i18n-t scope="global" keypath="cloud-chat.ask-for">
                         <template #query>
-                          <span class="font-mono">{{ query }}</span>
+                          <bdi class="font-mono">{{ query }}</bdi>
                         </template>
                       </i18n-t>
                     </span>
@@ -224,7 +224,7 @@
                     <span class="truncate text-sm" :class="cloudSearchAvailable ? 'text-primary' : ''">
                       <i18n-t scope="global" keypath="cloud-search.search-logs-for">
                         <template #query>
-                          <span class="font-mono">{{ query }}</span>
+                          <bdi class="font-mono">{{ query }}</bdi>
                         </template>
                       </i18n-t>
                     </span>

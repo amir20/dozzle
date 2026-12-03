@@ -36,7 +36,7 @@
           </div>
           <div class="min-w-0">
             <div class="font-semibold">
-              {{ $t("reclaim.confirm-title", { size: size(selectedTotal), host: host.name }) }}
+              {{ $t("reclaim.confirm-title", { size: size(selectedTotal), host: isolate(host.name) }) }}
             </div>
             <div class="text-base-content/60 mt-0.5">{{ $t("reclaim.cannot-undo") }}</div>
           </div>

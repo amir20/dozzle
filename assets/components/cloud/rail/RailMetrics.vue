@@ -92,7 +92,7 @@
         />
 
         <!-- Where the window starts and ends, so its span reads without a hover. -->
-        <div class="text-base-content/40 mt-2 flex justify-between font-mono text-xs tabular-nums" data-range>
+        <div dir="ltr" class="text-base-content/40 mt-2 flex justify-between font-mono text-xs tabular-nums" data-range>
           <span>{{ clock.format(new Date(range.from)) }}</span>
           <span>{{ clock.format(new Date(range.to)) }}</span>
         </div>

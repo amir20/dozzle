@@ -8,7 +8,7 @@
           class="text-base-content/50 truncate font-mono text-[11px]"
           :title="
             container.imageVersion
-              ? $t('toolbar.image-version', { image: imageTag, version: container.imageVersion })
+              ? $t('toolbar.image-version', { image: isolate(imageTag), version: isolate(container.imageVersion) })
               : imageTag
           "
         >

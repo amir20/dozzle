@@ -27,7 +27,7 @@
            itself lives in useToast; this only draws it. -->
       <div
         v-if="timed || (expire ?? -1) > 0"
-        class="toast-countdown bg-primary absolute inset-x-0 top-0 h-0.5 origin-left"
+        class="toast-countdown bg-primary absolute inset-x-0 top-0 h-0.5 origin-left rtl:origin-right"
         :style="{ animationDuration: `${timed || expire}ms` }"
         data-testid="toast-countdown"
       ></div>
@@ -119,6 +119,11 @@ const accent = {
 .toast-leave-to {
   opacity: 0;
   transform: translateX(1rem) scale(0.98);
+}
+
+:dir(rtl).toast-enter-from,
+:dir(rtl).toast-leave-to {
+  transform: translateX(-1rem) scale(0.98);
 }
 
 .toast-countdown {

@@ -9,7 +9,9 @@
       <span class="flex size-5 shrink-0 items-center justify-center" v-if="$slots.icon">
         <slot name="icon" />
       </span>
-      <span class="min-w-0 flex-1 truncate">
+      <!-- Names are mostly Latin: dir="auto" keeps a long one truncating at its own end
+           under rtl, and text-right keeps a short one on the right edge with the rest. -->
+      <span dir="auto" class="min-w-0 flex-1 truncate rtl:text-right">
         <slot>{{ label }}</slot>
       </span>
       <span class="flex shrink-0 items-center gap-1" v-if="$slots.trailing">

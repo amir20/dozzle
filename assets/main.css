@@ -33,6 +33,20 @@
   letter-spacing: 0;
 }
 
+/* Mono is what the UI sets paths, IDs, sizes and versions in, and those read left to
+ * right inside a right-to-left page: without this `/data/users.yml` renders as
+ * `data/users.yml/` and `4 KB` as `KB 4`. `plaintext` takes each value's direction from
+ * its first letter, so a translated label set in mono still reads right to left. It also
+ * re-resolves `text-end` against that direction, so a right-aligned figure would jump to
+ * the wrong side of its cell; keep it on the cell's end edge. */
+.font-mono:dir(rtl) {
+  unicode-bidi: plaintext;
+}
+
+.font-mono.text-end:dir(rtl) {
+  text-align: left;
+}
+
 /* Sets padding-top outright, and is emitted after the core spacing utilities, so
  * it BEATS `pt-*`/`py-*` on the same element and collapses the padding to 0 where
  * there is no inset. Put it on a wrapper instead of next to a padding utility. */

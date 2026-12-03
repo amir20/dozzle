@@ -39,4 +39,15 @@ const { slideRight } = defineProps<{ slideRight: boolean }>();
   opacity: 0;
   transform: translateX(20px);
 }
+
+/* Drilling in moves toward the end edge, which is the left one under rtl. */
+:dir(rtl).slide-left-enter-from,
+:dir(rtl).slide-right-leave-to {
+  transform: translateX(-20px);
+}
+
+:dir(rtl).slide-right-enter-from,
+:dir(rtl).slide-left-leave-to {
+  transform: translateX(20px);
+}
 </style>

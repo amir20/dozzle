@@ -23,7 +23,9 @@
       tabindex="-1"
       class="bg-base-100 fixed inset-y-0 flex flex-col outline-hidden"
       :class="isMobile ? 'pt-safe inset-x-0 z-50' : 'z-40 shadow-lg'"
-      :style="isMobile ? undefined : { right: `${edgeOffset}px`, width: `min(48rem, calc(100vw - ${edgeOffset}px))` }"
+      :style="
+        isMobile ? undefined : { insetInlineEnd: `${edgeOffset}px`, width: `min(48rem, calc(100vw - ${edgeOffset}px))` }
+      "
     >
       <header class="flex shrink-0 items-center gap-3 px-6 pt-6">
         <!-- A phone has no rail, so its mark lives here. -->
@@ -184,6 +186,12 @@ watch(panel, async (next, prev) => {
 .cloud-slide-enter-from,
 .cloud-slide-leave-to {
   translate: 100% 0;
+}
+
+/* Out past the end edge, which is the left one under rtl. */
+:dir(rtl).cloud-slide-enter-from,
+:dir(rtl).cloud-slide-leave-to {
+  translate: -100% 0;
 }
 
 .cloud-fade-enter-active,

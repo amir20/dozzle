@@ -1,6 +1,7 @@
 <template>
   <ul
     ref="list"
+    dir="ltr"
     class="group pt-4"
     :class="{ 'disable-wrap': !softWrap, [size]: true, compact, 'highlight-errors': highlightErrors }"
     data-logs
@@ -186,6 +187,8 @@ watch(() => [containers.value[0]?.state, containers.value[0]?.finishedAt], sched
 </script>
 <style scoped>
 @reference "@/main.css";
+/* The list carries dir="ltr": log output reads left to right whatever the UI language,
+   so timestamps, levels and columns line up the way every terminal shows them. */
 ul {
   font-family: var(--font-mono);
   line-height: 1.55;
@@ -261,14 +264,18 @@ ul {
 
   /* A soft-wrapped line hangs its continuation past the start of the entry, so
      one long line can never be mistaken for two. Harmless when wrapping is off:
-     the negative indent and the padding cancel out. */
+     only continuation lines are indented. `hanging` rather than padding plus a
+     negative indent, because a line written in Arabic or Hebrew takes its own
+     direction from `plaintext` and starts on the right, where a physical padding
+     would push its first word out of the row. */
   :deep(.log-message) {
-    padding-left: 1.5ch;
-    text-indent: -1.5ch;
+    text-indent: 1.5ch hanging;
+    unicode-bidi: plaintext;
+    text-align: left;
   }
 
-  /* An inline-block inherits the hanging indent above, which drew the match 1.5ch to the
-     left of its own highlight. */
+  /* An inline-block inherits the hanging indent above, which shifted the match away
+     from its own highlight. */
   :deep(mark) {
     @apply bg-secondary inline-block rounded-xs;
     text-indent: 0;

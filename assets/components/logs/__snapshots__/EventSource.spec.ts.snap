@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`<ContainerEventSource /> > render html correctly > should render dates with 12 hour style 1`] = `
-"<ul data-v-8dc5da81="" class="group pt-4 medium highlight-errors" data-logs="" show-container-name="false">
+"<ul data-v-8dc5da81="" dir="ltr" class="group pt-4 medium highlight-errors" data-logs="" show-container-name="false">
   <li data-v-8dc5da81="" id="1560336942509" data-time="1560336942509" class="group/entry">
     <div data-v-8dc5da81="" class="flex min-h-px flex-1 content-center justify-center"><span class="loading loading-bars loading-md text-primary m-2" style="display: none;"></span></div>
   </li>
@@ -41,10 +41,12 @@ exports[`<ContainerEventSource /> > render html correctly > should render dates 
         <!--v-if-->
         <!-- Deliberately unboxed: in a wall of monospace text the timestamp is a
        reference, not content, so it reads as a quiet left column and only
-       sharpens when the row is hovered. -->
-        <div class="text-base-content/45 group-hover/entry:text-base-content/80 pt-px whitespace-nowrap tabular-nums transition-colors shrink-0 select-none">
-          <div class="inline-flex gap-2"><time datetime="2019-06-12T10:55:42.459Z" class="max-md:hidden">06/12/2019</time><time datetime="2019-06-12T10:55:42.459Z">10:55:42 AM</time></div>
-        </div>
+       sharpens when the row is hovered. The <bdi> matters under rtl: an Arabic date
+       carries right-to-left marks between its parts, which scramble inside the
+       left-to-right log list unless the date keeps its own direction. -->
+        <div class="text-base-content/45 group-hover/entry:text-base-content/80 pt-px whitespace-nowrap tabular-nums transition-colors shrink-0 select-none"><bdi>
+            <div class="inline-flex gap-2"><time datetime="2019-06-12T10:55:42.459Z" class="max-md:hidden">06/12/2019</time><time datetime="2019-06-12T10:55:42.459Z">10:55:42 AM</time></div>
+          </bdi></div>
       </div>
       <!-- A matched notification takes over the level marker instead of adding a
        second icon beside it: the bell is tinted with the level colour, so one
@@ -65,7 +67,7 @@ exports[`<ContainerEventSource /> > render html correctly > should render dates 
 `;
 
 exports[`<ContainerEventSource /> > render html correctly > should render dates with 24 hour style 1`] = `
-"<ul data-v-8dc5da81="" class="group pt-4 medium highlight-errors" data-logs="" show-container-name="false">
+"<ul data-v-8dc5da81="" dir="ltr" class="group pt-4 medium highlight-errors" data-logs="" show-container-name="false">
   <li data-v-8dc5da81="" id="1560336942509" data-time="1560336942509" class="group/entry">
     <div data-v-8dc5da81="" class="flex min-h-px flex-1 content-center justify-center"><span class="loading loading-bars loading-md text-primary m-2" style="display: none;"></span></div>
   </li>
@@ -105,10 +107,12 @@ exports[`<ContainerEventSource /> > render html correctly > should render dates 
         <!--v-if-->
         <!-- Deliberately unboxed: in a wall of monospace text the timestamp is a
        reference, not content, so it reads as a quiet left column and only
-       sharpens when the row is hovered. -->
-        <div class="text-base-content/45 group-hover/entry:text-base-content/80 pt-px whitespace-nowrap tabular-nums transition-colors shrink-0 select-none">
-          <div class="inline-flex gap-2"><time datetime="2019-06-12T10:55:42.459Z" class="max-md:hidden">06/12/2019</time><time datetime="2019-06-12T10:55:42.459Z">10:55:42</time></div>
-        </div>
+       sharpens when the row is hovered. The <bdi> matters under rtl: an Arabic date
+       carries right-to-left marks between its parts, which scramble inside the
+       left-to-right log list unless the date keeps its own direction. -->
+        <div class="text-base-content/45 group-hover/entry:text-base-content/80 pt-px whitespace-nowrap tabular-nums transition-colors shrink-0 select-none"><bdi>
+            <div class="inline-flex gap-2"><time datetime="2019-06-12T10:55:42.459Z" class="max-md:hidden">06/12/2019</time><time datetime="2019-06-12T10:55:42.459Z">10:55:42</time></div>
+          </bdi></div>
       </div>
       <!-- A matched notification takes over the level marker instead of adding a
        second icon beside it: the bell is tinted with the level colour, so one
@@ -129,7 +133,7 @@ exports[`<ContainerEventSource /> > render html correctly > should render dates 
 `;
 
 exports[`<ContainerEventSource /> > render html correctly > should render messages 1`] = `
-"<ul data-v-8dc5da81="" class="group pt-4 medium highlight-errors" data-logs="" show-container-name="false">
+"<ul data-v-8dc5da81="" dir="ltr" class="group pt-4 medium highlight-errors" data-logs="" show-container-name="false">
   <li data-v-8dc5da81="" id="1560336942509" data-time="1560336942509" class="group/entry">
     <div data-v-8dc5da81="" class="flex min-h-px flex-1 content-center justify-center"><span class="loading loading-bars loading-md text-primary m-2" style="display: none;"></span></div>
   </li>
@@ -169,10 +173,12 @@ exports[`<ContainerEventSource /> > render html correctly > should render messag
         <!--v-if-->
         <!-- Deliberately unboxed: in a wall of monospace text the timestamp is a
        reference, not content, so it reads as a quiet left column and only
-       sharpens when the row is hovered. -->
-        <div class="text-base-content/45 group-hover/entry:text-base-content/80 pt-px whitespace-nowrap tabular-nums transition-colors shrink-0 select-none">
-          <div class="inline-flex gap-2"><time datetime="2019-06-12T10:55:42.459Z" class="max-md:hidden">06/12/2019</time><time datetime="2019-06-12T10:55:42.459Z">10:55:42 AM</time></div>
-        </div>
+       sharpens when the row is hovered. The <bdi> matters under rtl: an Arabic date
+       carries right-to-left marks between its parts, which scramble inside the
+       left-to-right log list unless the date keeps its own direction. -->
+        <div class="text-base-content/45 group-hover/entry:text-base-content/80 pt-px whitespace-nowrap tabular-nums transition-colors shrink-0 select-none"><bdi>
+            <div class="inline-flex gap-2"><time datetime="2019-06-12T10:55:42.459Z" class="max-md:hidden">06/12/2019</time><time datetime="2019-06-12T10:55:42.459Z">10:55:42 AM</time></div>
+          </bdi></div>
       </div>
       <!-- A matched notification takes over the level marker instead of adding a
        second icon beside it: the bell is tinted with the level colour, so one

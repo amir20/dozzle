@@ -83,7 +83,7 @@ describe("SetupTogglesForm", () => {
     const wrapper = mountForm(status({ locked: { authProvider: false, enableActions: true, enableShell: false } }));
     // Only shell is still a switch; the locked one reads as text.
     expect(wrapper.findAll("input[type=checkbox]")).toHaveLength(1);
-    expect(wrapper.text()).toContain("Set by DOZZLE_ENABLE_ACTIONS");
+    expect(wrapper.text()).toContain("Set by \u2068DOZZLE_ENABLE_ACTIONS");
   });
 
   test("an account without every role sees the values as text", () => {

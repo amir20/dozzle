@@ -42,9 +42,14 @@
         <span
           v-if="agentOutdated"
           class="status-pill status-pill-warning ms-1"
-          :title="$t('tooltip.agent-version-mismatch', { version: host.agentVersion, current: config.version })"
+          :title="
+            $t('tooltip.agent-version-mismatch', {
+              version: isolate(host.agentVersion),
+              current: isolate(config.version),
+            })
+          "
         >
-          {{ $t("label.agent-outdated", { version: host.agentVersion }) }}
+          {{ $t("label.agent-outdated", { version: isolate(host.agentVersion) }) }}
         </span>
       </div>
 
@@ -85,7 +90,7 @@
       <mdi:lan-disconnect class="size-3.5 shrink-0 opacity-60" />
       <i18n-t scope="global" keypath="label.agent-unreachable" tag="span" class="truncate">
         <template #endpoint>
-          <span class="font-mono">{{ host.endpoint }}</span>
+          <bdi class="font-mono">{{ host.endpoint }}</bdi>
         </template>
       </i18n-t>
     </div>

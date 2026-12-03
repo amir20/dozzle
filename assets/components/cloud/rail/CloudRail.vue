@@ -1,6 +1,6 @@
 <template>
   <!--
-    A strip of icons on the right edge: how people find Cloud at all, and the
+    A strip of icons on the end edge (right, or left under rtl): how people find Cloud at all, and the
     edge of the drawer its panels open in. While a panel is open the strip
     takes the drawer's fill and drops its border, so the two read as one
     surface, and the icons are the drawer's tabs.
@@ -88,7 +88,7 @@
       :aria-label="$t('cloud-rail.hide')"
       @click="hideRail()"
     >
-      <mdi:chevron-right class="size-5" />
+      <mdi:chevron-right class="size-5 rtl:-scale-x-100" />
     </button>
   </nav>
 </template>

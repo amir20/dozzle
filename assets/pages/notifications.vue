@@ -80,7 +80,7 @@
           :title="$t('notifications.empty-state.title')"
           :hint="$t('notifications.empty-state.description')"
         >
-          <template #icon><mdi:send-outline class="size-5" /></template>
+          <template #icon><mdi:send-outline class="size-5 rtl:-scale-x-100" /></template>
           <template #actions>
             <button class="btn btn-primary btn-sm" @click="openAddDestination">
               <mdi:plus class="size-4" />

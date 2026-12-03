@@ -65,7 +65,7 @@
         class="text-base-content/60 p-4 text-sm"
       >
         <template #label>
-          <code class="font-mono">{{ UPDATE_LABEL }}=auto</code>
+          <code dir="ltr" class="font-mono">{{ UPDATE_LABEL }}=auto</code>
         </template>
       </i18n-t>
     </div>

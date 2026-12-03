@@ -125,7 +125,7 @@
       <span
         v-if="container.imageVersion"
         class="text-base-content/35 min-w-0 truncate"
-        :title="$t('toolbar.image-version', { image: imageTag, version: container.imageVersion })"
+        :title="$t('toolbar.image-version', { image: isolate(imageTag), version: isolate(container.imageVersion) })"
         >({{ container.imageVersion }})</span
       >
       <mdi:content-copy class="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />

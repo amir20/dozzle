@@ -3,16 +3,16 @@
        the rail that is its tab bar. Toasts and the rail live outside this div. -->
   <div :inert="(railAvailable && !!cloudPanel) || undefined">
     <MobileTabBar v-if="showTabBar" @search="showFuzzySearch" />
-    <Splitpanes @resized="onResized($event)">
+    <Splitpanes :rtl="isRtl" @resized="onResized($event)">
       <Pane :min-size="navMinSize" :size="navSize" v-if="navVisible">
         <SidePanel />
       </Pane>
       <Pane min-size="10" :size="navVisible ? 100 - navSize : 100">
-        <!-- The strip is fixed to the right edge, so its width is reserved here
+        <!-- The strip is fixed to the end edge, so its width is reserved here
              rather than over the logs. Reserved inside the content column and
              not on the page, because the nav is a different column. -->
-        <div :style="{ paddingRight: `${railOffset}px` }">
-          <Splitpanes>
+        <div :style="{ paddingInlineEnd: `${railOffset}px` }">
+          <Splitpanes :rtl="isRtl">
             <Pane class="router-view min-h-screen" :class="{ 'tabbar-clearance': showTabBar }">
               <router-view></router-view>
             </Pane>
@@ -74,6 +74,7 @@
 <script lang="ts" setup>
 import { Splitpanes, Pane } from "splitpanes";
 import { collapseNav } from "@/stores/settings";
+import { isRtl } from "@/modules/i18n";
 import SideDrawer from "@/components/shell/SideDrawer.vue";
 
 usePinnedColumnsInUrl();

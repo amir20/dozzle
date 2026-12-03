@@ -90,7 +90,7 @@
           :disabled="streaming || !draft.trim()"
           :aria-label="$t('cloud-chat.send')"
         >
-          <mdi:send class="size-4" />
+          <mdi:send class="size-4 rtl:-scale-x-100" />
         </button>
       </form>
     </div>

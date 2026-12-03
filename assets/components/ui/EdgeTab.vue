@@ -13,11 +13,12 @@
     :title="label"
     :aria-label="label"
   >
-    <mdi:chevron-right v-if="side === 'left'" class="size-4" />
-    <mdi:chevron-left v-else class="size-4" />
+    <mdi:chevron-right v-if="side === 'left'" class="size-4 rtl:-scale-x-100" />
+    <mdi:chevron-left v-else class="size-4 rtl:-scale-x-100" />
   </button>
 </template>
 
 <script lang="ts" setup>
+// "left" is the start edge (the sidebar side) and "right" the end edge; both mirror under rtl.
 defineProps<{ side: "left" | "right"; label: string }>();
 </script>

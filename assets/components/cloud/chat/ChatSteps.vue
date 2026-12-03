@@ -26,7 +26,10 @@
       :aria-expanded="expanded"
       @click="expanded = !expanded"
     >
-      <mdi:chevron-right class="size-3.5 transition-transform" :class="expanded ? 'rotate-90' : ''" />
+      <mdi:chevron-right
+        class="size-3.5 transition-transform rtl:-scale-x-100"
+        :class="expanded ? 'rotate-90 rtl:-rotate-90' : ''"
+      />
       {{ $t("cloud-chat.worked-for", { time: seconds(ms ?? 0) }) }}
     </button>
     <ul v-if="expanded" class="border-base-content/10 ms-1.5 mt-1 space-y-0.5 border-s ps-3">

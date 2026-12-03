@@ -6,7 +6,7 @@
     :title="$t('mobile-nav.back')"
     @click="goBack(router)"
   >
-    <mdi:chevron-left class="size-7" />
+    <mdi:chevron-left class="size-7 rtl:-scale-x-100" />
   </button>
 </template>
 

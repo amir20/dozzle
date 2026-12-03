@@ -64,7 +64,9 @@
           <span
             v-if="container?.imageVersion"
             class="text-base-content/50 font-normal"
-            :title="$t('toolbar.image-version', { image: container.image, version: container.imageVersion })"
+            :title="
+              $t('toolbar.image-version', { image: isolate(container.image), version: isolate(container.imageVersion) })
+            "
             >({{ container.imageVersion }})</span
           >
         </div>
@@ -89,7 +91,7 @@
           <material-symbols:download />
         </button>
       </div>
-      <div class="bg-base-200 border-base-content/10 max-h-125 overflow-auto rounded-md border p-3">
+      <div dir="ltr" class="bg-base-200 border-base-content/10 max-h-125 overflow-auto rounded-md border p-3">
         <JsonFormatted :value="entry.rawMessage" class="text-xs leading-relaxed" />
       </div>
     </section>
@@ -138,7 +140,11 @@
               </td>
               <td class="py-2 pe-3 font-mono">
                 <div class="flex min-w-0 items-center gap-2">
-                  <span class="field-dim min-w-0 truncate max-md:hidden" :title="JSON.stringify(value)">
+                  <span
+                    dir="auto"
+                    class="field-dim min-w-0 truncate max-md:hidden rtl:text-right"
+                    :title="JSON.stringify(value)"
+                  >
                     <!-- A string is shown as the string it is: JsonFormatted would parse
                          "{\"id\":1}" into an object and disagree with the Raw JSON above. -->
                     <span v-if="typeof value === 'string'" class="text-green">{{ JSON.stringify(value) }}</span>

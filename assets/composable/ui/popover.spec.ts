@@ -3,7 +3,7 @@
  */
 import { describe, expect, test, vi } from "vitest";
 import { effectScope, ref } from "vue";
-import { useAnchoredPopover } from "./popover";
+import { useAnchoredPopover, type PopoverPlacement } from "./popover";
 
 /**
  * jsdom ships no popover API, so the panel is a stand-in that models the parts
@@ -34,12 +34,23 @@ function fakePanel(onBeforeToggle: (e: ToggleEvent) => void) {
   return el;
 }
 
-function withPopover(fn: (api: ReturnType<typeof useAnchoredPopover>, panel: HTMLElement) => void) {
+function withPopover(
+  fn: (api: ReturnType<typeof useAnchoredPopover>, panel: HTMLElement) => void,
+  { placement, dir }: { placement?: PopoverPlacement; dir?: "ltr" | "rtl" } = {},
+) {
   const scope = effectScope();
-  const anchor = ref<HTMLElement | null>(document.createElement("div"));
+  const anchorEl = document.createElement("div");
+  if (dir) anchorEl.dir = dir;
+  document.body.append(anchorEl);
+  // A 40x20 trigger at (300, 100), and a 100x50 panel, in a 1024x768 jsdom window.
+  anchorEl.getBoundingClientRect = () =>
+    ({ left: 300, right: 340, top: 100, bottom: 120, width: 40, height: 20 }) as DOMRect;
+  const anchor = ref<HTMLElement | null>(anchorEl);
   const panel = ref<HTMLElement | null>(null);
-  const api = scope.run(() => useAnchoredPopover(anchor, panel))!;
+  const api = scope.run(() => useAnchoredPopover(anchor, panel, { placement: () => placement ?? "bottom-start" }))!;
   panel.value = fakePanel(api.onBeforeToggle);
+  Object.defineProperty(panel.value, "offsetWidth", { value: 100 });
+  Object.defineProperty(panel.value, "offsetHeight", { value: 50 });
   try {
     fn(api, panel.value);
   } finally {
@@ -103,5 +114,23 @@ describe("useAnchoredPopover", () => {
       expect(() => show()).not.toThrow();
       expect(panel.matches(":popover-open")).toBe(true);
     });
+  });
+
+  test.each([
+    ["bottom-start", "ltr", "300px"],
+    ["bottom-end", "ltr", "240px"],
+    ["right-start", "ltr", "344px"],
+    // Mirrored: start lines up with the trigger's right edge, and "right" opens leftward.
+    ["bottom-start", "rtl", "240px"],
+    ["bottom-end", "rtl", "300px"],
+    ["right-start", "rtl", "196px"],
+  ] as const)("places %s under dir=%s at left %s", (placement, dir, left) => {
+    withPopover(
+      ({ show }, panel) => {
+        show();
+        expect(panel.style.left).toBe(left);
+      },
+      { placement, dir },
+    );
   });
 });

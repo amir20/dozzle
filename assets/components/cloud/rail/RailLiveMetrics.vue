@@ -36,7 +36,11 @@
       <!-- Where the window starts and ends, so its span reads without a hover,
            and the hovered moment between them, so nothing below moves when
            the pointer comes and goes. -->
-      <div class="text-base-content/40 mt-2 flex justify-between gap-2 font-mono text-xs tabular-nums" data-range>
+      <div
+        dir="ltr"
+        class="text-base-content/40 mt-2 flex justify-between gap-2 font-mono text-xs tabular-nums"
+        data-range
+      >
         <span>{{ clock.format(new Date(item.range.from)) }}</span>
         <span v-if="hovered?.id === item.id" class="text-base-content/70 truncate" data-moment>{{
           timeOf(item, hovered)

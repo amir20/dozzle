@@ -69,7 +69,9 @@
           <summary
             class="text-base-content/60 hover:text-base-content flex items-center gap-1 text-xs transition-colors"
           >
-            <mdi:chevron-right class="size-3.5 transition-transform group-open:rotate-90" />
+            <mdi:chevron-right
+              class="size-3.5 transition-transform group-open:rotate-90 rtl:-scale-x-100 rtl:group-open:-rotate-90"
+            />
             {{ $t("inspect.labels") }} ({{ labels.length }})
           </summary>
           <ul class="mt-1 font-mono text-xs">

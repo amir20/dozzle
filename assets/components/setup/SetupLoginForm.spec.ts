@@ -108,7 +108,7 @@ describe("SetupLoginForm in Settings", () => {
   test("a provider fixed by a variable says which one", () => {
     const wrapper = mountForm(status({ locked: { authProvider: true, enableActions: false, enableShell: false } }));
     expect(wrapper.text()).toContain("No login");
-    expect(wrapper.text()).toContain("Set by DOZZLE_AUTH_PROVIDER");
+    expect(wrapper.text()).toContain("Set by \u2068DOZZLE_AUTH_PROVIDER");
     expect(wrapper.find("input").exists()).toBe(false);
   });
 

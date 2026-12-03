@@ -141,7 +141,7 @@ describe("<HostReclaimable />", () => {
     const wrapper = mountWith();
 
     await button(wrapper, "Clean up").trigger("click");
-    expect(wrapper.text()).toContain("Free up 4 GB on prod-1?");
+    expect(wrapper.text()).toContain("Free up 4 GB on \u2068prod-1\u2069?");
     expect(wrapper.text()).toContain("This can't be undone.");
     expect(wrapper.text()).toContain("pulls its images again");
     expect(wrapper.findAll("li").map((li) => li.text())).toEqual([

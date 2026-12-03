@@ -35,7 +35,7 @@
                 </span>
                 <span class="text-base-content/60 block truncate text-xs">{{ availableNames }}</span>
               </span>
-              <mdi:chevron-right class="size-4 shrink-0 opacity-40" />
+              <mdi:chevron-right class="size-4 shrink-0 opacity-40 rtl:-scale-x-100" />
             </button>
             <div class="bg-base-content/10 m-2 h-px"></div>
           </template>
@@ -56,7 +56,7 @@
                 </span>
                 <span class="text-base-content/60 block truncate font-mono text-xs">{{ mismatchedNames }}</span>
               </span>
-              <mdi:chevron-right class="size-4 shrink-0 opacity-40" />
+              <mdi:chevron-right class="size-4 shrink-0 opacity-40 rtl:-scale-x-100" />
             </RouterLink>
             <div class="bg-base-content/10 m-2 h-px"></div>
           </template>

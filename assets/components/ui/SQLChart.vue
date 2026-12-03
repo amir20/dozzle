@@ -9,7 +9,7 @@
       <div class="flex items-baseline gap-3">
         <i18n-t keypath="analytics.distribution_of" tag="span" class="truncate text-sm" :title="s.name" scope="global">
           <template #column>
-            <span class="font-mono font-semibold">{{ s.name }}</span>
+            <bdi class="font-mono font-semibold">{{ s.name }}</bdi>
           </template>
         </i18n-t>
         <span class="text-base-content/40 ms-auto shrink-0 font-mono text-xs tabular-nums">
