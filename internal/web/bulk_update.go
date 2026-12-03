@@ -394,7 +394,7 @@ func (h *handler) startBulkUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	// Counted per container, so the number means the same as a single update.
 	analytics.Default.Add("action.update", len(services))
-	log.Info().Int("count", len(services)).Msg("bulk update started")
+	log.Info().Func(logUser(r)).Int("count", len(services)).Msg("bulk update started")
 	// The caller tells its own job apart from the one before by startedAt.
 	job, _ := bulkUpdates.snapshot(nil)
 	writeJSON(w, http.StatusAccepted, map[string]time.Time{"startedAt": job.StartedAt})

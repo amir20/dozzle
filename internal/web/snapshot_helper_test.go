@@ -10,6 +10,7 @@ import (
 
 	"github.com/amir20/dozzle/internal/auth"
 	"github.com/gkampitakis/go-snaps/snaps"
+	"github.com/rs/zerolog/log"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -18,6 +19,7 @@ import (
 var webSnaps = snaps.WithConfig(snaps.Filename("web"), snaps.Raw())
 
 func TestMain(m *testing.M) {
+	log.Logger = log.Output(testLogs)
 	auth.BcryptCost = bcrypt.MinCost
 	v := m.Run()
 	// Fails the run when a snapshot no longer has a test asserting it.
