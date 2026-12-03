@@ -3,6 +3,7 @@ import { createI18n } from "vue-i18n";
 import { locale } from "@/stores/settings";
 import type { Locale } from "vue-i18n";
 import en from "../../locales/en.yml";
+import { arabicPluralIndex } from "./arabicPlural";
 
 // `en` is the fallback locale and is always needed before the app can mount, so it is
 // imported statically and rides along in the entry chunk. Awaiting it as a dynamic
@@ -19,6 +20,9 @@ export const availableLocales = ["en", ...Object.keys(localesMap)].sort();
 
 function setI18nLanguage(lang: Locale) {
   i18n.global.locale.value = lang;
+  // `lang` lets CSS scope per-language rules (see :lang(ar) in main.css) and tells
+  // assistive tech which language the page is in.
+  if (typeof document !== "undefined") document.documentElement.lang = lang;
   return lang;
 }
 
@@ -28,6 +32,8 @@ export const i18n = createI18n({
   fallbackLocale: "en",
   // Widened so `locale` stays a plain string; a bare literal narrows it to "en".
   messages: { en } as Record<Locale, typeof en>,
+  // Arabic has six plural forms, which vue-i18n's default two- and three-form rule cannot pick.
+  pluralRules: { ar: arabicPluralIndex },
 });
 
 const loadedLanguages: string[] = ["en"];
