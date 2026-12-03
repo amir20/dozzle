@@ -29,6 +29,8 @@ services:
 
 :::
 
+Sidebar pins follow the Compose service rather than the container name. A container with `com.docker.compose.project` and `com.docker.compose.service` labels stays pinned when a redeploy replaces it under a new name, for example `app-web-1` becoming `app-web-2`, and pinning one replica of a scaled service pins all of them. Containers without those labels are pinned by name.
+
 ## Kubernetes
 
 In Kubernetes mode, containers are named `<pod>/<container>` by default. Set `dev.dozzle.name` on the pod template to override it. An annotation is the better place for it, because label values cannot contain spaces and are limited to 63 characters. If both are set, the annotation wins. The same goes for every other `dev.dozzle.*` setting, such as `dev.dozzle.url` and `dev.dozzle.icon`.

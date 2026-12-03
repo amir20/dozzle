@@ -53,12 +53,15 @@ type Config struct {
 	NoAnalytics bool
 	// Beacon holds the install facts known at startup (mode, agents, shell...)
 	// that every beacon this process sends repeats.
-	Beacon             types.BeaconEvent
-	Dev                bool
-	Mode               string
-	Authorization      Authorization
-	EnableActions      bool
-	EnableShell        bool
+	Beacon        types.BeaconEvent
+	Dev           bool
+	Mode          string
+	Authorization Authorization
+	EnableActions bool
+	EnableShell   bool
+	// ShellAllowedHosts are names (or .suffixes) the shell answers on without
+	// auth, on top of IPs and local names. See shellHostAllowed.
+	ShellAllowedHosts  []string
 	EnableMCP          bool
 	MCPToken           string
 	DisableAvatars     bool

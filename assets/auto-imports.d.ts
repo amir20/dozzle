@@ -199,11 +199,11 @@ declare global {
   const insertMarker: typeof import('./composable/logs/updateMarkers').insertMarker
   const ioChart: typeof import('./composable/cloud/metricCharts').ioChart
   const isBareKeyFree: typeof import('./composable/ui/letterShortcut').isBareKeyFree
+  const isContainerPinned: typeof import('./composable/containers/pinnedContainer').isContainerPinned
   const isDataIcon: typeof import('./utils/index').isDataIcon
   const isDefined: typeof import('@vueuse/core').isDefined
   const isEmptyHistogram: typeof import('./composable/logs/logHistogram').isEmptyHistogram
   const isFinished: typeof import('./composable/containers/bulkUpdate').isFinished
-  const isLocalHostname: typeof import('./composable/containers/hostRestrictions').isLocalHostname
   const isLogEvent: typeof import('@/composable/cloud/cloudAlerts').isLogEvent
   const isLogRoute: typeof import('./composable/app/mobileShell').isLogRoute
   const isMac: typeof import('./composable/ui/media').isMac
@@ -585,6 +585,7 @@ declare global {
   const usePerformanceObserver: typeof import('@vueuse/core').usePerformanceObserver
   const usePermission: typeof import('@vueuse/core').usePermission
   const usePinnedColumnsInUrl: typeof import('./composable/containers/pinnedColumns').usePinnedColumnsInUrl
+  const usePinnedContainer: typeof import('./composable/containers/pinnedContainer').usePinnedContainer
   const usePinnedLogsStore: typeof import('./stores/pinned').usePinnedLogsStore
   const usePointer: typeof import('@vueuse/core').usePointer
   const usePointerLock: typeof import('@vueuse/core').usePointerLock
@@ -1046,11 +1047,11 @@ declare module 'vue' {
     readonly insertMarker: UnwrapRef<typeof import('./composable/logs/updateMarkers')['insertMarker']>
     readonly ioChart: UnwrapRef<typeof import('./composable/cloud/metricCharts')['ioChart']>
     readonly isBareKeyFree: UnwrapRef<typeof import('./composable/ui/letterShortcut')['isBareKeyFree']>
+    readonly isContainerPinned: UnwrapRef<typeof import('./composable/containers/pinnedContainer')['isContainerPinned']>
     readonly isDataIcon: UnwrapRef<typeof import('./utils/index')['isDataIcon']>
     readonly isDefined: UnwrapRef<typeof import('@vueuse/core')['isDefined']>
     readonly isEmptyHistogram: UnwrapRef<typeof import('./composable/logs/logHistogram')['isEmptyHistogram']>
     readonly isFinished: UnwrapRef<typeof import('./composable/containers/bulkUpdate')['isFinished']>
-    readonly isLocalHostname: UnwrapRef<typeof import('./composable/containers/hostRestrictions')['isLocalHostname']>
     readonly isLogRoute: UnwrapRef<typeof import('./composable/app/mobileShell')['isLogRoute']>
     readonly isMac: UnwrapRef<typeof import('./composable/ui/media')['isMac']>
     readonly isMobile: UnwrapRef<typeof import('./composable/ui/media')['isMobile']>
@@ -1420,6 +1421,7 @@ declare module 'vue' {
     readonly usePerformanceObserver: UnwrapRef<typeof import('@vueuse/core')['usePerformanceObserver']>
     readonly usePermission: UnwrapRef<typeof import('@vueuse/core')['usePermission']>
     readonly usePinnedColumnsInUrl: UnwrapRef<typeof import('./composable/containers/pinnedColumns')['usePinnedColumnsInUrl']>
+    readonly usePinnedContainer: UnwrapRef<typeof import('./composable/containers/pinnedContainer')['usePinnedContainer']>
     readonly usePinnedLogsStore: UnwrapRef<typeof import('./stores/pinned')['usePinnedLogsStore']>
     readonly usePointer: UnwrapRef<typeof import('@vueuse/core')['usePointer']>
     readonly usePointerLock: UnwrapRef<typeof import('@vueuse/core')['usePointerLock']>

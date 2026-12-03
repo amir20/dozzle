@@ -278,7 +278,7 @@ const menuItems = computed(() => {
 
   for (const item of sortedContainers.value) {
     const namespace = item.namespace;
-    if (debouncedPinnedContainers.value?.has(item.name)) {
+    if (debouncedPinnedContainers.value && isContainerPinned(debouncedPinnedContainers.value, item)) {
       pinned.push(item);
     } else if (namespace) {
       namespaced[namespace] ||= [];

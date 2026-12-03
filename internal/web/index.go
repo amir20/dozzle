@@ -213,6 +213,10 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 		config["releaseCheckMode"] = h.config.ReleaseCheckMode
 		config["imageCheckMode"] = h.config.ImageCheckMode
 		config["enableShell"] = h.config.EnableShell
+		// Kept apart from enableShell, which settings shows as the configured
+		// value: this is whether the shell answers on the name the page was
+		// loaded from.
+		config["shellHostAllowed"] = h.shellAllowedOnHost(req.Host)
 		config["enableActions"] = h.config.EnableActions
 		config["enableUpdates"] = h.config.EnableActions
 		config["enableDownload"] = true
