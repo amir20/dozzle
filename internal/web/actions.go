@@ -41,7 +41,7 @@ func (h *handler) permitActions(r *http.Request) bool {
 	if h.config.Authorization.Provider == NONE || auth.UserFromContext(r.Context()).Roles.Has(auth.Actions) {
 		return true
 	}
-	log.Warn().Msg("user is not permitted to perform actions on container")
+	log.Warn().Func(logUser(r)).Msg("user is not permitted to perform actions on container")
 	return false
 }
 
@@ -51,7 +51,7 @@ func (h *handler) permitUpdate(r *http.Request) bool {
 	if h.config.Authorization.Provider == NONE || auth.UserFromContext(r.Context()).Roles.Has(auth.Actions|auth.Update) {
 		return true
 	}
-	log.Warn().Msg("user is not permitted to update containers")
+	log.Warn().Func(logUser(r)).Msg("user is not permitted to update containers")
 	return false
 }
 
@@ -75,13 +75,13 @@ func (h *handler) containerActions(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusConflict)
 			return
 		}
-		log.Error().Err(err).Msg("error while trying to perform container action")
+		log.Error().Err(err).Func(logUser(r)).Str("action", action).Str("host", containerService.Container.Host).Str("container", containerService.Container.Name).Msg("error while trying to perform container action")
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	analytics.Count("action." + string(parsedAction))
-	log.Info().Str("action", action).Str("container", containerService.Container.Name).Msg("container action performed")
+	log.Info().Func(logUser(r)).Str("action", action).Str("host", containerService.Container.Host).Str("container", containerService.Container.Name).Msg("container action performed")
 	http.Error(w, "", http.StatusNoContent)
 }
 
@@ -114,6 +114,10 @@ func (h *handler) containerUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer sseWriter.Close()
+
+	// Logged up front so the user is on record however this ends: the swap goes
+	// on without the client.
+	log.Info().Func(logUser(r)).Str("host", containerService.Container.Host).Str("container", containerService.Container.Name).Msg("container update started")
 
 	progressCh := make(chan container.UpdateProgress, 50)
 	errCh := make(chan error, 1)
@@ -165,12 +169,13 @@ func (h *handler) rolloutRestart(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	case err != nil:
-		log.Error().Err(err).Str("kind", kind).Str("name", name).Msg("error while trying to rollout restart")
+		log.Error().Err(err).Func(logUser(r)).Str("namespace", namespace).Str("kind", kind).Str("name", name).Msg("error while trying to rollout restart")
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	analytics.Count("action.rollout-restart")
+	log.Info().Func(logUser(r)).Str("namespace", namespace).Str("kind", kind).Str("name", name).Msg("rollout restart performed")
 	http.Error(w, "", http.StatusNoContent)
 }
 
@@ -214,12 +219,13 @@ func (h *handler) scaleService(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusConflict)
 		return
 	case err != nil:
-		log.Error().Err(err).Str("service", name).Msg("error while trying to scale service")
+		log.Error().Err(err).Func(logUser(r)).Str("service", name).Uint64("replicas", *body.Replicas).Msg("error while trying to scale service")
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	analytics.Count("action.scale-service")
+	log.Info().Func(logUser(r)).Str("service", name).Uint64("replicas", *body.Replicas).Msg("service scaled")
 	http.Error(w, "", http.StatusNoContent)
 }
 
@@ -279,13 +285,13 @@ func (h *handler) pruneHost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusNotImplemented)
 		return
 	case err != nil:
-		log.Error().Err(err).Str("host", host).Msg("error while pruning host")
+		log.Error().Err(err).Func(logUser(r)).Str("host", host).Interface("prune", opts).Msg("error while pruning host")
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	analytics.Count("action.prune")
-	log.Info().Str("host", host).Interface("prune", opts).Uint64("freed", result.SpaceReclaimed).Msg("host pruned")
+	log.Info().Func(logUser(r)).Str("host", host).Interface("prune", opts).Uint64("freed", result.SpaceReclaimed).Msg("host pruned")
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(pruneResponse{SpaceReclaimed: result.SpaceReclaimed, Reclaimable: reclaimable}); err != nil {
 		log.Error().Err(err).Msg("error writing prune response")

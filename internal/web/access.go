@@ -5,7 +5,18 @@ import (
 
 	"github.com/amir20/dozzle/internal/auth"
 	"github.com/amir20/dozzle/internal/container"
+	"github.com/rs/zerolog"
 )
+
+// logUser adds who made the request to a log line. Without login there is
+// nobody to name, so the field is left out.
+func logUser(r *http.Request) func(*zerolog.Event) {
+	return func(e *zerolog.Event) {
+		if user := auth.UserFromContext(r.Context()); user != nil {
+			e.Str("user", user.Username)
+		}
+	}
+}
 
 func (h *handler) resolveLabels(r *http.Request) container.ContainerLabels {
 	labels := h.config.Labels

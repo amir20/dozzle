@@ -51,7 +51,7 @@ func (h *handler) updateSelf(w http.ResponseWriter, r *http.Request) {
 	if h.config.Authorization.Provider != NONE {
 		user := auth.UserFromContext(r.Context())
 		if user == nil || !user.Roles.Has(auth.Actions|auth.Update) {
-			log.Warn().Msg("user is not permitted to update dozzle")
+			log.Warn().Func(logUser(r)).Msg("user is not permitted to update dozzle")
 			http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
 			return
 		}
@@ -102,7 +102,7 @@ func (h *handler) updateSelf(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	log.Info().Str("container", id).Msg("updating dozzle")
+	log.Info().Func(logUser(r)).Str("container", id).Msg("updating dozzle")
 	updated, err := runSelfUpdate(r.Context(), id, h.flushUsage, emit)
 	switch {
 	case err != nil:
