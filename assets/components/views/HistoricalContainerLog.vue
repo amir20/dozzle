@@ -1,7 +1,7 @@
 <template>
   <ScrollableView :scrollable="scrollable" v-if="container">
     <template #header v-if="showTitle">
-      <div class="@container mx-2 flex items-center gap-2 md:ml-4">
+      <div class="@container mx-2 flex items-center gap-2 md:ms-4">
         <ContainerTitle :container="container" />
 
         <!-- This list is pixel-identical to the live one, so without a standing label the
@@ -18,7 +18,7 @@
           {{ $t("label.historical-at", { time: relativeTime }) }}
         </span>
 
-        <div class="ml-auto flex items-center gap-1">
+        <div class="ms-auto flex items-center gap-1">
           <button
             v-if="timeRange.kind === 'range'"
             type="button"
@@ -27,7 +27,7 @@
             :aria-label="$t('time-range.shift-earlier')"
             @click="shift(-1)"
           >
-            <mdi:chevron-left />
+            <mdi:chevron-left class="rtl:-scale-x-100" />
           </button>
           <!-- The toolbar is hidden on a phone here, so the chip stays. -->
           <LogFilterMenu :container="container" :range="timeRange" :anchor="until ? undefined : date" />
@@ -40,7 +40,7 @@
             :aria-label="$t('time-range.shift-later')"
             @click="shift(1)"
           >
-            <mdi:chevron-right />
+            <mdi:chevron-right class="rtl:-scale-x-100" />
           </button>
         </div>
 

@@ -16,7 +16,7 @@
             v-for="option in alertTypes"
             :key="option.type"
             type="button"
-            class="card cursor-pointer border text-left transition-colors"
+            class="card cursor-pointer border text-start transition-colors"
             :class="
               alertType === option.type
                 ? 'border-primary bg-primary/10 ring-primary/40 ring-1'
@@ -127,7 +127,7 @@
             v-for="dest in destinations"
             :key="dest.id"
             type="button"
-            class="card cursor-pointer border text-left transition-colors"
+            class="card cursor-pointer border text-start transition-colors"
             :class="
               dispatcherId === dest.id
                 ? 'border-primary bg-primary/10 ring-primary/40 ring-1'
@@ -153,7 +153,7 @@
                   {{ destinationType(dest) }}
                 </div>
               </div>
-              <mdi:check v-if="dispatcherId === dest.id" class="text-primary ml-auto shrink-0" />
+              <mdi:check v-if="dispatcherId === dest.id" class="text-primary ms-auto shrink-0" />
             </div>
           </button>
         </div>
@@ -195,7 +195,7 @@
       <InlineNotice v-if="saveError" type="error" class="mb-3">{{ saveError }}</InlineNotice>
 
       <div v-if="confirmingDiscard" class="flex flex-wrap items-center justify-end gap-2">
-        <span class="mr-auto text-sm">{{ $t("notifications.alert-form.discard-title") }}</span>
+        <span class="me-auto text-sm">{{ $t("notifications.alert-form.discard-title") }}</span>
         <button class="btn btn-sm" @click="confirmingDiscard = false">
           {{ $t("notifications.alert-form.discard-keep") }}
         </button>
@@ -205,7 +205,7 @@
       </div>
 
       <div v-else class="flex flex-wrap items-center justify-end gap-2">
-        <span v-if="blockers.length" class="text-base-content/70 mr-auto text-sm">
+        <span v-if="blockers.length" class="text-base-content/70 me-auto text-sm">
           {{ $t("notifications.alert-form.still-needed", { fields: blockerLabels }) }}
         </span>
         <button class="btn" @click="close?.()">{{ $t("notifications.alert-form.cancel") }}</button>

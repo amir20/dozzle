@@ -7,6 +7,10 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { defineComponent, ref } from "vue";
 
 import { isLogRoute, useEdgeSwipeBack } from "./mobileShell";
+import { isRtl } from "@/modules/i18n";
+
+// The real module loads locales and owns `isRtl`; the test flips it by hand.
+vi.mock("@/modules/i18n", async () => ({ isRtl: (await import("vue")).ref(false) }));
 
 const Blank = defineComponent({ template: "<div/>" });
 
@@ -106,6 +110,20 @@ describe("edge swipe back", () => {
     swipe([...from], [...to]);
     expect(m.push).not.toHaveBeenCalled();
     expect(m.back).not.toHaveBeenCalled();
+  });
+
+  test("swipes in from the right edge under rtl, and ignores the left one", async () => {
+    isRtl.value = true;
+    try {
+      const m = await mountSwipe();
+      wrapper = m.wrapper;
+      swipe([5, 300], [150, 310]);
+      expect(m.push).not.toHaveBeenCalled();
+      swipe([window.innerWidth - 5, 300], [window.innerWidth - 150, 310]);
+      expect(m.push).toHaveBeenCalledWith({ name: "/" });
+    } finally {
+      isRtl.value = false;
+    }
   });
 
   test("does nothing while disabled", async () => {

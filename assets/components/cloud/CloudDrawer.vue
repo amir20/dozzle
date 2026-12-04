@@ -23,7 +23,9 @@
       tabindex="-1"
       class="bg-base-100 fixed inset-y-0 flex flex-col outline-hidden"
       :class="isMobile ? 'pt-safe inset-x-0 z-50' : 'z-40 shadow-lg'"
-      :style="isMobile ? undefined : { right: `${edgeOffset}px`, width: `min(48rem, calc(100vw - ${edgeOffset}px))` }"
+      :style="
+        isMobile ? undefined : { insetInlineEnd: `${edgeOffset}px`, width: `min(48rem, calc(100vw - ${edgeOffset}px))` }
+      "
     >
       <header class="flex shrink-0 items-center gap-3 px-6 pt-6">
         <!-- A phone has no rail, so its mark lives here. -->
@@ -104,7 +106,7 @@
         >
           <component :is="item.icon" class="size-6" />
           <span class="max-w-full truncate">{{ item.label }}</span>
-          <span v-if="item.dot" class="bg-warning absolute top-1.5 left-[calc(50%+0.5rem)] size-2 rounded-full"></span>
+          <span v-if="item.dot" class="bg-warning absolute start-[calc(50%+0.5rem)] top-1.5 size-2 rounded-full"></span>
         </button>
       </nav>
     </section>
@@ -184,6 +186,12 @@ watch(panel, async (next, prev) => {
 .cloud-slide-enter-from,
 .cloud-slide-leave-to {
   translate: 100% 0;
+}
+
+/* Out past the end edge, which is the left one under rtl. */
+:dir(rtl).cloud-slide-enter-from,
+:dir(rtl).cloud-slide-leave-to {
+  translate: -100% 0;
 }
 
 .cloud-fade-enter-active,

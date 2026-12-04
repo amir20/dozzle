@@ -9,7 +9,7 @@
       <span class="text-base-content/60 truncate text-xs font-semibold tracking-wide uppercase">
         {{ $t("cloud-rail.alerts-chart") }}
       </span>
-      <div role="tablist" class="tabs tabs-box tabs-xs ml-auto shrink-0">
+      <div role="tablist" class="tabs tabs-box tabs-xs ms-auto shrink-0">
         <button
           v-for="option in windows"
           :key="option"
@@ -79,7 +79,7 @@
         </button>
         <!-- A dot under each bar a notification went out from, at the bar's centre
              (BarChart's columns are (width + 2px gap) / count wide). -->
-        <div class="relative mt-1 h-1.5" data-notified-strip>
+        <div dir="ltr" class="relative mt-1 h-1.5" data-notified-strip>
           <span
             v-for="dot in dots"
             :key="dot.index"
@@ -89,7 +89,7 @@
             data-notified-dot
           ></span>
         </div>
-        <div class="text-base-content/40 mt-1 flex justify-between font-mono text-xs tabular-nums" data-range>
+        <div dir="ltr" class="text-base-content/40 mt-1 flex justify-between font-mono text-xs tabular-nums" data-range>
           <!-- Cloud may shorten a wide window; the bars start at the first bucket. -->
           <span>{{ clock.format(new Date(buckets?.[0] ? buckets[0].startTs / 1e6 : range.from)) }}</span>
           <span>{{ clock.format(new Date(range.to)) }}</span>

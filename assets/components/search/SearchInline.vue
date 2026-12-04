@@ -9,8 +9,8 @@
     <button
       type="button"
       data-testid="search"
-      class="hover:bg-base-300/60 flex min-w-0 flex-1 items-center gap-2 rounded-l-md px-3 text-left transition-colors"
-      :class="{ 'rounded-r-md': !railAvailable }"
+      class="hover:bg-base-300/60 flex min-w-0 flex-1 items-center gap-2 rounded-s-md px-3 text-start transition-colors"
+      :class="{ 'rounded-e-md': !railAvailable }"
       @click="openSearch"
     >
       <mdi:magnify class="size-4 shrink-0" :class="cloudReady ? 'text-primary' : 'text-base-content/60'" />
@@ -21,7 +21,7 @@
         <template v-if="cloudReady">{{ $t("cloud-search.hero-title-cloud") }}</template>
         <template v-else>{{ $t("cloud-search.hero-title-plain") }}</template>
       </span>
-      <KeyShortcut char="k" :modifiers="['mod']" class="ml-auto" />
+      <KeyShortcut char="k" :modifiers="['mod']" class="ms-auto" />
     </button>
     <!-- The same chat the rail opens, one click from the bar every page has. It
          sits beside search rather than inside the palette because asking is the
@@ -30,7 +30,7 @@
       v-if="railAvailable"
       type="button"
       data-testid="search-ask"
-      class="border-base-content/15 hover:bg-base-300/60 flex shrink-0 items-center gap-1.5 rounded-r-md border-l px-3 text-sm transition-colors"
+      class="border-base-content/15 hover:bg-base-300/60 flex shrink-0 items-center gap-1.5 rounded-e-md border-s px-3 text-sm transition-colors"
       :class="chatOpen ? 'bg-base-300/60 text-base-content' : 'text-base-content/80'"
       :aria-pressed="chatOpen"
       :title="`${$t('cloud-rail.chat')} (${chatShortcut})`"

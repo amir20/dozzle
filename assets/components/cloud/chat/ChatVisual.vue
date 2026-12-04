@@ -12,7 +12,7 @@
       <span v-if="visual.hostName && visual.type !== 'host_usage'" class="text-base-content/50 truncate">{{
         visual.hostName
       }}</span>
-      <span v-if="aside" class="ml-auto shrink-0 font-mono tabular-nums">{{ aside }}</span>
+      <span v-if="aside" class="ms-auto shrink-0 font-mono tabular-nums">{{ aside }}</span>
     </div>
 
     <template v-if="visual.type === 'memory_vs_limit'">
@@ -31,6 +31,7 @@
           @hover-end="hovered = null"
         />
         <div
+          dir="ltr"
           v-if="range.from && range.to"
           class="text-base-content/40 mt-2 flex justify-between gap-2 font-mono tabular-nums"
           data-range
@@ -52,6 +53,7 @@
         @hover-end="hovered = null"
       />
       <div
+        dir="ltr"
         v-if="range.from && range.to"
         class="text-base-content/40 mt-2 flex justify-between gap-2 font-mono tabular-nums"
         data-range
@@ -76,6 +78,7 @@
         />
       </section>
       <div
+        dir="ltr"
         v-if="range.from && range.to"
         class="text-base-content/40 mt-2 flex justify-between gap-2 font-mono tabular-nums"
         data-range
@@ -98,7 +101,7 @@
         <div class="flex items-baseline gap-2">
           <span class="truncate font-mono">{{ row.container }}</span>
           <span v-if="row.hostName" class="text-base-content/50 truncate">{{ row.hostName }}</span>
-          <span class="ml-auto shrink-0 font-mono tabular-nums">{{ rankValue(row.value) }}</span>
+          <span class="ms-auto shrink-0 font-mono tabular-nums">{{ rankValue(row.value) }}</span>
         </div>
         <div class="bg-base-content/10 mt-0.5 h-1 rounded-full">
           <div class="bg-primary h-1 rounded-full" :style="{ width: `${(row.value / rankMax) * 100}%` }"></div>

@@ -1,4 +1,5 @@
 import type { RouteLocationNormalizedLoaded, Router } from "vue-router";
+import { isRtl } from "@/modules/i18n";
 
 /**
  * Routes that render a log stream. On a phone these are the pushed "detail" screens:
@@ -42,6 +43,8 @@ export function useEdgeSwipeBack(enabled: Ref<boolean>) {
   const EDGE = 24;
   const DISTANCE = 80;
   let start: { x: number; y: number } | undefined;
+  // Under rtl the screen a view was pushed from sits to the right, so the swipe mirrors.
+  const sign = () => (isRtl.value ? -1 : 1);
 
   useEventListener(
     window,
@@ -49,7 +52,9 @@ export function useEdgeSwipeBack(enabled: Ref<boolean>) {
     (e: TouchEvent) => {
       const touch = e.touches[0];
       start =
-        enabled.value && e.touches.length === 1 && touch.clientX <= EDGE
+        enabled.value &&
+        e.touches.length === 1 &&
+        (isRtl.value ? window.innerWidth - touch.clientX : touch.clientX) <= EDGE
           ? { x: touch.clientX, y: touch.clientY }
           : undefined;
     },
@@ -62,7 +67,7 @@ export function useEdgeSwipeBack(enabled: Ref<boolean>) {
     (e: TouchEvent) => {
       if (!start) return;
       const touch = e.changedTouches[0];
-      const dx = touch.clientX - start.x;
+      const dx = (touch.clientX - start.x) * sign();
       const dy = Math.abs(touch.clientY - start.y);
       start = undefined;
       // Mostly sideways, so a vertical scroll that began near the edge is left alone.

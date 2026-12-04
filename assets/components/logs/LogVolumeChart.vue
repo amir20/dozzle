@@ -1,5 +1,6 @@
 <template>
-  <div class="flex flex-col gap-1">
+  <div dir="ltr" class="flex flex-col gap-1">
+    <!-- A time axis runs left to right in every language, and the pointer math assumes it. -->
     <div
       ref="strip"
       class="border-base-content/15 relative flex touch-none items-end gap-px border-b select-none"

@@ -14,7 +14,7 @@
 
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <button type="button" class="truncate text-left font-semibold hover:underline" @click="editDestination">
+          <button type="button" class="truncate text-start font-semibold hover:underline" @click="editDestination">
             {{ destination.name }}
           </button>
           <!-- The type, unless the name already says it (the cloud destination is named after it). -->
@@ -38,7 +38,7 @@
 
         <!-- Which rules feed it, by name. A count said how much a delete would break but not what. -->
         <div class="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-          <span v-if="usedBy.length" class="text-base-content/60 mr-1">
+          <span v-if="usedBy.length" class="text-base-content/60 me-1">
             {{ $t("notifications.destination.used-by", usedBy.length) }}
           </span>
           <span

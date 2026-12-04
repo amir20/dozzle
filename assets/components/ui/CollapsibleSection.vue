@@ -2,7 +2,7 @@
   <section>
     <div class="mb-3 flex min-h-8 items-center gap-3">
       <button
-        class="icon-btn text-base-content/60 hover:text-base-content -ml-1 flex items-center gap-2 rounded-md px-1 py-0.5 transition-colors"
+        class="icon-btn text-base-content/60 hover:text-base-content -ms-1 flex items-center gap-2 rounded-md px-1 py-0.5 transition-colors"
         :aria-expanded="!collapsed"
         @click="collapsed = !collapsed"
       >
@@ -15,7 +15,7 @@
           {{ count.toLocaleString() }}
         </span>
       </button>
-      <div class="ml-auto flex items-center gap-2">
+      <div class="ms-auto flex items-center gap-2">
         <slot name="actions"></slot>
       </div>
     </div>

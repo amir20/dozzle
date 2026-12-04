@@ -43,7 +43,7 @@
       <div ref="scrollObserver" class="h-px"></div>
     </main>
 
-    <div class="mr-16 text-right" v-if="!historical">
+    <div class="me-16 text-end" v-if="!historical">
       <transition name="fade">
         <button
           class="icon-btn btn btn-primary text-primary-content fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] rounded-sm p-3 shadow-sm transition-colors md:bottom-8"

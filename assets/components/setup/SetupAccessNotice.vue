@@ -11,7 +11,7 @@
         <i18n-t scope="global" keypath="setup.actions.window-closed-env" tag="span">
           <template #envs>
             <template v-for="part in envParts" :key="part.key">
-              <code v-if="part.env" class="font-mono">{{ part.value }}</code>
+              <code v-if="part.env" dir="ltr" class="font-mono">{{ part.value }}</code>
               <template v-else>{{ part.value }}</template>
             </template>
           </template>

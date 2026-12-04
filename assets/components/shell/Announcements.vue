@@ -5,10 +5,10 @@
       <mdi:announcement v-else class="icon-wiggle -rotate-12" :class="iconClass" />
       <template v-if="unseenCount > 0">
         <span
-          class="bg-red absolute -top-1 -right-1.5 h-4 min-w-4 animate-ping rounded-full opacity-75 motion-reduce:animate-none"
+          class="bg-red absolute -end-1.5 -top-1 h-4 min-w-4 animate-ping rounded-full opacity-75 motion-reduce:animate-none"
         ></span>
         <span
-          class="bg-red absolute -top-1 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[0.625rem] leading-none font-bold text-white"
+          class="bg-red absolute -end-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[0.625rem] leading-none font-bold text-white"
         >
           {{ unseenCount > 9 ? "9+" : unseenCount }}
         </span>
@@ -23,7 +23,7 @@
                act on them. Left out of the dot, since it stays true until someone acts on it. -->
           <template v-if="available.length > 0">
             <button
-              class="hover:bg-base-300 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors"
+              class="hover:bg-base-300 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start transition-colors"
               @click="showDrawer(ContainerUpdatesDrawer, {}, 'lg')"
             >
               <span class="bg-info/10 text-info flex size-6 shrink-0 items-center justify-center rounded-full">
@@ -35,7 +35,7 @@
                 </span>
                 <span class="text-base-content/60 block truncate text-xs">{{ availableNames }}</span>
               </span>
-              <mdi:chevron-right class="size-4 shrink-0 opacity-40" />
+              <mdi:chevron-right class="size-4 shrink-0 opacity-40 rtl:-scale-x-100" />
             </button>
             <div class="bg-base-content/10 m-2 h-px"></div>
           </template>
@@ -56,7 +56,7 @@
                 </span>
                 <span class="text-base-content/60 block truncate font-mono text-xs">{{ mismatchedNames }}</span>
               </span>
-              <mdi:chevron-right class="size-4 shrink-0 opacity-40" />
+              <mdi:chevron-right class="size-4 shrink-0 opacity-40 rtl:-scale-x-100" />
             </RouterLink>
             <div class="bg-base-content/10 m-2 h-px"></div>
           </template>
@@ -66,7 +66,7 @@
           <template v-if="updates.length > 0">
             <button
               v-if="updates.length > SUMMARIZE_PAST"
-              class="hover:bg-base-300 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors"
+              class="hover:bg-base-300 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start transition-colors"
               :aria-expanded="showAllUpdates"
               @click="showAllUpdates = !showAllUpdates"
             >
@@ -167,7 +167,7 @@
           <template v-else>
             <button
               v-if="announcements.length > SUMMARIZE_PAST"
-              class="hover:bg-base-300 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors"
+              class="hover:bg-base-300 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start transition-colors"
               :aria-expanded="showAllReleases"
               @click="showAllReleases = !showAllReleases"
             >

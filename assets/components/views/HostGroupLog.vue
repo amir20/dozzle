@@ -1,10 +1,10 @@
 <template>
-  <NotFound v-if="groupHosts.length === 0" :title="$t('error.host-group-not-found', { name })">
+  <NotFound v-if="groupHosts.length === 0" :title="$t('error.host-group-not-found', { name: isolate(name) })">
     <template #icon><ph:computer-tower class="size-5" /></template>
   </NotFound>
   <ScrollableView :scrollable="scrollable" v-else>
     <template #header>
-      <div class="@container mx-2 flex items-center gap-2 md:ml-4">
+      <div class="@container mx-2 flex items-center gap-2 md:ms-4">
         <div class="flex flex-1 items-center gap-1.5 truncate md:gap-2">
           <ph:computer-tower />
           <div class="inline-flex font-mono text-sm">
@@ -17,7 +17,7 @@
             {{ $t("label.container", containers.length) }}
           </Tag>
         </div>
-        <MultiContainerStat class="ml-auto" :containers="containers" />
+        <MultiContainerStat class="ms-auto" :containers="containers" />
         <LogFilterMenu v-if="!isMobile" />
         <MultiContainerActionToolbar class="max-md:hidden" :name="name" @clear="viewer?.clear()" />
       </div>

@@ -8,7 +8,7 @@
         :title="previousLabel"
         @click="shift(-1)"
       >
-        <mdi:chevron-left />
+        <mdi:chevron-left class="rtl:-scale-x-100" />
       </button>
       <span class="text-sm font-semibold">{{ monthLabel }}</span>
       <button
@@ -19,7 +19,7 @@
         :disabled="atLastMonth"
         @click="shift(1)"
       >
-        <mdi:chevron-right />
+        <mdi:chevron-right class="rtl:-scale-x-100" />
       </button>
     </div>
     <div class="grid grid-cols-7 gap-y-0.5 text-center" role="grid">
@@ -126,8 +126,8 @@ const days = computed(() => {
         : between
           ? "bg-primary/15"
           : "hover:bg-base-300 rounded-md",
-      isStart && to && !isEnd ? "rounded-l-md" : "",
-      isEnd && from && !isStart ? "rounded-r-md" : "",
+      isStart && to && !isEnd ? "rounded-s-md" : "",
+      isEnd && from && !isStart ? "rounded-e-md" : "",
       endpoint && (!to || isStart === isEnd) ? "rounded-md" : "",
       !inMonth && !endpoint ? "text-base-content/30" : "",
       same(date, today) && !endpoint ? "underline decoration-2 underline-offset-4" : "",

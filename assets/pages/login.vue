@@ -87,7 +87,7 @@
             class="loading loading-spinner size-[1.15rem] opacity-60"
           ></span>
           <component v-else :is="iconFor(provider.icon)" class="size-[1.15rem] opacity-80" />
-          {{ $t("button.login-with", { provider: provider.name }) }}
+          {{ $t("button.login-with", { provider: isolate(provider.name) }) }}
         </a>
       </div>
     </div>

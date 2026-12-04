@@ -10,7 +10,7 @@
           v-for="suggestion in suggestions"
           :key="suggestion"
           type="button"
-          class="hover:bg-info/10 hover:text-info flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors"
+          class="hover:bg-info/10 hover:text-info flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm transition-colors"
           @click="ask(suggestion, view)"
         >
           <mdi:arrow-top-right class="text-info/60 size-4 shrink-0" />
@@ -75,7 +75,7 @@
       </ChatViewContext>
       <!-- Full height rather than input-sm: this is the one field on the
            surface and the thing people came here to type in. -->
-      <form class="input flex h-12 w-full items-center gap-1 pr-1" @submit.prevent="send">
+      <form class="input flex h-12 w-full items-center gap-1 pe-1" @submit.prevent="send">
         <input
           ref="composer"
           v-model="draft"
@@ -90,7 +90,7 @@
           :disabled="streaming || !draft.trim()"
           :aria-label="$t('cloud-chat.send')"
         >
-          <mdi:send class="size-4" />
+          <mdi:send class="size-4 rtl:-scale-x-100" />
         </button>
       </form>
     </div>

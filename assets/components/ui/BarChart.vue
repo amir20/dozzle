@@ -1,12 +1,14 @@
 <template>
   <div
     ref="chartContainer"
+    dir="ltr"
     class="relative min-w-0 touch-pan-y"
     @mousemove="onContainerHover"
     @mouseleave="onLeave"
     @touchstart="onContainerTouch"
     @touchmove="onContainerTouch"
   >
+    <!-- dir="ltr": a time axis runs left to right in every language, and the pointer math assumes it. -->
     <!-- Inside the root element rather than above it: a comment above compiles to
          a second root node in dev builds, and `wrapper.element` is then the
          comment, so every `trigger()` in the spec fires at nothing. Vue itself

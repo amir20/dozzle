@@ -85,7 +85,7 @@
 
       <InlineNotice v-if="error" type="error" class="mt-3">{{ error }}</InlineNotice>
       <InlineNotice v-else-if="added" type="success" class="mt-3">
-        {{ $t("setup.hosts.added", { name: added }) }}
+        {{ $t("setup.hosts.added", { name: isolate(added) }) }}
       </InlineNotice>
     </section>
 
@@ -98,7 +98,7 @@
           <div class="relative shrink-0">
             <HostIcon type="agent" class="size-4 opacity-60" />
             <span
-              class="ring-base-200 absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full ring-2"
+              class="ring-base-200 absolute -end-0.5 -bottom-0.5 size-1.5 rounded-full ring-2"
               :class="agent.hostId ? 'bg-success' : 'bg-error'"
             ></span>
           </div>

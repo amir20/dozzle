@@ -61,7 +61,7 @@
         <span v-if="autoUpdate.mode === 'off'" class="text-base-content/60 shrink-0 text-sm">
           {{ $t("setup.restart.off") }}
         </span>
-        <span v-else class="shrink-0 text-right text-sm">
+        <span v-else class="shrink-0 text-end text-sm">
           {{ $t(`setup.update.${autoUpdate.mode}`) }}
           <span class="text-base-content/60 block font-mono text-xs">{{ scheduleTime }}</span>
         </span>
@@ -93,7 +93,7 @@
                 class="text-base-content/60 block text-xs"
               >
                 <template #label>
-                  <code class="font-mono">{{ option === "all" ? OFF_LABEL : AUTO_LABEL }}</code>
+                  <code dir="ltr" class="font-mono">{{ option === "all" ? OFF_LABEL : AUTO_LABEL }}</code>
                 </template>
               </i18n-t>
             </span>
@@ -111,12 +111,12 @@
             class="text-base-content/60 mt-0.5 block text-xs"
           >
             <template #label>
-              <code class="font-mono">{{ savedContainers === "all" ? OFF_LABEL : AUTO_LABEL }}</code>
+              <code dir="ltr" class="font-mono">{{ savedContainers === "all" ? OFF_LABEL : AUTO_LABEL }}</code>
             </template>
           </i18n-t>
           <SetupLocked v-if="status.locked.updateContainers" env="DOZZLE_UPDATE_CONTAINERS" class="mt-1" />
         </span>
-        <span class="shrink-0 text-right text-sm">
+        <span class="shrink-0 text-end text-sm">
           {{ $t(`auto-update.mode-${savedContainers}`) }}
         </span>
       </div>
@@ -143,7 +143,7 @@
           </p>
           <i18n-t scope="global" keypath="auto-update.risky-hint" tag="p" class="text-base-content/60 mt-2 text-xs">
             <template #label>
-              <code class="font-mono">{{ OFF_LABEL }}</code>
+              <code dir="ltr" class="font-mono">{{ OFF_LABEL }}</code>
             </template>
           </i18n-t>
         </div>

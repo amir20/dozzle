@@ -143,7 +143,7 @@
       </InlineNotice>
 
       <div v-if="confirmingDiscard" class="flex flex-wrap items-center justify-end gap-2">
-        <span class="mr-auto text-sm">{{ $t("notifications.destination-form.discard-title") }}</span>
+        <span class="me-auto text-sm">{{ $t("notifications.destination-form.discard-title") }}</span>
         <button class="btn btn-sm" @click="confirmingDiscard = false">
           {{ $t("notifications.destination-form.discard-keep") }}
         </button>

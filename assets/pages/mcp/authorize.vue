@@ -8,9 +8,9 @@
           <p v-if="request" class="text-base-content/60 mt-1 text-sm">
             <i18n-t scope="global" keypath="mcp-authorize.subtitle">
               <template #client>
-                <span class="text-base-content font-semibold">{{
+                <bdi class="text-base-content font-semibold">{{
                   request.clientName || $t("mcp-authorize.unnamed-client")
-                }}</span>
+                }}</bdi>
               </template>
             </i18n-t>
           </p>
@@ -42,7 +42,7 @@
           </div>
           <div class="flex items-center justify-between gap-4 p-4">
             <span class="text-base-content/60">{{ $t("mcp-authorize.access-label") }}</span>
-            <span class="text-right">{{ $t("mcp-authorize.access-value") }}</span>
+            <span class="text-end">{{ $t("mcp-authorize.access-value") }}</span>
           </div>
           <div v-if="userName" class="flex items-center justify-between gap-4 p-4">
             <span class="text-base-content/60">{{ $t("mcp-authorize.user-label") }}</span>

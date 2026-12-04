@@ -16,7 +16,7 @@
     <template v-else>
       <div class="mb-4 flex items-center gap-2">
         <span class="truncate font-mono text-sm font-semibold">{{ container.name }}</span>
-        <div role="tablist" class="tabs tabs-box tabs-xs ml-auto shrink-0">
+        <div role="tablist" class="tabs tabs-box tabs-xs ms-auto shrink-0">
           <button
             v-for="option in windows"
             :key="option.value"
@@ -92,7 +92,7 @@
         />
 
         <!-- Where the window starts and ends, so its span reads without a hover. -->
-        <div class="text-base-content/40 mt-2 flex justify-between font-mono text-xs tabular-nums" data-range>
+        <div dir="ltr" class="text-base-content/40 mt-2 flex justify-between font-mono text-xs tabular-nums" data-range>
           <span>{{ clock.format(new Date(range.from)) }}</span>
           <span>{{ clock.format(new Date(range.to)) }}</span>
         </div>

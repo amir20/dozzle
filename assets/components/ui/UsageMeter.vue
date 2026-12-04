@@ -22,7 +22,7 @@
     </div>
     <div
       v-if="!hidePercent"
-      class="text-base-content/40 text-right font-mono"
+      class="text-base-content/40 text-end font-mono"
       :class="compact ? 'text-[0.6875rem]' : 'text-xs'"
     >
       {{ percent.toFixed(1) }}%

@@ -1,5 +1,6 @@
 import type { Ref } from "vue";
 
+/** Logical, like CSS: "right" and "start"/"end" mirror under `dir="rtl"`. */
 export type PopoverPlacement = "bottom-start" | "bottom-end" | "right-start" | "right-end";
 
 /** Viewport breathing room kept around a panel. */
@@ -47,15 +48,20 @@ export function useAnchoredPopover(
     const { offsetWidth: width, offsetHeight: height } = panel.value;
 
     const [side, align] = placement().split("-");
+    // Placements are read in the trigger's writing direction: under `dir="rtl"`, "right"
+    // opens toward the left and "start" lines up with the trigger's right edge.
+    const rtl = getComputedStyle(anchor.value).direction === "rtl";
     let left: number;
     let top: number;
 
     if (side === "right") {
-      left = rect.right + gap();
-      if (left + width > window.innerWidth - MARGIN) left = rect.left - width - gap();
+      const after = rect.right + gap();
+      const before = rect.left - width - gap();
+      if (rtl) left = before < MARGIN ? after : before;
+      else left = after + width > window.innerWidth - MARGIN ? before : after;
       top = align === "end" ? rect.bottom - height : rect.top;
     } else {
-      left = align === "end" ? rect.right - width : rect.left;
+      left = (align === "end") !== rtl ? rect.right - width : rect.left;
       top = rect.bottom + gap();
       // Flip above only when there is actually more room up there.
       if (top + height > window.innerHeight - MARGIN && rect.top > height) top = rect.top - height - gap();

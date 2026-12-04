@@ -10,7 +10,7 @@
         >{{ elapsed }}s</span
       >
     </div>
-    <ul v-if="visible.length" class="border-base-content/10 ml-1 space-y-0.5 border-l pl-3">
+    <ul v-if="visible.length" class="border-base-content/10 ms-1 space-y-0.5 border-s ps-3">
       <li v-if="hidden" class="text-base-content/40 text-xs">{{ $t("cloud-chat.earlier", { n: hidden }) }}</li>
       <li v-for="step in visible" :key="step.id">
         <ChatStepRow :step="step" />
@@ -26,10 +26,13 @@
       :aria-expanded="expanded"
       @click="expanded = !expanded"
     >
-      <mdi:chevron-right class="size-3.5 transition-transform" :class="expanded ? 'rotate-90' : ''" />
+      <mdi:chevron-right
+        class="size-3.5 transition-transform rtl:-scale-x-100"
+        :class="expanded ? 'rotate-90 rtl:-rotate-90' : ''"
+      />
       {{ $t("cloud-chat.worked-for", { time: seconds(ms ?? 0) }) }}
     </button>
-    <ul v-if="expanded" class="border-base-content/10 mt-1 ml-1.5 space-y-0.5 border-l pl-3">
+    <ul v-if="expanded" class="border-base-content/10 ms-1.5 mt-1 space-y-0.5 border-s ps-3">
       <li v-for="step in lookups" :key="step.id">
         <ChatStepRow :step="step" />
       </li>

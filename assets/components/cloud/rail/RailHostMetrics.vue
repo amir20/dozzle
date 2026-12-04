@@ -62,7 +62,7 @@
             <template v-if="!filter">
               <button
                 type="button"
-                class="hover:bg-base-300 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors"
+                class="hover:bg-base-300 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm transition-colors"
                 :class="{ 'bg-base-300': !selected }"
                 @click="pick(null, close)"
               >
@@ -76,14 +76,14 @@
               v-for="host in menuHosts"
               :key="host.id"
               type="button"
-              class="hover:bg-base-300 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors"
+              class="hover:bg-base-300 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start transition-colors"
               :class="{ 'bg-base-300': selected === host.id }"
               data-host-option
               @click="pick(host.id, close)"
             >
               <span class="min-w-0 flex-1 truncate font-mono text-sm">{{ host.name }}</span>
               <span v-if="host.hot" class="bg-warning size-1.5 shrink-0 rounded-full"></span>
-              <span class="text-base-content/60 w-12 shrink-0 text-right font-mono text-xs tabular-nums">
+              <span class="text-base-content/60 w-12 shrink-0 text-end font-mono text-xs tabular-nums">
                 {{ pct(host.stats.cpu.avg) }}
               </span>
             </button>
@@ -94,7 +94,7 @@
         </template>
       </Popover>
 
-      <div role="tablist" class="tabs tabs-box tabs-xs ml-auto shrink-0">
+      <div role="tablist" class="tabs tabs-box tabs-xs ms-auto shrink-0">
         <button
           v-for="option in windows"
           :key="option.value"
@@ -151,7 +151,7 @@
           class="btn btn-ghost btn-xs text-base-content/60"
           @click="selected = null"
         >
-          <mdi:arrow-left class="size-3.5" /> {{ $t("cloud-rail.scope-all-hosts") }}
+          <mdi:arrow-left class="size-3.5 rtl:-scale-x-100" /> {{ $t("cloud-rail.scope-all-hosts") }}
         </button>
       </div>
 
@@ -178,7 +178,7 @@
         />
       </section>
 
-      <div class="text-base-content/40 mt-3 flex justify-between font-mono text-xs tabular-nums" data-range>
+      <div dir="ltr" class="text-base-content/40 mt-3 flex justify-between font-mono text-xs tabular-nums" data-range>
         <span>{{ clock.format(new Date(view.range.from)) }}</span>
         <span>{{ clock.format(new Date(view.range.to)) }}</span>
       </div>
@@ -194,14 +194,14 @@
           <h4 class="text-base-content/60 text-xs font-semibold tracking-wide uppercase">
             {{ $t("cloud-rail.metrics-hosts") }}
           </h4>
-          <MetricTabs v-model="hostRank" :metrics="metrics" class="ml-auto" />
+          <MetricTabs v-model="hostRank" :metrics="metrics" class="ms-auto" />
         </div>
         <div class="border-base-content/15 bg-base-200/40 rounded-lg border p-1" data-host-ranking>
           <button
             v-for="row in rankedHosts"
             :key="row.id"
             type="button"
-            class="hover:bg-base-300 flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors"
+            class="hover:bg-base-300 flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-start transition-colors"
             @click="selected = row.id"
           >
             <span class="min-w-0 flex-1 truncate font-mono text-sm">{{ row.name }}</span>
@@ -223,12 +223,12 @@
                 :style="{ width: `${row.share}%` }"
               ></div>
             </div>
-            <span class="shrink-0 text-right font-mono text-xs whitespace-nowrap tabular-nums">
+            <span class="shrink-0 text-end font-mono text-xs whitespace-nowrap tabular-nums">
               <span class="font-semibold">{{ row.avg }}</span><span class="text-base-content/40">
                 · {{ row.peak }}</span
               >
             </span>
-            <mdi:chevron-right class="size-4 shrink-0 opacity-40" />
+            <mdi:chevron-right class="size-4 shrink-0 opacity-40 rtl:-scale-x-100" />
           </button>
         </div>
         <button
@@ -253,7 +253,7 @@
           <h4 class="text-base-content/60 text-xs font-semibold tracking-wide uppercase">
             {{ $t("cloud-rail.metrics-top") }}
           </h4>
-          <MetricTabs v-model="topRank" :metrics="metrics" class="ml-auto" />
+          <MetricTabs v-model="topRank" :metrics="metrics" class="ms-auto" />
         </div>
         <div class="border-base-content/15 bg-base-200/40 rounded-lg border p-1" data-top>
           <component
@@ -272,7 +272,7 @@
             <div class="bg-base-content/10 h-1.5 w-16 shrink-0 overflow-hidden rounded-full">
               <div class="bg-primary h-full rounded-full" :style="{ width: `${row.share}%` }"></div>
             </div>
-            <span class="shrink-0 text-right font-mono text-xs whitespace-nowrap tabular-nums">
+            <span class="shrink-0 text-end font-mono text-xs whitespace-nowrap tabular-nums">
               <span class="font-semibold">{{ row.avg }}</span><span class="text-base-content/40">
                 · {{ row.peak }}</span
               >

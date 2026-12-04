@@ -9,7 +9,7 @@
   <Transition name="scroll-progress">
     <div
       v-if="show"
-      class="rounded-box border-base-content/10 bg-base-200 flex items-center gap-2.5 border py-1.5 pr-2.5 pl-3 shadow-md"
+      class="rounded-box border-base-content/10 bg-base-200 flex items-center gap-2.5 border py-1.5 ps-3 pe-2.5 shadow-md"
     >
       <template v-if="available">
         <RelativeTime :date="date" class="text-base-content/80 text-xs whitespace-nowrap" />
@@ -23,7 +23,7 @@
         </div>
       </div>
 
-      <span v-if="available" class="text-base-content/50 w-8 text-right font-mono text-[0.65rem] tabular-nums">
+      <span v-if="available" class="text-base-content/50 w-8 text-end font-mono text-[0.65rem] tabular-nums">
         {{ Math.round(eased * 100) }}%
       </span>
     </div>

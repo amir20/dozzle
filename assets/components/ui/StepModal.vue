@@ -3,7 +3,7 @@
   <dialog ref="dialog" class="modal outline-none" autofocus @close="$emit('close')" @cancel="$emit('cancel', $event)">
     <div class="modal-box flex max-h-[90vh] w-full max-w-215 overflow-hidden p-0 max-md:flex-col md:h-160">
       <!-- Rail: where you are and how much is left. On a phone it collapses to a bar. -->
-      <aside class="bg-base-200/60 border-base-content/10 w-55 shrink-0 border-r p-5 max-md:hidden">
+      <aside class="bg-base-200/60 border-base-content/10 w-55 shrink-0 border-e p-5 max-md:hidden">
         <div class="text-base font-semibold">{{ title }}</div>
         <ol class="mt-5 flex flex-col gap-1">
           <li v-for="(step, i) in steps" :key="step.id">
@@ -12,7 +12,7 @@
             <component
               :is="step.selectable ? 'button' : 'div'"
               :type="step.selectable ? 'button' : undefined"
-              class="flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left"
+              class="flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-start"
               :class="{
                 'bg-base-300': step.state === 'current',
                 'hover:bg-base-300 transition-colors': step.selectable,
@@ -56,7 +56,7 @@
 
         <div class="border-base-content/10 bg-base-100 flex items-center gap-2 border-t px-8 py-4 max-md:px-5">
           <slot name="footer-start"></slot>
-          <div class="ml-auto flex items-center gap-2">
+          <div class="ms-auto flex items-center gap-2">
             <slot name="footer-end"></slot>
           </div>
         </div>

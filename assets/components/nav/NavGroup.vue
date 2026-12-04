@@ -1,8 +1,11 @@
 <template>
   <li>
-    <div class="group/header flex h-7 items-center gap-1 rounded-md pr-0.5 pl-1">
+    <div class="group/header flex h-7 items-center gap-1 rounded-md ps-1 pe-0.5">
       <button type="button" class="nav-group-toggle" :aria-expanded="open" @click="open = !open">
-        <mdi:chevron-right class="size-3.5 shrink-0 transition-transform duration-150" :class="{ 'rotate-90': open }" />
+        <mdi:chevron-right
+          class="size-3.5 shrink-0 transition-transform duration-150 rtl:-scale-x-100"
+          :class="{ 'rotate-90 rtl:-rotate-90': open }"
+        />
         <component :is="icon" v-if="icon" class="size-3.5 shrink-0" />
         <span class="truncate">{{ label }}</span>
         <span class="shrink-0 font-normal tabular-nums opacity-60" v-if="count !== undefined">{{ count }}</span>
@@ -18,7 +21,7 @@
       </div>
     </div>
 
-    <ul class="border-base-content/10 mt-0.5 ml-2.5 space-y-px border-l pl-1" v-show="open">
+    <ul class="border-base-content/10 ms-2.5 mt-0.5 space-y-px border-s ps-1" v-show="open">
       <slot />
     </ul>
   </li>
@@ -44,6 +47,6 @@ const open = defineModel<boolean>("open", { default: true });
  * uppercase micro-label — a namespace like `docker-compose-project` is already
  * long, and uppercase plus letter-spacing truncated it in a 15%-wide sidebar. */
 .nav-group-toggle {
-  @apply text-base-content/55 hover:text-base-content/90 flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-sm font-semibold transition-colors;
+  @apply text-base-content/55 hover:text-base-content/90 flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-start text-sm font-semibold transition-colors;
 }
 </style>

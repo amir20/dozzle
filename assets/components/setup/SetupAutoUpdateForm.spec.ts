@@ -137,7 +137,7 @@ describe("SetupAutoUpdateForm", () => {
       messages: { en: { setup: { actions: { locked: "Set by {env}" } } } },
     });
     const wrapper = mount(SetupAutoUpdateForm, { props: { status: s }, global: { plugins: [named] } });
-    expect(wrapper.text()).toContain("Set by DOZZLE_AUTO_UPDATE_TIME / --auto-update-time");
+    expect(wrapper.text()).toContain("Set by \u2068DOZZLE_AUTO_UPDATE_TIME / --auto-update-time\u2069");
     expect(wrapper.text()).toContain("UTC");
   });
 

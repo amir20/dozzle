@@ -25,7 +25,7 @@
           min="1"
           step="1"
           required
-          class="input input-sm ml-auto w-24 text-right font-mono"
+          class="input input-sm ms-auto w-24 text-end font-mono"
           data-testid="scale-replicas"
         />
       </label>

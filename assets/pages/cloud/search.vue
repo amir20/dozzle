@@ -13,7 +13,7 @@
             }}</span>
           </p>
         </div>
-        <span v-if="cloudSearch.available.value" class="status-pill status-pill-primary ml-auto shrink-0">
+        <span v-if="cloudSearch.available.value" class="status-pill status-pill-primary ms-auto shrink-0">
           <mdi:flash class="size-3" /> {{ $t("cloud-search.hero-pill-indexed") }}
         </span>
       </header>
@@ -92,7 +92,7 @@
         <li v-for="(hit, i) in visibleHits" :key="`${keyOf(hit)}-${i}`">
           <button
             type="button"
-            class="hover:bg-base-300 grid w-full grid-cols-[auto_auto_1fr] items-center gap-x-3 gap-y-1 px-4 py-2 text-left transition-colors md:grid-cols-[8.5rem_4.5rem_minmax(0,12rem)_minmax(0,1fr)_auto]"
+            class="hover:bg-base-300 grid w-full grid-cols-[auto_auto_1fr] items-center gap-x-3 gap-y-1 px-4 py-2 text-start transition-colors md:grid-cols-[8.5rem_4.5rem_minmax(0,12rem)_minmax(0,1fr)_auto]"
             :aria-expanded="expanded === keyOf(hit)"
             @click="expanded = expanded === keyOf(hit) ? null : keyOf(hit)"
           >
@@ -108,7 +108,7 @@
               <template v-if="summaryOf(hit).rest">
                 <span v-html="highlight(summaryOf(hit).text, committedQuery)"></span>
                 <JsonFormatted
-                  class="ml-2 opacity-50"
+                  class="ms-2 opacity-50"
                   :value="summaryOf(hit).rest"
                   :highlight="committedQuery"
                   :block="false"

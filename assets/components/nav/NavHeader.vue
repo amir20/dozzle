@@ -1,7 +1,7 @@
 <template>
   <div class="mb-2 flex h-7 shrink-0 items-center gap-1">
     <button type="button" class="icon-btn nav-btn" v-if="back" :title="back" :aria-label="back" @click="$emit('back')">
-      <mdi:chevron-left class="size-4" />
+      <mdi:chevron-left class="size-4 rtl:-scale-x-100" />
     </button>
 
     <!-- The filter takes over the title's slot rather than adding a row, so a short

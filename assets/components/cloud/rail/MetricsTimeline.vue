@@ -8,7 +8,8 @@
     Alerts are the same AlertDot the container table uses, so one alert looks
     and behaves like itself everywhere, "Show me the lines" included.
   -->
-  <div v-if="marks.length" class="relative h-3" data-timeline>
+  <!-- Left to right in every language: it shares its time axis with the bars above. -->
+  <div v-if="marks.length" dir="ltr" class="relative h-3" data-timeline>
     <div class="bg-base-content/10 absolute inset-x-0 top-1/2 h-px"></div>
     <div
       v-for="mark in marks"

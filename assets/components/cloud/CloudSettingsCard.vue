@@ -78,7 +78,7 @@
           </span>
           <span class="status-pill status-pill-primary">{{ cloudStatus.plan.name }}</span>
           <span class="text-base-content/50 truncate text-sm">{{ cloudStatus.user.email }}</span>
-          <div class="ml-auto flex gap-2">
+          <div class="ms-auto flex gap-2">
             <a :href="cloudUrl" target="_blank" rel="noreferrer noopener" class="btn btn-sm">
               {{ $t("cloud.dashboard") }}
             </a>
@@ -121,7 +121,9 @@
             <summary
               class="text-base-content/60 hover:text-base-content inline-flex cursor-pointer list-none items-center gap-1 text-xs transition-colors [&::-webkit-details-marker]:hidden"
             >
-              <mdi:chevron-right class="size-3.5 transition-transform group-open:rotate-90" />
+              <mdi:chevron-right
+                class="size-3.5 transition-transform group-open:rotate-90 rtl:-scale-x-100 rtl:group-open:-rotate-90"
+              />
               {{ $t("cloud.privacy.details-link") }}
             </summary>
 

@@ -114,7 +114,7 @@ describe("<HostPruneSchedule />", () => {
     const wrapper = mountIt();
     expect(wrapper.find("input").exists()).toBe(false);
     expect(wrapper.text()).toContain("Daily");
-    expect(wrapper.text()).toContain("Set by DOZZLE_AUTO_CLEANUP / --auto-cleanup");
+    expect(wrapper.text()).toContain("Set by \u2068DOZZLE_AUTO_CLEANUP / --auto-cleanup\u2069");
   });
 
   test("says what the last run did", () => {

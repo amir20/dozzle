@@ -43,7 +43,7 @@
     <div
       v-if="usage.period"
       class="text-base-content/40 font-mono"
-      :class="[compact ? 'text-[0.6875rem]' : 'text-xs', row ? 'text-right' : '']"
+      :class="[compact ? 'text-[0.6875rem]' : 'text-xs', row ? 'text-end' : '']"
     >
       {{ usage.period }}
     </div>

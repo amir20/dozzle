@@ -6,7 +6,7 @@
           <th
             v-for="column in columns"
             :key="column"
-            class="border-base-content/15 text-base-content/50 border-b px-3 py-2 text-left font-mono text-xs font-medium whitespace-nowrap"
+            class="border-base-content/15 text-base-content/50 border-b px-3 py-2 text-start font-mono text-xs font-medium whitespace-nowrap"
           >
             {{ column }}
           </th>
@@ -31,7 +31,7 @@
   <table class="w-full border-collapse text-sm" v-else>
     <thead>
       <tr>
-        <th v-for="i in 3" :key="i" class="border-base-content/15 border-b px-3 py-2 text-left">
+        <th v-for="i in 3" :key="i" class="border-base-content/15 border-b px-3 py-2 text-start">
           <div class="bg-base-content/50 h-3 w-20 animate-pulse rounded opacity-50"></div>
         </th>
       </tr>

@@ -60,7 +60,7 @@
                           {{ other.hostLabel }}
                         </span>
                       </div>
-                      <div class="flex flex-col text-right font-sans leading-tight">
+                      <div class="flex flex-col text-end font-sans leading-tight">
                         <span class="text-xs">{{ other.state }}</span>
                         <RelativeTime :date="lastTransition(other)" class="text-base-content/50 text-[11px]" />
                       </div>
@@ -76,7 +76,7 @@
                     >
                       <mdi:delete-outline class="text-base-content/50 size-3" />
                       <span class="text-base-content/70 font-mono text-xs">{{ gone.id.slice(0, 12) }}</span>
-                      <div class="flex flex-col text-right font-sans leading-tight">
+                      <div class="flex flex-col text-end font-sans leading-tight">
                         <span class="text-base-content/70 text-xs">{{ $t("removed-container.pill") }}</span>
                         <RelativeTime :date="new Date(gone.removedAt)" class="text-base-content/50 text-[11px]" />
                       </div>
@@ -125,7 +125,7 @@
       <span
         v-if="container.imageVersion"
         class="text-base-content/35 min-w-0 truncate"
-        :title="$t('toolbar.image-version', { image: imageTag, version: container.imageVersion })"
+        :title="$t('toolbar.image-version', { image: isolate(imageTag), version: isolate(container.imageVersion) })"
         >({{ container.imageVersion }})</span
       >
       <mdi:content-copy class="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />

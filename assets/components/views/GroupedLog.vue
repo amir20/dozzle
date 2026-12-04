@@ -1,11 +1,11 @@
 <template>
   <ScrollableView :scrollable="scrollable" v-if="found && ready">
     <template #header>
-      <div class="@container mx-2 flex items-center gap-2 md:ml-4">
+      <div class="@container mx-2 flex items-center gap-2 md:ms-4">
         <ContainerDropdown :containers="group.containers">
           {{ $t("label.container", group.containers.length) }}
         </ContainerDropdown>
-        <MultiContainerStat class="ml-auto" :containers="group.containers" />
+        <MultiContainerStat class="ms-auto" :containers="group.containers" />
         <LogFilterMenu v-if="!isMobile" />
         <MultiContainerActionToolbar class="max-md:hidden" :name="group.name" @clear="viewer?.clear()" />
       </div>

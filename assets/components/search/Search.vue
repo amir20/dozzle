@@ -10,14 +10,14 @@
       class="pointer-events-none fixed z-50 flex w-full justify-end p-2"
       v-show="showSearch"
       ref="container"
-      :style="[style, { paddingRight: railOffset ? `${railOffset + 8}px` : undefined }]"
+      :style="[style, { paddingInlineEnd: railOffset ? `${railOffset + 8}px` : undefined }]"
     >
       <!-- Primary on the border, not on a filled control: this is the one thing
            on screen the user is driving while it is open, and a neutral card
            floating over the stream did not say so. -->
       <div
         ref="card"
-        class="rounded-box border-primary/40 bg-base-200 focus-within:border-primary/80 pointer-events-auto flex max-w-full items-center gap-1.5 border py-1.5 pr-1.5 pl-1 shadow-lg transition-colors"
+        class="rounded-box border-primary/40 bg-base-200 focus-within:border-primary/80 pointer-events-auto flex max-w-full items-center gap-1.5 border py-1.5 ps-1 pe-1.5 shadow-lg transition-colors"
         :class="{ 'border-warning/60!': !isValidQuery }"
         :data-invalid="!isValidQuery || undefined"
         data-testid="search-box"

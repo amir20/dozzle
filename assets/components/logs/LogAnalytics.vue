@@ -1,7 +1,7 @@
 <template>
-  <!-- pr-24 keeps the title clear of the drawer's maximize/close buttons, which
+  <!-- pe-24 keeps the title clear of the drawer's maximize/close buttons, which
        float over this slot. -->
-  <header class="border-base-content/10 flex flex-wrap items-center gap-x-3 gap-y-1 border-b pr-24 pb-4">
+  <header class="border-base-content/10 flex flex-wrap items-center gap-x-3 gap-y-1 border-b pe-24 pb-4">
     <ph:file-sql class="text-primary size-6 shrink-0" />
     <h1 class="text-base font-semibold">{{ $t("analytics.title") }}</h1>
     <h2 class="text-base-content/55 flex min-w-0 items-center text-xs">
@@ -16,7 +16,7 @@
     </h2>
     <label
       v-if="single && (previous.length || merged)"
-      class="text-base-content/70 ml-auto flex items-center gap-2 text-xs"
+      class="text-base-content/70 ms-auto flex items-center gap-2 text-xs"
       :class="{ 'opacity-50': !canToggleMerged }"
     >
       <input
@@ -34,7 +34,7 @@
     <section class="flex flex-col gap-2">
       <div class="flex items-center gap-3">
         <div class="field-label">{{ $t("analytics.query") }}</div>
-        <div class="text-base-content/40 ml-auto flex items-center gap-1.5 text-xs">
+        <div class="text-base-content/40 ms-auto flex items-center gap-1.5 text-xs">
           <KeyShortcut char="&crarr;" :modifiers="['mod']" />
           {{ $t("analytics.run") }}
         </div>
@@ -67,7 +67,9 @@
 
       <details class="group">
         <summary class="text-base-content/50 hover:text-base-content/80 flex w-fit cursor-pointer items-center gap-1">
-          <ph:caret-right class="size-3 transition-transform group-open:rotate-90" />
+          <ph:caret-right
+            class="size-3 transition-transform group-open:rotate-90 rtl:-scale-x-100 rtl:group-open:-rotate-90"
+          />
           <span class="field-label">{{ $t("analytics.columns") }}</span>
           <span class="text-xs opacity-60">{{ columns.length }}</span>
         </summary>
@@ -106,7 +108,7 @@
         </p>
 
         <Popover
-          class="ml-auto shrink-0"
+          class="ms-auto shrink-0"
           placement="bottom-end"
           panel-class="bg-base-200 rounded-box w-44 p-2 shadow-sm"
           v-if="canExport"

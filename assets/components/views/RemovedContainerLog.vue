@@ -4,7 +4,7 @@
     <template #header v-if="removed || firstHit">
       <!-- The live view's title row, so a removed container reads like any other one;
            what is gone (state, live actions) is said by the state label and the menu instead. -->
-      <div class="@container mx-2 flex min-w-0 items-center gap-1 md:ml-4 md:gap-2">
+      <div class="@container mx-2 flex min-w-0 items-center gap-1 md:ms-4 md:gap-2">
         <ContainerTitle :container="containers[0]" :pinnable="false" />
         <!-- The live strip's place, holding the minutes before it stopped. -->
         <StoppedContainerStat v-if="cloud" class="lg:hidden lg:@3xl:flex" :host :id />
@@ -64,7 +64,7 @@
     </template>
 
     <div v-if="!cloud" class="text-base-content/60 p-4 text-sm" data-testid="removed-local">
-      <p>{{ $t("removed-container.local-only", { name, time: removedAgo }) }}</p>
+      <p>{{ $t("removed-container.local-only", { name: isolate(name), time: removedAgo }) }}</p>
       <p class="mt-1">
         {{ $t("removed-container.cloud-keeps") }}
         <router-link to="/settings/cloud" class="link">{{ $t("cloud-search.cta-settings") }}</router-link>

@@ -27,7 +27,7 @@
       :aria-label="$t('label.hide-sidebar')"
       @click="collapseNav = true"
     >
-      <mdi:chevron-left class="size-5" />
+      <mdi:chevron-left class="size-5 rtl:-scale-x-100" />
     </button>
   </aside>
 </template>

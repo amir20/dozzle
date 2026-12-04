@@ -9,7 +9,9 @@
       <span class="flex size-5 shrink-0 items-center justify-center" v-if="$slots.icon">
         <slot name="icon" />
       </span>
-      <span class="min-w-0 flex-1 truncate">
+      <!-- Names are mostly Latin: dir="auto" keeps a long one truncating at its own end
+           under rtl, and text-right keeps a short one on the right edge with the rest. -->
+      <span dir="auto" class="min-w-0 flex-1 truncate rtl:text-right">
         <slot>{{ label }}</slot>
       </span>
       <span class="flex shrink-0 items-center gap-1" v-if="$slots.trailing">
@@ -48,7 +50,7 @@ const bindings = computed(() => (to ? { to, activeClass: "is-active" } : { type:
 @reference "@/main.css";
 
 .nav-item {
-  @apply text-base-content/85 hover:text-base-content hover:bg-base-content/8 relative flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-[0.9375rem] transition-colors;
+  @apply text-base-content/85 hover:text-base-content hover:bg-base-content/8 relative flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-start text-[0.9375rem] transition-colors;
 }
 
 /* Tinted rather than filled: a solid primary block on the selected row shouted

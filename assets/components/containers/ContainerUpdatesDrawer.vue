@@ -1,7 +1,7 @@
 <template>
   <div ref="root" class="flex min-h-full flex-col">
     <div class="space-y-6 p-4 pb-8">
-      <div class="pr-20">
+      <div class="pe-20">
         <h2 class="text-2xl font-bold">{{ $t("updates.title") }}</h2>
         <p class="text-base-content/60">
           {{ showingJob ? $t("updates.subtitle-running") : $t("updates.subtitle") }}
@@ -104,7 +104,7 @@
               <div v-if="checkOnly(container)" class="text-base-content/60 mt-1 text-xs">
                 <i18n-t scope="global" keypath="updates.check-only">
                   <template #label>
-                    <code class="font-mono">{{ UPDATE_LABEL }}=check</code>
+                    <code dir="ltr" class="font-mono">{{ UPDATE_LABEL }}=check</code>
                   </template>
                 </i18n-t>
               </div>
@@ -137,7 +137,7 @@
         </i18n-t>
         <i18n-t scope="global" v-else keypath="updates.auto-footnote">
           <template #label>
-            <code class="font-mono">{{ UPDATE_LABEL }}=auto</code>
+            <code dir="ltr" class="font-mono">{{ UPDATE_LABEL }}=auto</code>
           </template>
         </i18n-t>
       </p>
@@ -146,16 +146,16 @@
     <div
       class="bg-base-100 border-base-content/10 sticky -bottom-6 z-10 -mx-6 mt-auto -mb-6 flex flex-wrap items-center gap-2 border-t px-10 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
     >
-      <span v-if="!config.enableUpdates" class="text-base-content/60 mr-auto text-xs">
+      <span v-if="!config.enableUpdates" class="text-base-content/60 me-auto text-xs">
         {{ $t("updates.read-only") }}
       </span>
-      <span v-else-if="!showingJob && selfSelected" class="text-base-content/60 mr-auto text-xs">
+      <span v-else-if="!showingJob && selfSelected" class="text-base-content/60 me-auto text-xs">
         {{ $t("updates.self-last") }}
       </span>
-      <span v-else-if="showingJob && job" class="text-base-content/60 mr-auto font-mono text-xs">
+      <span v-else-if="showingJob && job" class="text-base-content/60 me-auto font-mono text-xs">
         {{ $t("updates.progress", { done: finishedCount, total: job.items.length }) }}
       </span>
-      <div class="ml-auto flex items-center gap-2">
+      <div class="ms-auto flex items-center gap-2">
         <button
           v-if="!showingJob && config.imageCheckMode !== 'off'"
           type="button"

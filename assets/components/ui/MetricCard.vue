@@ -12,7 +12,7 @@
         <component :is="icon" class="size-3.5 shrink-0" />
         <span class="truncate">{{ label }}</span>
       </div>
-      <span class="text-base-content/40 ml-auto shrink-0 text-xs tabular-nums">{{ capacity }}</span>
+      <span class="text-base-content/40 ms-auto shrink-0 text-xs tabular-nums">{{ capacity }}</span>
     </div>
 
     <div class="mt-0.5 text-xl leading-tight font-semibold tabular-nums">
