@@ -32,7 +32,14 @@
     <template #left>
       <ul class="space-y-px">
         <template v-if="!hasHostGroups">
-          <HostNavItem v-for="host in hosts" :key="host.id" :host="host" @click="setHost(host.id)" />
+          <HostNavItem
+            v-for="host in orderedHosts.flat"
+            :key="host.id"
+            :host="host"
+            :pinned="pinnedHosts.has(hostPinKey(host.id))"
+            @update:pinned="setPinned(hostPinKey(host.id), $event)"
+            @click="setHost(host.id)"
+          />
         </template>
 
         <template v-else v-for="[groupName, groupHosts] in groupedHostEntries" :key="groupName || '__ungrouped__'">
@@ -40,18 +47,36 @@
             v-if="groupName"
             :label="groupName"
             :count="groupHosts.length"
-            :icon="Folder"
+            :icon="pinnedHosts.has(groupPinKey(groupName)) ? Pin : Folder"
             :open="!collapsedHostGroups.has(groupName)"
             @update:open="setCollapsed(collapsedHostGroups, groupName, $event)"
           >
             <template #actions>
+              <NavPinButton
+                :pinned="pinnedHosts.has(groupPinKey(groupName))"
+                @update:pinned="setPinned(groupPinKey(groupName), $event)"
+              />
               <NavMergeLink :to="{ name: '/host-group/[name]', params: { name: groupName } }" />
             </template>
-            <HostNavItem v-for="host in groupHosts" :key="host.id" :host="host" @click="setHost(host.id)" />
+            <HostNavItem
+              v-for="host in groupHosts"
+              :key="host.id"
+              :host="host"
+              :pinned="pinnedHosts.has(hostPinKey(host.id))"
+              @update:pinned="setPinned(hostPinKey(host.id), $event)"
+              @click="setHost(host.id)"
+            />
           </NavGroup>
 
           <template v-else>
-            <HostNavItem v-for="host in groupHosts" :key="host.id" :host="host" @click="setHost(host.id)" />
+            <HostNavItem
+              v-for="host in groupHosts"
+              :key="host.id"
+              :host="host"
+              :pinned="pinnedHosts.has(hostPinKey(host.id))"
+              @update:pinned="setPinned(hostPinKey(host.id), $event)"
+              @click="setHost(host.id)"
+            />
           </template>
         </template>
 
@@ -143,7 +168,8 @@
 <script lang="ts" setup>
 import { Container } from "@/models/Container";
 import type { RemovedContainer } from "@/types/generated/container";
-import { sessionHost } from "@/composable/app/storage";
+import { sessionHost, pinnedHosts } from "@/composable/app/storage";
+import { orderHosts, hostPinKey, groupPinKey } from "@/composable/nav/hostOrder";
 import { useStreamedContainers } from "@/composable/containers/streamedContainers";
 import { showAllContainers, groupContainers } from "@/stores/settings";
 import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
@@ -173,25 +199,13 @@ const selectedHost = computed(() => (sessionHost.value ? hosts.value[sessionHost
 
 const hasHostGroups = computed(() => Object.values(hosts.value).some((h) => h.group));
 
-const groupedHostEntries = computed(() => {
-  const groups: Record<string, (typeof hosts.value)[string][]> = {};
-  const ungrouped: (typeof hosts.value)[string][] = [];
+const orderedHosts = computed(() => orderHosts(Object.values(hosts.value), pinnedHosts.value));
+const groupedHostEntries = computed(() => orderedHosts.value.groups);
 
-  for (const host of Object.values(hosts.value)) {
-    if (host.group) {
-      groups[host.group] ||= [];
-      groups[host.group].push(host);
-    } else {
-      ungrouped.push(host);
-    }
-  }
-
-  const entries = Object.entries(groups).sort(([a], [b]) => a.localeCompare(b)) as [string, typeof ungrouped][];
-  if (ungrouped.length > 0) {
-    entries.push(["", ungrouped]);
-  }
-  return entries;
-});
+const setPinned = (key: string, pinned: boolean) => {
+  if (pinned) pinnedHosts.value.add(key);
+  else pinnedHosts.value.delete(key);
+};
 
 const collapsedGroups = useProfileStorage("collapsedGroups", new Set<string>());
 const collapsedHostGroups = useProfileStorage("collapsedHostGroups", new Set<string>());

@@ -176,6 +176,7 @@ declare global {
   const groupByDay: typeof import('./utils/index').groupByDay
   const groupContainers: typeof import('./stores/settings').groupContainers
   const groupK8sOwners: typeof import('./stores/k8s').groupK8sOwners
+  const groupPinKey: typeof import('./composable/nav/hostOrder').groupPinKey
   const guardSettingsRoutes: typeof import('./composable/app/settingsPages').guardSettingsRoutes
   const h: typeof import('vue').h
   const hasIcon: typeof import('./utils/index').hasIcon
@@ -185,6 +186,7 @@ declare global {
   const highlightErrors: typeof import('./stores/settings').highlightErrors
   const highlightSubstringInHtml: typeof import('./utils/index').highlightSubstringInHtml
   const hitToLogEvent: typeof import('./composable/cloud/removedContainerLogs').hitToLogEvent
+  const hostPinKey: typeof import('./composable/nav/hostOrder').hostPinKey
   const hostStats: typeof import('./composable/cloud/hostMetrics').hostStats
   const hourStyle: typeof import('./stores/settings').hourStyle
   const hoverSpan: typeof import('./composable/cloud/metricsTime').hoverSpan
@@ -284,6 +286,7 @@ declare global {
   const onUnmounted: typeof import('vue').onUnmounted
   const onUpdated: typeof import('vue').onUpdated
   const onWatcherCleanup: typeof import('vue').onWatcherCleanup
+  const orderHosts: typeof import('./composable/nav/hostOrder').orderHosts
   const ownerMembershipLabel: typeof import('./stores/k8s').ownerMembershipLabel
   const ownsViewContext: typeof import('@/composable/logs/viewContext').ownsViewContext
   const parseMessage: typeof import('./composable/logs/loadBetween').parseMessage
@@ -294,6 +297,7 @@ declare global {
   const payloadMode: typeof import('./composable/editor/templateEditor').payloadMode
   const persistentVisibleKeysForContainer: typeof import('./composable/app/storage').persistentVisibleKeysForContainer
   const pinnedContainers: typeof import('./composable/app/storage').pinnedContainers
+  const pinnedHosts: typeof import('./composable/app/storage').pinnedHosts
   const postContainerLogs: typeof import('./composable/logs/containerLogs').postContainerLogs
   const problemAt: typeof import('./composable/cloud/alertsTimeline').problemAt
   const provide: typeof import('vue').provide
@@ -1023,6 +1027,7 @@ declare module 'vue' {
     readonly groupByDay: UnwrapRef<typeof import('./utils/index')['groupByDay']>
     readonly groupContainers: UnwrapRef<typeof import('./stores/settings')['groupContainers']>
     readonly groupK8sOwners: UnwrapRef<typeof import('./stores/k8s')['groupK8sOwners']>
+    readonly groupPinKey: UnwrapRef<typeof import('./composable/nav/hostOrder')['groupPinKey']>
     readonly guardSettingsRoutes: UnwrapRef<typeof import('./composable/app/settingsPages')['guardSettingsRoutes']>
     readonly h: UnwrapRef<typeof import('vue')['h']>
     readonly hasIcon: UnwrapRef<typeof import('./utils/index')['hasIcon']>
@@ -1030,6 +1035,7 @@ declare module 'vue' {
     readonly hiddenColumns: UnwrapRef<typeof import('./stores/settings')['hiddenColumns']>
     readonly highlightErrors: UnwrapRef<typeof import('./stores/settings')['highlightErrors']>
     readonly hitToLogEvent: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['hitToLogEvent']>
+    readonly hostPinKey: UnwrapRef<typeof import('./composable/nav/hostOrder')['hostPinKey']>
     readonly hostStats: UnwrapRef<typeof import('./composable/cloud/hostMetrics')['hostStats']>
     readonly hourStyle: UnwrapRef<typeof import('./stores/settings')['hourStyle']>
     readonly hoverSpan: UnwrapRef<typeof import('./composable/cloud/metricsTime')['hoverSpan']>
@@ -1125,6 +1131,7 @@ declare module 'vue' {
     readonly onUnmounted: UnwrapRef<typeof import('vue')['onUnmounted']>
     readonly onUpdated: UnwrapRef<typeof import('vue')['onUpdated']>
     readonly onWatcherCleanup: UnwrapRef<typeof import('vue')['onWatcherCleanup']>
+    readonly orderHosts: UnwrapRef<typeof import('./composable/nav/hostOrder')['orderHosts']>
     readonly ownerMembershipLabel: UnwrapRef<typeof import('./stores/k8s')['ownerMembershipLabel']>
     readonly parseMessage: UnwrapRef<typeof import('./composable/logs/loadBetween')['parseMessage']>
     readonly parseRange: UnwrapRef<typeof import('./composable/logs/timeRange')['parseRange']>
@@ -1134,6 +1141,7 @@ declare module 'vue' {
     readonly payloadMode: UnwrapRef<typeof import('./composable/editor/templateEditor')['payloadMode']>
     readonly persistentVisibleKeysForContainer: UnwrapRef<typeof import('./composable/app/storage')['persistentVisibleKeysForContainer']>
     readonly pinnedContainers: UnwrapRef<typeof import('./composable/app/storage')['pinnedContainers']>
+    readonly pinnedHosts: UnwrapRef<typeof import('./composable/app/storage')['pinnedHosts']>
     readonly postContainerLogs: UnwrapRef<typeof import('./composable/logs/containerLogs')['postContainerLogs']>
     readonly problemAt: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['problemAt']>
     readonly provide: UnwrapRef<typeof import('vue')['provide']>

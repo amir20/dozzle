@@ -1,10 +1,10 @@
 <template>
-  <li>
+  <li class="group/nav-row relative">
     <component
       :is="tag"
       v-bind="{ ...bindings, ...$attrs }"
       class="nav-item group/nav-item"
-      :class="{ 'is-active': active, 'is-muted': muted }"
+      :class="{ 'is-active': active, 'is-muted': muted, 'has-actions': $slots.actions }"
     >
       <span class="flex size-5 shrink-0 items-center justify-center" v-if="$slots.icon">
         <slot name="icon" />
@@ -18,6 +18,10 @@
         <slot name="trailing" />
       </span>
     </component>
+    <!-- A sibling of the row, not inside it: a button can't nest in the row's button or link. -->
+    <span class="absolute inset-y-0 right-1 flex items-center" v-if="$slots.actions">
+      <slot name="actions" />
+    </span>
   </li>
 </template>
 
@@ -63,6 +67,19 @@ const bindings = computed(() => (to ? { to, activeClass: "is-active" } : { type:
  * carries the active row's tint in the accent colour instead. */
 .nav-item.is-merged {
   @apply text-secondary bg-secondary/12 font-medium;
+}
+
+.nav-item.has-actions {
+  /* Room for the actions only while they show, so an idle row keeps its whole label.
+   * Here rather than as utilities on the element: this scoped px-2 is unlayered and
+   * would win over any layered pr-* utility. */
+  @apply max-md:pr-8;
+}
+
+li:hover > .nav-item.has-actions,
+li:has(.nav-btn:focus-visible) > .nav-item.has-actions,
+.nav-item.has-actions.keep-actions {
+  @apply pr-8;
 }
 
 .nav-item.is-muted {

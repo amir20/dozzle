@@ -55,6 +55,7 @@ export interface Profile {
   releaseSeen?: string;
   collapsedGroups?: Set<string>;
   collapsedHostGroups?: Set<string>;
+  pinnedHosts?: Set<string>;
   cloudWelcomeShown?: boolean;
   dismissedImageUpdates?: Set<string>;
   dismissedLinkHint?: boolean;

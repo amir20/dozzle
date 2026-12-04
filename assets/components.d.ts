@@ -288,6 +288,7 @@ declare module 'vue' {
     NavItem: typeof import('./components/nav/NavItem.vue')['default']
     NavMergeLink: typeof import('./components/nav/NavMergeLink.vue')['default']
     NavOverflow: typeof import('./components/nav/NavOverflow.vue')['default']
+    NavPinButton: typeof import('./components/nav/NavPinButton.vue')['default']
     NotFound: typeof import('./components/ui/NotFound.vue')['default']
     'Octicon:container24': typeof import('~icons/octicon/container24')['default']
     'Octicon:download24': typeof import('~icons/octicon/download24')['default']
