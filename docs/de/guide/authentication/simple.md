@@ -1,7 +1,7 @@
 ---
 title: Einfache Authentifizierung
 description: Richte die einfache Authentifizierung von Dozzle mit einer users.yml ein und lege mit Filtern und Rollen fest, welche Docker-Container jeder Benutzer sieht und was er tun darf.
-sourceHash: 55559abc133e
+sourceHash: 366299a7ddbc
 ---
 
 # <Icon icon="mdi:account-cog-outline" inline /> Einfache Authentifizierung
@@ -118,7 +118,7 @@ Beachte, dass nur eine Dauer unterstützt wird. Du kannst nur `s`, `m` und `h` f
 
 ## Bestimmte Filter für Benutzer setzen
 
-Dozzle unterstützt Filter für einzelne Benutzer. Filter schränken ein, welche Container ein Benutzer sehen kann. Sie werden in der Datei `users.yml` gesetzt. Hier ein Beispiel:
+Dozzle unterstützt Filter für einzelne Benutzer. Filter schränken ein, welche Container ein Benutzer sehen kann. Ein Host, auf dem er keinen Container sehen kann, wird ebenfalls ausgeblendet. Sie werden in der Datei `users.yml` gesetzt. Hier ein Beispiel:
 
 ```yaml
 users:

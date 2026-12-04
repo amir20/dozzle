@@ -55,7 +55,8 @@ const {
 } = defineProps<{
   container: Container;
   type: "cpu" | "mem";
-  host: Host;
+  // a filtered user can get a container a moment before its host
+  host?: Host;
   mode?: "chart" | "progress";
   // the moving average, or the latest sample as it came in
   average?: boolean;
@@ -69,7 +70,7 @@ function totalCores(): number {
   if (container.cpuLimit && container.cpuLimit > 0) {
     return container.cpuLimit;
   }
-  return host.nCPU ?? 1;
+  return host?.nCPU ?? 1;
 }
 
 // What the pointer is on, or null when it is elsewhere. The cell reads the

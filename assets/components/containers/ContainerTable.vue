@@ -323,7 +323,7 @@ const fields: Record<
   },
   host: {
     label: "label.host",
-    sortFunc: (a: Container, b: Container) => a.hostLabel.localeCompare(b.hostLabel) * direction.value,
+    sortFunc: (a: Container, b: Container) => (a.hostLabel ?? "").localeCompare(b.hostLabel ?? "") * direction.value,
     mobileVisible: false,
     customClass: "w-1",
   },

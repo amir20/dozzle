@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -108,9 +109,9 @@ func (h *handler) metricsTarget(r *http.Request) (name, host string, until time.
 // cloudHostMetrics reads back what Cloud kept for every host on the instance,
 // summed across each host's containers.
 //
-// Open to a filtered user too. A host's sum takes in containers they cannot
-// see, but only as a total: the top-container lists, the one place names come
-// back, are dropped for them.
+// Open to a filtered user too, for the hosts they can see. A host's sum takes in
+// containers they cannot see, but only as a total: the top-container lists, the
+// one place names come back, are dropped for them.
 //
 //	200 — hosts returned (may be empty)
 //	503 — cloud not configured
@@ -165,6 +166,8 @@ func (h *handler) cloudHostMetrics(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if restricted {
+		visible := h.visibleHostIDs(r)
+		result.Hosts = slices.DeleteFunc(result.Hosts, func(host cloud.HostMetrics) bool { return !visible[host.HostID] })
 		for i := range result.Hosts {
 			result.Hosts[i].Top = nil
 		}
