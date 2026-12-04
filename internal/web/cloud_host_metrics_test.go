@@ -33,15 +33,17 @@ func Test_cloudHostMetrics_answers_a_filtered_user_without_names(t *testing.T) {
 	h := restrictedHandler(t)
 	h.config.Cloud.GetHostMetrics = func(context.Context, cloud.HostMetricsQuery) (*cloud.HostMetricResult, error) {
 		return &cloud.HostMetricResult{Hosts: []cloud.HostMetrics{{
-			HostID:     "h1",
+			HostID:     "localhost",
 			Containers: 3,
 			Top:        &cloud.HostTop{CPU: []cloud.HostTopContainer{{Name: "secret-db", Avg: 50, Peak: 90}}},
+		}, {
+			HostID: "hidden",
 		}}}, nil
 	}
 
 	code, body := hostMetricsRequest(t, h, asRestrictedUser(httptest.NewRequest(http.MethodGet, "/api/cloud/metrics/hosts", nil)))
 	assert.Equal(t, http.StatusOK, code)
-	require.Len(t, body.Hosts, 1)
+	require.Len(t, body.Hosts, 1, "only the host they have a container on")
 	assert.Equal(t, int32(3), body.Hosts[0].Containers)
 	assert.Nil(t, body.Hosts[0].Top)
 }

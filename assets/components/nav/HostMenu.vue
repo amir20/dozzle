@@ -28,7 +28,7 @@
     </template>
   </NavHeader>
 
-  <SlideTransition :slide-right="!!sessionHost">
+  <SlideTransition :slide-right="!!selectedHost">
     <template #left>
       <ul class="space-y-px">
         <template v-if="!hasHostGroups">

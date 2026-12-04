@@ -117,7 +117,7 @@ Note that only duration is supported. You can only use `s`, `m`, `h` for seconds
 
 ## Setting specific filters for users
 
-Dozzle supports setting filters for users. Filters are used to restrict the containers that a user can see. Filters are set in the `users.yml` file. Here is an example:
+Dozzle supports setting filters for users. Filters are used to restrict the containers that a user can see. A host where they can't see any container is hidden too. Filters are set in the `users.yml` file. Here is an example:
 
 ```yaml
 users:
