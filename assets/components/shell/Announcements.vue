@@ -5,9 +5,11 @@
       <mdi:announcement v-else class="icon-wiggle -rotate-12" :class="iconClass" />
       <template v-if="unseenCount > 0">
         <span
+          data-testid="unseen-releases"
           class="bg-red absolute -end-1.5 -top-1 h-4 min-w-4 animate-ping rounded-full opacity-75 motion-reduce:animate-none"
         ></span>
         <span
+          data-testid="unseen-releases"
           class="bg-red absolute -end-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[0.625rem] leading-none font-bold text-white"
         >
           {{ unseenCount > 9 ? "9+" : unseenCount }}

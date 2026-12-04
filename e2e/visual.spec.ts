@@ -28,6 +28,7 @@ test.describe("rtl", () => {
   test("settings", async ({ page }) => {
     await page.goto("http://dozzle:8080/settings");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page).toHaveScreenshot();
+    // The unseen count follows live GitHub releases, so it drifts between runs.
+    await expect(page).toHaveScreenshot({ mask: [page.getByTestId("unseen-releases")] });
   });
 });

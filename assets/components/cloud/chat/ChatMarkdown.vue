@@ -99,10 +99,10 @@ const html = computed(() => md.render(text));
 
 .chat-md :deep(th),
 .chat-md :deep(td) {
-  @apply border-base-content/10 border px-2 py-1 text-left;
+  @apply border-base-content/10 border px-2 py-1 text-start;
 }
 
 .chat-md :deep(blockquote) {
-  @apply border-base-content/20 text-base-content/60 my-2 border-s-2 pl-3;
+  @apply border-base-content/20 text-base-content/60 my-2 border-s-2 ps-3;
 }
 </style>
