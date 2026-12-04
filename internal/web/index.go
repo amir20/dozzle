@@ -199,7 +199,7 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 
 	// Build full config when authorized (no auth or authenticated user)
 	if h.config.Authorization.Provider == NONE || user != nil {
-		hosts := h.hostService.Hosts()
+		hosts := h.visibleHosts(req)
 		sort.Slice(hosts, func(i, j int) bool {
 			return hosts[i].Name < hosts[j].Name
 		})

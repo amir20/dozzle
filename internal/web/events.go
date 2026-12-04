@@ -195,11 +195,56 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 		container.Removed.Subscribe(r.Context(), removedChanged)
 	}
 
+	// Same rule as visibleHosts: a user with their own filter never hears about a
+	// host until they can see a container on it.
+	restricted := h.restrictedUser(r)
+	var shownHosts map[string]bool
+	if restricted {
+		shownHosts = h.hostsWithContainers(userLabels, allContainers, errors)
+	}
+	hostVisible := func(id string) bool { return !restricted || shownHosts[id] }
+	// The page only has the hosts that were visible when it loaded, so the others are
+	// sent once they are. Hosts() can wait on a slow agent, so it runs off the loop
+	// below, and an update-host that arrives in the meantime is newer and wins.
+	hostSnapshots := make(chan container.Host)
+	awaitingHosts := make(map[string]bool)
+	sendHosts := func(ids map[string]bool) {
+		maps.Copy(awaitingHosts, ids)
+		go func() {
+			for _, host := range h.hostService.Hosts() {
+				if !ids[host.ID] {
+					continue
+				}
+				select {
+				case hostSnapshots <- host:
+				case <-r.Context().Done():
+					return
+				}
+			}
+		}()
+	}
+	showHost := func(id string) {
+		if id != "" && !hostVisible(id) && len(visibleByHost[id]) > 0 {
+			shownHosts[id] = true
+			h.rememberHost(userLabels, id)
+			sendHosts(map[string]bool{id: true})
+		}
+	}
+	// a host can have become visible while this tab was disconnected
+	if len(shownHosts) > 0 {
+		sendHosts(maps.Clone(shownHosts))
+	}
+
 	for _, err := range errors {
 		log.Warn().Err(err).Msg("error listing containers")
 		if hostNotAvailableError, ok := err.(*hostservice.HostUnavailableError); ok {
 			// this host has no visible set at all, so retry as soon as it produces traffic
 			staleHosts[hostNotAvailableError.Host.ID] = time.Time{}
+			if !hostVisible(hostNotAvailableError.Host.ID) {
+				continue
+			}
+			// a Docker host answers Hosts() from memory, as if it were up
+			delete(awaitingHosts, hostNotAvailableError.Host.ID)
 			if err := sseWriter.Event("update-host", hostNotAvailableError.Host); err != nil {
 				logWriteError(err, "error writing event to event stream")
 			}
@@ -288,6 +333,7 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 			}
 			delete(staleHosts, refresh.host)
 			setVisible(refresh.host, refresh.containers)
+			showHost(refresh.host)
 			log.Debug().Str("host", refresh.host).Int("count", len(refresh.containers)).Msg("recovered stale host")
 			if err := sseWriter.Event("containers-changed", refresh.containers); err != nil {
 				logWriteError(err, "error writing containers to event stream")
@@ -298,6 +344,23 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 			if _, ok := visibleByHost[host.ID]; host.Available && !ok {
 				staleHosts[host.ID] = time.Time{}
 			}
+			delete(awaitingHosts, host.ID)
+			if shownHosts[host.ReplacesID] {
+				shownHosts[host.ID] = true
+				h.rememberHost(userLabels, host.ID)
+			}
+			if !hostVisible(host.ID) {
+				continue
+			}
+			if err := sseWriter.Event("update-host", host); err != nil {
+				logWriteError(err, "error writing event to event stream")
+				return
+			}
+		case host := <-hostSnapshots:
+			if !awaitingHosts[host.ID] {
+				continue
+			}
+			delete(awaitingHosts, host.ID)
 			if err := sseWriter.Event("update-host", host); err != nil {
 				logWriteError(err, "error writing event to event stream")
 				return
@@ -336,6 +399,7 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 					if containers, ok := refreshHost(event.Host); ok {
 						log.Debug().Str("host", event.Host).Int("count", len(containers)).Msg("updating containers for host")
 						refreshed = containers
+						showHost(event.Host)
 					}
 				}
 
@@ -401,6 +465,9 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 			// Available and no mode-specific Type, and update-host replaces the whole
 			// host, so reusing it would mark the host offline every tick.
 			for _, metrics := range batch {
+				if !hostVisible(metrics.ID) {
+					continue
+				}
 				if err := sseWriter.Event("host-metrics", metrics); err != nil {
 					logWriteError(err, "error writing host metrics to event stream")
 					return

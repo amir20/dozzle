@@ -1,7 +1,7 @@
 ---
 title: Autenticación simple
 description: Configura la autenticación simple de Dozzle con un archivo users.yml y limita con filtros y roles qué contenedores Docker ve cada usuario y qué puede hacer con ellos.
-sourceHash: 55559abc133e
+sourceHash: 366299a7ddbc
 ---
 
 # <Icon icon="mdi:account-cog-outline" inline /> Autenticación simple
@@ -118,7 +118,7 @@ Ten en cuenta que solo se admiten duraciones. Solo puedes usar `s`, `m`, `h` par
 
 ## Asignar filtros específicos a los usuarios
 
-Dozzle permite asignar filtros a los usuarios. Los filtros sirven para limitar los contenedores que un usuario puede ver. Se definen en el archivo `users.yml`. Aquí tienes un ejemplo:
+Dozzle permite asignar filtros a los usuarios. Los filtros sirven para limitar los contenedores que un usuario puede ver. También se oculta un host si el usuario no puede ver ningún contenedor en él. Se definen en el archivo `users.yml`. Aquí tienes un ejemplo:
 
 ```yaml
 users:

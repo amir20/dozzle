@@ -26,7 +26,7 @@ function host(nCPU?: number): Host {
   return { id: "localhost", name: "localhost", nCPU } as unknown as Host;
 }
 
-function mountCell(props: { container: Container; type: "cpu" | "mem"; host: Host; mode?: "chart" | "progress" }) {
+function mountCell(props: { container: Container; type: "cpu" | "mem"; host?: Host; mode?: "chart" | "progress" }) {
   return mount(ContainerStatCell, {
     props: { mode: "progress", ...props },
     global: { stubs: { BarChart: true } },
@@ -51,6 +51,11 @@ describe("<ContainerStatCell /> cpu", () => {
     const wrapper = mountCell({ container: makeContainer({ cpu: 200 }, 0), type: "cpu", host: host(undefined) });
     expect(wrapper.find(".tabular-nums").text()).toBe("100%");
     expect(wrapper.find("progress").classes()).toContain("progress-error");
+  });
+
+  test("falls back to a single core when the page does not have the host", () => {
+    const wrapper = mountCell({ container: makeContainer({ cpu: 50 }, 0), type: "cpu" });
+    expect(wrapper.find(".tabular-nums").text()).toBe("50%");
   });
 });
 
