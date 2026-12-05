@@ -59,7 +59,7 @@
           :aria-label="$t('cloud-chat.clear')"
           @click="resetChat()"
         >
-          <octicon:trash-24 class="size-4" />
+          <mdi:trash-can-outline class="size-4" />
         </button>
         <button type="button" class="icon-btn" :aria-label="$t('cloud-chat.close')" @click="closeRail()">
           <mdi:close />

@@ -32,7 +32,7 @@
 
       <div class="flex items-start gap-3 p-4">
         <div class="bg-warning/10 text-warning shrink-0 rounded-full p-1.5">
-          <mdi:console class="size-4" />
+          <material-symbols:terminal class="size-4" />
         </div>
         <p class="text-base-content/60 text-xs leading-relaxed">{{ $t("setup.actions.shell-warning") }}</p>
       </div>

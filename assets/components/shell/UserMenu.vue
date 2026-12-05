@@ -2,8 +2,8 @@
   <Dropdown :placement="placement" :trigger-class="triggerClass" data-testid="user-menu" v-if="config.user">
     <template #trigger>
       <template v-if="config.disableAvatars || !config.user.email">
-        <material-symbols:person-outline v-if="outline" :class="iconClass" />
-        <material-symbols:person v-else :class="iconClass" />
+        <mdi:account-outline v-if="outline" :class="iconClass" />
+        <mdi:account v-else :class="iconClass" />
       </template>
       <template v-else>
         <img
@@ -36,7 +36,7 @@
             @click.prevent="logout()"
             class="hover:bg-base-300 flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors"
           >
-            <material-symbols:logout class="size-4 opacity-60" />
+            <mdi:logout class="size-4 opacity-60" />
             {{ $t("button.logout") }}
           </button>
         </template>

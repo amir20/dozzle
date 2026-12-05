@@ -105,7 +105,7 @@
               :aria-label="$t('notifications.destination-form.remove-header')"
               @click="headers.splice(index, 1)"
             >
-              <carbon:close />
+              <mdi:close />
             </button>
           </div>
           <button
@@ -113,7 +113,7 @@
             class="btn btn-ghost btn-sm"
             @click="headers.push({ name: '', value: '', key: headerKeyCounter++ })"
           >
-            <carbon:add />
+            <mdi:plus />
             {{ $t("notifications.destination-form.add-header") }}
           </button>
         </div>

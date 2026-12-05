@@ -191,7 +191,7 @@
                     :title="$t('tooltip.pin-column')"
                     @click.stop.prevent="addColumn(entry.item)"
                   >
-                    <cil:columns class="size-4" />
+                    <ph:columns class="size-4" />
                   </button>
                 </template>
 

@@ -7,7 +7,7 @@
       <!-- `plain` is for a picker that sits beside the surface's real action and must
            not compete with it for the one primary slot. -->
       <button type="button" class="btn flex-nowrap" :class="{ 'btn-primary': !plain }" v-bind="$attrs">
-        <slot name="trigger"> {{ label }} <carbon:caret-down /></slot>
+        <slot name="trigger"> {{ label }} <mdi:chevron-down /></slot>
       </button>
     </template>
     <ul class="menu w-full flex-nowrap p-0">

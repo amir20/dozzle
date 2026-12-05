@@ -20,7 +20,7 @@ function entries(containers: ReturnType<typeof containerFixture>[]) {
         Popover: { template: "<div><slot /></div>" },
         RouterLink: { template: "<a><slot /></a>" },
         RelativeTime: true,
-        "carbon:caret-down": true,
+        "mdi:chevron-down": true,
       },
     },
   });

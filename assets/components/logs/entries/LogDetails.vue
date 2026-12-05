@@ -84,11 +84,11 @@
           :title="$t('log-details.copy')"
         >
           <mdi:check class="swap-on" />
-          <material-symbols:content-copy class="swap-off" />
+          <mdi:content-copy class="swap-off" />
         </button>
 
         <button class="icon-btn outline-hidden" @click="downloadJSON()" :title="$t('log-details.download')">
-          <material-symbols:download />
+          <mdi:download />
         </button>
       </div>
       <div dir="ltr" class="bg-base-200 border-base-content/10 max-h-125 overflow-auto rounded-md border p-3">
