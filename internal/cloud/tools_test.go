@@ -40,7 +40,9 @@ func TestAvailableTools_WithActionsEnabled(t *testing.T) {
 	assert.Contains(t, names, "create_metric_notification")
 	assert.Contains(t, names, "create_event_notification")
 	assert.Contains(t, names, "rollback_container")
-	assert.Len(t, tools, 20)
+	assert.Contains(t, names, "update_notification")
+	assert.Contains(t, names, "delete_notification")
+	assert.Len(t, tools, 22)
 }
 
 func TestAvailableTools_WithActionsDisabled(t *testing.T) {

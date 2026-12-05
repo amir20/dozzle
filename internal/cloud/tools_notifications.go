@@ -189,3 +189,102 @@ func addSubscriptionResponse(svc NotificationService, sub *notification.Subscrip
 
 	return notificationResponse(fmt.Sprintf("Created alert %q (id=%d).", sub.Name, sub.ID)), nil
 }
+
+type updateNotificationArgs struct {
+	ID                  int     `json:"id"`
+	Name                *string `json:"name"`
+	Enabled             *bool   `json:"enabled"`
+	ContainerExpression *string `json:"container_expression"`
+	LogExpression       *string `json:"log_expression"`
+	MetricExpression    *string `json:"metric_expression"`
+	EventExpression     *string `json:"event_expression"`
+	CooldownSeconds     *int    `json:"cooldown_seconds"`
+	SampleWindowSeconds *int    `json:"sample_window_seconds"`
+}
+
+func executeUpdateNotification(argsJSON string, deps ToolDeps) (*pb.CallToolResponse, error) {
+	if deps.NotificationService == nil {
+		return nil, errNotificationsNotConfigured
+	}
+	args, err := parseArgs[updateNotificationArgs](argsJSON)
+	if err != nil {
+		return nil, err
+	}
+	sub := findSubscription(deps.NotificationService, args.ID)
+	if sub == nil {
+		return nil, fmt.Errorf("no alert with id %d; call list_notifications for the ids", args.ID)
+	}
+
+	updates := map[string]any{}
+	// An empty expression would drop the alert's trigger or match nothing, so
+	// only a non-empty one is a change. The manager's keys are the web UI's.
+	for _, f := range []struct {
+		param, key string
+		v          *string
+	}{
+		{"name", "name", args.Name},
+		{"container_expression", "containerExpression", args.ContainerExpression},
+		{"log_expression", "logExpression", args.LogExpression},
+		{"metric_expression", "metricExpression", args.MetricExpression},
+		{"event_expression", "eventExpression", args.EventExpression},
+	} {
+		if f.v == nil {
+			continue
+		}
+		if strings.TrimSpace(*f.v) == "" {
+			return nil, fmt.Errorf("%s can't be empty", f.param)
+		}
+		updates[f.key] = *f.v
+	}
+	if args.Enabled != nil {
+		updates["enabled"] = *args.Enabled
+	}
+	if args.CooldownSeconds != nil {
+		updates["cooldown"] = *args.CooldownSeconds
+	}
+	if args.SampleWindowSeconds != nil {
+		updates["sampleWindow"] = *args.SampleWindowSeconds
+	}
+	if len(updates) == 0 {
+		return nil, errors.New("nothing to change: pass at least one field besides id")
+	}
+
+	if err := deps.NotificationService.UpdateSubscription(args.ID, updates); err != nil {
+		return nil, fmt.Errorf("updating alert %d: %w", args.ID, err)
+	}
+	if updated := findSubscription(deps.NotificationService, args.ID); updated != nil {
+		sub = updated
+	}
+	return notificationResponse(fmt.Sprintf("Updated alert %q (id=%d, enabled=%t).", sub.Name, sub.ID, sub.Enabled)), nil
+}
+
+type deleteNotificationArgs struct {
+	ID int `json:"id"`
+}
+
+func executeDeleteNotification(argsJSON string, deps ToolDeps) (*pb.CallToolResponse, error) {
+	if deps.NotificationService == nil {
+		return nil, errNotificationsNotConfigured
+	}
+	args, err := parseArgs[deleteNotificationArgs](argsJSON)
+	if err != nil {
+		return nil, err
+	}
+	sub := findSubscription(deps.NotificationService, args.ID)
+	if sub == nil {
+		return nil, fmt.Errorf("no alert with id %d; call list_notifications for the ids", args.ID)
+	}
+	if err := deps.NotificationService.RemoveSubscription(args.ID); err != nil {
+		return nil, fmt.Errorf("deleting alert %d: %w", args.ID, err)
+	}
+	return notificationResponse(fmt.Sprintf("Deleted alert %q (id=%d).", sub.Name, sub.ID)), nil
+}
+
+func findSubscription(svc NotificationService, id int) *notification.Subscription {
+	for _, s := range svc.Subscriptions() {
+		if s.ID == id {
+			return s
+		}
+	}
+	return nil
+}

@@ -41,6 +41,8 @@ const (
 	toolCreateLogNotification    = "create_log_notification"
 	toolCreateMetricNotification = "create_metric_notification"
 	toolCreateEventNotification  = "create_event_notification"
+	toolUpdateNotification       = "update_notification"
+	toolDeleteNotification       = "delete_notification"
 	toolRetroScan                = "retro_scan"
 	toolCheckImageUpdates        = "check_image_updates"
 )
@@ -186,6 +188,34 @@ Examples: name == "die"; name == "oom"; name in ["die", "oom", "kill"]; name == 
 			},
 		},
 		Required:             []string{"name", "instance_id", "container_expression", "event_expression"},
+		AdditionalProperties: &boolFalse,
+	})
+
+	updateNotificationParams = mustSchema(paramSchema{
+		Type: "object",
+		Properties: map[string]paramProperty{
+			"instance_id":           instanceIDParam,
+			"id":                    {Type: "integer", Description: "Required. The alert's id, as list_notifications shows it (#id)."},
+			"name":                  {Type: "string", Description: "Optional. New name."},
+			"enabled":               {Type: "boolean", Description: "Optional. false pauses the alert without deleting it; true turns it back on."},
+			"container_expression":  {Type: "string", Description: "Optional. New expression selecting which containers trigger it, same fields as when creating. To leave one container out, add a condition such as `&& name != \"beszel\"`."},
+			"log_expression":        {Type: "string", Description: "Optional. New log-line expression. Only for a log alert."},
+			"metric_expression":     {Type: "string", Description: "Optional. New stats expression, e.g. memory > 95. Only for a metric alert."},
+			"event_expression":      {Type: "string", Description: "Optional. New lifecycle-event expression. Only for an event alert."},
+			"cooldown_seconds":      {Type: "integer", Description: "Optional. Metric alerts: minimum seconds between repeat alerts for one container."},
+			"sample_window_seconds": {Type: "integer", Description: "Optional. Metric alerts: seconds of samples required before triggering."},
+		},
+		Required:             []string{"instance_id", "id"},
+		AdditionalProperties: &boolFalse,
+	})
+
+	deleteNotificationParams = mustSchema(paramSchema{
+		Type: "object",
+		Properties: map[string]paramProperty{
+			"instance_id": instanceIDParam,
+			"id":          {Type: "integer", Description: "Required. The alert's id, as list_notifications shows it (#id)."},
+		},
+		Required:             []string{"instance_id", "id"},
 		AdditionalProperties: &boolFalse,
 	})
 
@@ -393,6 +423,18 @@ func AvailableTools(deps ToolDeps) []*pb.ToolDefinition {
 				ParametersJson: createEventNotificationParams,
 				Scope:          pb.ToolScope_TOOL_SCOPE_INSTANCE,
 			},
+			&pb.ToolDefinition{
+				Name:           toolUpdateNotification,
+				Description:    "Change an existing alert by id: rename it, pause or resume it, or change which containers or what condition triggers it. Only the fields you pass change. Call list_notifications first for the id and the current expressions.",
+				ParametersJson: updateNotificationParams,
+				Scope:          pb.ToolScope_TOOL_SCOPE_INSTANCE,
+			},
+			&pb.ToolDefinition{
+				Name:           toolDeleteNotification,
+				Description:    "Delete an existing alert by id, permanently. Call list_notifications first for the id, and only after the user confirms which alert. To stop it for a while instead, set enabled=false with update_notification.",
+				ParametersJson: deleteNotificationParams,
+				Scope:          pb.ToolScope_TOOL_SCOPE_INSTANCE,
+			},
 		)
 	}
 
@@ -411,6 +453,8 @@ func AvailableTools(deps ToolDeps) []*pb.ToolDefinition {
 type NotificationService interface {
 	Subscriptions() []*notification.Subscription
 	AddSubscription(sub *notification.Subscription) error
+	UpdateSubscription(id int, updates map[string]any) error
+	RemoveSubscription(id int) error
 }
 
 // ToolDeps bundles the dependencies required to execute cloud tool calls.
@@ -498,6 +542,10 @@ func executeTool(ctx context.Context, name string, argsJSON string, deps ToolDep
 		return executeCreateMetricNotification(argsJSON, deps)
 	case toolCreateEventNotification:
 		return executeCreateEventNotification(argsJSON, deps)
+	case toolUpdateNotification:
+		return executeUpdateNotification(argsJSON, deps)
+	case toolDeleteNotification:
+		return executeDeleteNotification(argsJSON, deps)
 	default:
 		return nil, fmt.Errorf("unknown tool: %s", name)
 	}

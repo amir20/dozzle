@@ -2,6 +2,8 @@ package cloud
 
 import (
 	"context"
+	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -32,6 +34,39 @@ func (f *fakeNotificationService) AddSubscription(sub *notification.Subscription
 	sub.ID = f.nextID
 	f.subs = append(f.subs, sub)
 	f.addedSubs = append(f.addedSubs, sub)
+	return nil
+}
+
+func (f *fakeNotificationService) UpdateSubscription(id int, updates map[string]any) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, s := range f.subs {
+		if s.ID != id {
+			continue
+		}
+		for k, v := range updates {
+			switch k {
+			case "name":
+				s.Name = v.(string)
+			case "enabled":
+				s.Enabled = v.(bool)
+			case "containerExpression":
+				s.ContainerExpression = v.(string)
+			case "metricExpression":
+				s.MetricExpression = v.(string)
+			case "cooldown":
+				s.Cooldown = v.(int)
+			}
+		}
+		return nil
+	}
+	return errors.New("subscription not found")
+}
+
+func (f *fakeNotificationService) RemoveSubscription(id int) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.subs = slices.DeleteFunc(f.subs, func(s *notification.Subscription) bool { return s.ID == id })
 	return nil
 }
 
@@ -167,3 +202,68 @@ func (c *compilingSvc) AddSubscription(sub *notification.Subscription) error {
 	}
 	return c.base.AddSubscription(sub)
 }
+
+func diskAlertService() *fakeNotificationService {
+	return &fakeNotificationService{subs: []*notification.Subscription{
+		{ID: 7, Name: "disk almost full", Enabled: true, ContainerExpression: "true", MetricExpression: "memory > 90"},
+	}}
+}
+
+func TestUpdateNotification_ChangesOnlyPassedFields(t *testing.T) {
+	svc := diskAlertService()
+	resp := ExecuteTool(context.Background(), "update_notification",
+		`{"instance_id":"42","id":7,"container_expression":"name != \"beszel\"","enabled":false,"cooldown_seconds":600}`,
+		ToolDeps{EnableActions: true, NotificationService: svc})
+	require.True(t, resp.Success, resp.Error)
+	assert.Contains(t, resp.GetNotification().Message, `Updated alert "disk almost full" (id=7, enabled=false)`)
+
+	sub := svc.subs[0]
+	assert.Equal(t, `name != "beszel"`, sub.ContainerExpression)
+	assert.False(t, sub.Enabled)
+	assert.Equal(t, 600, sub.Cooldown)
+	assert.Equal(t, "memory > 90", sub.MetricExpression, "a field not passed must not change")
+}
+
+func TestUpdateNotification_Refusals(t *testing.T) {
+	for name, tc := range map[string]struct{ args, want string }{
+		"unknown id":       {`{"instance_id":"42","id":99,"name":"x"}`, "no alert with id 99"},
+		"nothing to do":    {`{"instance_id":"42","id":7}`, "nothing to change"},
+		"empty expression": {`{"instance_id":"42","id":7,"metric_expression":" "}`, "can't be empty"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			svc := diskAlertService()
+			resp := ExecuteTool(context.Background(), "update_notification", tc.args, ToolDeps{EnableActions: true, NotificationService: svc})
+			assert.False(t, resp.Success)
+			assert.Contains(t, resp.Error, tc.want)
+			assert.Equal(t, "memory > 90", svc.subs[0].MetricExpression)
+		})
+	}
+}
+
+func TestDeleteNotification(t *testing.T) {
+	svc := diskAlertService()
+	resp := ExecuteTool(context.Background(), "delete_notification", `{"instance_id":"42","id":99}`, ToolDeps{EnableActions: true, NotificationService: svc})
+	assert.False(t, resp.Success)
+	assert.Len(t, svc.subs, 1)
+
+	resp = ExecuteTool(context.Background(), "delete_notification", `{"instance_id":"42","id":7}`, ToolDeps{EnableActions: true, NotificationService: svc})
+	require.True(t, resp.Success, resp.Error)
+	assert.Contains(t, resp.GetNotification().Message, `Deleted alert "disk almost full" (id=7)`)
+	assert.Empty(t, svc.subs)
+}
+
+func TestEditNotificationTools_NeedActions(t *testing.T) {
+	for _, tool := range []string{"update_notification", "delete_notification"} {
+		svc := diskAlertService()
+		resp := ExecuteTool(context.Background(), tool, `{"instance_id":"42","id":7,"enabled":false}`, ToolDeps{EnableActions: false, NotificationService: svc})
+		assert.False(t, resp.Success, tool)
+		assert.Len(t, svc.subs, 1, tool)
+		assert.True(t, svc.subs[0].Enabled, tool)
+	}
+}
+
+func (c *compilingSvc) UpdateSubscription(id int, updates map[string]any) error {
+	return c.base.UpdateSubscription(id, updates)
+}
+
+func (c *compilingSvc) RemoveSubscription(id int) error { return c.base.RemoveSubscription(id) }
