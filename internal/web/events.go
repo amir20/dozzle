@@ -78,7 +78,7 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	allContainers, errors := h.hostService.ListAllContainers(userLabels)
+	allContainers, errs := h.hostService.ListAllContainers(userLabels)
 
 	// per-host set of container IDs the caller may see, so stat/event channels stay filtered like the list
 	visibleByHost := make(map[string]map[string]struct{})
@@ -189,7 +189,8 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 	// Removed containers name only their group, not the labels a per-user filter
 	// checks, so a label-restricted user never gets them. Subscribed before the first send, so a
 	// removal in between is not missed.
-	sendRemoved := !h.restrictedUser(r)
+	restricted := h.restrictedUser(r)
+	sendRemoved := !restricted
 	removedChanged := make(chan struct{}, 1)
 	if sendRemoved {
 		container.Removed.Subscribe(r.Context(), removedChanged)
@@ -197,10 +198,9 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 
 	// Same rule as visibleHosts: a user with their own filter never hears about a
 	// host until they can see a container on it.
-	restricted := h.restrictedUser(r)
 	var shownHosts map[string]bool
 	if restricted {
-		shownHosts = h.hostsWithContainers(userLabels, allContainers, errors)
+		shownHosts = h.hostsWithContainers(userLabels, allContainers, errs)
 	}
 	hostVisible := func(id string) bool { return !restricted || shownHosts[id] }
 	// The page only has the hosts that were visible when it loaded, so the others are
@@ -235,9 +235,9 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 		sendHosts(maps.Clone(shownHosts))
 	}
 
-	for _, err := range errors {
+	for _, err := range errs {
 		log.Warn().Err(err).Msg("error listing containers")
-		if hostNotAvailableError, ok := err.(*hostservice.HostUnavailableError); ok {
+		if hostNotAvailableError, ok := errors.AsType[*hostservice.HostUnavailableError](err); ok {
 			// this host has no visible set at all, so retry as soon as it produces traffic
 			staleHosts[hostNotAvailableError.Host.ID] = time.Time{}
 			if !hostVisible(hostNotAvailableError.Host.ID) {
@@ -283,7 +283,7 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 
 	// The path is read here, not in the goroutine: it is a test seam tests swap.
 	var beaconContainers []container.Container
-	if len(errors) == 0 && maps.EqualFunc(userLabels, h.config.Labels, slices.Equal[[]string]) {
+	if len(errs) == 0 && maps.EqualFunc(userLabels, h.config.Labels, slices.Equal[[]string]) {
 		beaconContainers = allContainers
 	}
 	go sendBeaconEvent(h, r.UserAgent(), beaconContainers, len(allContainers), setupConfigPath)

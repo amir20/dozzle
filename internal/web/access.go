@@ -93,12 +93,16 @@ func (h *handler) hostsWithContainers(labels container.ContainerLabels, containe
 			maps.Copy(hosts, h.filterHosts[key])
 		}
 	}
-	if h.filterHosts == nil {
+	// a forward proxy can send any filter, so past the cap a new one starts the map
+	// over rather than growing it forever (costs a missed offline host, at worst)
+	if _, known := h.filterHosts[key]; h.filterHosts == nil || !known && len(h.filterHosts) >= maxFilterHosts {
 		h.filterHosts = make(map[string]map[string]bool)
 	}
 	h.filterHosts[key] = hosts
 	return maps.Clone(hosts)
 }
+
+const maxFilterHosts = 1000
 
 // rememberHost adds a host that became visible to a filter between two lists.
 func (h *handler) rememberHost(labels container.ContainerLabels, id string) {

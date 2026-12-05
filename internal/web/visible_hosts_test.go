@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -257,4 +258,12 @@ func Test_getSetup_lists_only_agents_a_filtered_user_can_see(t *testing.T) {
 	}
 	assert.Equal(t, []string{"10.0.0.1:7007"}, addresses(devUser))
 	assert.Equal(t, []string{"10.0.0.1:7007", "10.0.0.2:7007", "10.0.0.3:7007"}, addresses(admin))
+}
+
+func Test_hostsWithContainers_caps_the_filters_it_remembers(t *testing.T) {
+	h := &handler{}
+	for i := range maxFilterHosts + 1 {
+		h.hostsWithContainers(container.ContainerLabels{"name": {strconv.Itoa(i)}}, []container.Container{{Host: "a"}}, nil)
+	}
+	assert.Len(t, h.filterHosts, 1, "a new filter past the cap starts over")
 }
