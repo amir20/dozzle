@@ -651,7 +651,7 @@ func previewEventSamples(sub *notification.Subscription) []EventSample {
 // previewMetricSamples replays the metric expression over the stats already buffered for each
 // matched container. WouldTrigger mirrors Subscription.RecordMetricSample: a full sample window
 // where at least 80% of samples match. CPU is normalized by core count with the same rule the
-// alert path uses, so `cpu` means the same thing in the preview and in a real alert.
+// alert path uses, so cpu means the same thing in the preview and in a real alert.
 func previewMetricSamples(sub *notification.Subscription, containers []container.Container, hosts map[string]container.Host, sampleWindow int) []MetricSample {
 	if sub.MetricProgram == nil || len(containers) == 0 {
 		return nil

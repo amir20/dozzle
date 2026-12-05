@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
+	"github.com/amir20/dozzle/internal/notification"
 	pb "github.com/amir20/dozzle/proto/cloud"
 	"github.com/rs/zerolog/log"
 )
@@ -409,17 +410,9 @@ func (ss *statsStreamer) buildMeta() map[seriesKey]containerMeta {
 
 	meta := make(map[seriesKey]containerMeta, len(containers))
 	for _, c := range containers {
-		cores := c.CPULimit
-		if cores <= 0 {
-			cores = float64(ncpuByHost[c.Host])
-		}
-		if cores <= 0 {
-			cores = 1
-		}
-
 		meta[seriesKey{hostID: c.Host, containerID: c.ID}] = containerMeta{
 			name:  c.Name,
-			cores: cores,
+			cores: notification.CPUCores(c.CPULimit, ncpuByHost[c.Host]),
 		}
 	}
 	return meta
