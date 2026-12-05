@@ -116,8 +116,8 @@ func (s scopedHost) FindContainer(host string, id string) (*container.ContainerS
 	return s.hosts.FindContainer(host, id, s.labels)
 }
 
-// Hosts is not label-scoped. A host is not a container, and the rest of the app
-// shows every host to every user regardless of filter.
+// Hosts is not label-scoped. The web UI only shows a filtered user the hosts they
+// have containers on, but tools still list every host.
 func (s scopedHost) Hosts() []container.Host {
 	return s.hosts.Hosts()
 }

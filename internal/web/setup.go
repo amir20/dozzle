@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"time"
 
 	"github.com/amir20/dozzle/internal/auth"
@@ -221,6 +222,12 @@ func (h *handler) getSetup(w http.ResponseWriter, r *http.Request) {
 	prune := autoPruneFrom(h.config.Setup, file)
 	support := checkAutoUpdateSupport(r.Context(), h.config, h.hostService)
 
+	agents := h.setupAgents(file)
+	if h.restrictedUser(r) {
+		visible := h.visibleHostIDs(r)
+		agents = slices.DeleteFunc(agents, func(a setupAgent) bool { return !visible[a.HostID] })
+	}
+
 	state := setupState{
 		Mode:            h.config.Mode,
 		DataPersisted:   setupPersisted(),
@@ -262,7 +269,7 @@ func (h *handler) getSetup(w http.ResponseWriter, r *http.Request) {
 			Zone:    serverZone(time.Now()),
 			LastRun: lastAutoPrune(),
 		},
-		Agents:       h.setupAgents(file),
+		Agents:       agents,
 		CanAddAgents: canAddAgents,
 		CustomCert:   h.config.Setup.CustomCert,
 	}

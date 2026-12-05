@@ -1,7 +1,7 @@
 ---
 title: 简单模式身份验证
 description: 使用 users.yml 文件配置 Dozzle 的简单模式身份验证，并通过过滤器和角色限制每个用户能看到哪些 Docker 容器、能执行哪些操作。
-sourceHash: 55559abc133e
+sourceHash: 366299a7ddbc
 ---
 
 # <Icon icon="mdi:account-cog-outline" inline /> 简单模式身份验证
@@ -118,7 +118,7 @@ services:
 
 ## 为用户设置过滤器
 
-Dozzle 支持为用户设置过滤器。过滤器用于限制用户可见的容器，在 `users.yml` 文件中配置。示例如下：
+Dozzle 支持为用户设置过滤器。过滤器用于限制用户可见的容器，在 `users.yml` 文件中配置。如果用户在某台主机上看不到任何容器，该主机也会被隐藏。示例如下：
 
 ```yaml
 users:

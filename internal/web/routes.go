@@ -230,6 +230,10 @@ type handler struct {
 	hostMetricsMu   sync.Mutex
 	hostMetricsSubs map[chan []hostMetricsEvent]struct{}
 
+	// hosts each user filter last saw a container on, see hostsWithContainers
+	filterHostsMu sync.Mutex
+	filterHosts   map[string]map[string]bool
+
 	cloudLinks cloudLinkStates
 }
 
