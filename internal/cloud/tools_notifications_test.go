@@ -229,6 +229,7 @@ func TestUpdateNotification_Refusals(t *testing.T) {
 		"unknown id":       {`{"instance_id":"42","id":99,"name":"x"}`, "no alert with id 99"},
 		"nothing to do":    {`{"instance_id":"42","id":7}`, "nothing to change"},
 		"empty expression": {`{"instance_id":"42","id":7,"metric_expression":" "}`, "can't be empty"},
+		"other kind":       {`{"instance_id":"42","id":7,"log_expression":"level == \"error\""}`, "is a metric alert, so it has no log_expression"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			svc := diskAlertService()

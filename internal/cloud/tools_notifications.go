@@ -218,21 +218,27 @@ func executeUpdateNotification(argsJSON string, deps ToolDeps) (*pb.CallToolResp
 	updates := map[string]any{}
 	// An empty expression would drop the alert's trigger or match nothing, so
 	// only a non-empty one is a change. The manager's keys are the web UI's.
+	// has is false for a log, metric or event expression the rule doesn't have:
+	// setting one would make it fire on both kinds, not change its kind.
 	for _, f := range []struct {
 		param, key string
 		v          *string
+		has        bool
 	}{
-		{"name", "name", args.Name},
-		{"container_expression", "containerExpression", args.ContainerExpression},
-		{"log_expression", "logExpression", args.LogExpression},
-		{"metric_expression", "metricExpression", args.MetricExpression},
-		{"event_expression", "eventExpression", args.EventExpression},
+		{"name", "name", args.Name, true},
+		{"container_expression", "containerExpression", args.ContainerExpression, true},
+		{"log_expression", "logExpression", args.LogExpression, sub.LogExpression != ""},
+		{"metric_expression", "metricExpression", args.MetricExpression, sub.MetricExpression != ""},
+		{"event_expression", "eventExpression", args.EventExpression, sub.EventExpression != ""},
 	} {
 		if f.v == nil {
 			continue
 		}
 		if strings.TrimSpace(*f.v) == "" {
 			return nil, fmt.Errorf("%s can't be empty", f.param)
+		}
+		if !f.has {
+			return nil, fmt.Errorf("alert %d is a %s alert, so it has no %s; to change what kind of alert it is, delete it and create a new one", args.ID, subscriptionKind(sub), f.param)
 		}
 		updates[f.key] = *f.v
 	}
