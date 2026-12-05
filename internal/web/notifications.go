@@ -650,8 +650,9 @@ func previewEventSamples(sub *notification.Subscription) []EventSample {
 
 // previewMetricSamples replays the metric expression over the stats already buffered for each
 // matched container. WouldTrigger mirrors Subscription.RecordMetricSample: a full sample window
-// where at least 80% of samples match.
-func previewMetricSamples(sub *notification.Subscription, containers []container.Container, sampleWindow int) []MetricSample {
+// where at least 80% of samples match. CPU is normalized by core count with the same rule the
+// alert path uses, so `cpu` means the same thing in the preview and in a real alert.
+func previewMetricSamples(sub *notification.Subscription, containers []container.Container, hosts map[string]container.Host, sampleWindow int) []MetricSample {
 	if sub.MetricProgram == nil || len(containers) == 0 {
 		return nil
 	}
@@ -669,9 +670,10 @@ func previewMetricSamples(sub *notification.Subscription, containers []container
 			}
 
 			mounts := notification.FromContainerMounts(c)
+			hostCPUs := hosts[c.Host].NCPU
 			for _, stat := range stats {
 				sample.Matches = sub.MatchesMetric(types.NotificationStat{
-					CPUPercent:    stat.CPUPercent,
+					CPUPercent:    notification.NormalizeCPUPercent(stat.CPUPercent, c.CPULimit, hostCPUs),
 					MemoryPercent: stat.MemoryPercent,
 					MemoryUsage:   stat.MemoryUsage,
 					Mounts:        mounts,
@@ -684,7 +686,7 @@ func previewMetricSamples(sub *notification.Subscription, containers []container
 			sample.TotalSamples = len(stats)
 			if len(stats) > 0 {
 				latest := stats[len(stats)-1]
-				sample.CPU = latest.CPUPercent
+				sample.CPU = notification.NormalizeCPUPercent(latest.CPUPercent, c.CPULimit, hostCPUs)
 				sample.Memory = latest.MemoryPercent
 				sample.MemoryUsage = latest.MemoryUsage
 			}
@@ -791,9 +793,10 @@ func (h *handler) previewExpression(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Find matching running containers
+	var hosts map[string]container.Host
 	if sub.ContainerProgram != nil {
 		containers, _ := h.hostService.ListAllContainers(h.resolveLabels(r))
-		hosts := make(map[string]container.Host)
+		hosts = make(map[string]container.Host)
 		for _, host := range h.hostService.Hosts() {
 			hosts[host.ID] = host
 		}
@@ -815,7 +818,7 @@ func (h *handler) previewExpression(w http.ResponseWriter, r *http.Request) {
 	// Dry-run the metric expression against buffered stats, and the event expression against
 	// a catalog of representative events. Neither needs a live subscription, so both give the
 	// form something concrete to show the moment the expression compiles.
-	result.MetricSamples = previewMetricSamples(sub, result.MatchedContainers, input.SampleWindow)
+	result.MetricSamples = previewMetricSamples(sub, result.MatchedContainers, hosts, input.SampleWindow)
 	result.EventSamples = previewEventSamples(sub)
 
 	// Fetch real logs from matched containers

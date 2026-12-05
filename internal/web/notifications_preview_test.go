@@ -75,7 +75,7 @@ func Test_previewMetricSamples_reports_window_ratio(t *testing.T) {
 	spiky := containerWithStats("b", "spiky", 10, 10, 10, 10, 95)
 	cold := containerWithStats("c", "cold", 1, 2, 3, 4, 5)
 
-	samples := previewMetricSamples(sub, []container.Container{cold, spiky, hot}, 5)
+	samples := previewMetricSamples(sub, []container.Container{cold, spiky, hot}, nil, 5)
 	require.Len(t, samples, 3)
 
 	// Containers closest to firing sort first.
@@ -100,7 +100,7 @@ func Test_previewMetricSamples_needs_a_full_window(t *testing.T) {
 	})
 
 	// Every sample matches, but there are fewer of them than the window asks for.
-	samples := previewMetricSamples(sub, []container.Container{containerWithStats("a", "hot", 90, 90)}, 15)
+	samples := previewMetricSamples(sub, []container.Container{containerWithStats("a", "hot", 90, 90)}, nil, 15)
 	require.Len(t, samples, 1)
 	assert.True(t, samples[0].Matches)
 	assert.False(t, samples[0].WouldTrigger)
@@ -116,7 +116,7 @@ func Test_previewMetricSamples_handles_containers_without_stats(t *testing.T) {
 	samples := previewMetricSamples(sub, []container.Container{
 		{ID: "a", Name: "no-stats", State: "running"},
 		containerWithStats("b", "empty"),
-	}, 15)
+	}, nil, 15)
 
 	require.Len(t, samples, 2)
 	for _, s := range samples {
@@ -127,5 +127,32 @@ func Test_previewMetricSamples_handles_containers_without_stats(t *testing.T) {
 
 func Test_previewMetricSamples_nil_without_expression(t *testing.T) {
 	sub := compiledSub(t, &notification.Subscription{ContainerExpression: "true"})
-	assert.Nil(t, previewMetricSamples(sub, []container.Container{containerWithStats("a", "x", 5)}, 15))
+	assert.Nil(t, previewMetricSamples(sub, []container.Container{containerWithStats("a", "x", 5)}, nil, 15))
+}
+
+func Test_previewMetricSamples_normalizes_cpu_like_alerts(t *testing.T) {
+	// Stats hold per-core CPU (100% = one full core) while metric alerts evaluate `cpu` as
+	// overall load. 200% on an 8-core host is 25% load and must not match `cpu > 80`.
+	sub := compiledSub(t, &notification.Subscription{
+		ContainerExpression: "true",
+		MetricExpression:    "cpu > 80",
+	})
+
+	busy := containerWithStats("a", "busy", 200, 200, 200)
+	limited := containerWithStats("b", "limited", 200, 200, 200)
+	limited.CPULimit = 2
+	hosts := map[string]container.Host{"localhost": {ID: "localhost", NCPU: 8}}
+
+	samples := previewMetricSamples(sub, []container.Container{busy, limited}, hosts, 3)
+	require.Len(t, samples, 2)
+
+	// The container that would fire sorts first.
+	assert.Equal(t, "limited", samples[0].Name)
+	assert.InDelta(t, 100, samples[0].CPU, 0.001, "cpuLimit takes precedence over host cores")
+	assert.True(t, samples[0].WouldTrigger)
+
+	assert.Equal(t, "busy", samples[1].Name)
+	assert.InDelta(t, 25, samples[1].CPU, 0.001)
+	assert.False(t, samples[1].Matches)
+	assert.False(t, samples[1].WouldTrigger)
 }
