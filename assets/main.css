@@ -17,6 +17,11 @@
   --font-mono:
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
+
+  /* The "dozzle" wordmark is Latin in every locale, so it keeps the Latin system stack
+   * when :lang(ar)/:lang(fa) below swap --font-sans. An Arabic-script font's metrics
+   * otherwise lift the word ~2.5px off the mark's center. */
+  --font-brand: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif;
 }
 
 /* Arabic and Persian use the system's own Arabic-script fonts, so nothing new is
