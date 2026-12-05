@@ -219,6 +219,7 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 		config["shellHostAllowed"] = h.shellAllowedOnHost(req.Host)
 		config["enableActions"] = h.config.EnableActions
 		config["enableUpdates"] = h.config.EnableActions
+		config["enableCleanup"] = h.config.EnableActions
 		config["enableDownload"] = true
 		config["enableNotifications"] = true
 		config["enableCloud"] = true
