@@ -124,10 +124,9 @@ func (m *Manager) processStatEvents() {
 	}
 }
 
-// NormalizeCPUPercent converts a per-core CPU percentage (100% = one full core) into overall
-// load (0-100%), matching the UI: it divides by the container's CPU limit, or by the host's
-// core count when the container has no limit.
-func NormalizeCPUPercent(cpuPercent, cpuLimit float64, hostCPUs int) float64 {
+// CPUCores is the core count CPU load is measured against: the container's CPU limit, or the
+// host's core count when the container has no limit, and never less than one.
+func CPUCores(cpuLimit float64, hostCPUs int) float64 {
 	cores := cpuLimit
 	if cores <= 0 {
 		cores = float64(hostCPUs)
@@ -135,7 +134,13 @@ func NormalizeCPUPercent(cpuPercent, cpuLimit float64, hostCPUs int) float64 {
 	if cores <= 0 {
 		cores = 1
 	}
-	return cpuPercent / cores
+	return cores
+}
+
+// NormalizeCPUPercent converts a per-core CPU percentage (100% = one full core) into overall
+// load (0-100%), matching the UI.
+func NormalizeCPUPercent(cpuPercent, cpuLimit float64, hostCPUs int) float64 {
+	return cpuPercent / CPUCores(cpuLimit, hostCPUs)
 }
 
 // processStatEvent processes a single stat event and sends notifications for matching metric subscriptions
