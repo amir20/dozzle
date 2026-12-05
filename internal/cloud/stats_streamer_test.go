@@ -2,6 +2,7 @@ package cloud
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -21,6 +22,12 @@ type fakeStatsHostService struct {
 	hosts      []container.Host
 	// subscribed, when non-nil, hands the test the channel run() is draining.
 	subscribed chan chan<- StatSample
+
+	started       chan<- container.Container
+	startedFilter container.ContainerFilter
+	startedCtx    context.Context
+	hostsCalls    atomic.Int32
+	mu            sync.Mutex // guards hosts, which Hosts() reads off the test goroutine
 }
 
 func (f *fakeStatsHostService) ListAllContainers(_ container.ContainerLabels) ([]container.Container, []error) {
@@ -31,12 +38,33 @@ func (f *fakeStatsHostService) FindContainer(_ string, _ string, _ container.Con
 	return nil, nil
 }
 
-func (f *fakeStatsHostService) Hosts() []container.Host { return f.hosts }
+func (f *fakeStatsHostService) Hosts() []container.Host {
+	f.hostsCalls.Add(1)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.hosts
+}
 
 func (f *fakeStatsHostService) SubscribeStats(_ context.Context, samples chan<- StatSample) {
 	if f.subscribed != nil {
 		f.subscribed <- samples
 	}
+}
+
+// SubscribeContainersStarted keeps the channel and filter, like the real host
+// service, so a test can start a container through it.
+func (f *fakeStatsHostService) SubscribeContainersStarted(ctx context.Context, containers chan<- container.Container, filter container.ContainerFilter) {
+	f.started, f.startedFilter, f.startedCtx = containers, filter, ctx
+}
+
+// start delivers a start event the way the host service does: only when the
+// subscriber's filter admits the container.
+func (f *fakeStatsHostService) start(c container.Container) bool {
+	if f.started == nil || !f.startedFilter(&c) {
+		return false
+	}
+	f.started <- c
+	return true
 }
 
 // newTestStreamer builds a streamer over one host with the given containers and
@@ -534,7 +562,110 @@ func TestStatsStreamer_GivesUpOnAPermanentlyFailingSend(t *testing.T) {
 	case <-done:
 		assert.Equal(t, int32(statsMaxSendFailures), sends.Load(),
 			"should stop exactly at the failure cap")
+		// The stream outlives a give up, so the start subscription must end
+		// with run() or nobody drains it and the store's fan-out stalls on it.
+		assert.Error(t, hs.startedCtx.Err(), "start subscription should end with run()")
 	case <-time.After(5 * time.Second):
 		t.Fatal("streamer never gave up on a permanently failing send")
 	}
+}
+
+// A container that starts and is removed between two snapshots never appears
+// in a listing. Its start event names it, so its samples still ship.
+func TestStatsStreamer_NamesShortLivedContainerFromItsStartEvent(t *testing.T) {
+	hs := &fakeStatsHostService{hosts: []container.Host{{ID: "host1", NCPU: 2}}}
+	var sent []*pb.StatsBatch
+	ss := newStatsStreamer(hs, nil, func(resp *pb.ToolResponse) error {
+		sent = append(sent, resp.GetStatsBatch())
+		return nil
+	})
+	ss.refreshMeta()
+	ctx := t.Context()
+	ss.watchStarted(ctx)
+
+	require.True(t, hs.start(testContainer("c1", "oom-test")))
+	select {
+	case s := <-ss.startedCh: // what run() does with it
+		ss.started[s.key] = &startedEntry{meta: s.meta}
+	case <-time.After(time.Second):
+		t.Fatal("start event never reached the streamer")
+	}
+
+	ss.observe(StatSample{HostID: "host1", Stat: container.ContainerStat{ID: "c1", CPUPercent: 100, MemoryPercent: 95.5}})
+	require.NoError(t, ss.flush(time.Unix(1, 0)))
+	require.Len(t, sent, 1)
+	e := sent[0].GetEntries()[0]
+	assert.Equal(t, "oom-test", e.GetContainerName())
+	assert.InDelta(t, 50.0, e.GetCpuPercent(), 0.001, "normalised by the host's cores")
+	assert.InDelta(t, 95.5, e.GetMemoryPercentMax(), 0.001)
+
+	// The entry is dropped once a snapshot would have caught up.
+	for i := range statsMaxStaleTicks {
+		require.NoError(t, ss.flush(time.Unix(int64(2+i), 0)))
+	}
+	assert.Empty(t, ss.started)
+}
+
+// Hosts() can be a network call per agent, so a burst of starts on a known
+// host must not make one each.
+func TestStatsStreamer_StartEventsLookUpHostsOncePerHost(t *testing.T) {
+	hs := &fakeStatsHostService{hosts: []container.Host{{ID: "host1", NCPU: 2}}}
+	ss := newStatsStreamer(hs, nil, func(*pb.ToolResponse) error { return nil })
+	ss.watchStarted(t.Context())
+
+	for i := range 5 {
+		require.True(t, hs.start(testContainer(fmt.Sprintf("c%d", i), "job")))
+		select {
+		case s := <-ss.startedCh:
+			assert.InDelta(t, 2.0, s.meta.cores, 0.001)
+		case <-time.After(time.Second):
+			t.Fatal("start event never reached the streamer")
+		}
+	}
+	assert.Equal(t, int32(1), hs.hostsCalls.Load())
+}
+
+// A host the lookup did not return is not cached as 0 cores: once the window
+// passes it is looked up again and its real count is used.
+func TestStatsStreamer_StartEventRetriesAMissedHost(t *testing.T) {
+	hs := &fakeStatsHostService{}
+	ss := newStatsStreamer(hs, nil, func(*pb.ToolResponse) error { return nil })
+	ss.window = 20 * time.Millisecond
+	ss.watchStarted(t.Context())
+
+	cores := func(id string) float64 {
+		require.True(t, hs.start(testContainer(id, "job")))
+		select {
+		case s := <-ss.startedCh:
+			return s.meta.cores
+		case <-time.After(time.Second):
+			t.Fatal("start event never reached the streamer")
+			return 0
+		}
+	}
+
+	assert.InDelta(t, 1.0, cores("c1"), 0.001, "unknown host falls back to 1")
+	hs.mu.Lock()
+	hs.hosts = []container.Host{{ID: "host1", NCPU: 8}}
+	hs.mu.Unlock()
+	assert.InDelta(t, 1.0, cores("c2"), 0.001, "no new lookup inside the window")
+	assert.Equal(t, int32(1), hs.hostsCalls.Load())
+
+	time.Sleep(ss.window)
+	assert.InDelta(t, 8.0, cores("c3"), 0.001, "looked up again after the window")
+}
+
+// The start event never admits a container the principal's filter excludes.
+func TestStatsStreamer_StartEventRespectsLabels(t *testing.T) {
+	hs := &fakeStatsHostService{hosts: []container.Host{{ID: "host1", NCPU: 1}}}
+	ss := newStatsStreamer(hs, container.ContainerLabels{"team": {"a"}}, func(*pb.ToolResponse) error { return nil })
+	ctx := t.Context()
+	ss.watchStarted(ctx)
+
+	other := testContainer("c1", "theirs")
+	other.Labels = map[string]string{"team": "b"}
+	assert.False(t, hs.start(other))
+	ours := testContainer("c2", "ours")
+	ours.Labels = map[string]string{"team": "a"}
+	assert.True(t, hs.start(ours))
 }
