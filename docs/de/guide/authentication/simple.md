@@ -1,7 +1,7 @@
 ---
 title: Einfache Authentifizierung
 description: Richte die einfache Authentifizierung von Dozzle mit einer users.yml ein und lege mit Filtern und Rollen fest, welche Docker-Container jeder Benutzer sieht und was er tun darf.
-sourceHash: 0bbc56730a0f
+sourceHash: 2c57017800dc
 ---
 
 # <Icon icon="mdi:account-cog-outline" inline /> Einfache Authentifizierung
@@ -191,7 +191,7 @@ Jeder Rolle kann ein `^` vorangestellt werden, um sie auszuschließen. Ausschlü
 
 ```yaml
 roles: all,^shell # alles außer shell
-roles: actions,^update # starten, stoppen und neu starten, aber nie ein Image aktualisieren
+roles: actions,^update,^cleanup # starten, stoppen und neu starten, aber nie ein Image aktualisieren
 roles: all,^cleanup # alles außer Hosts aufräumen
 ```
 

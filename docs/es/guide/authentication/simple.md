@@ -1,7 +1,7 @@
 ---
 title: Autenticación simple
 description: Configura la autenticación simple de Dozzle con un archivo users.yml y limita con filtros y roles qué contenedores Docker ve cada usuario y qué puede hacer con ellos.
-sourceHash: 0bbc56730a0f
+sourceHash: 2c57017800dc
 ---
 
 # <Icon icon="mdi:account-cog-outline" inline /> Autenticación simple
@@ -191,7 +191,7 @@ Cualquier rol puede llevar el prefijo `^` para excluirlo. Las exclusiones se apl
 
 ```yaml
 roles: all,^shell # todo excepto shell
-roles: actions,^update # arrancar, parar y reiniciar, pero nunca actualizar una imagen
+roles: actions,^update,^cleanup # arrancar, parar y reiniciar, pero nunca actualizar una imagen
 roles: all,^cleanup # todo excepto limpiar hosts
 ```
 

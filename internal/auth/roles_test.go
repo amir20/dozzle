@@ -112,7 +112,7 @@ func TestRoleHasRequiresEveryBit(t *testing.T) {
 	if !roles.Has(Actions) {
 		t.Error("expected actions")
 	}
-	if roles.Has(Actions | Update | Cleanup) {
+	if roles.Has(Actions | Update) {
 		t.Error("expected actions without update to fail a combined check")
 	}
 	if None.Has(None) {

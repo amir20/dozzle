@@ -1,7 +1,7 @@
 ---
 title: 简单模式身份验证
 description: 使用 users.yml 文件配置 Dozzle 的简单模式身份验证，并通过过滤器和角色限制每个用户能看到哪些 Docker 容器、能执行哪些操作。
-sourceHash: 0bbc56730a0f
+sourceHash: 2c57017800dc
 ---
 
 # <Icon icon="mdi:account-cog-outline" inline /> 简单模式身份验证
@@ -191,7 +191,7 @@ Dozzle 支持以下角色：
 
 ```yaml
 roles: all,^shell # 除 shell 外的所有角色
-roles: actions,^update # 可以启动、停止和重启，但永远不能更新镜像
+roles: actions,^update,^cleanup # 可以启动、停止和重启，但永远不能更新镜像
 roles: all,^cleanup # 除清理主机外的所有角色
 ```
 

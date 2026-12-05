@@ -190,7 +190,7 @@ Any role can be prefixed with `^` to exclude it. Exclusions are applied last, so
 
 ```yaml
 roles: all,^shell # everything except shell
-roles: actions,^update # start, stop and restart, but never update an image
+roles: actions,^update,^cleanup # start, stop and restart, but never update an image
 roles: all,^cleanup # everything except cleaning up hosts
 ```
 
