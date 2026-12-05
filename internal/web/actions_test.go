@@ -162,6 +162,7 @@ func Test_handler_actions_log_user(t *testing.T) {
 			want: fields{"host": "nas"}},
 		{message: "error while pruning host", hosts: &fakePruner{err: boom}, path: prune, body: `{"images":true}`,
 			want: fields{"host": "nas"}},
+		{message: "user is not permitted to clean up hosts", hosts: &fakePruner{}, roles: "actions,^cleanup", path: prune, body: `{"images":true}`},
 
 		{message: "service scaled", hosts: &fakeScaler{}, mode: "swarm", path: scale, body: `{"replicas":4}`,
 			want: fields{"service": "shop_web", "replicas": 4.0}},

@@ -219,6 +219,7 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 		config["shellHostAllowed"] = h.shellAllowedOnHost(req.Host)
 		config["enableActions"] = h.config.EnableActions
 		config["enableUpdates"] = h.config.EnableActions
+		config["enableCleanup"] = h.config.EnableActions
 		config["enableDownload"] = true
 		config["enableNotifications"] = true
 		config["enableCloud"] = true
@@ -251,6 +252,7 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 			config["enableShell"] = h.config.EnableShell && user.Roles.Has(auth.Shell)
 			config["enableActions"] = h.config.EnableActions && user.Roles.Has(auth.Actions)
 			config["enableUpdates"] = h.config.EnableActions && user.Roles.Has(auth.Actions|auth.Update)
+			config["enableCleanup"] = h.config.EnableActions && user.Roles.Has(auth.Actions|auth.Cleanup)
 			config["enableDownload"] = user.Roles.Has(auth.Download)
 			config["enableNotifications"] = user.Roles.Has(auth.Notifications)
 			// Reading cloud-backed data is open to anyone signed in and is

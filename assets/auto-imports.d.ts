@@ -80,6 +80,7 @@ declare global {
   const checkSession: typeof import('./composable/app/session').checkSession
   const chipMoment: typeof import('./composable/cloud/patternMemory').chipMoment
   const claimAutoLogin: typeof import('./composable/app/loginRedirect').claimAutoLogin
+  const cleanupAllowedOn: typeof import('./composable/containers/hostRestrictions').cleanupAllowedOn
   const clearAim: typeof import('./composable/ui/pointerAim').clearAim
   const clearCloudWelcomePending: typeof import('./composable/cloud/cloudWelcome').clearCloudWelcomePending
   const clearSetupResume: typeof import('./composable/setup/setup').clearSetupResume
@@ -937,6 +938,7 @@ declare module 'vue' {
     readonly checkSession: UnwrapRef<typeof import('./composable/app/session')['checkSession']>
     readonly chipMoment: UnwrapRef<typeof import('./composable/cloud/patternMemory')['chipMoment']>
     readonly claimAutoLogin: UnwrapRef<typeof import('./composable/app/loginRedirect')['claimAutoLogin']>
+    readonly cleanupAllowedOn: UnwrapRef<typeof import('./composable/containers/hostRestrictions')['cleanupAllowedOn']>
     readonly clearAim: UnwrapRef<typeof import('./composable/ui/pointerAim')['clearAim']>
     readonly clearCloudWelcomePending: UnwrapRef<typeof import('./composable/cloud/cloudWelcome')['clearCloudWelcomePending']>
     readonly clearSetupResume: UnwrapRef<typeof import('./composable/setup/setup')['clearSetupResume']>

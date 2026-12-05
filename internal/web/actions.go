@@ -55,6 +55,16 @@ func (h *handler) permitUpdate(r *http.Request) bool {
 	return false
 }
 
+// permitCleanup reports whether the caller may prune a host, which takes the
+// cleanup role on top of actions.
+func (h *handler) permitCleanup(r *http.Request) bool {
+	if h.config.Authorization.Provider == NONE || auth.UserFromContext(r.Context()).Roles.Has(auth.Actions|auth.Cleanup) {
+		return true
+	}
+	log.Warn().Func(logUser(r)).Msg("user is not permitted to clean up hosts")
+	return false
+}
+
 func (h *handler) containerActions(w http.ResponseWriter, r *http.Request) {
 	action := chi.URLParam(r, "action")
 
@@ -250,7 +260,7 @@ type pruneResponse struct {
 }
 
 func (h *handler) pruneHost(w http.ResponseWriter, r *http.Request) {
-	if !h.permitActions(r) {
+	if !h.permitCleanup(r) {
 		http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
 		return
 	}

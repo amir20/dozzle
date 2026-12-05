@@ -229,6 +229,6 @@ func TestGeneratedUsersRoundTrip(t *testing.T) {
 	require.Equal(t, "amir@example.com", user.Email)
 	require.Equal(t, "Amir", user.Name)
 	require.Equal(t, "name=web", user.Filter)
-	require.Equal(t, Shell|Actions|Update, user.Roles)
+	require.Equal(t, Shell|Actions|Update|Cleanup, user.Roles)
 	require.True(t, CompareHashAndPassword(user.Password, "password"), "the password is stored as a bcrypt hash")
 }

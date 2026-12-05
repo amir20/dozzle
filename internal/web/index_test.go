@@ -131,4 +131,12 @@ func Test_index_inlines_cloud_config(t *testing.T) {
 		config, _ = render(t, nil, "logs.example.com")
 		assert.Equal(t, false, config["shellHostAllowed"])
 	})
+
+	// Without login nobody holds roles, so the clean up gate must follow
+	// enableActions here, or the UI hides a prune the server would allow.
+	t.Run("enableCleanup is set without login", func(t *testing.T) {
+		config, _ := render(t, nil, "localhost")
+		require.Contains(t, config, "enableCleanup")
+		assert.Equal(t, config["enableActions"], config["enableCleanup"])
+	})
 }
