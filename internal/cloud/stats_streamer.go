@@ -157,6 +157,10 @@ func newStatsStreamer(hostService StatsStreamHostService, labels container.Conta
 // run blocks until ctx is cancelled, folding samples into per-container
 // accumulators and flushing one batch per window.
 func (ss *statsStreamer) run(ctx context.Context) {
+	// Scoped to run(), not the stream: giving up below leaves the stream open,
+	// and an undrained start subscription would stall the store's fan-out.
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	samples := make(chan StatSample, statsSampleChanBuf)
 	ss.hostService.SubscribeStats(ctx, samples)
 	ss.watchStarted(ctx)

@@ -24,6 +24,7 @@ type fakeStatsHostService struct {
 
 	started       chan<- container.Container
 	startedFilter container.ContainerFilter
+	startedCtx    context.Context
 }
 
 func (f *fakeStatsHostService) ListAllContainers(_ container.ContainerLabels) ([]container.Container, []error) {
@@ -44,8 +45,8 @@ func (f *fakeStatsHostService) SubscribeStats(_ context.Context, samples chan<- 
 
 // SubscribeContainersStarted keeps the channel and filter, like the real host
 // service, so a test can start a container through it.
-func (f *fakeStatsHostService) SubscribeContainersStarted(_ context.Context, containers chan<- container.Container, filter container.ContainerFilter) {
-	f.started, f.startedFilter = containers, filter
+func (f *fakeStatsHostService) SubscribeContainersStarted(ctx context.Context, containers chan<- container.Container, filter container.ContainerFilter) {
+	f.started, f.startedFilter, f.startedCtx = containers, filter, ctx
 }
 
 // start delivers a start event the way the host service does: only when the
@@ -553,6 +554,9 @@ func TestStatsStreamer_GivesUpOnAPermanentlyFailingSend(t *testing.T) {
 	case <-done:
 		assert.Equal(t, int32(statsMaxSendFailures), sends.Load(),
 			"should stop exactly at the failure cap")
+		// The stream outlives a give up, so the start subscription must end
+		// with run() or nobody drains it and the store's fan-out stalls on it.
+		assert.Error(t, hs.startedCtx.Err(), "start subscription should end with run()")
 	case <-time.After(5 * time.Second):
 		t.Fatal("streamer never gave up on a permanently failing send")
 	}
