@@ -100,7 +100,7 @@
     "prettier": "^3.10.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "simple-git-hooks": "^2.14.0",
-    "typescript": "npm:typescript-native-bridge@6.0.3-bridge.20.tsgo.7.0.2",
+    "typescript": "npm:typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2",
     "vitepress-plugin-llms": "^1.15.0",
     "vitest": "^5.1.2",
     "vue-component-type-helpers": "3.3.14",
@@ -112,7 +112,7 @@
     "pre-commit": "bunx --bun lint-staged --allow-empty"
   },
   "overrides": {
-    "typescript": "npm:typescript-native-bridge@6.0.3-bridge.20.tsgo.7.0.2"
+    "typescript": "npm:typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2"
   },
   "trustedDependencies": [
     "esbuild",

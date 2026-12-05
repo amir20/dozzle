@@ -74,7 +74,7 @@
         "prettier": "^3.10.2",
         "prettier-plugin-tailwindcss": "^0.8.1",
         "simple-git-hooks": "^2.14.0",
-        "typescript": "npm:typescript-native-bridge@6.0.3-bridge.20.tsgo.7.0.2",
+        "typescript": "npm:typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2",
         "vitepress-plugin-llms": "^1.15.0",
         "vitest": "^5.1.2",
         "vue-component-type-helpers": "3.3.14",
@@ -89,7 +89,7 @@
     "simple-git-hooks",
   ],
   "overrides": {
-    "typescript": "npm:typescript-native-bridge@6.0.3-bridge.20.tsgo.7.0.2",
+    "typescript": "npm:typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2",
   },
   "packages": {
     "@11ty/gray-matter": ["@11ty/gray-matter@3.0.0", "", { "dependencies": { "js-yaml": "^5.2.2", "section-matter": "^1.0.0" } }, "sha512-mi6KB36DZCpCfCb9XP3NtDDNXe1N0jKtuFj9mTCZNy5H7vTabODyMgFmmOiGIGJKt+i8mJqEb/REtK+JTEzlpQ=="],
@@ -518,19 +518,19 @@
 
     "@typescript-eslint/visitor-keys": ["@typescript-eslint/visitor-keys@8.74.0", "", { "dependencies": { "@typescript-eslint/types": "8.74.0", "eslint-visitor-keys": "^5.0.0" } }, "sha512-XSZmOtMUbWCBIM+2BK134FyMFxmll1mW2mPLk/PSwYQYzGIPMgJAqL929U4qXVizLv7Xq5b7r41/o7Ombuwk0g=="],
 
-    "@typescript-native-bridge/darwin-arm64": ["@typescript-native-bridge/darwin-arm64@6.0.3-bridge.20.tsgo.7.0.2", "", { "os": "darwin", "cpu": "arm64" }, "sha512-7n+43P10h8ntUs/pECVLJGp44f40LNs4PSB07+iortWFgxJ+ZO/hQ6VGplXiaMAPa84GGv/CZVpUoDvFm/fzbQ=="],
+    "@typescript-native-bridge/darwin-arm64": ["@typescript-native-bridge/darwin-arm64@6.0.3-bridge.22.tsgo.7.0.2", "", { "os": "darwin", "cpu": "arm64" }, "sha512-cxz6fPVYSi8MBgwGzgXDlh6RQiBcBjuOOhKiuJghG5Ar8fjrqIeo1nignDBGFeCFv91QtMfF2OgRymQunL4aAA=="],
 
-    "@typescript-native-bridge/darwin-x64": ["@typescript-native-bridge/darwin-x64@6.0.3-bridge.20.tsgo.7.0.2", "", { "os": "darwin", "cpu": "x64" }, "sha512-d5fPtDn/x3EAsi+5x6HyOvnvpDrHFd5Z0IPjtEBSgYvs3R+4cFpSaZN4G61Znp/UKm72pqTn7P73YYbWStuY3g=="],
+    "@typescript-native-bridge/darwin-x64": ["@typescript-native-bridge/darwin-x64@6.0.3-bridge.22.tsgo.7.0.2", "", { "os": "darwin", "cpu": "x64" }, "sha512-EUzirGhsR9r2S/KOQ4MwguuQqB0yIMEw4jpYUnkzhO0n/XdKCNav65DuM7CZChcB7jbYD37GM2KLOE8nYDSAcA=="],
 
-    "@typescript-native-bridge/linux-arm": ["@typescript-native-bridge/linux-arm@6.0.3-bridge.20.tsgo.7.0.2", "", { "os": "linux", "cpu": "arm" }, "sha512-lvoszlj0D+6oX0ffh0WLCF5GIL7YhXxva+oqRf8gjcuuHg2EVfBW/vcYJieDquqQDUs2JmOJIJQQiHdMbrE/HA=="],
+    "@typescript-native-bridge/linux-arm": ["@typescript-native-bridge/linux-arm@6.0.3-bridge.22.tsgo.7.0.2", "", { "os": "linux", "cpu": "arm" }, "sha512-FpBp3OBCJIDNNG5KXDTUMPkkgLyB5meg7RQ8lpKJ+6B7C6IKLxh34cJNlLrhnPKvVoMHTcxYceNKCvocgEtMVw=="],
 
-    "@typescript-native-bridge/linux-arm64": ["@typescript-native-bridge/linux-arm64@6.0.3-bridge.20.tsgo.7.0.2", "", { "os": "linux", "cpu": "arm64" }, "sha512-UYek0GHh+7yYmnYf3bnGbafRHvYtxeCvvble1AH0X40jMO6q/3vbJW8ZCgXRKOrwIEqkXBxgvGsZ9lvm9CvUtw=="],
+    "@typescript-native-bridge/linux-arm64": ["@typescript-native-bridge/linux-arm64@6.0.3-bridge.22.tsgo.7.0.2", "", { "os": "linux", "cpu": "arm64" }, "sha512-vbyw6OdYPq0xuLZeSAWc83WI94KxafpH/y4aJKUPJxZf0nQxWpi+Sn2lUskEx4fqi2QiHEvZE+jV0/J4j0thJQ=="],
 
-    "@typescript-native-bridge/linux-x64": ["@typescript-native-bridge/linux-x64@6.0.3-bridge.20.tsgo.7.0.2", "", { "os": "linux", "cpu": "x64" }, "sha512-Z++EVIX9KyBlUi73j/yRPN1F7GV7L43p2/le2/dZeAARen6rCd3Qy3r1wXXrrhpMJPS77nx2z8BLLoFxTmJgNg=="],
+    "@typescript-native-bridge/linux-x64": ["@typescript-native-bridge/linux-x64@6.0.3-bridge.22.tsgo.7.0.2", "", { "os": "linux", "cpu": "x64" }, "sha512-OApDgTqhAx0vSIxkk08AlcZOFqw5DA3BvD2YUqKJdsdXyaneZ63q+nHlH1xqIhWpDwCQqFulPQmP/qKQFcb3Ew=="],
 
-    "@typescript-native-bridge/win32-arm64": ["@typescript-native-bridge/win32-arm64@6.0.3-bridge.20.tsgo.7.0.2", "", { "os": "win32", "cpu": "arm64" }, "sha512-XOldGs7m6WM+mQ2qaigIoD3SQUmG3o/fiJ4H6GGF+AUlG15Xmak0ME/ox8Sil6j6dPg5HKwcvvkxZ9M+Vyg6Ag=="],
+    "@typescript-native-bridge/win32-arm64": ["@typescript-native-bridge/win32-arm64@6.0.3-bridge.22.tsgo.7.0.2", "", { "os": "win32", "cpu": "arm64" }, "sha512-+oeYalSX9ohTwwASY2wzrV48qRx+ofCaozzYTAiiHZ8n5Og+Y46vWF7vBiXwLAhjiKoCE+G0aJpd8SRkPSjZ7w=="],
 
-    "@typescript-native-bridge/win32-x64": ["@typescript-native-bridge/win32-x64@6.0.3-bridge.20.tsgo.7.0.2", "", { "os": "win32", "cpu": "x64" }, "sha512-HKuoznsvUqWgGAhxpZPO55LACyTsrvvWbrTWDFvdX/aY7oEoLIDKSvb/COHD2E6k5W1rPPpy818siw/bmm6zdA=="],
+    "@typescript-native-bridge/win32-x64": ["@typescript-native-bridge/win32-x64@6.0.3-bridge.22.tsgo.7.0.2", "", { "os": "win32", "cpu": "x64" }, "sha512-WEM5oYpu9zbte4oTzFIEwG2dLJRxEf1umtVCjTd7wM//hjEaRP5FTFBM4nHSRdWRhNmUoszgnEQ0oov72cf3/A=="],
 
     "@ungap/structured-clone": ["@ungap/structured-clone@1.4.0", "", {}, "sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ=="],
 
@@ -1254,7 +1254,7 @@
 
     "type-check": ["type-check@0.4.0", "", { "dependencies": { "prelude-ls": "^1.2.1" } }, "sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew=="],
 
-    "typescript": ["typescript-native-bridge@6.0.3-bridge.20.tsgo.7.0.2", "", { "optionalDependencies": { "@typescript-native-bridge/darwin-arm64": "6.0.3-bridge.20.tsgo.7.0.2", "@typescript-native-bridge/darwin-x64": "6.0.3-bridge.20.tsgo.7.0.2", "@typescript-native-bridge/linux-arm": "6.0.3-bridge.20.tsgo.7.0.2", "@typescript-native-bridge/linux-arm64": "6.0.3-bridge.20.tsgo.7.0.2", "@typescript-native-bridge/linux-x64": "6.0.3-bridge.20.tsgo.7.0.2", "@typescript-native-bridge/win32-arm64": "6.0.3-bridge.20.tsgo.7.0.2", "@typescript-native-bridge/win32-x64": "6.0.3-bridge.20.tsgo.7.0.2" }, "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-U2Aa9ZGwCp4+ryx1EnR2lHrNMGQoPv66IUlBZnGwokIe0GAjyKt76AFZpIk1y9sObDbsC7K5dvz2ryHcjSyoBQ=="],
+    "typescript": ["typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2", "", { "optionalDependencies": { "@typescript-native-bridge/darwin-arm64": "6.0.3-bridge.22.tsgo.7.0.2", "@typescript-native-bridge/darwin-x64": "6.0.3-bridge.22.tsgo.7.0.2", "@typescript-native-bridge/linux-arm": "6.0.3-bridge.22.tsgo.7.0.2", "@typescript-native-bridge/linux-arm64": "6.0.3-bridge.22.tsgo.7.0.2", "@typescript-native-bridge/linux-x64": "6.0.3-bridge.22.tsgo.7.0.2", "@typescript-native-bridge/win32-arm64": "6.0.3-bridge.22.tsgo.7.0.2", "@typescript-native-bridge/win32-x64": "6.0.3-bridge.22.tsgo.7.0.2" }, "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-GwUS+q1C3zzlLnw3QPpMhOn0vGTmExJ12t9LjCN7Wz3G6i5evYc9gOeyNdWM47koKjbHMKueDYxXbMXm8EagEg=="],
 
     "typical": ["typical@4.0.0", "", {}, "sha512-VAH4IvQ7BDFYglMd7BPRDfLgxZZX4O4TFcRDA6EN5X7erNJJq+McIEp8np9aVtxrCJ6qx4GTYVfOWNjcqwZgRw=="],
 
