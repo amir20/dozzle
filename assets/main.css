@@ -17,19 +17,28 @@
   --font-mono:
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
+
+  /* The "dozzle" wordmark is Latin in every locale, so it keeps the Latin system stack
+   * when a locale swaps --font-sans (the RTL scripts below, and any added later). A
+   * non-Latin font's metrics otherwise lift the word ~2.5px off the mark's center. */
+  --font-brand: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif;
 }
 
-/* Arabic uses the system's own Arabic-capable fonts, so nothing new is downloaded.
- * Scoped by the html lang attribute, which i18n sets. Arabic letters join, so
+/* Arabic and Persian use the system's own Arabic-script fonts, so nothing new is
+ * downloaded. Scoped by the html lang attribute, which i18n sets. The letters join, so
  * letter-spacing is zeroed, and the rule is unlayered so it also beats the
  * tracking-* utilities that the rest of the UI uses on labels. */
-:root:lang(ar) {
+:root:lang(ar),
+:root:lang(fa) {
   --font-sans: "Segoe UI", "Geeza Pro", Tahoma, "Noto Sans Arabic", Arial, ui-sans-serif, system-ui, sans-serif;
 }
 
 :root:lang(ar) *,
 :root:lang(ar) *::before,
-:root:lang(ar) *::after {
+:root:lang(ar) *::after,
+:root:lang(fa) *,
+:root:lang(fa) *::before,
+:root:lang(fa) *::after {
   letter-spacing: 0;
 }
 

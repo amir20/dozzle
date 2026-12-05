@@ -14,7 +14,7 @@
       />
       <path fill-rule="evenodd" :d="disconnected ? head + eyesX : head + eyes" />
     </svg>
-    <span class="truncate font-light tracking-tight" :class="small ? 'text-xl' : 'text-2xl'">dozzle</span>
+    <span class="font-brand truncate font-light tracking-tight" :class="small ? 'text-xl' : 'text-2xl'">dozzle</span>
   </span>
 </template>
 
