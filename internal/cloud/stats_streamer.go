@@ -475,22 +475,26 @@ func (ss *statsStreamer) watchStarted(ctx context.Context) {
 	})
 	go func() {
 		// Hosts() can be an RPC per agent, so it runs only for a host not seen
-		// yet, never once per start. shortcut: a host's cores are not refreshed
-		// after first sight; the snapshot path stays authoritative for anything
-		// that lives past one refresh.
+		// yet, never once per start. A host it fails to return is a miss, not
+		// an answer: it is retried after a window, so a hung agent costs one
+		// lookup per window instead of one per start. shortcut: a host's cores
+		// are not refreshed after first sight; the snapshot path stays
+		// authoritative for anything that lives past one refresh.
 		ncpuByHost := make(map[string]int)
+		retryAt := make(map[string]time.Time)
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case c := <-started:
 				ncpu, ok := ncpuByHost[c.Host]
-				if !ok {
+				if !ok && time.Now().After(retryAt[c.Host]) {
 					for _, h := range ss.hostService.Hosts() {
 						ncpuByHost[h.ID] = h.NCPU
 					}
-					ncpu = ncpuByHost[c.Host]
-					ncpuByHost[c.Host] = ncpu
+					if ncpu, ok = ncpuByHost[c.Host]; !ok {
+						retryAt[c.Host] = time.Now().Add(ss.window)
+					}
 				}
 				select {
 				case ss.startedCh <- startedMeta{key: seriesKey{hostID: c.Host, containerID: c.ID}, meta: metaOf(c, ncpu)}:

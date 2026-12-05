@@ -27,6 +27,7 @@ type fakeStatsHostService struct {
 	startedFilter container.ContainerFilter
 	startedCtx    context.Context
 	hostsCalls    atomic.Int32
+	mu            sync.Mutex // guards hosts, which Hosts() reads off the test goroutine
 }
 
 func (f *fakeStatsHostService) ListAllContainers(_ container.ContainerLabels) ([]container.Container, []error) {
@@ -39,6 +40,8 @@ func (f *fakeStatsHostService) FindContainer(_ string, _ string, _ container.Con
 
 func (f *fakeStatsHostService) Hosts() []container.Host {
 	f.hostsCalls.Add(1)
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	return f.hosts
 }
 
@@ -620,6 +623,36 @@ func TestStatsStreamer_StartEventsLookUpHostsOncePerHost(t *testing.T) {
 		}
 	}
 	assert.Equal(t, int32(1), hs.hostsCalls.Load())
+}
+
+// A host the lookup did not return is not cached as 0 cores: once the window
+// passes it is looked up again and its real count is used.
+func TestStatsStreamer_StartEventRetriesAMissedHost(t *testing.T) {
+	hs := &fakeStatsHostService{}
+	ss := newStatsStreamer(hs, nil, func(*pb.ToolResponse) error { return nil })
+	ss.window = 20 * time.Millisecond
+	ss.watchStarted(t.Context())
+
+	cores := func(id string) float64 {
+		require.True(t, hs.start(testContainer(id, "job")))
+		select {
+		case s := <-ss.startedCh:
+			return s.meta.cores
+		case <-time.After(time.Second):
+			t.Fatal("start event never reached the streamer")
+			return 0
+		}
+	}
+
+	assert.InDelta(t, 1.0, cores("c1"), 0.001, "unknown host falls back to 1")
+	hs.mu.Lock()
+	hs.hosts = []container.Host{{ID: "host1", NCPU: 8}}
+	hs.mu.Unlock()
+	assert.InDelta(t, 1.0, cores("c2"), 0.001, "no new lookup inside the window")
+	assert.Equal(t, int32(1), hs.hostsCalls.Load())
+
+	time.Sleep(ss.window)
+	assert.InDelta(t, 8.0, cores("c3"), 0.001, "looked up again after the window")
 }
 
 // The start event never admits a container the principal's filter excludes.
