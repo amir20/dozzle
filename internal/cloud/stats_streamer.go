@@ -474,16 +474,23 @@ func (ss *statsStreamer) watchStarted(ctx context.Context) {
 		return container.MatchesLabels(c.Labels, ss.labels)
 	})
 	go func() {
+		// Hosts() can be an RPC per agent, so it runs only for a host not seen
+		// yet, never once per start. shortcut: a host's cores are not refreshed
+		// after first sight; the snapshot path stays authoritative for anything
+		// that lives past one refresh.
+		ncpuByHost := make(map[string]int)
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case c := <-started:
-				ncpu := 0
-				for _, h := range ss.hostService.Hosts() {
-					if h.ID == c.Host {
-						ncpu = h.NCPU
+				ncpu, ok := ncpuByHost[c.Host]
+				if !ok {
+					for _, h := range ss.hostService.Hosts() {
+						ncpuByHost[h.ID] = h.NCPU
 					}
+					ncpu = ncpuByHost[c.Host]
+					ncpuByHost[c.Host] = ncpu
 				}
 				select {
 				case ss.startedCh <- startedMeta{key: seriesKey{hostID: c.Host, containerID: c.ID}, meta: metaOf(c, ncpu)}:

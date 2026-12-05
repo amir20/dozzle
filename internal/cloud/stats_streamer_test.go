@@ -2,6 +2,7 @@ package cloud
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -25,6 +26,7 @@ type fakeStatsHostService struct {
 	started       chan<- container.Container
 	startedFilter container.ContainerFilter
 	startedCtx    context.Context
+	hostsCalls    atomic.Int32
 }
 
 func (f *fakeStatsHostService) ListAllContainers(_ container.ContainerLabels) ([]container.Container, []error) {
@@ -35,7 +37,10 @@ func (f *fakeStatsHostService) FindContainer(_ string, _ string, _ container.Con
 	return nil, nil
 }
 
-func (f *fakeStatsHostService) Hosts() []container.Host { return f.hosts }
+func (f *fakeStatsHostService) Hosts() []container.Host {
+	f.hostsCalls.Add(1)
+	return f.hosts
+}
 
 func (f *fakeStatsHostService) SubscribeStats(_ context.Context, samples chan<- StatSample) {
 	if f.subscribed != nil {
@@ -596,6 +601,25 @@ func TestStatsStreamer_NamesShortLivedContainerFromItsStartEvent(t *testing.T) {
 		require.NoError(t, ss.flush(time.Unix(int64(2+i), 0)))
 	}
 	assert.Empty(t, ss.started)
+}
+
+// Hosts() can be a network call per agent, so a burst of starts on a known
+// host must not make one each.
+func TestStatsStreamer_StartEventsLookUpHostsOncePerHost(t *testing.T) {
+	hs := &fakeStatsHostService{hosts: []container.Host{{ID: "host1", NCPU: 2}}}
+	ss := newStatsStreamer(hs, nil, func(*pb.ToolResponse) error { return nil })
+	ss.watchStarted(t.Context())
+
+	for i := range 5 {
+		require.True(t, hs.start(testContainer(fmt.Sprintf("c%d", i), "job")))
+		select {
+		case s := <-ss.startedCh:
+			assert.InDelta(t, 2.0, s.meta.cores, 0.001)
+		case <-time.After(time.Second):
+			t.Fatal("start event never reached the streamer")
+		}
+	}
+	assert.Equal(t, int32(1), hs.hostsCalls.Load())
 }
 
 // The start event never admits a container the principal's filter excludes.
