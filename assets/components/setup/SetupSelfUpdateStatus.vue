@@ -23,7 +23,7 @@
     <div v-else class="flex flex-wrap items-center gap-3 p-4">
       <div class="shrink-0 rounded-full p-2" :class="stale ? 'bg-warning/10 text-warning' : 'bg-info/10 text-info'">
         <mdi:package-down v-if="stale" class="size-5" />
-        <mdi:autorenew v-else class="size-5" />
+        <mdi:refresh v-else class="size-5" />
       </div>
       <div class="min-w-0 flex-1">
         <div class="text-sm font-medium">{{ title }}</div>

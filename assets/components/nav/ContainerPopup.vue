@@ -58,7 +58,7 @@
           :aria-pressed="isPinnedColumn"
           @click="togglePinnedColumn()"
         >
-          <cil:columns class="size-4" />
+          <ph:columns class="size-4" />
         </button>
 
         <button

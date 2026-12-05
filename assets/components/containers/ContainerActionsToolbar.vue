@@ -39,7 +39,7 @@
       </li>
       <li v-if="!historical">
         <a @click="clear()">
-          <octicon:trash-24 /> {{ $t("toolbar.clear") }}
+          <mdi:trash-can-outline /> {{ $t("toolbar.clear") }}
           <KeyShortcut char="l" :modifiers="['shift', 'mod']" />
         </a>
       </li>
@@ -77,7 +77,7 @@
       <LogExportRows :containers="[container]" :name="container.name" :shortcuts="isMainView" />
       <li>
         <a @click="copyPermalink()">
-          <material-symbols:link />
+          <mdi:link-variant />
           {{ $t("toolbar.copy-permalink") }}
         </a>
       </li>
@@ -165,7 +165,7 @@
 
       <template v-if="imageCheckState === 'none'">
         <li class="section flex-row items-center gap-1.5">
-          <carbon:checkmark class="size-3" /> {{ $t("toolbar.no-updates") }}
+          <mdi:check class="size-3" /> {{ $t("toolbar.no-updates") }}
         </li>
       </template>
 

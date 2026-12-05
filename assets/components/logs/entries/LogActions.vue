@@ -22,7 +22,7 @@
         @click="copyLogMessage()"
         v-else
       >
-        <material-symbols:content-copy />
+        <mdi:content-copy />
       </button>
     </template>
     <!-- Grouped by what the line is for: looking at it, taking it elsewhere, acting on it. -->
@@ -36,7 +36,7 @@
         </li>
         <li v-if="similar">
           <a @click="searchSimilar()">
-            <material-symbols:search />
+            <mdi:magnify />
             {{ $t("action.search-similar") }}
           </a>
         </li>
@@ -50,13 +50,13 @@
       </template>
       <li>
         <a @click="copyLogMessage()">
-          <material-symbols:content-copy />
+          <mdi:content-copy />
           {{ $t("action.copy-log") }}
         </a>
       </li>
       <li>
         <a @click="copyPermalink()">
-          <material-symbols:link />
+          <mdi:link-variant />
           {{ $t("action.copy-link") }}
         </a>
       </li>

@@ -1,8 +1,8 @@
 <template>
   <div class="inline-flex size-4" :health="health" v-if="health" :title="health">
-    <cil:check-circle v-if="health == 'healthy'" />
-    <cil:x-circle v-else-if="health == 'unhealthy'" />
-    <cil:circle v-else />
+    <mdi:check-circle-outline v-if="health == 'healthy'" />
+    <mdi:close-circle-outline v-else-if="health == 'unhealthy'" />
+    <mdi:circle-outline v-else />
   </div>
 </template>
 

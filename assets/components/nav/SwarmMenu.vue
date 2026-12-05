@@ -3,8 +3,8 @@
     <template #actions>
       <NavOverflow v-if="!filtering">
         <button type="button" class="nav-menu-item" @click="toggleAll()">
-          <material-symbols-light:expand-all class="size-4 shrink-0 opacity-60" v-if="allCollapsed" />
-          <material-symbols-light:collapse-all class="size-4 shrink-0 opacity-60" v-else />
+          <mdi:unfold-more-horizontal class="size-4 shrink-0 opacity-60" v-if="allCollapsed" />
+          <mdi:unfold-less-horizontal class="size-4 shrink-0 opacity-60" v-else />
           {{ allCollapsed ? $t("label.expand-all") : $t("label.collapse-all") }}
         </button>
       </NavOverflow>

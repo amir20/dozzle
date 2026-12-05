@@ -2,7 +2,7 @@
   <li class="section">{{ $t("toolbar.section-export") }}</li>
   <li v-if="enableDownload">
     <a @click="downloadLogs()">
-      <octicon:download-24 />
+      <mdi:download />
       {{ isFiltered ? $t("toolbar.download-filtered") : $t("toolbar.download") }}
       <KeyShortcut v-if="shortcuts" char="d" />
     </a>

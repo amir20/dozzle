@@ -191,7 +191,7 @@
                     :title="$t('tooltip.pin-column')"
                     @click.stop.prevent="addColumn(entry.item)"
                   >
-                    <cil:columns class="size-4" />
+                    <ph:columns class="size-4" />
                   </button>
                 </template>
 
@@ -353,7 +353,7 @@ import { useCommands, useContainerCommands, type Command } from "@/composable/ap
 import { Container } from "@/models/Container";
 import MdiTextBoxOutline from "~icons/mdi/text-box-outline";
 import MdiInformationOutline from "~icons/mdi/information-outline";
-import CilColumns from "~icons/cil/columns";
+import PhColumns from "~icons/ph/columns";
 import PhArrowsMerge from "~icons/ph/arrows-merge";
 
 trackUsage("palette.open");
@@ -667,7 +667,7 @@ const actionCommands = computed<Command[]>(() => {
     actions.push({
       id: "container.pin",
       section: "container",
-      icon: CilColumns,
+      icon: PhColumns,
       title: t("tooltip.pin-column"),
       keywords: "pin column split side",
       perform: () => pinnedStore.pinContainer(item),

@@ -7,7 +7,7 @@
         :title="$t('label.more-options')"
         :aria-label="$t('label.more-options')"
       >
-        <ion:ellipsis-vertical class="size-4" />
+        <mdi:dots-vertical class="size-4" />
       </button>
     </template>
     <slot />

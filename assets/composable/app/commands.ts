@@ -29,12 +29,12 @@ import mdiCogOutline from "~icons/mdi/cog-outline";
 import mdiBellOutline from "~icons/mdi/bell-outline";
 import mdiBellOffOutline from "~icons/mdi/bell-off-outline";
 import mdiMessageOutline from "~icons/mdi/message-outline";
-import mdiConsole from "~icons/mdi/console";
-import mdiLinkVariant from "~icons/mdi/link-variant";
+import materialSymbolsTerminal from "~icons/material-symbols/terminal";
+import riTerminalWindowFill from "~icons/ri/terminal-window-fill";
 import carbonRestart from "~icons/carbon/restart";
-import mdiStop from "~icons/mdi/stop";
-import mdiPlay from "~icons/mdi/play";
-import mdiDownload from "~icons/mdi/download";
+import carbonStopFilledAlt from "~icons/carbon/stop-filled-alt";
+import carbonPlay from "~icons/carbon/play";
+import carbonUpgrade from "~icons/carbon/upgrade";
 import mdiUpdate from "~icons/mdi/update";
 import mdiPackageDown from "~icons/mdi/package-down";
 
@@ -130,7 +130,7 @@ export function useContainerCommands(containerRef: Ref<Container | undefined>, o
           list.push({
             id: "container.stop",
             section: "container",
-            icon: mdiStop,
+            icon: carbonStopFilledAlt,
             title: title("command-palette.stop-container", "toolbar.stop", name),
             keywords: "stop kill halt",
             confirm: t("command-palette.confirm-stop", { name }),
@@ -140,7 +140,7 @@ export function useContainerCommands(containerRef: Ref<Container | undefined>, o
           list.push({
             id: "container.start",
             section: "container",
-            icon: mdiPlay,
+            icon: carbonPlay,
             title: title("command-palette.start-container", "toolbar.start", name),
             keywords: "start run",
             perform: start,
@@ -153,7 +153,7 @@ export function useContainerCommands(containerRef: Ref<Container | undefined>, o
           list.push({
             id: "container.update",
             section: "container",
-            icon: mdiDownload,
+            icon: carbonUpgrade,
             title: title("command-palette.update-container", "toolbar.update", name),
             keywords: "update pull recreate upgrade",
             detail:
@@ -193,7 +193,7 @@ export function useContainerCommands(containerRef: Ref<Container | undefined>, o
         {
           id: "container.attach",
           section: "container",
-          icon: mdiLinkVariant,
+          icon: riTerminalWindowFill,
           title: title("command-palette.attach-shell", "toolbar.attach", name),
           keywords: "attach terminal tty console",
           shortcut: onPage ? { key: "a" } : undefined,
@@ -202,7 +202,7 @@ export function useContainerCommands(containerRef: Ref<Container | undefined>, o
         {
           id: "container.exec",
           section: "container",
-          icon: mdiConsole,
+          icon: materialSymbolsTerminal,
           title: title("command-palette.exec-shell", "toolbar.shell", name),
           keywords: "exec shell terminal bash sh console",
           shortcut: onPage ? { key: "e" } : undefined,

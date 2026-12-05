@@ -50,13 +50,13 @@
             </template>
             <li class="section">{{ $t("toolbar.section-export") }}</li>
             <li v-if="config.enableDownload">
-              <a @click="downloadLogs()"><octicon:download-24 /> {{ $t("toolbar.download") }}</a>
+              <a @click="downloadLogs()"><mdi:download /> {{ $t("toolbar.download") }}</a>
             </li>
             <li>
               <a @click="copyLogs()"><mdi:content-copy /> {{ $t("toolbar.copy-logs") }}</a>
             </li>
             <li>
-              <a @click="copy(permalink)"><material-symbols:link /> {{ $t("toolbar.copy-permalink") }}</a>
+              <a @click="copy(permalink)"><mdi:link-variant /> {{ $t("toolbar.copy-permalink") }}</a>
             </li>
           </ul>
         </Popover>

@@ -60,7 +60,7 @@
       >
         <template #trigger>
           <button type="button" class="btn btn-ghost btn-sm btn-square">
-            <ion:ellipsis-vertical />
+            <mdi:dots-vertical />
           </button>
         </template>
         <ul class="menu w-full p-0">

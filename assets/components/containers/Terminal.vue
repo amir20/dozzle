@@ -36,7 +36,7 @@
         :aria-label="$t('toolbar.clear')"
         @click="clear()"
       >
-        <octicon:trash-24 />
+        <mdi:trash-can-outline />
       </button>
     </div>
 

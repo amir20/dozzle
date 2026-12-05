@@ -67,7 +67,7 @@
 
       <details class="group">
         <summary class="text-base-content/50 hover:text-base-content/80 flex w-fit cursor-pointer items-center gap-1">
-          <ph:caret-right
+          <mdi:chevron-right
             class="size-3 transition-transform group-open:rotate-90 rtl:-scale-x-100 rtl:group-open:-rotate-90"
           />
           <span class="field-label">{{ $t("analytics.columns") }}</span>
@@ -115,7 +115,7 @@
         >
           <template #trigger>
             <button type="button" class="btn btn-xs btn-ghost gap-1">
-              <ph:download-simple class="size-4" />
+              <mdi:download class="size-4" />
               {{ $t("analytics.export") }}
             </button>
           </template>

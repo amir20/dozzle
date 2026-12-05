@@ -15,7 +15,7 @@
       </li>
       <li>
         <a @click="clear()">
-          <octicon:trash-24 /> {{ $t("toolbar.clear") }}
+          <mdi:trash-can-outline /> {{ $t("toolbar.clear") }}
           <KeyShortcut char="l" :modifiers="['shift', 'mod']" />
         </a>
       </li>

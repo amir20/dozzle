@@ -36,7 +36,7 @@
                     <!-- The count and caret are the only affordance for the menu, so they
                          must survive a long image tag squeezing this button. -->
                     <span class="badge badge-xs badge-neutral shrink-0 font-sans">{{ siblingCount }}</span>
-                    <carbon:caret-down class="text-base-content/50 shrink-0" />
+                    <mdi:chevron-down class="text-base-content/50 shrink-0" />
                   </button>
                 </template>
                 <ul class="menu w-full p-0">
@@ -74,7 +74,7 @@
                       class="grid grid-cols-[auto_1fr_auto] items-center gap-x-3"
                       :title="gone.name"
                     >
-                      <mdi:delete-outline class="text-base-content/50 size-3" />
+                      <mdi:trash-can-outline class="text-base-content/50 size-3" />
                       <span class="text-base-content/70 font-mono text-xs">{{ gone.id.slice(0, 12) }}</span>
                       <div class="flex flex-col text-end font-sans leading-tight">
                         <span class="text-base-content/70 text-xs">{{ $t("removed-container.pill") }}</span>
