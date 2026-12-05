@@ -18,7 +18,7 @@ const localesMap = Object.fromEntries(
 
 export const availableLocales = ["en", ...Object.keys(localesMap)].sort();
 
-// Written right to left. Only `ar` ships today; the rest are here so adding one of
+// Written right to left. `ar` and `fa` ship today; the rest are here so adding one of
 // them is a locale file and nothing else.
 const RTL_LOCALES = ["ar", "he", "fa", "ur"];
 
