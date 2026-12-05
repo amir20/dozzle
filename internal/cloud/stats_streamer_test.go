@@ -21,6 +21,9 @@ type fakeStatsHostService struct {
 	hosts      []container.Host
 	// subscribed, when non-nil, hands the test the channel run() is draining.
 	subscribed chan chan<- StatSample
+
+	started       chan<- container.Container
+	startedFilter container.ContainerFilter
 }
 
 func (f *fakeStatsHostService) ListAllContainers(_ container.ContainerLabels) ([]container.Container, []error) {
@@ -37,6 +40,22 @@ func (f *fakeStatsHostService) SubscribeStats(_ context.Context, samples chan<- 
 	if f.subscribed != nil {
 		f.subscribed <- samples
 	}
+}
+
+// SubscribeContainersStarted keeps the channel and filter, like the real host
+// service, so a test can start a container through it.
+func (f *fakeStatsHostService) SubscribeContainersStarted(_ context.Context, containers chan<- container.Container, filter container.ContainerFilter) {
+	f.started, f.startedFilter = containers, filter
+}
+
+// start delivers a start event the way the host service does: only when the
+// subscriber's filter admits the container.
+func (f *fakeStatsHostService) start(c container.Container) bool {
+	if f.started == nil || !f.startedFilter(&c) {
+		return false
+	}
+	f.started <- c
+	return true
 }
 
 // newTestStreamer builds a streamer over one host with the given containers and
@@ -537,4 +556,55 @@ func TestStatsStreamer_GivesUpOnAPermanentlyFailingSend(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("streamer never gave up on a permanently failing send")
 	}
+}
+
+// A container that starts and is removed between two snapshots never appears
+// in a listing. Its start event names it, so its samples still ship.
+func TestStatsStreamer_NamesShortLivedContainerFromItsStartEvent(t *testing.T) {
+	hs := &fakeStatsHostService{hosts: []container.Host{{ID: "host1", NCPU: 2}}}
+	var sent []*pb.StatsBatch
+	ss := newStatsStreamer(hs, nil, func(resp *pb.ToolResponse) error {
+		sent = append(sent, resp.GetStatsBatch())
+		return nil
+	})
+	ss.refreshMeta()
+	ctx := t.Context()
+	ss.watchStarted(ctx)
+
+	require.True(t, hs.start(testContainer("c1", "oom-test")))
+	select {
+	case s := <-ss.startedCh: // what run() does with it
+		ss.started[s.key] = &startedEntry{meta: s.meta}
+	case <-time.After(time.Second):
+		t.Fatal("start event never reached the streamer")
+	}
+
+	ss.observe(StatSample{HostID: "host1", Stat: container.ContainerStat{ID: "c1", CPUPercent: 100, MemoryPercent: 95.5}})
+	require.NoError(t, ss.flush(time.Unix(1, 0)))
+	require.Len(t, sent, 1)
+	e := sent[0].GetEntries()[0]
+	assert.Equal(t, "oom-test", e.GetContainerName())
+	assert.InDelta(t, 50.0, e.GetCpuPercent(), 0.001, "normalised by the host's cores")
+	assert.InDelta(t, 95.5, e.GetMemoryPercentMax(), 0.001)
+
+	// The entry is dropped once a snapshot would have caught up.
+	for i := range statsMaxStaleTicks {
+		require.NoError(t, ss.flush(time.Unix(int64(2+i), 0)))
+	}
+	assert.Empty(t, ss.started)
+}
+
+// The start event never admits a container the principal's filter excludes.
+func TestStatsStreamer_StartEventRespectsLabels(t *testing.T) {
+	hs := &fakeStatsHostService{hosts: []container.Host{{ID: "host1", NCPU: 1}}}
+	ss := newStatsStreamer(hs, container.ContainerLabels{"team": {"a"}}, func(*pb.ToolResponse) error { return nil })
+	ctx := t.Context()
+	ss.watchStarted(ctx)
+
+	other := testContainer("c1", "theirs")
+	other.Labels = map[string]string{"team": "b"}
+	assert.False(t, hs.start(other))
+	ours := testContainer("c2", "ours")
+	ours.Labels = map[string]string{"team": "a"}
+	assert.True(t, hs.start(ours))
 }

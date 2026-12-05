@@ -30,6 +30,7 @@ type StatSample struct {
 type StatsStreamHostService interface {
 	ToolHostService
 	SubscribeStats(ctx context.Context, samples chan<- StatSample)
+	SubscribeContainersStarted(ctx context.Context, containers chan<- container.Container, filter container.ContainerFilter)
 }
 
 const (
@@ -121,6 +122,14 @@ type statsStreamer struct {
 	// slower than the window.
 	refreshing bool
 
+	// started names containers from their start event, for the ones that
+	// are gone before any snapshot lists them (a short job, a container run
+	// with --rm): without it their samples are dropped and the cloud shows no
+	// data for an alert that fired. Owned by run()'s goroutine, fed over
+	// startedCh, and checked only when the snapshot has no entry.
+	started   map[seriesKey]*startedEntry
+	startedCh chan startedMeta
+
 	// window is the flush interval. A field rather than a bare const so tests
 	// can drive real windows through run() instead of reaching into state the
 	// run goroutine owns.
@@ -139,6 +148,8 @@ func newStatsStreamer(hostService StatsStreamHostService, labels container.Conta
 		acc:         make(map[seriesKey]*statAcc),
 		meta:        make(map[seriesKey]containerMeta),
 		metaCh:      make(chan map[seriesKey]containerMeta, 1),
+		started:     make(map[seriesKey]*startedEntry),
+		startedCh:   make(chan startedMeta, 64),
 		window:      statsWindow,
 	}
 }
@@ -148,6 +159,7 @@ func newStatsStreamer(hostService StatsStreamHostService, labels container.Conta
 func (ss *statsStreamer) run(ctx context.Context) {
 	samples := make(chan StatSample, statsSampleChanBuf)
 	ss.hostService.SubscribeStats(ctx, samples)
+	ss.watchStarted(ctx)
 
 	// Prime the metadata map so the first window can already resolve names
 	// rather than spending its grace tick on a cold cache. Async, like every
@@ -173,6 +185,8 @@ func (ss *statsStreamer) run(ctx context.Context) {
 		case m := <-ss.metaCh:
 			ss.meta = m
 			ss.refreshing = false
+		case s := <-ss.startedCh:
+			ss.started[s.key] = &startedEntry{meta: s.meta}
 		case now := <-ticker.C:
 			// Kick the next refresh before flushing so the snapshot is as fresh
 			// as possible for the NEXT window; this one flushes against the
@@ -246,6 +260,11 @@ func (ss *statsStreamer) flush(now time.Time) error {
 
 		m, ok := ss.meta[key]
 		if !ok {
+			if s, found := ss.started[key]; found {
+				m, ok = s.meta, true
+			}
+		}
+		if !ok {
 			// Container hasn't shown up in a snapshot yet (started mid-window)
 			// or has already gone. Hold the samples for one more window, then
 			// give up rather than accumulate forever.
@@ -287,6 +306,15 @@ func (ss *statsStreamer) flush(now time.Time) error {
 			mergeEntry(prev, entry)
 		} else {
 			merged[wk] = entry
+		}
+	}
+
+	// By the time an entry is this old, a snapshot lists the container if it
+	// still exists, so the entry has done its job.
+	for key, s := range ss.started {
+		s.ticks++
+		if s.ticks > statsMaxStaleTicks {
+			delete(ss.started, key)
 		}
 	}
 
@@ -410,10 +438,55 @@ func (ss *statsStreamer) buildMeta() map[seriesKey]containerMeta {
 
 	meta := make(map[seriesKey]containerMeta, len(containers))
 	for _, c := range containers {
-		meta[seriesKey{hostID: c.Host, containerID: c.ID}] = containerMeta{
-			name:  c.Name,
-			cores: notification.CPUCores(c.CPULimit, ncpuByHost[c.Host]),
-		}
+		meta[seriesKey{hostID: c.Host, containerID: c.ID}] = metaOf(c, ncpuByHost[c.Host])
 	}
 	return meta
+}
+
+// metaOf is a container's name and the core count its CPU is normalised by:
+// its CPU limit, else the host's cores.
+func metaOf(c container.Container, hostCPUs int) containerMeta {
+	return containerMeta{name: c.Name, cores: notification.CPUCores(c.CPULimit, hostCPUs)}
+}
+
+type startedMeta struct {
+	key  seriesKey
+	meta containerMeta
+}
+
+type startedEntry struct {
+	meta  containerMeta
+	ticks int
+}
+
+// watchStarted forwards each started container's metadata to run(). The
+// host lookup happens here, off the sample-draining goroutine, for the same
+// reason the snapshot refresh does. MatchesLabels never admits a container
+// the snapshot's filter would refuse: a filter key that is not a label
+// matches nothing, which leaves such containers on the snapshot path alone.
+func (ss *statsStreamer) watchStarted(ctx context.Context) {
+	started := make(chan container.Container, 64)
+	ss.hostService.SubscribeContainersStarted(ctx, started, func(c *container.Container) bool {
+		return container.MatchesLabels(c.Labels, ss.labels)
+	})
+	go func() {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case c := <-started:
+				ncpu := 0
+				for _, h := range ss.hostService.Hosts() {
+					if h.ID == c.Host {
+						ncpu = h.NCPU
+					}
+				}
+				select {
+				case ss.startedCh <- startedMeta{key: seriesKey{hostID: c.Host, containerID: c.ID}, meta: metaOf(c, ncpu)}:
+				case <-ctx.Done():
+					return
+				}
+			}
+		}
+	}()
 }
