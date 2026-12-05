@@ -17,6 +17,7 @@ export interface Config {
   logoutUrl?: string;
   enableActions: boolean;
   enableUpdates: boolean;
+  enableCleanup: boolean;
   enableShell: boolean;
   // Whether the shell answers on the hostname this page was loaded from. Without
   // auth the server refuses it on public names, see shellHostAllowed.

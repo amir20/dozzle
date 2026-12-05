@@ -17,9 +17,10 @@ const (
 	Notifications
 	Cloud
 	Update
+	Cleanup
 )
 
-const All = Shell | Actions | Download | Notifications | Cloud | Update
+const All = Shell | Actions | Download | Notifications | Cloud | Update | Cleanup
 
 // ParseRole parses a comma-separated string of roles and returns the corresponding Role.
 // Roles prefixed with ^ are excluded after all other roles are applied, so "all,^shell"
@@ -58,11 +59,14 @@ func ParseRole(input string) Role {
 		case "shell", "dozzle_shell":
 			bits = Shell
 		case "actions", "dozzle_actions":
-			// Actions has always included image updates, so it still grants
-			// update. "actions,^update" keeps start, stop and restart only.
-			bits = Actions | Update
+			// Actions has always included image updates and host clean up, so it
+			// still grants both. "actions,^update,^cleanup" keeps start, stop and
+			// restart only.
+			bits = Actions | Update | Cleanup
 		case "update", "dozzle_update":
 			bits = Update
+		case "cleanup", "dozzle_cleanup":
+			bits = Cleanup
 		case "download", "dozzle_download":
 			bits = Download
 		case "notifications", "dozzle_notifications":

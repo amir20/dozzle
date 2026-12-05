@@ -8,6 +8,8 @@ export const actionsAllowedOn = (hostId: string) => !!config.enableActions && !h
 
 export const updatesAllowedOn = (hostId: string) => !!config.enableUpdates && !hosts.value[hostId]?.actionsDisabled;
 
+export const cleanupAllowedOn = (hostId: string) => !!config.enableCleanup && !hosts.value[hostId]?.actionsDisabled;
+
 // The server works out whether the shell answers on the name this page was
 // loaded from (shellHostAllowed in internal/web/terminal.go), so the UI hides it
 // rather than opening a terminal that closes with no reason.
