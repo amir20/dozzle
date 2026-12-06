@@ -1,7 +1,7 @@
 ---
 title: 简单模式身份验证
 description: 使用 users.yml 文件配置 Dozzle 的简单模式身份验证，并通过过滤器和角色限制每个用户能看到哪些 Docker 容器、能执行哪些操作。
-sourceHash: 9b012fcede3a
+sourceHash: c178221ab015
 ---
 
 # <Icon icon="mdi:account-cog-outline" inline /> 简单模式身份验证
@@ -216,4 +216,4 @@ users:
 
 `action_filters` 的格式与 `filter` 相同，但只接受 `label=` 条目（`label=键` 或 `label=键=值`），在所有模式下都是如此，包括 Kubernetes。它不会扩大用户能看到的范围，也不会改变其角色。不设置时，操作可作用于用户能看到的所有容器。它不限制 shell，shell 有自己的角色。
 
-与设置了过滤器的用户一样，设置了 `action_filters` 的用户无论拥有哪些角色，都不能清理主机、更新 Dozzle 本身或修改设置，因为这些操作会触及任何过滤器之外的容器。
+与设置了过滤器的用户一样，设置了 `action_filters` 的用户无论拥有哪些角色，都不能清理主机、修改设置或在设置页面中更新 Dozzle，因为这些操作会触及任何过滤器之外的容器。`cloud` 角色是例外，如上文警告所述：将实例关联到自己的云账号后，用户可以通过它对所有容器执行操作，因此不要把它授予用 `action_filters` 限制的用户。

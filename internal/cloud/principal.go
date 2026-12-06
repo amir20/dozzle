@@ -42,10 +42,11 @@ type Principal struct {
 }
 
 // UserPrincipal builds the principal for a signed-in user's request. Callers
-// resolve labels exactly as the rest of the web layer does, so a user reaches
-// the same containers through the assistant as they do through the UI.
-func UserPrincipal(labels container.ContainerLabels, roles auth.Role) Principal {
-	return Principal{Kind: PrincipalUser, Labels: labels, Roles: roles}
+// resolve labels and actionLabels exactly as the rest of the web layer does, so
+// a user reaches the same containers through the assistant as they do through
+// the UI.
+func UserPrincipal(labels, actionLabels container.ContainerLabels, roles auth.Role) Principal {
+	return Principal{Kind: PrincipalUser, Labels: labels, ActionLabels: actionLabels, Roles: roles}
 }
 
 // InstancePrincipal builds the read-only principal for background work.

@@ -107,8 +107,9 @@ const { phase, progress, error, errorDetail, busy, updateNow } = useSelfUpdate({
 const headline = variant === "schedule" ? useSelfUpdateCheck().headline : computed(() => "current" as const);
 
 const run = () => updateNow(autoUpdate.image);
-// enableUpdates is per user: the server refuses a self update without the update role.
-const canUpdate = computed(() => config.enableUpdates && canSelfUpdate(status));
+// enableUpdates is per user: the server refuses a self update without the update role,
+// and to a user whose actions are confined by action_filters.
+const canUpdate = computed(() => config.enableUpdates && !config.actionLabels?.length && canSelfUpdate(status));
 
 const stale = computed(() => headline.value !== "current");
 const title = computed(() => {

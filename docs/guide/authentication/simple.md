@@ -215,4 +215,4 @@ users:
 
 `action_filters` takes the same form as `filter`, but only `label=` entries (`label=key` or `label=key=value`), in every mode including Kubernetes. It never widens what the user sees, and it doesn't change their roles. Without it, actions reach every container the user can see. It doesn't limit the shell, which has its own role.
 
-Like a user with a filter, a user with `action_filters` can't clean up a host, update Dozzle itself or change setup, whatever their roles, since those reach containers outside any filter.
+Like a user with a filter, a user with `action_filters` can't clean up a host, change setup or update Dozzle from settings, whatever their roles, since those reach containers outside any filter. The `cloud` role is the exception, as warned above: linking the instance to their own cloud account lets them act on every container through it, so don't give it to a user you limit with `action_filters`.

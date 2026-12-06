@@ -46,9 +46,9 @@ func Test_InstancePrincipal_isReadOnly(t *testing.T) {
 }
 
 func Test_UserPrincipal_needsTheRole(t *testing.T) {
-	viewer := UserPrincipal(nil, auth.Download)
-	operator := UserPrincipal(nil, auth.Actions)
-	notifier := UserPrincipal(nil, auth.Notifications)
+	viewer := UserPrincipal(nil, nil, auth.Download)
+	operator := UserPrincipal(nil, nil, auth.Actions)
+	notifier := UserPrincipal(nil, nil, auth.Notifications)
 
 	// Reads that carry no role are open to anyone signed in.
 	require.NoError(t, viewer.mayCall(toolFetchContainerLogs, true))
@@ -60,7 +60,7 @@ func Test_UserPrincipal_needsTheRole(t *testing.T) {
 	require.Error(t, operator.mayCall(toolStartContainer, false))
 	// Replacing an image takes the update role on top of actions.
 	require.Error(t, operator.mayCall(toolUpdateContainer, true))
-	require.NoError(t, UserPrincipal(nil, auth.Actions|auth.Update).mayCall(toolUpdateContainer, true))
+	require.NoError(t, UserPrincipal(nil, nil, auth.Actions|auth.Update).mayCall(toolUpdateContainer, true))
 
 	require.Error(t, operator.mayCall(toolCreateLogNotification, true))
 	require.NoError(t, notifier.mayCall(toolCreateLogNotification, true))
@@ -77,13 +77,13 @@ func Test_AvailableTools_followsThePrincipal(t *testing.T) {
 	assert.Contains(t, all, toolStartContainer)
 	assert.Contains(t, all, toolCreateLogNotification)
 
-	viewer := toolNames(AvailableTools(ToolDeps{EnableActions: true, Principal: UserPrincipal(nil, auth.Download)}))
+	viewer := toolNames(AvailableTools(ToolDeps{EnableActions: true, Principal: UserPrincipal(nil, nil, auth.Download)}))
 	assert.NotContains(t, viewer, toolStartContainer)
 	assert.NotContains(t, viewer, toolCreateLogNotification)
 	assert.NotContains(t, viewer, toolListNotifications)
 	assert.Contains(t, viewer, toolFetchContainerLogs)
 
-	operator := toolNames(AvailableTools(ToolDeps{EnableActions: true, Principal: UserPrincipal(nil, auth.Actions)}))
+	operator := toolNames(AvailableTools(ToolDeps{EnableActions: true, Principal: UserPrincipal(nil, nil, auth.Actions)}))
 	assert.Contains(t, operator, toolStartContainer)
 	assert.NotContains(t, operator, toolCreateLogNotification)
 
@@ -98,7 +98,7 @@ func Test_executeTool_refusesBeforeTouchingDocker(t *testing.T) {
 	deps := ToolDeps{
 		EnableActions: true,
 		HostService:   host,
-		Principal:     UserPrincipal(nil, auth.Download),
+		Principal:     UserPrincipal(nil, nil, auth.Download),
 	}
 
 	_, err := executeTool(context.Background(), toolStartContainer, `{"container":"whatever"}`, deps)
@@ -113,7 +113,7 @@ func Test_scoped_usesThePrincipalsLabels(t *testing.T) {
 	host := new(MockHostService)
 	host.On("ListAllContainers", labels).Return([]container.Container{}, nil)
 
-	deps := ToolDeps{HostService: host, Principal: UserPrincipal(labels, auth.All)}
+	deps := ToolDeps{HostService: host, Principal: UserPrincipal(labels, nil, auth.All)}
 	deps.scoped().ListAllContainers()
 
 	host.AssertExpectations(t)
@@ -132,8 +132,7 @@ func Test_UserPrincipal_followsActionLabels(t *testing.T) {
 	host.On("FindContainer", "local", "aaa", container.ContainerLabels(nil)).Return(container.NewContainerService(client, inside), nil)
 	host.On("FindContainer", "local", "bbb", container.ContainerLabels(nil)).Return(container.NewContainerService(client, outside), nil)
 
-	principal := UserPrincipal(nil, auth.All)
-	principal.ActionLabels = container.ContainerLabels{"label": {"project=a"}}
+	principal := UserPrincipal(nil, container.ContainerLabels{"label": {"project=a"}}, auth.All)
 	deps := ToolDeps{HostService: host, EnableActions: true, Principal: principal}
 
 	for _, tool := range []string{toolStartContainer, toolStopContainer, toolRestartContainer, toolRemoveContainer, toolUpdateContainer, toolRollbackContainer} {
@@ -152,7 +151,7 @@ func Test_UserPrincipal_followsActionLabels(t *testing.T) {
 	}
 
 	// Without action_filters the filter alone decides, as before.
-	deps.Principal = UserPrincipal(nil, auth.All)
+	deps.Principal = UserPrincipal(nil, nil, auth.All)
 	_, err := executeTool(context.Background(), toolStopContainer, `{"container_id":"bbb","host_id":"local"}`, deps)
 	require.NoError(t, err)
 }

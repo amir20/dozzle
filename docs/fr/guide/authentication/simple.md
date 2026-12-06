@@ -1,7 +1,7 @@
 ---
 title: Authentification simple
 description: Configurez l'authentification simple de Dozzle avec un fichier users.yml, et limitez par des filtres et des rôles les conteneurs Docker que voit chaque utilisateur et ce qu'il peut faire.
-sourceHash: 9b012fcede3a
+sourceHash: c178221ab015
 ---
 
 # <Icon icon="mdi:account-cog-outline" inline /> Authentification simple
@@ -216,4 +216,4 @@ users:
 
 `action_filters` a la même forme que `filter`, mais n'accepte que les entrées `label=` (`label=clé` ou `label=clé=valeur`), dans tous les modes, Kubernetes compris. Il n'élargit jamais ce que l'utilisateur voit et ne change pas ses rôles. Sans lui, les actions atteignent tous les conteneurs que l'utilisateur peut voir. Il ne limite pas le shell, qui a son propre rôle.
 
-Comme un utilisateur avec un filtre, un utilisateur avec `action_filters` ne peut pas nettoyer un hôte, mettre à jour Dozzle lui-même ni modifier la configuration, quels que soient ses rôles, car cela atteint des conteneurs hors de tout filtre.
+Comme un utilisateur avec un filtre, un utilisateur avec `action_filters` ne peut pas nettoyer un hôte, modifier la configuration ni mettre à jour Dozzle depuis les paramètres, quels que soient ses rôles, car cela atteint des conteneurs hors de tout filtre. Le rôle `cloud` fait exception, comme indiqué plus haut : lier l'instance à son propre compte cloud lui permet d'agir sur tous les conteneurs à travers lui, donc ne le donnez pas à un utilisateur que vous limitez avec `action_filters`.

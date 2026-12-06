@@ -48,7 +48,6 @@ declare global {
   const USAGE_FLUSH_INTERVAL: typeof import('./composable/app/usage').USAGE_FLUSH_INTERVAL
   const acceptHMRUpdate: typeof import('pinia').acceptHMRUpdate
   const actionsAllowedFor: typeof import('./composable/containers/hostRestrictions').actionsAllowedFor
-  const actionsAllowedOn: typeof import('./composable/containers/hostRestrictions').actionsAllowedOn
   const agentComposeSnippet: typeof import('./composable/setup/setup').agentComposeSnippet
   const agentImage: typeof import('./composable/setup/setup').agentImage
   const aggregateHosts: typeof import('./composable/cloud/hostMetrics').aggregateHosts
@@ -424,7 +423,6 @@ declare global {
   const until: typeof import('@vueuse/core').until
   const updateErrorText: typeof import('./composable/containers/containerActions').updateErrorText
   const updatesAllowedFor: typeof import('./composable/containers/hostRestrictions').updatesAllowedFor
-  const updatesAllowedOn: typeof import('./composable/containers/hostRestrictions').updatesAllowedOn
   const updatesVisible: typeof import('./composable/containers/imageUpdate').updatesVisible
   const useActiveElement: typeof import('@vueuse/core').useActiveElement
   const useAlertForm: typeof import('./composable/notifications/alertForm').useAlertForm
