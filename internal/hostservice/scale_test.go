@@ -50,7 +50,7 @@ func TestMultiHostService_ScaleServiceFindsAManager(t *testing.T) {
 		"plain":   &containersService{},
 	}), time.Second)
 
-	assert.NoError(t, service.ScaleService(context.Background(), "shop_web", 4, nil))
+	assert.NoError(t, service.ScaleService(context.Background(), "shop_web", 4, nil, nil))
 	assert.Equal(t, []string{"svc-a=4"}, manager.scaled)
 }
 
@@ -58,7 +58,7 @@ func TestMultiHostService_ScaleServiceWithoutAManager(t *testing.T) {
 	worker := &scalerService{containers: []container.Container{webTask()}, err: container.ErrNotSwarmManager}
 	service := NewMultiHostService(managerWith(map[string]container.ClientService{"worker": worker}), time.Second)
 
-	assert.ErrorIs(t, service.ScaleService(context.Background(), "shop_web", 2, nil), container.ErrNotSwarmManager)
+	assert.ErrorIs(t, service.ScaleService(context.Background(), "shop_web", 2, nil, nil), container.ErrNotSwarmManager)
 }
 
 // A manager's own refusal (a global service, a version conflict) is the
@@ -67,7 +67,7 @@ func TestMultiHostService_ScaleServiceReturnsTheManagersError(t *testing.T) {
 	manager := &scalerService{containers: []container.Container{webTask()}, err: container.ErrServiceNotReplicated}
 	service := NewMultiHostService(managerWith(map[string]container.ClientService{"manager": manager}), time.Second)
 
-	assert.ErrorIs(t, service.ScaleService(context.Background(), "shop_web", 2, nil), container.ErrServiceNotReplicated)
+	assert.ErrorIs(t, service.ScaleService(context.Background(), "shop_web", 2, nil, nil), container.ErrServiceNotReplicated)
 	assert.Len(t, manager.scaled, 1)
 }
 
@@ -78,7 +78,7 @@ func TestMultiHostService_ScaleServiceHiddenByFilter(t *testing.T) {
 	}}
 	service := NewMultiHostService(managerWith(map[string]container.ClientService{"manager": manager}), time.Second)
 
-	err := service.ScaleService(context.Background(), "shop_web", 2, nil)
+	err := service.ScaleService(context.Background(), "shop_web", 2, nil, nil)
 	assert.True(t, errors.Is(err, ErrServiceNotFound))
 	assert.Empty(t, manager.scaled)
 }
@@ -94,7 +94,7 @@ func TestMultiHostService_ScaleServiceStaysInTheVisibleSwarm(t *testing.T) {
 	}), time.Second)
 
 	for range 10 { // map order varies; each run must land on svc-a only
-		assert.NoError(t, service.ScaleService(context.Background(), "shop_web", 2, nil))
+		assert.NoError(t, service.ScaleService(context.Background(), "shop_web", 2, nil, nil))
 	}
 	assert.Empty(t, hiddenSwarm.scaled)
 	assert.Len(t, visibleSwarm.scaled, 10)
@@ -110,7 +110,29 @@ func TestMultiHostService_ScaleServiceSkipsAnUnreachableHost(t *testing.T) {
 	service := NewMultiHostService(managerWith(map[string]container.ClientService{"down": down, "manager": manager}), time.Second)
 
 	for range 10 {
-		assert.NoError(t, service.ScaleService(context.Background(), "shop_web", 2, nil))
+		assert.NoError(t, service.ScaleService(context.Background(), "shop_web", 2, nil, nil))
 	}
 	assert.Len(t, manager.scaled, 10)
+}
+
+func projectTask(serviceID, name, project string) container.Container {
+	c := task(serviceID, name)
+	c.Labels["com.docker.compose.project"] = project
+	return c
+}
+
+// A user's action_filters narrow which visible services they may scale: the
+// service needs a visible task that also matches them.
+func TestMultiHostService_ScaleServiceFollowsActionLabels(t *testing.T) {
+	manager := &scalerService{containers: []container.Container{
+		projectTask("svc-a", "shop_web", "a"),
+		projectTask("svc-b", "shop_api", "b"),
+	}}
+	service := NewMultiHostService(managerWith(map[string]container.ClientService{"manager": manager}), time.Second)
+	onlyA := container.ContainerLabels{"label": {"com.docker.compose.project=a"}}
+
+	assert.NoError(t, service.ScaleService(context.Background(), "shop_web", 2, nil, onlyA))
+	assert.ErrorIs(t, service.ScaleService(context.Background(), "shop_api", 2, nil, onlyA), ErrServiceNotFound)
+	assert.NoError(t, service.ScaleService(context.Background(), "shop_api", 3, nil, nil), "no action_filters reaches every visible service")
+	assert.Equal(t, []string{"svc-a=2", "svc-b=3"}, manager.scaled)
 }

@@ -90,7 +90,8 @@ function offerable(container: Container) {
  * Whether update awareness shows at all: the dashboard count, the row dots, the
  * announcements row, the palette and the drawer. Seeing an update needs only the
  * check, so it does not wait on actions; acting on one is `canUpdate` and
- * `updatesAllowedOn`, which also honours an agent with actions disabled.
+ * `updatesAllowedFor`, which also honours an agent with actions disabled and
+ * the user's action_filters.
  */
 export const updatesVisible = () => config.imageCheckMode !== "off" && config.mode !== "k8s";
 
@@ -103,7 +104,7 @@ export const updatesVisible = () => config.imageCheckMode !== "off" && config.mo
  */
 export function canUpdate(container: Container) {
   return (
-    updatesAllowedOn(container.host) &&
+    updatesAllowedFor(container) &&
     config.mode !== "k8s" &&
     !mayBeSelf(container) &&
     offerable(container) &&

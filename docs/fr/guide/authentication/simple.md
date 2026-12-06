@@ -1,7 +1,7 @@
 ---
 title: Authentification simple
 description: Configurez l'authentification simple de Dozzle avec un fichier users.yml, et limitez par des filtres et des rôles les conteneurs Docker que voit chaque utilisateur et ce qu'il peut faire.
-sourceHash: 2c57017800dc
+sourceHash: 9b012fcede3a
 ---
 
 # <Icon icon="mdi:account-cog-outline" inline /> Authentification simple
@@ -196,3 +196,24 @@ roles: all,^cleanup # tout sauf le nettoyage des hôtes
 ```
 
 `none` est le seul rôle qui ne peut pas être nié. `^none` est ignoré, et un simple `none` n'importe où dans la liste supprime tous les autres rôles.
+
+## Limiter où s'appliquent les actions
+
+Les rôles d'un utilisateur s'appliquent à tous les conteneurs que son filtre affiche. Pour qu'une personne lise les logs de plusieurs projets mais n'agisse que sur l'un d'eux, ajoutez `action_filters` :
+
+```yaml
+users:
+  dev:
+    email:
+    name: Dev
+    password: $2a$11$9ho4vY2LdJ/WBopFcsAS0uORC0x2vuFHQgT/yBqZyzclhHsoaIkzK
+    filter: label=com.docker.compose.project=a,label=com.docker.compose.project=b
+    action_filters: label=com.docker.compose.project=a
+    roles: actions
+```
+
+`dev` voit les conteneurs des projets `a` et `b`, mais ne peut démarrer, arrêter, redémarrer, supprimer ou mettre à jour que ceux de `a`. Sur les autres, les boutons sont masqués et Dozzle refuse l'action. Il en va de même pour les actions groupées, le redémarrage d'un workload Kubernetes, la mise à l'échelle d'un service Swarm et les actions lancées par l'assistant de Dozzle Cloud.
+
+`action_filters` a la même forme que `filter`, mais n'accepte que les entrées `label=` (`label=clé` ou `label=clé=valeur`), dans tous les modes, Kubernetes compris. Il n'élargit jamais ce que l'utilisateur voit et ne change pas ses rôles. Sans lui, les actions atteignent tous les conteneurs que l'utilisateur peut voir. Il ne limite pas le shell, qui a son propre rôle.
+
+Comme un utilisateur avec un filtre, un utilisateur avec `action_filters` ne peut pas nettoyer un hôte, mettre à jour Dozzle lui-même ni modifier la configuration, quels que soient ses rôles, car cela atteint des conteneurs hors de tout filtre.

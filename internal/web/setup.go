@@ -166,8 +166,10 @@ func (h *handler) setupCanWrite(r *http.Request) bool {
 	user := auth.UserFromContext(r.Context())
 	// Setup is for someone who holds every role and sees every container. An
 	// empty roles key means all, so the roles alone can't tell an admin from a
-	// user confined by a filter, and setup applies to the whole instance.
-	return user != nil && user.Roles&auth.All == auth.All && !h.restrictedUser(r)
+	// user confined by a filter, and setup applies to the whole instance. Its
+	// auto-update and clean up schedules act on every container, so a user
+	// whose actions are confined by action_filters can't write it either.
+	return user != nil && user.Roles&auth.All == auth.All && !h.actionsRestricted(r)
 }
 
 // setupCanWriteUpdates is setupCanWrite for the auto-update settings. Without

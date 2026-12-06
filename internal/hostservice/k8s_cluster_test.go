@@ -90,3 +90,26 @@ func TestSetHostPublishesOnlyChanges(t *testing.T) {
 	assert.Empty(t, updates)
 	assert.Equal(t, []container.Host{gone}, m.Hosts())
 }
+
+// RolloutRestart passes the pods it lists through withinActionLabels, so a
+// workload whose pods are outside a user's action_filters is never visible to it.
+func TestWithinActionLabels(t *testing.T) {
+	pod := func(app string) container.Container {
+		return container.Container{Labels: map[string]string{
+			"app":                app,
+			"@k8s.namespace":     "default",
+			"@k8s.owner.count":   "1",
+			"@k8s.owner.0.kind":  "Deployment",
+			"@k8s.owner.0.name":  app,
+			"@k8s.workload.kind": "Deployment",
+			"@k8s.workload.name": app,
+		}}
+	}
+	pods := []container.Container{pod("api"), pod("worker")}
+	onlyAPI := container.ContainerLabels{"label": {"app=api"}}
+
+	assert.True(t, workloadVisible(withinActionLabels(pods, onlyAPI), "default", "Deployment", "api"))
+	assert.False(t, workloadVisible(withinActionLabels(pods, onlyAPI), "default", "Deployment", "worker"))
+	assert.True(t, workloadVisible(withinActionLabels(pods, nil), "default", "Deployment", "worker"))
+	assert.Len(t, pods, 2, "the caller's list is left alone")
+}

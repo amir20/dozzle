@@ -109,7 +109,7 @@
                 </i18n-t>
               </div>
               <div
-                v-else-if="updatesAllowedOn(container.host) && container.state !== 'running'"
+                v-else-if="updatesAllowedFor(container) && container.state !== 'running'"
                 class="text-base-content/60 mt-1 text-xs"
               >
                 {{ $t("error.start-container-first") }}
@@ -224,7 +224,7 @@ const candidates = computed(() => containers.value.filter(hasUpdate).sort((a, b)
 // Without actions, or without the update role, the list is read only: every
 // update is still shown, none can be selected. The same goes for one host whose
 // agent has actions disabled.
-const selectable = (c: Container) => updatesAllowedOn(c.host) && c.state === "running" && !checkOnly(c);
+const selectable = (c: Container) => updatesAllowedFor(c) && c.state === "running" && !checkOnly(c);
 const selected = ref<string[]>([]);
 const seen = new Set<string>();
 watch(

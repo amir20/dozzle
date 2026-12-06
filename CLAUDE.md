@@ -566,7 +566,10 @@ means **two components may never share a basename**, at any depth.
   holding every role never means admin. Per-container routes resolve through
   `h.resolveLabels(r)`. Anything reaching past the containers a user can see (host-wide or
   instance-wide actions, setup, settings, anything that hands out a credential) must also
-  refuse `h.restrictedUser(r)`, as `pruneHost` and `setupCanWrite` do. The `notifications`
+  refuse `h.restrictedUser(r)`, as `pruneHost` and `setupCanWrite` do. A user's
+  `action_filters` narrow actions further: a per-container action checks `h.mayActOn(r, c)`,
+  and a host-wide or instance-wide one refuses `h.actionsRestricted(r)` instead of
+  `restrictedUser`. The page hides the same with `actionsAllowedFor`. The `notifications`
   and `cloud` roles are the documented, tested exceptions; don't add another without
   documenting it in `docs/guide/authentication/simple.md`.
 

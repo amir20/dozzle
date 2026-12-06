@@ -376,6 +376,10 @@ func (h *handler) startBulkUpdate(w http.ResponseWriter, r *http.Request) {
 			log.Debug().Err(err).Str("host", c.Host).Str("container", c.ID).Msg("bulk update: skipping container")
 			continue
 		}
+		if !h.mayActOn(r, service.Container) {
+			log.Warn().Func(logUser(r)).Str("host", c.Host).Str("container", service.Container.Name).Msg("bulk update: skipping container outside the user's action_filters")
+			continue
+		}
 		services = append(services, service)
 	}
 	if len(services) == 0 {

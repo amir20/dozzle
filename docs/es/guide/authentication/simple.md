@@ -1,7 +1,7 @@
 ---
 title: Autenticación simple
 description: Configura la autenticación simple de Dozzle con un archivo users.yml y limita con filtros y roles qué contenedores Docker ve cada usuario y qué puede hacer con ellos.
-sourceHash: 2c57017800dc
+sourceHash: 9b012fcede3a
 ---
 
 # <Icon icon="mdi:account-cog-outline" inline /> Autenticación simple
@@ -196,3 +196,24 @@ roles: all,^cleanup # todo excepto limpiar hosts
 ```
 
 `none` es el único rol que no se puede negar. `^none` se ignora, y un `none` a secas en cualquier punto de la lista descarta todos los demás roles.
+
+## Limitar dónde valen las acciones
+
+Los roles de un usuario valen en todos los contenedores que muestra su filtro. Para que alguien lea los logs de varios proyectos pero solo pueda actuar sobre uno de ellos, agrega `action_filters`:
+
+```yaml
+users:
+  dev:
+    email:
+    name: Dev
+    password: $2a$11$9ho4vY2LdJ/WBopFcsAS0uORC0x2vuFHQgT/yBqZyzclhHsoaIkzK
+    filter: label=com.docker.compose.project=a,label=com.docker.compose.project=b
+    action_filters: label=com.docker.compose.project=a
+    roles: actions
+```
+
+`dev` ve los contenedores de los proyectos `a` y `b`, pero solo puede arrancar, parar, reiniciar, eliminar o actualizar los de `a`. En los demás los botones se ocultan y Dozzle rechaza la acción. Lo mismo vale para las acciones en lote, reiniciar un workload de Kubernetes, escalar un servicio de Swarm y las acciones que se ejecutan desde el asistente de Dozzle Cloud.
+
+`action_filters` tiene la misma forma que `filter`, pero solo admite entradas `label=` (`label=clave` o `label=clave=valor`), en todos los modos, también en Kubernetes. Nunca amplía lo que el usuario ve y no cambia sus roles. Sin él, las acciones alcanzan todos los contenedores que el usuario puede ver. No limita la shell, que tiene su propio rol.
+
+Igual que un usuario con filtro, un usuario con `action_filters` no puede limpiar un host, actualizar el propio Dozzle ni cambiar la configuración, tenga los roles que tenga, porque eso alcanza contenedores fuera de cualquier filtro.

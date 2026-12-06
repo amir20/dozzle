@@ -18,6 +18,9 @@ export interface Config {
   enableActions: boolean;
   enableUpdates: boolean;
   enableCleanup: boolean;
+  // A user's action_filters, as label= entries ("key" or "key=value"). Actions
+  // only show on containers that match them; absent means every container.
+  actionLabels?: string[];
   enableShell: boolean;
   // Whether the shell answers on the hostname this page was loaded from. Without
   // auth the server refuses it on public names, see shellHostAllowed.

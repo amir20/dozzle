@@ -8,6 +8,7 @@ import (
 	"github.com/amir20/dozzle/internal/container"
 	pb "github.com/amir20/dozzle/proto/cloud"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
 
@@ -116,4 +117,42 @@ func Test_scoped_usesThePrincipalsLabels(t *testing.T) {
 	deps.scoped().ListAllContainers()
 
 	host.AssertExpectations(t)
+}
+
+// A user's action_filters reach the assistant too: it can act on the
+// containers inside them, and only see the rest.
+func Test_UserPrincipal_followsActionLabels(t *testing.T) {
+	inside := container.Container{ID: "aaa", Name: "a-web", Host: "local", State: "running", Labels: map[string]string{"project": "a"}}
+	outside := container.Container{ID: "bbb", Name: "b-web", Host: "local", State: "running", Labels: map[string]string{"project": "b"}}
+
+	client := &MockClientService{}
+	client.On("ContainerAction", mock.Anything, mock.Anything, mock.Anything).Return(nil)
+	host := &MockHostService{}
+	withResolver(host, inside, outside)
+	host.On("FindContainer", "local", "aaa", container.ContainerLabels(nil)).Return(container.NewContainerService(client, inside), nil)
+	host.On("FindContainer", "local", "bbb", container.ContainerLabels(nil)).Return(container.NewContainerService(client, outside), nil)
+
+	principal := UserPrincipal(nil, auth.All)
+	principal.ActionLabels = container.ContainerLabels{"label": {"project=a"}}
+	deps := ToolDeps{HostService: host, EnableActions: true, Principal: principal}
+
+	for _, tool := range []string{toolStartContainer, toolStopContainer, toolRestartContainer, toolRemoveContainer, toolUpdateContainer, toolRollbackContainer} {
+		t.Run(tool, func(t *testing.T) {
+			args := `{"container_id":"bbb","host_id":"local","expected_from_digest":"x@sha256:new"}`
+			_, err := executeTool(context.Background(), tool, args, deps)
+			require.ErrorContains(t, err, "can't run actions on container b-web")
+
+			args = `{"container_id":"aaa","host_id":"local","expected_from_digest":"x@sha256:new"}`
+			_, err = executeTool(context.Background(), tool, args, deps)
+			require.NoError(t, err)
+		})
+	}
+	for _, c := range client.Calls {
+		assert.Equal(t, "aaa", c.Arguments.Get(1).(container.Container).ID, "nothing reached the container outside action_filters")
+	}
+
+	// Without action_filters the filter alone decides, as before.
+	deps.Principal = UserPrincipal(nil, auth.All)
+	_, err := executeTool(context.Background(), toolStopContainer, `{"container_id":"bbb","host_id":"local"}`, deps)
+	require.NoError(t, err)
 }

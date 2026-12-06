@@ -76,6 +76,7 @@ func (h *handler) cloudChat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	principal := cloud.UserPrincipal(h.resolveLabels(r), h.userRoles(r))
+	principal.ActionLabels = h.actionLabels(r)
 
 	var ref string
 	if user := auth.UserFromContext(r.Context()); user != nil {

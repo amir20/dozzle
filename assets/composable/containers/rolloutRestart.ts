@@ -5,9 +5,17 @@ export type K8sWorkload = { namespace: string; kind: string; name: string };
 // The kinds `kubectl rollout restart` supports, and so the backend.
 const ROLLOUT_KINDS = new Set(["Deployment", "StatefulSet", "DaemonSet"]);
 
-export function rolloutWorkload(namespace: string | undefined, kind: string | undefined, name: string | undefined) {
+// pods are the workload's pods on screen. With action_filters one of them must
+// match, as the server asks of the pods it can see.
+export function rolloutWorkload(
+  namespace: string | undefined,
+  kind: string | undefined,
+  name: string | undefined,
+  pods: Container[],
+) {
   if (config.mode !== "k8s" || !config.enableActions) return undefined;
   if (!namespace || !kind || !name || !ROLLOUT_KINDS.has(kind)) return undefined;
+  if (!pods.some((pod) => matchesActionLabels(pod.labels))) return undefined;
   return { namespace, kind, name } satisfies K8sWorkload;
 }
 
@@ -16,7 +24,7 @@ export function rolloutWorkload(namespace: string | undefined, kind: string | un
 // is the top of the chain but cannot be restarted itself.
 export function containerWorkload(container: Container) {
   const owner = getK8sOwnerRefs(container).findLast((ref) => ROLLOUT_KINDS.has(ref.kind));
-  return rolloutWorkload(container.labels["@k8s.namespace"], owner?.kind, owner?.name);
+  return rolloutWorkload(container.labels["@k8s.namespace"], owner?.kind, owner?.name, [container]);
 }
 
 export const useRolloutRestart = () => {

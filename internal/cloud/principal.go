@@ -36,6 +36,9 @@ type Principal struct {
 	Kind   PrincipalKind
 	Labels container.ContainerLabels
 	Roles  auth.Role
+	// ActionLabels is a user's action_filters: the containers, inside Labels,
+	// that their actions reach. Empty means all of Labels.
+	ActionLabels container.ContainerLabels
 }
 
 // UserPrincipal builds the principal for a signed-in user's request. Callers
