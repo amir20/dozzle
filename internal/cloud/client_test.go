@@ -55,7 +55,7 @@ func TestHandleRequest_ListTools(t *testing.T) {
 	assert.Equal(t, "req-1", resp.RequestId)
 	listResp := resp.GetListTools()
 	assert.NotNil(t, listResp)
-	assert.Len(t, listResp.Tools, 20) // base 11 (incl. list_notifications, retro_scan, inspect_containers) + 3 actions + remove_container + update + rollback + 3 create_*_notification
+	assert.Len(t, listResp.Tools, 22) // base 11 (incl. list_notifications, retro_scan, inspect_containers) + 3 actions + remove_container + update + rollback + 3 create_*_notification + update/delete_notification
 }
 
 func TestHandleRequest_ListTools_ActionsDisabled(t *testing.T) {

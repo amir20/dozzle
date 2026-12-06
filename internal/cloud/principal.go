@@ -68,6 +68,8 @@ var mutatingTools = map[string]auth.Role{
 	toolCreateLogNotification:    auth.Notifications,
 	toolCreateMetricNotification: auth.Notifications,
 	toolCreateEventNotification:  auth.Notifications,
+	toolUpdateNotification:       auth.Notifications,
+	toolDeleteNotification:       auth.Notifications,
 }
 
 // readTools maps reads that still need a role. Notification rules are instance
