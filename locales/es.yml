@@ -31,6 +31,7 @@ toolbar:
   bulk-self-skipped: "Se omite el contenedor de Dozzle."
   bulk-more: "y {count} más"
   bulk-failed: "No se completó para {names}"
+  shift-click-skips: "Shift+clic omite este paso"
   update: Actualizar
   update-service: Actualizar Servicio
   update-pulling: Descargando última imagen...

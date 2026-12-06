@@ -31,6 +31,7 @@ toolbar:
   bulk-self-skipped: "کانتینر خود Dozzle نادیده گرفته می‌شود."
   bulk-more: "و {count} مورد دیگر"
   bulk-failed: "برای {names} انجام نشد"
+  shift-click-skips: "Shift+کلیک از این مرحله رد می‌شود"
   update: "به‌روزرسانی"
   update-service: "به‌روزرسانی سرویس"
   update-pulling: "در حال دریافت آخرین ایمیج..."

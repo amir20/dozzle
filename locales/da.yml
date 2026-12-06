@@ -31,6 +31,7 @@ toolbar:
   bulk-self-skipped: "Dozzles egen container springes over."
   bulk-more: "og {count} mere"
   bulk-failed: "Blev ikke gennemført for {names}"
+  shift-click-skips: "Shift+klik springer dette over"
   update: Opdater
   update-service: Opdater Tjeneste
   update-pulling: Henter seneste image...

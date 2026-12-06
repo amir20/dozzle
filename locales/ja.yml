@@ -31,6 +31,7 @@ toolbar:
   bulk-self-skipped: "Dozzle 自身のコンテナはスキップされます。"
   bulk-more: "ほか {count} 件"
   bulk-failed: "{names} は完了しませんでした"
+  shift-click-skips: "Shift+クリックでこの確認を省略"
   update: 更新
   update-service: サービスを更新
   update-pulling: 最新のイメージを取得しています...

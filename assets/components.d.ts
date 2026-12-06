@@ -53,6 +53,7 @@ declare module 'vue' {
     CloudUsage: typeof import('./components/cloud/CloudUsage.vue')['default']
     CollapsibleSection: typeof import('./components/ui/CollapsibleSection.vue')['default']
     ComplexLogItem: typeof import('./components/logs/entries/ComplexLogItem.vue')['default']
+    ContainerActionConfirm: typeof import('./components/containers/ContainerActionConfirm.vue')['default']
     ContainerActionsToolbar: typeof import('./components/containers/ContainerActionsToolbar.vue')['default']
     ContainerColumnPicker: typeof import('./components/containers/ContainerColumnPicker.vue')['default']
     ContainerDropdown: typeof import('./components/containers/ContainerDropdown.vue')['default']

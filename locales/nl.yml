@@ -31,6 +31,7 @@ toolbar:
   bulk-self-skipped: "De eigen container van Dozzle wordt overgeslagen."
   bulk-more: "en nog {count}"
   bulk-failed: "Niet gelukt voor {names}"
+  shift-click-skips: "Shift+klik slaat dit over"
   update: Bijwerken
   update-service: Service Bijwerken
   update-pulling: Laatste image ophalen...

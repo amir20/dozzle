@@ -81,38 +81,7 @@
 
   <!-- Outside the hover menu, which closes on pointer leave and would take the dialog with it. -->
   <ScaleServiceDialog v-if="scalable" ref="scaleDialog" :service="scalable.service" :global="scalable.global" />
-  <dialog ref="confirm" class="modal max-md:modal-bottom" @close="pending = undefined">
-    <div v-if="pending" class="modal-box flex w-full max-w-md flex-col p-0">
-      <div class="flex flex-col gap-1 px-6 pt-6">
-        <h2 class="text-2xl font-bold">
-          {{ $t(`toolbar.bulk-confirm-${pending.action}`, pending.targets.length) }}
-        </h2>
-        <p v-if="pending.skippedSelf" class="text-base-content/60 text-sm">{{ $t("toolbar.bulk-self-skipped") }}</p>
-      </div>
-      <ul
-        class="border-base-content/15 bg-base-200/40 divide-base-content/10 mx-6 my-4 divide-y rounded-lg border font-mono text-sm"
-      >
-        <li v-for="c in pending.targets.slice(0, MAX_NAMES)" :key="c.id" class="truncate px-3 py-1.5">{{ c.name }}</li>
-        <li v-if="pending.targets.length > MAX_NAMES" class="text-base-content/40 px-3 py-1.5">
-          {{ $t("toolbar.bulk-more", { count: pending.targets.length - MAX_NAMES }) }}
-        </li>
-      </ul>
-      <div class="border-base-content/10 flex justify-end gap-2 border-t px-6 py-4">
-        <button type="button" class="btn btn-sm" @click="confirm?.close()">{{ $t("button.cancel") }}</button>
-        <button
-          type="button"
-          class="btn btn-sm"
-          :class="pending.action === 'start' ? 'btn-primary' : 'text-error'"
-          @click="runPending"
-        >
-          {{ $t(`toolbar.${pending.action}`) }}
-        </button>
-      </div>
-    </div>
-    <form method="dialog" class="modal-backdrop">
-      <button>{{ $t("button.cancel") }}</button>
-    </form>
-  </dialog>
+  <ContainerActionConfirm v-model:plan="pending" @confirm="runPending" />
 </template>
 
 <script lang="ts" setup>
@@ -182,18 +151,13 @@ if (isViewContextOwner()) {
 }
 
 // Restart, stop and start for every container in the view, behind a confirm.
-const MAX_NAMES = 8;
 const icons: Record<BulkAction, Component> = { restart: CarbonRestart, stop: CarbonStopFilledAlt, start: CarbonPlay };
 const { available, running, run } = useBulkContainerActions(containers);
 const bulkRows = computed(() => (config.enableActions ? available.value : []));
 
-const confirm = useTemplateRef<HTMLDialogElement>("confirm");
 const pending = shallowRef<BulkPlan>();
-watch(pending, (plan) => plan && nextTick(() => confirm.value?.showModal()));
 
-function runPending() {
-  const plan = pending.value;
-  confirm.value?.close();
-  if (plan) run(bulkReplan(plan, toValue(containers)));
+function runPending(plan: BulkPlan) {
+  run(bulkReplan(plan, toValue(containers)));
 }
 </script>

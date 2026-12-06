@@ -93,7 +93,11 @@
       <template v-if="actionsAllowed && !historical">
         <!-- Kubernetes has no stop or start for one container, only restart. -->
         <li v-if="canStartStop && power">
-          <button @click="stop()" :disabled="actionStates.stop || actionStates.restart" v-if="power === 'stop'">
+          <button
+            @click="ask('stop', $event)"
+            :disabled="actionStates.stop || actionStates.restart"
+            v-if="power === 'stop'"
+          >
             <carbon:stop-filled-alt /> {{ $t("toolbar.stop") }}
           </button>
 
@@ -102,7 +106,7 @@
           </button>
         </li>
         <li v-if="canRestart(container)">
-          <button @click="restart()" :disabled="disableRestart">
+          <button @click="ask('restart', $event)" :disabled="disableRestart">
             <carbon:restart
               :class="{
                 'animate-spin': actionStates.restart,
@@ -195,6 +199,7 @@
         </li>
       </template>
     </ul>
+    <ContainerActionConfirm v-model:plan="pending" skip-hint @confirm="confirm" />
   </Popover>
 </template>
 
@@ -227,7 +232,7 @@ const {
 }>();
 const emit = defineEmits<{ clear: [] }>();
 const clear = () => emit("clear");
-const { actionStates, start, stop, restart, update } = useContainerActions(toRef(() => container));
+const { actionStates, pending, ask, confirm, start, update } = useContainerActions(toRef(() => container));
 const canStartStop = config.mode !== "k8s";
 const actionsAllowed = computed(() => actionsAllowedOn(container.host));
 const shellAllowed = computed(() => shellAllowedOn(container.host));

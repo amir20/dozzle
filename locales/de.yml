@@ -31,6 +31,7 @@ toolbar:
   bulk-self-skipped: "Dozzles eigener Container wird übersprungen."
   bulk-more: "und {count} weitere"
   bulk-failed: "Nicht abgeschlossen für {names}"
+  shift-click-skips: "Shift+Klick überspringt das"
   update: Aktualisieren
   update-service: Service Aktualisieren
   update-pulling: Neuestes Image wird geladen...
