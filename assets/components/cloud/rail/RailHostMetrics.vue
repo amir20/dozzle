@@ -257,7 +257,7 @@
         </div>
         <div class="border-base-content/15 bg-base-200/40 rounded-lg border p-1" data-top>
           <component
-            :is="row.to ? RouterLink : 'div'"
+            :is="(row.to ? RouterLink : 'div') as Component"
             v-for="row in topRows ?? []"
             :key="`${row.hostId}/${row.name}`"
             :to="row.to"
@@ -294,6 +294,7 @@
 </template>
 
 <script lang="ts" setup>
+import type { Component } from "vue";
 import { RouterLink } from "vue-router";
 import { formatBucket, ioChart, levelChart, type Chart, type ChartContext } from "@/composable/cloud/metricCharts";
 import { hoverSpan, spanMiddle, useMetricsClock, windowClock, type MetricsHover } from "@/composable/cloud/metricsTime";
