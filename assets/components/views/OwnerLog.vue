@@ -36,7 +36,7 @@ const { owner, scrollable = false } = defineProps<{
 }>();
 
 const viewer = ref<ComponentExposed<typeof ViewerWithSource>>();
-const workload = computed(() => rolloutWorkload(owner.namespaceName, owner.kind, owner.name));
+const workload = computed(() => rolloutWorkload(owner.namespaceName, owner.kind, owner.name, owner.containers));
 
 provideLoggingContext(
   toRef(() => owner.containers),

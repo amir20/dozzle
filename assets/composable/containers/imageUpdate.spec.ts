@@ -190,6 +190,20 @@ describe("useImageUpdate", () => {
     expect(result.updatable.value).toBe(false);
   });
 
+  // Outside the user's action_filters the server refuses the update.
+  test("is not updatable outside the user's action_filters", async () => {
+    holder.config.actionLabels = ["project=a"];
+    try {
+      mockCheck({ status: "update-available", remoteDigest: "sha256:new" });
+      const outside = await run(container({ labels: { project: "b" } }));
+      expect(outside.result.showAlert.value).toBe(true);
+      expect(outside.result.updatable.value).toBe(false);
+      expect(canUpdate(container({ labels: { project: "a" } }))).toBe(true);
+    } finally {
+      delete holder.config.actionLabels;
+    }
+  });
+
   // Dozzle updates itself through a helper container.
   test("marks a standalone Dozzle container as updatable self", async () => {
     mockCheck({ status: "update-available", remoteDigest: "sha256:new" });

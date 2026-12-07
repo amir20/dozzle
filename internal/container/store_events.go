@@ -24,6 +24,30 @@ func MatchesLabels(labels map[string]string, filter ContainerLabels) bool {
 	return true
 }
 
+// MatchesLabelFilter reports whether labels pass the label= entries of filter the
+// way the daemon reads them: "key" asks for the label, "key=value" for that value,
+// several values of one key are alternatives, and different keys must all match.
+// Keys other than label are not checked.
+func MatchesLabelFilter(labels map[string]string, filter ContainerLabels) bool {
+	values := make(map[string][]string)
+	for _, entry := range filter["label"] {
+		key, value, hasValue := strings.Cut(entry, "=")
+		if _, ok := values[key]; !ok {
+			values[key] = nil
+		}
+		if hasValue {
+			values[key] = append(values[key], value)
+		}
+	}
+	for key, allowed := range values {
+		value, ok := labels[key]
+		if !ok || len(allowed) > 0 && !slices.Contains(allowed, value) {
+			return false
+		}
+	}
+	return true
+}
+
 // addContainer records a newly created or started container and returns what it
 // stored. It does not notify: create and start both land here for the same container,
 // so the caller decides which of them counts as the container starting.

@@ -45,6 +45,33 @@ func (h *handler) restrictedUser(r *http.Request) bool {
 	return user != nil && user.ContainerLabels.Exists()
 }
 
+// actionLabels returns the caller's action_filters, or nil when their actions
+// reach every container they can see.
+func (h *handler) actionLabels(r *http.Request) container.ContainerLabels {
+	if h.config.Authorization.Provider == NONE {
+		return nil
+	}
+	if user := auth.UserFromContext(r.Context()); user != nil && user.ActionLabels.Exists() {
+		return user.ActionLabels
+	}
+	return nil
+}
+
+// mayActOn reports whether c, which the caller can already see, is inside their
+// action_filters. Matched against the labels the host reported, the same way
+// the page decides which buttons to show.
+func (h *handler) mayActOn(r *http.Request, c container.Container) bool {
+	labels := h.actionLabels(r)
+	return !labels.Exists() || container.MatchesLabelFilter(c.Labels, labels)
+}
+
+// actionsRestricted reports whether the caller's actions are confined to some
+// containers, by their filter or their action_filters. Host and instance wide
+// actions refuse them, since those reach past any filter.
+func (h *handler) actionsRestricted(r *http.Request) bool {
+	return h.restrictedUser(r) || h.actionLabels(r).Exists()
+}
+
 // visibleHosts returns the hosts the caller may see. A user with their own filter
 // only sees the hosts that run a container they can see.
 func (h *handler) visibleHosts(r *http.Request) []container.Host {

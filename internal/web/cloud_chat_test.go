@@ -101,6 +101,11 @@ func Test_cloudChat_runsAsTheAskingUser(t *testing.T) {
 	assert.Equal(t, cloud.PrincipalUser, got.Kind)
 	assert.Equal(t, devLabels, got.Labels)
 	assert.Equal(t, auth.Download, got.Roles)
+	assert.Nil(t, got.ActionLabels)
+
+	// The assistant's actions stay inside the user's action_filters.
+	postChat(h, realChatBody, auth.User{Username: "amir", Roles: auth.All, ContainerLabels: filterAB, ActionLabels: actionsA})
+	assert.Equal(t, actionsA, got.ActionLabels)
 }
 
 // A filtered user must not be able to put a container they cannot see into the

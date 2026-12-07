@@ -13,7 +13,8 @@ var ErrServiceNotFound = errors.New("service not found")
 
 // ScaleService sets a swarm service's replica count. The caller must see at
 // least one of its tasks, so a label filter that hides a service also keeps it
-// from being scaled.
+// from being scaled. With actionLabels (a user's action_filters), that task
+// must match them too.
 //
 // The service is addressed by the ids on those visible tasks, never by name.
 // Hosts from two swarms can each run a service of the same name, and an id
@@ -25,10 +26,10 @@ var ErrServiceNotFound = errors.New("service not found")
 // request is often a worker: Dozzle usually runs as a global service behind the
 // routing mesh. So each host is asked in turn, this one first, and a host that
 // cannot do it (a worker, another swarm's manager) moves on to the next.
-func (m *MultiHostService) ScaleService(ctx context.Context, name string, replicas uint64, labels container.ContainerLabels) error {
+func (m *MultiHostService) ScaleService(ctx context.Context, name string, replicas uint64, labels, actionLabels container.ContainerLabels) error {
 	containers, _ := m.ListAllContainers(labels)
 	var ids []string
-	for _, c := range containers {
+	for _, c := range withinActionLabels(containers, actionLabels) {
 		id := c.Labels[container.SwarmServiceIDLabel]
 		if c.Labels[container.SwarmServiceNameLabel] == name && id != "" && !slices.Contains(ids, id) {
 			ids = append(ids, id)
@@ -45,6 +46,17 @@ func (m *MultiHostService) ScaleService(ctx context.Context, name string, replic
 		}
 	}
 	return nil
+}
+
+// withinActionLabels keeps the containers that match a user's action_filters,
+// or all of them when there are none.
+func withinActionLabels(containers []container.Container, actionLabels container.ContainerLabels) []container.Container {
+	if !actionLabels.Exists() {
+		return containers
+	}
+	return slices.DeleteFunc(slices.Clone(containers), func(c container.Container) bool {
+		return !container.MatchesLabelFilter(c.Labels, actionLabels)
+	})
 }
 
 func scaleOnAManager(ctx context.Context, clients []container.ClientService, id string, replicas uint64) error {

@@ -112,7 +112,7 @@ export function useContainerCommands(containerRef: Ref<Container | undefined>, o
     const list: Command[] = [];
     const name = container.name;
 
-    if (actionsAllowedOn(container.host) && powerAction(container)) {
+    if (actionsAllowedFor(container) && powerAction(container)) {
       if (canRestart(container)) {
         list.push({
           id: "container.restart",

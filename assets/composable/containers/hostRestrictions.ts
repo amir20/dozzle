@@ -4,9 +4,13 @@
 
 const { hosts } = useHosts();
 
-export const actionsAllowedOn = (hostId: string) => !!config.enableActions && !hosts.value[hostId]?.actionsDisabled;
+type Actionable = { host: string; labels: Record<string, string> };
 
-export const updatesAllowedOn = (hostId: string) => !!config.enableUpdates && !hosts.value[hostId]?.actionsDisabled;
+export const actionsAllowedFor = (container: Actionable) =>
+  !!config.enableActions && !hosts.value[container.host]?.actionsDisabled && matchesActionLabels(container.labels);
+
+export const updatesAllowedFor = (container: Actionable) =>
+  !!config.enableUpdates && !hosts.value[container.host]?.actionsDisabled && matchesActionLabels(container.labels);
 
 export const cleanupAllowedOn = (hostId: string) => !!config.enableCleanup && !hosts.value[hostId]?.actionsDisabled;
 

@@ -952,6 +952,38 @@ func TestMatchesLabels(t *testing.T) {
 	}
 }
 
+// MatchesLabelFilter reads label= entries the way daemonFilters and the daemon do,
+// since the page and the server both decide action_filters with it.
+func TestMatchesLabelFilter(t *testing.T) {
+	project := func(p string) map[string]string { return map[string]string{"project": p, "tier": "web"} }
+	tests := []struct {
+		name   string
+		labels map[string]string
+		filter string
+		want   bool
+	}{
+		{"empty filter", project("a"), "", true},
+		{"match", project("a"), "label=project=a", true},
+		{"wrong value", project("b"), "label=project=a", false},
+		{"missing label", map[string]string{}, "label=project=a", false},
+		{"one of several values", project("b"), "label=project=a,label=project=b", true},
+		{"none of several values", project("c"), "label=project=a,label=project=b", false},
+		{"key alone asks for the label", project("c"), "label=project", true},
+		{"key alone, label missing", map[string]string{"tier": "web"}, "label=project", false},
+		{"key alone and a value is that value", project("b"), "label=project,label=project=a", false},
+		{"every key must match", project("a"), "label=project=a,label=tier=db", false},
+		{"every key matches", project("a"), "label=project=a,label=tier=web", true},
+		{"value holding =", map[string]string{"k": "a=b"}, "label=k=a=b", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			filter, err := ParseContainerFilter(tt.filter)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, MatchesLabelFilter(tt.labels, filter))
+		})
+	}
+}
+
 // A refresh must not wipe a container the event loop added while the list was in
 // flight, and must not keep one the list no longer reports.
 func TestStore_refreshReconcilesWithoutClearing(t *testing.T) {

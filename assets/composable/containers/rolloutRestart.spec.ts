@@ -58,10 +58,10 @@ describe("rolloutWorkload", () => {
   });
 
   test("offers only the kinds kubectl can roll out", () => {
-    expect(rolloutWorkload("default", "StatefulSet", "db")).toBeDefined();
-    expect(rolloutWorkload("default", "DaemonSet", "agent")).toBeDefined();
-    expect(rolloutWorkload("default", "CronJob", "nightly")).toBeUndefined();
-    expect(rolloutWorkload("default", "ReplicaSet", "api-6f88b977f4")).toBeUndefined();
+    expect(rolloutWorkload("default", "StatefulSet", "db", [deploymentPod])).toBeDefined();
+    expect(rolloutWorkload("default", "DaemonSet", "agent", [deploymentPod])).toBeDefined();
+    expect(rolloutWorkload("default", "CronJob", "nightly", [deploymentPod])).toBeUndefined();
+    expect(rolloutWorkload("default", "ReplicaSet", "api-6f88b977f4", [deploymentPod])).toBeUndefined();
   });
 
   // A bare pod has no workload labels at all.
@@ -84,6 +84,16 @@ describe("rolloutWorkload", () => {
 
   test("returns nothing for a pod without an owner", () => {
     expect(containerWorkload(pod({ "@k8s.namespace": "default" }))).toBeUndefined();
+  });
+
+  // The server asks the same of the pods the user can see.
+  test("needs a pod inside the user's action_filters", () => {
+    holder.config.actionLabels = ["app=api"];
+    expect(containerWorkload(pod({ ...deploymentPod.labels, app: "worker" }))).toBeUndefined();
+    expect(containerWorkload(pod({ ...deploymentPod.labels, app: "api" }))).toBeDefined();
+    expect(rolloutWorkload("default", "Deployment", "api", [])).toBeUndefined();
+    delete holder.config.actionLabels;
+    expect(containerWorkload(pod({ ...deploymentPod.labels, app: "worker" }))).toBeDefined();
   });
 
   test("is off outside k8s mode and without actions", () => {

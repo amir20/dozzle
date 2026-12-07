@@ -20,12 +20,14 @@ import (
 // restart a workload.
 type fakeRestarter struct {
 	HostService
-	err    error
-	called string
+	err          error
+	called       string
+	actionLabels container.ContainerLabels
 }
 
-func (f *fakeRestarter) RolloutRestart(_ context.Context, namespace, kind, name string, _ container.ContainerLabels) error {
+func (f *fakeRestarter) RolloutRestart(_ context.Context, namespace, kind, name string, _, actionLabels container.ContainerLabels) error {
 	f.called = namespace + "/" + kind + "/" + name
+	f.actionLabels = actionLabels
 	return f.err
 }
 

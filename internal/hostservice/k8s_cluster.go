@@ -145,12 +145,13 @@ var ErrWorkloadNotFound = errors.New("workload not found")
 
 // RolloutRestart restarts a workload only if the caller can see at least one of its
 // pods, so a label filter that hides a workload also keeps it from being restarted.
-func (m *K8sClusterService) RolloutRestart(ctx context.Context, namespace, kind, name string, labels container.ContainerLabels) error {
+// With actionLabels (a user's action_filters), that pod must match them too.
+func (m *K8sClusterService) RolloutRestart(ctx context.Context, namespace, kind, name string, labels, actionLabels container.ContainerLabels) error {
 	containers, err := m.client.ListContainers(ctx, labels)
 	if err != nil {
 		return err
 	}
-	if !workloadVisible(containers, namespace, kind, name) {
+	if !workloadVisible(withinActionLabels(containers, actionLabels), namespace, kind, name) {
 		return ErrWorkloadNotFound
 	}
 	return m.client.RolloutRestart(ctx, namespace, kind, name)
