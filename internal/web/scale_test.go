@@ -19,13 +19,15 @@ import (
 // fakeScaler stands in for MultiHostService, which scales swarm services.
 type fakeScaler struct {
 	HostService
-	err      error
-	name     string
-	replicas uint64
+	err          error
+	name         string
+	replicas     uint64
+	actionLabels container.ContainerLabels
 }
 
-func (f *fakeScaler) ScaleService(_ context.Context, name string, replicas uint64, _ container.ContainerLabels) error {
+func (f *fakeScaler) ScaleService(_ context.Context, name string, replicas uint64, _, actionLabels container.ContainerLabels) error {
 	f.name, f.replicas = name, replicas
+	f.actionLabels = actionLabels
 	return f.err
 }
 

@@ -223,6 +223,53 @@ users:
 	require.Error(t, err)
 }
 
+// action_filters is read from users.yml with the rest of the user, so a GitHub
+// or OIDC login linked to that user gets it too.
+func TestSimpleAuthResolvesActionFilterFromDatabase(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "users.yml")
+	require.NoError(t, os.WriteFile(path, []byte(`
+users:
+  alice:
+    password: "$2y$11$pTGu6dnTT7Uh3ob7uC6X7OkAamlhHpJ0/mEbsmiPyO85pumillZme"
+    filter: "label=project=a,label=project=b"
+    action_filters: "label=project=a"
+  bob:
+    password: "$2y$11$pTGu6dnTT7Uh3ob7uC6X7OkAamlhHpJ0/mEbsmiPyO85pumillZme"
+`), 0o600))
+
+	users, err := ReadUsersFromFile(path)
+	require.NoError(t, err)
+	require.Equal(t, []string{"project=a"}, users.Users["alice"].ActionLabels["label"])
+	require.False(t, users.Users["bob"].ActionLabels.Exists(), "no action_filters means no extra limit")
+
+	a := NewSimpleAuth(users, 0, testSecret)
+	_, token, err := a.tokenAuth.Encode(map[string]any{"username": "alice"})
+	require.NoError(t, err)
+
+	user := serveWithAuth(t, a, token)
+	require.NotNil(t, user)
+	require.Equal(t, []string{"project=a"}, user.ActionLabels["label"])
+}
+
+// action_filters only takes label= keys, since the page matches it against
+// container labels. Anything else fails the read instead of being ignored.
+func TestReadUsersRejectsInvalidActionFilter(t *testing.T) {
+	for _, value := range []string{"nope", "name=foo", "label=project=a,status=running"} {
+		t.Run(value, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "users.yml")
+			require.NoError(t, os.WriteFile(path, []byte(`
+users:
+  alice:
+    password: "$2y$11$pTGu6dnTT7Uh3ob7uC6X7OkAamlhHpJ0/mEbsmiPyO85pumillZme"
+    action_filters: "`+value+`"
+`), 0o600))
+
+			_, err := ReadUsersFromFile(path)
+			require.ErrorContains(t, err, "action_filters")
+		})
+	}
+}
+
 // serveWithAuthResponse is serveWithAuth for the tests that care about what the
 // middleware wrote back rather than which user it resolved.
 func serveWithAuthResponse(t *testing.T, a *simpleAuthContext, token string) *http.Response {

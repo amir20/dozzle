@@ -236,7 +236,7 @@ const { actionStates, pending, ask, confirm, start, update } = useContainerActio
 const canStartStop = config.mode !== "k8s";
 // Shift+click skips the confirm, so the menu says so while shift is down.
 const shift = useKeyModifier("Shift");
-const actionsAllowed = computed(() => actionsAllowedOn(container.host));
+const actionsAllowed = computed(() => actionsAllowedFor(container));
 const shellAllowed = computed(() => shellAllowedOn(container.host));
 const workload = computed(() => containerWorkload(container));
 const { restarting: rollingOut, rolloutRestart } = useRolloutRestart();

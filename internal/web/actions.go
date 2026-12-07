@@ -32,6 +32,14 @@ func (h *handler) findContainerWithActions(w http.ResponseWriter, r *http.Reques
 		return nil, false
 	}
 
+	// A container the user can see but that is outside their action_filters
+	// takes no actions.
+	if !h.mayActOn(r, containerService.Container) {
+		log.Warn().Func(logUser(r)).Str("host", containerService.Container.Host).Str("container", containerService.Container.Name).Msg("container is outside the user's action_filters")
+		http.Error(w, "your account can't run actions on this container", http.StatusForbidden)
+		return nil, false
+	}
+
 	return containerService, true
 }
 
@@ -154,7 +162,7 @@ func (h *handler) containerUpdate(w http.ResponseWriter, r *http.Request) {
 
 // workloadRestarter is implemented by the k8s host service only.
 type workloadRestarter interface {
-	RolloutRestart(ctx context.Context, namespace, kind, name string, labels container.ContainerLabels) error
+	RolloutRestart(ctx context.Context, namespace, kind, name string, labels, actionLabels container.ContainerLabels) error
 }
 
 func (h *handler) rolloutRestart(w http.ResponseWriter, r *http.Request) {
@@ -170,7 +178,7 @@ func (h *handler) rolloutRestart(w http.ResponseWriter, r *http.Request) {
 	}
 
 	namespace, kind, name := chi.URLParam(r, "namespace"), chi.URLParam(r, "kind"), chi.URLParam(r, "name")
-	err := restarter.RolloutRestart(r.Context(), namespace, kind, name, h.resolveLabels(r))
+	err := restarter.RolloutRestart(r.Context(), namespace, kind, name, h.resolveLabels(r), h.actionLabels(r))
 	switch {
 	case errors.Is(err, hostservice.ErrWorkloadNotFound):
 		http.Error(w, err.Error(), http.StatusNotFound)
@@ -191,7 +199,7 @@ func (h *handler) rolloutRestart(w http.ResponseWriter, r *http.Request) {
 
 // serviceScaler is implemented by the docker host services (server and swarm), not k8s.
 type serviceScaler interface {
-	ScaleService(ctx context.Context, name string, replicas uint64, labels container.ContainerLabels) error
+	ScaleService(ctx context.Context, name string, replicas uint64, labels, actionLabels container.ContainerLabels) error
 }
 
 func (h *handler) scaleService(w http.ResponseWriter, r *http.Request) {
@@ -217,7 +225,7 @@ func (h *handler) scaleService(w http.ResponseWriter, r *http.Request) {
 	}
 
 	name := chi.URLParam(r, "name")
-	err := scaler.ScaleService(r.Context(), name, *body.Replicas, h.resolveLabels(r))
+	err := scaler.ScaleService(r.Context(), name, *body.Replicas, h.resolveLabels(r), h.actionLabels(r))
 	switch {
 	case errors.Is(err, hostservice.ErrServiceNotFound):
 		http.Error(w, err.Error(), http.StatusNotFound)
@@ -266,8 +274,8 @@ func (h *handler) pruneHost(w http.ResponseWriter, r *http.Request) {
 	}
 	// A prune reaches stopped containers and volumes outside a label filter, so
 	// a user confined to some containers can't run one on the whole host.
-	if h.restrictedUser(r) {
-		http.Error(w, "your account only sees some containers, so it can't clean up the whole host", http.StatusForbidden)
+	if h.actionsRestricted(r) {
+		http.Error(w, "your account only reaches some containers, so it can't clean up the whole host", http.StatusForbidden)
 		return
 	}
 
@@ -315,8 +323,8 @@ func (h *handler) listReclaimable(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
 		return
 	}
-	if h.restrictedUser(r) {
-		http.Error(w, "your account only sees some containers, so it can't clean up the whole host", http.StatusForbidden)
+	if h.actionsRestricted(r) {
+		http.Error(w, "your account only reaches some containers, so it can't clean up the whole host", http.StatusForbidden)
 		return
 	}
 

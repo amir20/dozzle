@@ -68,9 +68,10 @@ export function useBulkContainerActions(containers: MaybeRefOrGetter<Container[]
   const actions: BulkAction[] = config.mode === "k8s" ? [] : ["restart", "stop", "start"];
 
   /** The actions that would touch at least one container right now. A host whose
-   * agent has actions disabled is left out, so its containers are never listed. */
+   * agent has actions disabled is left out, so its containers are never listed, and
+   * so is a container outside the user's action_filters. */
   const available = computed(() => {
-    const allowed = toValue(containers).filter((c) => actionsAllowedOn(c.host));
+    const allowed = toValue(containers).filter((c) => actionsAllowedFor(c));
     return actions.map((action) => bulkPlan(allowed, action)).filter((plan) => plan.targets.length > 0);
   });
 

@@ -47,7 +47,7 @@ declare global {
   const UPDATE_LABEL: typeof import('./composable/containers/updatePolicy').UPDATE_LABEL
   const USAGE_FLUSH_INTERVAL: typeof import('./composable/app/usage').USAGE_FLUSH_INTERVAL
   const acceptHMRUpdate: typeof import('pinia').acceptHMRUpdate
-  const actionsAllowedOn: typeof import('./composable/containers/hostRestrictions').actionsAllowedOn
+  const actionsAllowedFor: typeof import('./composable/containers/hostRestrictions').actionsAllowedFor
   const agentComposeSnippet: typeof import('./composable/setup/setup').agentComposeSnippet
   const agentImage: typeof import('./composable/setup/setup').agentImage
   const aggregateHosts: typeof import('./composable/cloud/hostMetrics').aggregateHosts
@@ -246,6 +246,7 @@ declare global {
   const markFindingsSeen: typeof import('./composable/cloud/cloudFindings').markFindingsSeen
   const markLoggedOut: typeof import('./composable/app/loginRedirect').markLoggedOut
   const markRaw: typeof import('vue').markRaw
+  const matchesActionLabels: typeof import('./composable/containers/actionLabels').matchesActionLabels
   const memoryBars: typeof import('./composable/cloud/chatVisuals').memoryBars
   const menuWidth: typeof import('./stores/settings').menuWidth
   const mergeAlerts: typeof import('./composable/cloud/cloudAlerts').mergeAlerts
@@ -421,7 +422,7 @@ declare global {
   const unrefElement: typeof import('@vueuse/core').unrefElement
   const until: typeof import('@vueuse/core').until
   const updateErrorText: typeof import('./composable/containers/containerActions').updateErrorText
-  const updatesAllowedOn: typeof import('./composable/containers/hostRestrictions').updatesAllowedOn
+  const updatesAllowedFor: typeof import('./composable/containers/hostRestrictions').updatesAllowedFor
   const updatesVisible: typeof import('./composable/containers/imageUpdate').updatesVisible
   const useActiveElement: typeof import('@vueuse/core').useActiveElement
   const useAlertForm: typeof import('./composable/notifications/alertForm').useAlertForm
@@ -905,7 +906,7 @@ declare module 'vue' {
     readonly UPDATE_LABEL: UnwrapRef<typeof import('./composable/containers/updatePolicy')['UPDATE_LABEL']>
     readonly USAGE_FLUSH_INTERVAL: UnwrapRef<typeof import('./composable/app/usage')['USAGE_FLUSH_INTERVAL']>
     readonly acceptHMRUpdate: UnwrapRef<typeof import('pinia')['acceptHMRUpdate']>
-    readonly actionsAllowedOn: UnwrapRef<typeof import('./composable/containers/hostRestrictions')['actionsAllowedOn']>
+    readonly actionsAllowedFor: UnwrapRef<typeof import('./composable/containers/hostRestrictions')['actionsAllowedFor']>
     readonly agentComposeSnippet: UnwrapRef<typeof import('./composable/setup/setup')['agentComposeSnippet']>
     readonly agentImage: UnwrapRef<typeof import('./composable/setup/setup')['agentImage']>
     readonly aggregateHosts: UnwrapRef<typeof import('./composable/cloud/hostMetrics')['aggregateHosts']>
@@ -1094,6 +1095,7 @@ declare module 'vue' {
     readonly markFindingsSeen: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['markFindingsSeen']>
     readonly markLoggedOut: UnwrapRef<typeof import('./composable/app/loginRedirect')['markLoggedOut']>
     readonly markRaw: UnwrapRef<typeof import('vue')['markRaw']>
+    readonly matchesActionLabels: UnwrapRef<typeof import('./composable/containers/actionLabels')['matchesActionLabels']>
     readonly memoryBars: UnwrapRef<typeof import('./composable/cloud/chatVisuals')['memoryBars']>
     readonly menuWidth: UnwrapRef<typeof import('./stores/settings')['menuWidth']>
     readonly mergeAlerts: UnwrapRef<typeof import('./composable/cloud/cloudAlerts')['mergeAlerts']>
@@ -1261,7 +1263,7 @@ declare module 'vue' {
     readonly unrefElement: UnwrapRef<typeof import('@vueuse/core')['unrefElement']>
     readonly until: UnwrapRef<typeof import('@vueuse/core')['until']>
     readonly updateErrorText: UnwrapRef<typeof import('./composable/containers/containerActions')['updateErrorText']>
-    readonly updatesAllowedOn: UnwrapRef<typeof import('./composable/containers/hostRestrictions')['updatesAllowedOn']>
+    readonly updatesAllowedFor: UnwrapRef<typeof import('./composable/containers/hostRestrictions')['updatesAllowedFor']>
     readonly updatesVisible: UnwrapRef<typeof import('./composable/containers/imageUpdate')['updatesVisible']>
     readonly useActiveElement: UnwrapRef<typeof import('@vueuse/core')['useActiveElement']>
     readonly useAlertForm: UnwrapRef<typeof import('./composable/notifications/alertForm')['useAlertForm']>

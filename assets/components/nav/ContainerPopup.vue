@@ -167,7 +167,7 @@ const host = computed(() => hosts.value[container.host]);
 const isRunning = computed(() => container.state === "running");
 const power = computed(() => powerAction(container));
 const canStartStop = config.mode !== "k8s";
-const actionsAllowed = computed(() => actionsAllowedOn(container.host));
+const actionsAllowed = computed(() => actionsAllowedFor(container));
 const shellAllowed = computed(() => shellAllowedOn(container.host));
 const imageTag = computed(() => stripImageDigest(container.image));
 const shortUrl = computed(() => container.url?.replace(/^https?:\/\//, "").replace(/\/$/, ""));

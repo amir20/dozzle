@@ -31,9 +31,9 @@ func executeContainerAction(ctx context.Context, name string, argsJSON string, d
 		return nil, err
 	}
 
-	cs, err := deps.scoped().FindContainer(hostID, containerID)
+	cs, err := findActionable(deps, hostID, containerID)
 	if err != nil {
-		return nil, fmt.Errorf("container not found: %w", err)
+		return nil, err
 	}
 
 	if err := cs.Action(ctx, action); err != nil {
@@ -53,6 +53,19 @@ func executeContainerAction(ctx context.Context, name string, argsJSON string, d
 	}, nil
 }
 
+// findActionable finds a container the principal may act on: one they can see
+// and, with action_filters, one inside those too.
+func findActionable(deps ToolDeps, hostID, containerID string) (*container.ContainerService, error) {
+	cs, err := deps.scoped().FindContainer(hostID, containerID)
+	if err != nil {
+		return nil, fmt.Errorf("container not found: %w", err)
+	}
+	if labels := deps.Principal.ActionLabels; labels.Exists() && !container.MatchesLabelFilter(cs.Container.Labels, labels) {
+		return nil, fmt.Errorf("you can't run actions on container %s", cs.Container.Name)
+	}
+	return cs, nil
+}
+
 func executeUpdateContainer(ctx context.Context, argsJSON string, deps ToolDeps) (*pb.CallToolResponse, error) {
 	var args containerActionArgs
 	if err := json.Unmarshal([]byte(argsJSON), &args); err != nil {
@@ -64,9 +77,9 @@ func executeUpdateContainer(ctx context.Context, argsJSON string, deps ToolDeps)
 		return nil, err
 	}
 
-	cs, err := deps.scoped().FindContainer(hostID, containerID)
+	cs, err := findActionable(deps, hostID, containerID)
 	if err != nil {
-		return nil, fmt.Errorf("container not found: %w", err)
+		return nil, err
 	}
 	// The host refuses too; this answers without a round trip to an agent.
 	if cs.Container.State != "running" {
@@ -142,9 +155,9 @@ func executeRollbackContainer(ctx context.Context, argsJSON string, deps ToolDep
 		return nil, err
 	}
 
-	cs, err := deps.scoped().FindContainer(hostID, containerID)
+	cs, err := findActionable(deps, hostID, containerID)
 	if err != nil {
-		return nil, fmt.Errorf("container not found: %w", err)
+		return nil, err
 	}
 	if cs.Container.State != "running" {
 		return nil, notRunningError(cs.Container)

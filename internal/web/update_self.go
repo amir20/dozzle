@@ -58,8 +58,8 @@ func (h *handler) updateSelf(w http.ResponseWriter, r *http.Request) {
 	}
 	// Updating Dozzle restarts it for every user, so a user confined to some
 	// containers can't do it.
-	if h.restrictedUser(r) {
-		http.Error(w, "your account only sees some containers, so it can't update Dozzle", http.StatusForbidden)
+	if h.actionsRestricted(r) {
+		http.Error(w, "your account only reaches some containers, so it can't update Dozzle", http.StatusForbidden)
 		return
 	}
 

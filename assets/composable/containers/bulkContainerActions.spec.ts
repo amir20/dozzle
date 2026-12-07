@@ -148,6 +148,23 @@ describe("useBulkContainerActions", () => {
     expect(setup([web, edge]).available.value.map((p) => p.targets.map((c) => c.name))).toEqual([["web"], ["web"]]);
   });
 
+  // The server refuses the rest with a 403, so the confirm never lists them.
+  test("leaves out containers outside the user's action_filters", () => {
+    const a = { ...web, id: "a00000000000", name: "a-web", labels: { project: "a" } } as unknown as Container;
+    const b = { ...web, id: "b00000000000", name: "b-web", labels: { project: "b" } } as unknown as Container;
+    holder.config.actionLabels = ["project=a"];
+    try {
+      expect(setup([a, b]).available.value.map((p) => names(p.targets))).toEqual([["a-web"], ["a-web"]]);
+      expect(setup([b]).available.value).toEqual([]);
+    } finally {
+      delete holder.config.actionLabels;
+    }
+    expect(setup([a, b]).available.value.map((p) => names(p.targets))).toEqual([
+      ["a-web", "b-web"],
+      ["a-web", "b-web"],
+    ]);
+  });
+
   test("k8s offers none, leaving it to the workload's rollout restart", () => {
     holder.config.mode = "k8s";
     expect(setup([web, old]).available.value).toEqual([]);

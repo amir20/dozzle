@@ -29,7 +29,12 @@ type User struct {
 	Filter          string                    `json:"-" yaml:"filter"`
 	RolesConfigured string                    `json:"-" yaml:"roles"`
 	ContainerLabels container.ContainerLabels `json:"-" yaml:"-"`
-	Roles           Role                      `json:"-" yaml:"-"`
+	// ActionFilter narrows where the user's actions apply, inside what Filter
+	// already shows. Only label= keys, so the page can match it against the
+	// labels each container carries.
+	ActionFilter string                    `json:"-" yaml:"action_filters,omitempty"`
+	ActionLabels container.ContainerLabels `json:"-" yaml:"-"`
+	Roles        Role                      `json:"-" yaml:"-"`
 	// Picture is an avatar URL the identity provider asserted, set only by the
 	// oidc provider.
 	Picture string `json:"-" yaml:"-"`
@@ -176,6 +181,12 @@ func decodeUsersFromFile(path string) (UserDatabase, error) {
 		}
 		user.ContainerLabels = labels
 
+		actionLabels, err := ParseActionFilter(user.ActionFilter)
+		if err != nil {
+			return users, fmt.Errorf("user %s has an invalid action_filters %q: %w", username, user.ActionFilter, err)
+		}
+		user.ActionLabels = actionLabels
+
 		// Two users sharing a linked account would make the login they share
 		// resolve to whichever one the map happened to hold, so reject it at
 		// load rather than authenticate the wrong user later.
@@ -195,6 +206,21 @@ func decodeUsersFromFile(path string) (UserDatabase, error) {
 	}
 
 	return users, nil
+}
+
+// ParseActionFilter parses action_filters, which takes the same form as filter
+// but only its label= keys.
+func ParseActionFilter(value string) (container.ContainerLabels, error) {
+	labels, err := container.ParseContainerFilter(value)
+	if err != nil {
+		return nil, err
+	}
+	for key := range labels {
+		if key != "label" {
+			return nil, fmt.Errorf("only label= filters are supported, got %s=", key)
+		}
+	}
+	return labels, nil
 }
 
 // normalizeEmail and normalizeGithub key the secondary indexes.

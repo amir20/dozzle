@@ -252,7 +252,7 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 			config["enableShell"] = h.config.EnableShell && user.Roles.Has(auth.Shell)
 			config["enableActions"] = h.config.EnableActions && user.Roles.Has(auth.Actions)
 			config["enableUpdates"] = h.config.EnableActions && user.Roles.Has(auth.Actions|auth.Update)
-			config["enableCleanup"] = h.config.EnableActions && user.Roles.Has(auth.Actions|auth.Cleanup)
+			config["enableCleanup"] = h.config.EnableActions && user.Roles.Has(auth.Actions|auth.Cleanup) && !h.actionLabels(req).Exists()
 			config["enableDownload"] = user.Roles.Has(auth.Download)
 			config["enableNotifications"] = user.Roles.Has(auth.Notifications)
 			// Reading cloud-backed data is open to anyone signed in and is
@@ -260,6 +260,11 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 			// repoint the instance at a cloud account.
 			config["canLinkCloud"] = user.Roles.Has(auth.Cloud)
 			config["user"] = user
+			// The page hides actions on containers outside these. The server
+			// checks them again on every action.
+			if labels := h.actionLabels(req); labels.Exists() {
+				config["actionLabels"] = labels["label"]
+			}
 		}
 
 		// Forward proxy has no session of its own to clear, so the URL is the

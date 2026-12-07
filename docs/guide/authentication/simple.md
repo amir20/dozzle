@@ -195,3 +195,24 @@ roles: all,^cleanup # everything except cleaning up hosts
 ```
 
 `none` is the one role that cannot be negated. `^none` is ignored, and a plain `none` anywhere in the list drops every other role.
+
+## Limiting where actions apply
+
+A user's roles apply to every container their filter shows. To let someone read the logs of several projects but act on only one of them, add `action_filters`:
+
+```yaml
+users:
+  dev:
+    email:
+    name: Dev
+    password: $2a$11$9ho4vY2LdJ/WBopFcsAS0uORC0x2vuFHQgT/yBqZyzclhHsoaIkzK
+    filter: label=com.docker.compose.project=a,label=com.docker.compose.project=b
+    action_filters: label=com.docker.compose.project=a
+    roles: actions
+```
+
+`dev` sees the containers of projects `a` and `b`, but can only start, stop, restart, remove or update the ones in `a`. On the others the buttons are hidden and Dozzle refuses the action. The same goes for bulk actions, restarting a Kubernetes workload, scaling a Swarm service and actions run through the Dozzle Cloud assistant.
+
+`action_filters` takes the same form as `filter`, but only `label=` entries (`label=key` or `label=key=value`), in every mode including Kubernetes. It never widens what the user sees, and it doesn't change their roles. Without it, actions reach every container the user can see. It doesn't limit the shell, which has its own role.
+
+Like a user with a filter, a user with `action_filters` can't clean up a host, change setup or update Dozzle from settings, whatever their roles, since those reach containers outside any filter. The `cloud` role is the exception, as warned above: linking the instance to their own cloud account lets them act on every container through it, so don't give it to a user you limit with `action_filters`.

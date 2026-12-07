@@ -12,7 +12,7 @@ import (
 
 func TestChatToolResponse_AnswersToolDiscovery(t *testing.T) {
 	client := &Client{version: "test"}
-	deps := ToolDeps{EnableActions: true, Principal: UserPrincipal(nil, auth.All)}
+	deps := ToolDeps{EnableActions: true, Principal: UserPrincipal(nil, nil, auth.All)}
 
 	resp := client.chatToolResponse(context.Background(), &pb.ToolRequest{
 		RequestId: "req-1",
@@ -28,7 +28,7 @@ func TestChatToolResponse_AnswersToolDiscovery(t *testing.T) {
 
 func TestChatToolResponse_ScopesToolsToTheAsker(t *testing.T) {
 	client := &Client{version: "test"}
-	deps := ToolDeps{EnableActions: true, Principal: UserPrincipal(nil, auth.Role(0))}
+	deps := ToolDeps{EnableActions: true, Principal: UserPrincipal(nil, nil, auth.Role(0))}
 
 	resp := client.chatToolResponse(context.Background(), &pb.ToolRequest{
 		RequestId: "req-1",
@@ -46,7 +46,7 @@ func TestChatToolResponse_StreamLogsFallsBackToASnapshot(t *testing.T) {
 	mockHost.On("Hosts").Return([]container.Host{{ID: "local", Name: "my-server"}})
 
 	client := &Client{version: "test"}
-	deps := ToolDeps{HostService: mockHost, Principal: UserPrincipal(nil, auth.All)}
+	deps := ToolDeps{HostService: mockHost, Principal: UserPrincipal(nil, nil, auth.All)}
 
 	var activities []string
 	resp := client.chatToolResponse(context.Background(), &pb.ToolRequest{
