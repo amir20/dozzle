@@ -21,7 +21,7 @@ Enable as many as you like. Every enabled channel receives every alert, and each
 | <Icon icon="simple-icons:ntfy" inline /> ntfy               |   ✓    |              |               |
 | <Icon icon="mdi:webhook" inline /> Webhooks                 |   ✓    |              |               |
 | <Icon icon="mdi:bell-badge-outline" inline /> Browser push  |   ✓    |              |               |
-| <Icon icon="mdi:cellphone" inline /> iPhone app (beta)      |   ✓    |              |       ✓       |
+| <Icon icon="mdi:cellphone" inline /> iPhone and iPad app    |   ✓    |              |       ✓       |
 
 All channels are available on every plan, including free.
 
@@ -66,9 +66,9 @@ Enable it on the Channels page and allow notifications when your browser asks. A
 
 If nothing arrives after enabling it, the browser most likely denied the permission prompt. Browsers do not re-ask once denied — clear the site's notification permission in browser settings and enable it again. Browser push does not work in a private or incognito window.
 
-## iPhone app (beta)
+## iPhone and iPad app {#iphone-app-beta}
 
-Dozzle Cloud has an iPhone app, in a public beta through TestFlight. Open [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios) on your iPhone and it takes you straight to TestFlight, or scan the QR code on that page from a computer. Install TestFlight if you do not have it, accept the beta, then open the app.
+Dozzle Cloud has an app for iPhone and iPad, free on the App Store. Open [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios) on your iPhone and it takes you straight to the App Store, or scan the QR code on that page from a computer. Install the app, then open it.
 
 Sign in with your Dozzle Cloud account and allow notifications. Signing in adds that iPhone as a channel. There is nothing to set up from **Add channel**. On the web, each phone shows on the Channels page as **iPhone app**, where you can switch it on or off, choose which instances it gets alerts for, or delete it.
 

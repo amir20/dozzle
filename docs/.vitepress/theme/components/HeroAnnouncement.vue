@@ -10,7 +10,7 @@ const IOS_ICON = "/ios/icon.png";
 const COPY = {
   en: [
     { badge: "v11.6", label: "Removed containers keep their logs", href: "/guide/whats-new", icon: "/logo.svg" },
-    { badge: "New", label: "Dozzle Cloud for iPhone, public beta", href: IOS_URL, icon: IOS_ICON },
+    { badge: "New", label: "Dozzle Cloud for iPhone, now on the App Store", href: IOS_URL, icon: IOS_ICON },
   ],
   de: [
     {
@@ -19,7 +19,7 @@ const COPY = {
       href: "/de/guide/whats-new",
       icon: "/logo.svg",
     },
-    { badge: "Neu", label: "Dozzle Cloud fürs iPhone, öffentliche Beta", href: IOS_URL, icon: IOS_ICON },
+    { badge: "Neu", label: "Dozzle Cloud fürs iPhone, jetzt im App Store", href: IOS_URL, icon: IOS_ICON },
   ],
   fr: [
     {
@@ -28,7 +28,7 @@ const COPY = {
       href: "/fr/guide/whats-new",
       icon: "/logo.svg",
     },
-    { badge: "Nouveau", label: "Dozzle Cloud pour iPhone, bêta publique", href: IOS_URL, icon: IOS_ICON },
+    { badge: "Nouveau", label: "Dozzle Cloud pour iPhone, sur l'App Store", href: IOS_URL, icon: IOS_ICON },
   ],
   es: [
     {
@@ -37,11 +37,11 @@ const COPY = {
       href: "/es/guide/whats-new",
       icon: "/logo.svg",
     },
-    { badge: "Nuevo", label: "Dozzle Cloud para iPhone, beta pública", href: IOS_URL, icon: IOS_ICON },
+    { badge: "Nuevo", label: "Dozzle Cloud para iPhone, ya en el App Store", href: IOS_URL, icon: IOS_ICON },
   ],
   zh: [
     { badge: "v11.6", label: "已删除的容器保留日志", href: "/zh/guide/whats-new", icon: "/logo.svg" },
-    { badge: "新", label: "Dozzle Cloud iPhone 版，公开测试", href: IOS_URL, icon: IOS_ICON },
+    { badge: "新", label: "Dozzle Cloud iPhone 版，已上架 App Store", href: IOS_URL, icon: IOS_ICON },
   ],
 } as const;
 

@@ -2,46 +2,51 @@
 import { computed } from "vue";
 import { useRoute, withBase } from "vitepress";
 
-// Dozzle Cloud for iPhone, shown on the home page: the words and the way into
-// the beta on one side, three real screens fanned out on the other. The panel
+// Dozzle Cloud for iPhone, shown on the home page: the words and Apple's App
+// Store badge on one side, three real screens fanned out on the other. The panel
 // stays dark in both themes, like the app. Copy lives here, like
 // HeroAnnouncement's, so the five home pages do not repeat it.
 const IOS_URL = "https://cloud.dozzle.dev/ios?from=dozzle_docs_showcase";
 const COPY = {
   en: {
-    eyebrow: "Dozzle Cloud for iPhone",
-    badge: "New · Public beta",
+    eyebrow: "Dozzle Cloud for iPhone and iPad",
+    badge: "New on the App Store",
     title: "Your containers, in your pocket.",
     body: "Alerts as push notifications, with Restart and Mute right on them. Ask about a container from anywhere.",
-    cta: "Join the beta",
+    cta: "Download on the App Store",
+    badgeFile: "en-us",
   },
   de: {
-    eyebrow: "Dozzle Cloud fürs iPhone",
-    badge: "Neu · Öffentliche Beta",
+    eyebrow: "Dozzle Cloud für iPhone und iPad",
+    badge: "Neu im App Store",
     title: "Deine Container, immer in der Tasche.",
     body: "Warnungen als Push-Benachrichtigungen, mit Neustart und Stummschalten direkt daran. Frag von überall nach einem Container.",
-    cta: "Der Beta beitreten",
+    cta: "Laden im App Store",
+    badgeFile: "de-de",
   },
   fr: {
-    eyebrow: "Dozzle Cloud pour iPhone",
-    badge: "Nouveau · Bêta publique",
+    eyebrow: "Dozzle Cloud pour iPhone et iPad",
+    badge: "Nouveau sur l’App Store",
     title: "Vos conteneurs, dans votre poche.",
     body: "Les alertes arrivent en notifications push, avec Redémarrer et Couper le son directement dessus. Posez une question sur un conteneur, où que vous soyez.",
-    cta: "Rejoindre la bêta",
+    cta: "Télécharger dans l’App Store",
+    badgeFile: "fr-fr",
   },
   es: {
-    eyebrow: "Dozzle Cloud para iPhone",
-    badge: "Nuevo · Beta pública",
+    eyebrow: "Dozzle Cloud para iPhone y iPad",
+    badge: "Nuevo en el App Store",
     title: "Tus contenedores, en el bolsillo.",
     body: "Las alertas llegan como notificaciones push, con Reiniciar y Silenciar ahí mismo. Pregunta por un contenedor desde donde estés.",
-    cta: "Unirse a la beta",
+    cta: "Descárgalo en el App Store",
+    badgeFile: "es-es",
   },
   zh: {
-    eyebrow: "Dozzle Cloud iPhone 版",
-    badge: "新功能 · 公开测试",
+    eyebrow: "Dozzle Cloud iPhone 和 iPad 版",
+    badge: "App Store 新上架",
     title: "你的容器，尽在掌中。",
     body: "告警直接以推送通知送达，通知上就能重启或静音。不管在哪，都能随时询问某个容器的情况。",
-    cta: "加入测试",
+    cta: "在 App Store 下载",
+    badgeFile: "zh-cn",
   },
 } as const;
 
@@ -83,12 +88,9 @@ const phones = [
         <p class="mx-auto mt-4! mb-8! max-w-md text-lg leading-relaxed text-white/70 md:mx-0">
           {{ copy.body }}
         </p>
-        <a
-          :href="IOS_URL"
-          class="inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-neutral-950! no-underline! transition-colors hover:bg-white/85"
-        >
-          {{ copy.cta }}
-          <Icon icon="mdi:arrow-right" class="size-4" />
+        <!-- Apple's own badge artwork, shown as is (white on this always-dark panel). -->
+        <a :href="IOS_URL" class="inline-block" :aria-label="copy.cta">
+          <img :src="withBase(`/badges/app-store/white-${copy.badgeFile}.svg`)" alt="" class="h-12 w-auto" />
         </a>
       </div>
 

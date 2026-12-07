@@ -1,7 +1,7 @@
 ---
 title: Dozzle Cloud
 description: Was Dozzle Cloud zu selbst gehostetem Dozzle hinzufügt, darunter Alarm-Triage, Benachrichtigungen an Slack, Telegram oder Discord und in bezahlten Plänen eine tägliche Log-Prüfung.
-sourceHash: 4480a7db3460
+sourceHash: bde7a43e3f9f
 ---
 
 # Dozzle Cloud
@@ -21,7 +21,7 @@ Die ganze Tour steht unter [Features](https://cloud.dozzle.dev/features), was je
 | [Instanz verbinden](/de/guide/dozzle-cloud/connecting)        | Verbinden, warum keine öffentliche IP und kein offener Port nötig sind, Firewall, Fehlersuche                        |
 | [In deinem Dozzle](/de/guide/dozzle-cloud/in-dozzle)          | Die Cloud-Leiste, Alarme die ein Neuladen überstehen, und was ohne Cloud weiter funktioniert                         |
 | [Benachrichtigungskanäle](/de/guide/dozzle-cloud/channels)    | Alle Kanäle, wie du jeden einrichtest, und wie du es leiser bekommst                                                 |
-| [iPhone-App](/de/guide/dozzle-cloud/channels#iphone-app-beta) | Frühen Zugang zur Beta anfragen, Alarme mit Restart und Mute, und auswählen, welche Instanzen das Telefon alarmieren |
+| [iPhone-App](/de/guide/dozzle-cloud/channels#iphone-app-beta) | Die App aus dem App Store laden, Alarme mit Restart und Mute, und auswählen, welche Instanzen das Telefon alarmieren |
 | [Tarife & Limits](/de/guide/dozzle-cloud/plans)               | An ein Limit stoßen, das Instanz-Limit, Nutzung, Kündigung                                                           |
 | [Deine Daten](/de/guide/dozzle-cloud/your-data)               | Was deinen Host verlässt, wie du das stoppst, was Cloud speichert, API-Schlüssel                                     |
 

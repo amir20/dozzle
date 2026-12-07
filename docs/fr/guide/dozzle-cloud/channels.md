@@ -1,7 +1,7 @@
 ---
 title: Canaux de notification
 description: Envoyez les alertes Dozzle Cloud par e-mail, Telegram, Discord, Slack, ntfy, webhook, notification push ou l'app iPhone, coupez les alertes bruyantes et comprenez pourquoi une alerte n'est jamais arrivée.
-sourceHash: 7112be32fb2c
+sourceHash: 9b427dc56dfb
 ---
 
 # Canaux de notification
@@ -22,7 +22,7 @@ Activez-en autant que vous voulez. Chaque canal activé reçoit toutes les alert
 | <Icon icon="simple-icons:ntfy" inline /> ntfy                 |    ✓    |                  |                      |
 | <Icon icon="mdi:webhook" inline /> Webhooks                   |    ✓    |                  |                      |
 | <Icon icon="mdi:bell-badge-outline" inline /> Push navigateur |    ✓    |                  |                      |
-| <Icon icon="mdi:cellphone" inline /> App iPhone (bêta)        |    ✓    |                  |          ✓           |
+| <Icon icon="mdi:cellphone" inline /> App iPhone et iPad       |    ✓    |                  |          ✓           |
 
 Tous les canaux sont disponibles sur toutes les offres, y compris la gratuite.
 
@@ -67,9 +67,9 @@ Activez-le sur la page Channels et autorisez les notifications quand le navigate
 
 Si rien n'arrive après l'activation, le navigateur a très probablement refusé la permission. Les navigateurs ne redemandent pas après un refus : effacez la permission de notification du site dans les réglages du navigateur et réactivez-la. Le push navigateur ne fonctionne pas en fenêtre privée ou de navigation privée.
 
-## App iPhone (bêta) {#iphone-app-beta}
+## App iPhone et iPad {#iphone-app-beta}
 
-Dozzle Cloud a une app iPhone, en bêta publique via TestFlight. Ouvrez [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios) sur votre iPhone et vous arrivez directement sur TestFlight, ou scannez le QR code de cette page depuis un ordinateur. Installez TestFlight si vous ne l'avez pas, acceptez la bêta, puis ouvrez l'app.
+Dozzle Cloud a une app pour iPhone et iPad, gratuite sur l'App Store. Ouvrez [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios) sur votre iPhone et vous arrivez directement sur l'App Store, ou scannez le QR code de cette page depuis un ordinateur. Installez l'app, puis ouvrez-la.
 
 Connectez-vous avec votre compte Dozzle Cloud et autorisez les notifications. La connexion ajoute cet iPhone comme canal. Rien à configurer depuis **Add channel**. Sur le web, chaque téléphone apparaît sur la page Channels sous le nom **iPhone app**, où vous pouvez l'activer ou le désactiver, choisir les instances pour lesquelles il reçoit des alertes, ou le supprimer.
 
