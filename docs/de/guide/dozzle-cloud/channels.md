@@ -22,7 +22,7 @@ Aktiviere so viele du willst. Jeder aktivierte Kanal bekommt jeden Alarm, und je
 | <Icon icon="simple-icons:ntfy" inline /> ntfy               |   ✓    |                          |                 |
 | <Icon icon="mdi:webhook" inline /> Webhooks                 |   ✓    |                          |                 |
 | <Icon icon="mdi:bell-badge-outline" inline /> Browser-Push  |   ✓    |                          |                 |
-| <Icon icon="mdi:cellphone" inline /> iPhone-App (Beta)      |   ✓    |                          |        ✓        |
+| <Icon icon="mdi:cellphone" inline /> iPhone- und iPad-App   |   ✓    |                          |        ✓        |
 
 Alle Kanäle sind in jedem Tarif verfügbar, auch im kostenlosen.
 
@@ -67,9 +67,9 @@ Aktiviere es auf der Channels-Seite und erlaube Benachrichtigungen, wenn dein Br
 
 Wenn danach nichts ankommt, hat der Browser die Berechtigung höchstwahrscheinlich verweigert. Browser fragen nach einer Ablehnung nicht erneut — lösche die Benachrichtigungs-Berechtigung der Seite in den Browser-Einstellungen und aktiviere sie neu. In einem privaten oder Inkognito-Fenster funktioniert Browser-Push nicht.
 
-## iPhone-App (Beta) {#iphone-app-beta}
+## iPhone- und iPad-App {#iphone-app-beta}
 
-Dozzle Cloud gibt es als iPhone-App, als öffentliche Beta über TestFlight. Öffne [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios) auf deinem iPhone, und die Seite bringt dich direkt zu TestFlight, oder scanne den QR-Code auf dieser Seite von einem Computer aus. Installiere TestFlight, falls du es noch nicht hast, nimm die Beta an und öffne dann die App.
+Dozzle Cloud gibt es als App für iPhone und iPad, kostenlos im App Store. Öffne [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios) auf deinem iPhone, und die Seite bringt dich direkt in den App Store, oder scanne den QR-Code auf dieser Seite von einem Computer aus. Installiere die App und öffne sie.
 
 Melde dich mit deinem Dozzle-Cloud-Konto an und erlaube Benachrichtigungen. Mit der Anmeldung wird das iPhone als Kanal hinzugefügt. Über **Add channel** musst du nichts einrichten. Im Web erscheint jedes Telefon auf der Channels-Seite als **iPhone app**. Dort kannst du es ein- oder ausschalten, auswählen, für welche Instanzen es Alarme bekommt, oder es löschen.
 

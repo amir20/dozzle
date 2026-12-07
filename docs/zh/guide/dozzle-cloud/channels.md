@@ -22,7 +22,7 @@ sourceHash: 7112be32fb2c
 | <Icon icon="simple-icons:ntfy" inline /> ntfy                     |  ✓   |          |            |
 | <Icon icon="mdi:webhook" inline /> Webhook                        |  ✓   |          |            |
 | <Icon icon="mdi:bell-badge-outline" inline /> 浏览器推送          |  ✓   |          |            |
-| <Icon icon="mdi:cellphone" inline /> iPhone 应用（测试版）        |  ✓   |          |     ✓      |
+| <Icon icon="mdi:cellphone" inline /> iPhone 和 iPad 应用          |  ✓   |          |     ✓      |
 
 所有渠道在所有套餐中都可用，包括免费版。
 
@@ -67,9 +67,9 @@ Discord 有**两种不同的渠道类型**，两个同时开着就是每条告�
 
 如果启用后什么都收不到，多半是浏览器拒绝了权限请求。浏览器一旦被拒绝就不会再问了 —— 需要在浏览器设置里清除该站点的通知权限，然后重新启用。浏览器推送在隐私/无痕窗口中无法工作。
 
-## iPhone 应用（测试版） {#iphone-app-beta}
+## iPhone 和 iPad 应用 {#iphone-app-beta}
 
-Dozzle Cloud 有 iPhone 应用，目前通过 TestFlight 进行公开测试。在 iPhone 上打开 [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios)，它会直接带你进入 TestFlight；在电脑上则可以扫描该页面上的二维码。如果还没有 TestFlight 就先安装，接受测试邀请，然后打开应用。
+Dozzle Cloud 有 iPhone 和 iPad 应用，可在 App Store 免费下载。在 iPhone 上打开 [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios)，它会直接带你进入 App Store；在电脑上则可以扫描该页面上的二维码。安装应用后打开即可。
 
 用你的 Dozzle Cloud 账号登录并允许通知。登录后，这台 iPhone 就会被添加为一个渠道，不需要在 **Add channel** 里设置。在网页上，每台手机都会以 **iPhone app** 显示在 Channels 页面，可以在那里开关它、选择它接收哪些实例的告警，或删除它。
 

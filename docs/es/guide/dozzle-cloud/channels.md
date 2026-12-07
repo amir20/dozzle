@@ -22,7 +22,7 @@ Activa los que quieras. Cada canal activado recibe todas las alertas, y cada uno
 | <Icon icon="simple-icons:ntfy" inline /> ntfy                    |    ✓    |                |                      |
 | <Icon icon="mdi:webhook" inline /> Webhooks                      |    ✓    |                |                      |
 | <Icon icon="mdi:bell-badge-outline" inline /> Push del navegador |    ✓    |                |                      |
-| <Icon icon="mdi:cellphone" inline /> App de iPhone (beta)        |    ✓    |                |          ✓           |
+| <Icon icon="mdi:cellphone" inline /> App de iPhone y iPad        |    ✓    |                |          ✓           |
 
 Todos los canales están disponibles en todos los planes, incluido el gratuito.
 
@@ -67,9 +67,9 @@ Actívalo en la página Channels y permite las notificaciones cuando el navegado
 
 Si después no llega nada, lo más probable es que el navegador denegara el permiso. Los navegadores no vuelven a preguntar una vez denegado: borra el permiso de notificaciones del sitio en los ajustes del navegador y actívalo de nuevo. El push del navegador no funciona en una ventana privada o de incógnito.
 
-## App de iPhone (beta) {#iphone-app-beta}
+## App de iPhone y iPad {#iphone-app-beta}
 
-Dozzle Cloud tiene una app de iPhone, en beta pública a través de TestFlight. Abre [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios) en tu iPhone y te lleva directamente a TestFlight, o escanea el código QR de esa página desde un ordenador. Instala TestFlight si no lo tienes, acepta la beta y luego abre la app.
+Dozzle Cloud tiene una app para iPhone y iPad, gratis en el App Store. Abre [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios) en tu iPhone y te lleva directamente al App Store, o escanea el código QR de esa página desde un ordenador. Instala la app y ábrela.
 
 Inicia sesión con tu cuenta de Dozzle Cloud y permite las notificaciones. Al iniciar sesión, ese iPhone se añade como canal. No hay que configurar nada desde **Add channel**. En la web, cada teléfono aparece en la página Channels como **iPhone app**, donde puedes activarlo o desactivarlo, elegir para qué instancias recibe alertas o eliminarlo.
 
