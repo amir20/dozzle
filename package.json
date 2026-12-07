@@ -82,7 +82,7 @@
     "@iconify-json/ri": "^1.2.10",
     "@iconify-json/simple-icons": "^1.2.105",
     "@iconify-json/svg-spinners": "^1.2.4",
-    "@iconify/vue": "^5.0.5",
+    "@iconify/vue": "^5.0.6",
     "@pinia/testing": "^2.0.2",
     "@playwright/test": "^1.65.2",
     "@types/lodash.debounce": "^4.0.9",
@@ -103,9 +103,9 @@
     "typescript": "npm:typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2",
     "vitepress-plugin-llms": "^1.15.0",
     "vitest": "^5.1.2",
-    "vue-component-type-helpers": "3.3.14",
+    "vue-component-type-helpers": "3.4.0",
     "vue-eslint-parser": "^10.5.1",
-    "vue-tsc": "3.3.14",
+    "vue-tsc": "3.4.0",
     "yaml": "^2.9.1"
   },
   "simple-git-hooks": {
