@@ -91,8 +91,9 @@ func TestSetHostPublishesOnlyChanges(t *testing.T) {
 	assert.Equal(t, []container.Host{gone}, m.Hosts())
 }
 
-// RolloutRestart passes the pods it lists through withinActionLabels, so a
-// workload whose pods are outside a user's action_filters is never visible to it.
+// RolloutRestart looks for the workload with workloadVisible among the pods
+// withinActionLabels keeps, so a workload whose pods are all outside a user's
+// action_filters is never found. This pins the two helpers together.
 func TestWithinActionLabels(t *testing.T) {
 	pod := func(app string) container.Container {
 		return container.Container{Labels: map[string]string{

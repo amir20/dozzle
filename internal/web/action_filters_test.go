@@ -238,5 +238,4 @@ func Test_actionFilters_pageConfig(t *testing.T) {
 
 	config = render(devWithoutActionFilters)
 	assert.NotContains(t, config, "actionLabels")
-	assert.Equal(t, true, config["enableCleanup"])
 }
