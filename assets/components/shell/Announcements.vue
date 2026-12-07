@@ -89,7 +89,7 @@
                 <!-- A container still here opens its logs, where the marker has the verdict and
                      Roll back. One that is gone opens the update in Dozzle Cloud, if it has it. -->
                 <component
-                  :is="allContainersById[update.newId] ? RouterLink : update.verdict?.url ? 'a' : 'div'"
+                  :is="(allContainersById[update.newId] ? RouterLink : update.verdict?.url ? 'a' : 'div') as Component"
                   v-bind="rowLink(update)"
                   class="flex items-center gap-2 rounded-md px-2 py-1.5"
                   :class="{
@@ -257,6 +257,7 @@ const {
   triggerClass?: string;
   outline?: boolean;
 }>();
+import type { Component } from "vue";
 import { RouterLink } from "vue-router";
 import { Container } from "@/models/Container";
 import ContainerUpdatesDrawer from "@/components/containers/ContainerUpdatesDrawer.vue";

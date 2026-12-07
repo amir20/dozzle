@@ -26,6 +26,7 @@
 </template>
 
 <script lang="ts" setup>
+import type { Component } from "vue";
 import { RouterLink, type RouteLocationRaw } from "vue-router";
 
 // Attributes land on the link/button rather than the wrapping <li>, so callers can
@@ -46,7 +47,7 @@ const {
   muted?: boolean;
 }>();
 
-const tag = computed(() => (to ? RouterLink : "button"));
+const tag = computed<Component | string>(() => (to ? RouterLink : "button"));
 const bindings = computed(() => (to ? { to, activeClass: "is-active" } : { type: "button" }));
 </script>
 
