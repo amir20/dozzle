@@ -25,12 +25,18 @@ toolbar:
   restart-all: "Reiniciar todos"
   stop-all: "Detener todos"
   start-all: "Iniciar todos"
+  stop-all-now: "Detener todos inmediatamente"
+  restart-all-now: "Reiniciar todos inmediatamente"
+  start-all-now: "Iniciar todos inmediatamente"
   bulk-confirm-restart: "¿Reiniciar 1 contenedor? | ¿Reiniciar {count} contenedores?"
   bulk-confirm-stop: "¿Detener 1 contenedor? | ¿Detener {count} contenedores?"
   bulk-confirm-start: "¿Iniciar 1 contenedor? | ¿Iniciar {count} contenedores?"
   bulk-self-skipped: "Se omite el contenedor de Dozzle."
   bulk-more: "y {count} más"
   bulk-failed: "No se completó para {names}"
+  shift-click-skips: "Shift+clic omite este paso"
+  stop-now: "Detener inmediatamente"
+  restart-now: "Reiniciar inmediatamente"
   update: Actualizar
   update-service: Actualizar Servicio
   update-pulling: Descargando última imagen...

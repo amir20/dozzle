@@ -165,3 +165,59 @@ describe("useContainerActions update progress", () => {
     expect(holder.toasts.find((t) => t.type === "error")?.message).toBe("error.start-container-first");
   });
 });
+
+describe("useContainerActions confirm", () => {
+  function actions() {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    const scope = effectScope();
+    const result = scope.run(() =>
+      useContainerActions(shallowRef({ id: "abc", host: "localhost", name: "web" } as Container)),
+    )!;
+    return { ...result, fetchMock };
+  }
+
+  const click = (shiftKey = false) => new MouseEvent("click", { shiftKey });
+
+  test.each(["stop", "restart"] as const)("a click on %s asks before doing anything", (action) => {
+    const { ask, pending, fetchMock } = actions();
+    ask(action, click());
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(pending.value?.action).toBe(action);
+    expect(pending.value?.targets.map((c) => c.name)).toEqual(["web"]);
+  });
+
+  test.each(["stop", "restart"] as const)("shift+click on %s skips the ask", async (action) => {
+    const { ask, pending, fetchMock } = actions();
+    await ask(action, click(true));
+    expect(pending.value).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith(`/api/hosts/localhost/containers/abc/actions/${action}`, expect.anything());
+  });
+
+  test("confirming runs the action it asked about", async () => {
+    const { ask, pending, confirm, fetchMock } = actions();
+    ask("restart", click());
+    await confirm(pending.value!);
+    expect(fetchMock).toHaveBeenCalledWith("/api/hosts/localhost/containers/abc/actions/restart", expect.anything());
+  });
+
+  // A back button or a redirect to a successor can swap the container under an open dialog.
+  test("confirming acts on the container the dialog named", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    const container = shallowRef({ id: "abc", host: "localhost", name: "web" } as Container);
+    const { ask, pending, confirm } = effectScope().run(() => useContainerActions(container))!;
+    ask("stop", click());
+    container.value = { id: "def", host: "localhost", name: "db" } as Container;
+    await confirm(pending.value!);
+    expect(fetchMock).toHaveBeenCalledWith("/api/hosts/localhost/containers/abc/actions/stop", expect.anything());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  test("start never asks", async () => {
+    const { start, pending, fetchMock } = actions();
+    await start();
+    expect(pending.value).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith("/api/hosts/localhost/containers/abc/actions/start", expect.anything());
+  });
+});

@@ -25,12 +25,18 @@ toolbar:
   restart-all: "Genstart alle"
   stop-all: "Stop alle"
   start-all: "Start alle"
+  stop-all-now: "Stop alle straks"
+  restart-all-now: "Genstart alle straks"
+  start-all-now: "Start alle straks"
   bulk-confirm-restart: "Genstart 1 container? | Genstart {count} containere?"
   bulk-confirm-stop: "Stop 1 container? | Stop {count} containere?"
   bulk-confirm-start: "Start 1 container? | Start {count} containere?"
   bulk-self-skipped: "Dozzles egen container springes over."
   bulk-more: "og {count} mere"
   bulk-failed: "Blev ikke gennemført for {names}"
+  shift-click-skips: "Shift+klik springer dette over"
+  stop-now: "Stop straks"
+  restart-now: "Genstart straks"
   update: Opdater
   update-service: Opdater Tjeneste
   update-pulling: Henter seneste image...

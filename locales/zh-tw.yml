@@ -25,12 +25,18 @@ toolbar:
   restart-all: "全部重新啟動"
   stop-all: "全部停止"
   start-all: "全部啟動"
+  stop-all-now: "立即全部停止"
+  restart-all-now: "立即全部重新啟動"
+  start-all-now: "立即全部啟動"
   bulk-confirm-restart: "要重新啟動 1 個容器嗎？ | 要重新啟動 {count} 個容器嗎？"
   bulk-confirm-stop: "要停止 1 個容器嗎？ | 要停止 {count} 個容器嗎？"
   bulk-confirm-start: "要啟動 1 個容器嗎？ | 要啟動 {count} 個容器嗎？"
   bulk-self-skipped: "會略過 Dozzle 本身的容器。"
   bulk-more: "還有 {count} 個"
   bulk-failed: "未完成：{names}"
+  shift-click-skips: "Shift+點擊可略過此確認"
+  stop-now: "立即停止"
+  restart-now: "立即重新啟動"
   update: 更新
   update-service: 更新服務
   update-pulling: 正在拉取最新映像檔...

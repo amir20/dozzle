@@ -25,12 +25,18 @@ toolbar:
   restart-all: "Mulai ulang semua"
   stop-all: "Hentikan semua"
   start-all: "Mulai semua"
+  stop-all-now: "Hentikan semua segera"
+  restart-all-now: "Mulai ulang semua segera"
+  start-all-now: "Mulai semua segera"
   bulk-confirm-restart: "Mulai ulang 1 kontainer? | Mulai ulang {count} kontainer?"
   bulk-confirm-stop: "Hentikan 1 kontainer? | Hentikan {count} kontainer?"
   bulk-confirm-start: "Mulai 1 kontainer? | Mulai {count} kontainer?"
   bulk-self-skipped: "Kontainer Dozzle sendiri dilewati."
   bulk-more: "dan {count} lainnya"
   bulk-failed: "Gagal untuk {names}"
+  shift-click-skips: "Shift+klik untuk melewati ini"
+  stop-now: "Hentikan segera"
+  restart-now: "Mulai ulang segera"
   update: Perbarui
   update-service: Perbarui Layanan
   update-pulling: Mengunduh image terbaru...

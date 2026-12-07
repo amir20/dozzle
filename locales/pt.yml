@@ -25,12 +25,18 @@ toolbar:
   restart-all: "Reiniciar todos"
   stop-all: "Parar todos"
   start-all: "Iniciar todos"
+  stop-all-now: "Parar todos agora"
+  restart-all-now: "Reiniciar todos agora"
+  start-all-now: "Iniciar todos agora"
   bulk-confirm-restart: "Reiniciar 1 container? | Reiniciar {count} containers?"
   bulk-confirm-stop: "Parar 1 container? | Parar {count} containers?"
   bulk-confirm-start: "Iniciar 1 container? | Iniciar {count} containers?"
   bulk-self-skipped: "O container do próprio Dozzle é ignorado."
   bulk-more: "e mais {count}"
   bulk-failed: "Não concluído para {names}"
+  shift-click-skips: "Shift+clique pula esta etapa"
+  stop-now: "Parar agora"
+  restart-now: "Reiniciar agora"
   update: Atualizar
   update-service: Atualizar Serviço
   update-pulling: Baixando imagem mais recente...

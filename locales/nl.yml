@@ -25,12 +25,18 @@ toolbar:
   restart-all: "Alles herstarten"
   stop-all: "Alles stoppen"
   start-all: "Alles starten"
+  stop-all-now: "Alles direct stoppen"
+  restart-all-now: "Alles direct herstarten"
+  start-all-now: "Alles direct starten"
   bulk-confirm-restart: "1 container herstarten? | {count} containers herstarten?"
   bulk-confirm-stop: "1 container stoppen? | {count} containers stoppen?"
   bulk-confirm-start: "1 container starten? | {count} containers starten?"
   bulk-self-skipped: "De eigen container van Dozzle wordt overgeslagen."
   bulk-more: "en nog {count}"
   bulk-failed: "Niet gelukt voor {names}"
+  shift-click-skips: "Shift+klik slaat dit over"
+  stop-now: "Direct stoppen"
+  restart-now: "Direct herstarten"
   update: Bijwerken
   update-service: Service Bijwerken
   update-pulling: Laatste image ophalen...

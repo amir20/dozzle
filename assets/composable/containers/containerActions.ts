@@ -1,4 +1,5 @@
 import { Container } from "@/models/Container";
+import type { BulkPlan } from "@/composable/containers/bulkContainerActions";
 
 type ContainerActions = "start" | "stop" | "restart";
 
@@ -82,8 +83,8 @@ export const useContainerActions = (container: Ref<Container>) => {
     update: false,
   });
 
-  async function actionHandler(action: ContainerActions) {
-    const actionUrl = `/api/hosts/${container.value.host}/containers/${container.value.id}/actions/${action}`;
+  async function actionHandler(action: ContainerActions, target = container.value) {
+    const actionUrl = `/api/hosts/${target.host}/containers/${target.id}/actions/${action}`;
 
     const errors = {
       404: t("error.container-not-found"),
@@ -204,8 +205,21 @@ export const useContainerActions = (container: Ref<Container>) => {
     }
   }
 
+  // Stop and restart take a service down, so a click asks first through the same
+  // dialog the bulk actions use. Shift+click is the way past it.
+  const pending = shallowRef<BulkPlan>();
+  function ask(action: "stop" | "restart", event?: MouseEvent) {
+    if (event?.shiftKey) return actionHandler(action);
+    pending.value = { action, targets: [container.value], skippedSelf: false };
+  }
+  // The container the dialog named: the view can move to another one while it is open.
+  const confirm = (plan: BulkPlan) => actionHandler(plan.action, plan.targets[0]);
+
   return {
     actionStates,
+    pending,
+    ask,
+    confirm,
     start: () => actionHandler("start"),
     stop: () => actionHandler("stop"),
     restart: () => actionHandler("restart"),

@@ -25,12 +25,18 @@ toolbar:
   restart-all: "Перезапустить все"
   stop-all: "Остановить все"
   start-all: "Запустить все"
+  stop-all-now: "Остановить все сразу"
+  restart-all-now: "Перезапустить все сразу"
+  start-all-now: "Запустить все сразу"
   bulk-confirm-restart: "Перезапустить контейнеры: 1? | Перезапустить контейнеры: {count}?"
   bulk-confirm-stop: "Остановить контейнеры: 1? | Остановить контейнеры: {count}?"
   bulk-confirm-start: "Запустить контейнеры: 1? | Запустить контейнеры: {count}?"
   bulk-self-skipped: "Собственный контейнер Dozzle пропускается."
   bulk-more: "и ещё {count}"
   bulk-failed: "Не выполнено для {names}"
+  shift-click-skips: "Shift+клик пропускает это подтверждение"
+  stop-now: "Остановить сразу"
+  restart-now: "Перезапустить сразу"
   update: Обновить
   update-service: Обновить Сервис
   update-pulling: Загрузка последнего образа...
