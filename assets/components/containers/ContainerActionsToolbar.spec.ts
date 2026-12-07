@@ -95,6 +95,18 @@ describe("ContainerActionsToolbar actions", () => {
     expect(dialog().hasAttribute("open")).toBe(false);
   });
 
+  test("holding shift says the menu will act right away", async () => {
+    const wrapper = mountToolbar();
+    expect(row(wrapper, "stop")).toBeDefined();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", shiftKey: true }));
+    await nextTick();
+    expect(row(wrapper, "stop-now")).toBeDefined();
+    expect(row(wrapper, "restart-now")).toBeDefined();
+    document.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift", shiftKey: false }));
+    await nextTick();
+    expect(row(wrapper, "stop")).toBeDefined();
+  });
+
   test("start runs right away", async () => {
     const wrapper = mountToolbar("exited");
     await row(wrapper, "start").trigger("click");

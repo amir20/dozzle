@@ -109,8 +109,8 @@
             class="nav-btn icon-btn hover:text-error! ms-auto disabled:pointer-events-none disabled:opacity-40"
             v-if="canStartStop && power === 'stop'"
             :disabled="actionStates.stop || actionStates.restart"
-            :title="$t('toolbar.stop')"
-            :aria-label="$t('toolbar.stop')"
+            :title="$t(shift ? 'toolbar.stop-now' : 'toolbar.stop')"
+            :aria-label="$t(shift ? 'toolbar.stop-now' : 'toolbar.stop')"
             @click="ask('stop', $event)"
           >
             <carbon:stop-filled-alt class="size-4" />
@@ -133,8 +133,8 @@
             class="nav-btn icon-btn disabled:pointer-events-none disabled:opacity-40"
             :class="{ 'ms-auto': !canStartStop }"
             :disabled="actionStates.stop || actionStates.start || actionStates.restart"
-            :title="$t('toolbar.restart')"
-            :aria-label="$t('toolbar.restart')"
+            :title="$t(shift ? 'toolbar.restart-now' : 'toolbar.restart')"
+            :aria-label="$t(shift ? 'toolbar.restart-now' : 'toolbar.restart')"
             @click="ask('restart', $event)"
           >
             <carbon:restart class="size-4" :class="{ 'text-secondary animate-spin': actionStates.restart }" />
@@ -160,6 +160,8 @@ const { hosts } = useHosts();
 const showDrawer = useDrawer();
 const pinnedStore = usePinnedLogsStore();
 const { actionStates, pending, ask, confirm, start } = useContainerActions(toRef(() => container));
+// Shift+click skips the confirm, so the tooltip says so while shift is down.
+const shift = useKeyModifier("Shift");
 
 const host = computed(() => hosts.value[container.host]);
 const isRunning = computed(() => container.state === "running");

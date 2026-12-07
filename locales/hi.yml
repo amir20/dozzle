@@ -32,6 +32,8 @@ toolbar:
   bulk-more: "और {count}"
   bulk-failed: "{names} के लिए पूरा नहीं हुआ"
   shift-click-skips: "Shift+क्लिक से यह चरण छोड़ें"
+  stop-now: "तुरंत रोकें"
+  restart-now: "तुरंत रीस्टार्ट करें"
   update: "अपडेट करें"
   update-service: "सर्विस अपडेट करें"
   update-pulling: "नवीनतम इमेज पुल की जा रही है..."

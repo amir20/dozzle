@@ -32,6 +32,8 @@ toolbar:
   bulk-more: "و{count} أخرى"
   bulk-failed: "لم يكتمل الإجراء على {names}"
   shift-click-skips: "Shift+نقرة لتخطي هذا التأكيد"
+  stop-now: "إيقاف فوري"
+  restart-now: "إعادة تشغيل فورية"
   update: "تحديث"
   update-service: "تحديث الخدمة"
   update-pulling: "جارٍ سحب أحدث صورة..."

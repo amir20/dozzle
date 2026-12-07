@@ -98,7 +98,7 @@
             :disabled="actionStates.stop || actionStates.restart"
             v-if="power === 'stop'"
           >
-            <carbon:stop-filled-alt /> {{ $t("toolbar.stop") }}
+            <carbon:stop-filled-alt /> {{ $t(shift ? "toolbar.stop-now" : "toolbar.stop") }}
           </button>
 
           <button @click="start()" :disabled="actionStates.start || actionStates.restart" v-else>
@@ -113,7 +113,7 @@
                 'text-secondary': actionStates.restart,
               }"
             />
-            {{ $t("toolbar.restart") }}
+            {{ $t(shift ? "toolbar.restart-now" : "toolbar.restart") }}
           </button>
         </li>
         <!-- Restart above replaces this one pod; this rolls every pod of the workload. -->
@@ -234,6 +234,8 @@ const emit = defineEmits<{ clear: [] }>();
 const clear = () => emit("clear");
 const { actionStates, pending, ask, confirm, start, update } = useContainerActions(toRef(() => container));
 const canStartStop = config.mode !== "k8s";
+// Shift+click skips the confirm, so the menu says so while shift is down.
+const shift = useKeyModifier("Shift");
 const actionsAllowed = computed(() => actionsAllowedOn(container.host));
 const shellAllowed = computed(() => shellAllowedOn(container.host));
 const workload = computed(() => containerWorkload(container));

@@ -211,6 +211,7 @@ declare module 'vue' {
     'Mdi:informationOutline': typeof import('~icons/mdi/information-outline')['default']
     'Mdi:key': typeof import('~icons/mdi/key')['default']
     'Mdi:keyboardEsc': typeof import('~icons/mdi/keyboard-esc')['default']
+    'Mdi:keyboardOutline': typeof import('~icons/mdi/keyboard-outline')['default']
     'Mdi:keyOutline': typeof import('~icons/mdi/key-outline')['default']
     'Mdi:lanDisconnect': typeof import('~icons/mdi/lan-disconnect')['default']
     'Mdi:lightbulbOnOutline': typeof import('~icons/mdi/lightbulb-on-outline')['default']

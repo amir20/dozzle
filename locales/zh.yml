@@ -32,6 +32,8 @@ toolbar:
   bulk-more: "还有 {count} 个"
   bulk-failed: "未完成：{names}"
   shift-click-skips: "Shift+点击可跳过此确认"
+  stop-now: "立即停止"
+  restart-now: "立即重启"
   update: 更新
   update-service: 更新服务
   update-pulling: 正在拉取最新镜像...

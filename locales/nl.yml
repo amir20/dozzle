@@ -32,6 +32,8 @@ toolbar:
   bulk-more: "en nog {count}"
   bulk-failed: "Niet gelukt voor {names}"
   shift-click-skips: "Shift+klik slaat dit over"
+  stop-now: "Direct stoppen"
+  restart-now: "Direct herstarten"
   update: Bijwerken
   update-service: Service Bijwerken
   update-pulling: Laatste image ophalen...

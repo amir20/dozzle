@@ -32,6 +32,8 @@ toolbar:
   bulk-more: "e altri {count}"
   bulk-failed: "Non completato per {names}"
   shift-click-skips: "Maiusc+clic salta questo passaggio"
+  stop-now: "Ferma subito"
+  restart-now: "Riavvia subito"
   update: Aggiorna
   update-service: Aggiorna Servizio
   update-pulling: Download dell'ultima immagine...

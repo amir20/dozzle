@@ -32,6 +32,8 @@ toolbar:
   bulk-more: "og {count} mere"
   bulk-failed: "Blev ikke gennemført for {names}"
   shift-click-skips: "Shift+klik springer dette over"
+  stop-now: "Stop straks"
+  restart-now: "Genstart straks"
   update: Opdater
   update-service: Opdater Tjeneste
   update-pulling: Henter seneste image...

@@ -56,6 +56,8 @@ toolbar:
   bulk-more: "in še {count}"
   bulk-failed: "Ni uspelo za {names}"
   shift-click-skips: "Shift+klik preskoči ta korak"
+  stop-now: "Takoj ustavi"
+  restart-now: "Takoj znova zaženi"
   update: Posodobi
   update-service: Posodobi Storitev
   update-pulling: Prenašanje najnovejše slike...

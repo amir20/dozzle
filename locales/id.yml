@@ -32,6 +32,8 @@ toolbar:
   bulk-more: "dan {count} lainnya"
   bulk-failed: "Gagal untuk {names}"
   shift-click-skips: "Shift+klik untuk melewati ini"
+  stop-now: "Hentikan segera"
+  restart-now: "Mulai ulang segera"
   update: Perbarui
   update-service: Perbarui Layanan
   update-pulling: Mengunduh image terbaru...

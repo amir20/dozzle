@@ -32,6 +32,8 @@ toolbar:
   bulk-more: "외 {count}개"
   bulk-failed: "완료되지 않음: {names}"
   shift-click-skips: "Shift+클릭으로 이 확인을 건너뜁니다"
+  stop-now: "즉시 중지"
+  restart-now: "즉시 다시 시작"
   update: 업데이트
   update-service: 서비스 업데이트
   update-pulling: 최신 이미지 가져오는 중...
