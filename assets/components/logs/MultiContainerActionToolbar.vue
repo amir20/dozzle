@@ -57,10 +57,10 @@
           {{ workload || scalable ? $t("toolbar.section-workload") : $t("toolbar.section-containers") }}
         </li>
         <li v-for="plan in bulkRows" :key="plan.action">
-          <button @click="pending = plan" :disabled="!!running">
+          <button @click="$event.shiftKey ? runPending(plan) : (pending = plan)" :disabled="!!running">
             <span v-if="running === plan.action" class="loading loading-spinner loading-xs"></span>
             <component v-else :is="icons[plan.action]" />
-            {{ $t(`toolbar.${plan.action}-all`) }}
+            {{ $t(`toolbar.${plan.action}-all${shift ? "-now" : ""}`) }}
           </button>
         </li>
         <li v-if="workload">
@@ -81,7 +81,7 @@
 
   <!-- Outside the hover menu, which closes on pointer leave and would take the dialog with it. -->
   <ScaleServiceDialog v-if="scalable" ref="scaleDialog" :service="scalable.service" :global="scalable.global" />
-  <ContainerActionConfirm v-model:plan="pending" @confirm="runPending" />
+  <ContainerActionConfirm v-model:plan="pending" skip-hint @confirm="runPending" />
 </template>
 
 <script lang="ts" setup>
@@ -156,6 +156,8 @@ const { available, running, run } = useBulkContainerActions(containers);
 const bulkRows = computed(() => (config.enableActions ? available.value : []));
 
 const pending = shallowRef<BulkPlan>();
+// Shift+click skips the confirm, so the menu says so while shift is down.
+const shift = useKeyModifier("Shift");
 
 function runPending(plan: BulkPlan) {
   run(bulkReplan(plan, toValue(containers)));
