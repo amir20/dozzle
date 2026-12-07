@@ -1,7 +1,7 @@
 ---
 title: Canaux de notification
 description: Envoyez les alertes Dozzle Cloud par e-mail, Telegram, Discord, Slack, ntfy, webhook, notification push ou l'app iPhone, coupez les alertes bruyantes et comprenez pourquoi une alerte n'est jamais arrivée.
-sourceHash: 7112be32fb2c
+sourceHash: 9b427dc56dfb
 ---
 
 # Canaux de notification

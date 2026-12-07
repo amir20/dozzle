@@ -1,7 +1,7 @@
 ---
 title: Dozzle Cloud
 description: Qué añade Dozzle Cloud a Dozzle autoalojado, como el triaje de alertas, las notificaciones a Slack, Telegram o Discord y una revisión diaria de logs en los planes de pago.
-sourceHash: 4480a7db3460
+sourceHash: bde7a43e3f9f
 ---
 
 # Dozzle Cloud

@@ -1,7 +1,7 @@
 ---
 title: Benachrichtigungskanäle
 description: Schick Alarme von Dozzle Cloud per E-Mail, Telegram, Discord, Slack, ntfy, Webhook, Browser-Push oder die iPhone-App, schalte laute Alarme stumm und finde heraus, warum ein Alarm nie ankam.
-sourceHash: 7112be32fb2c
+sourceHash: 9b427dc56dfb
 ---
 
 # Benachrichtigungskanäle
