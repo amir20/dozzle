@@ -1,7 +1,7 @@
 ---
 title: FAQ
 description: Lösungen für häufige Dozzle-Probleme, etwa Aktualisieren, Sichern von /data, Logs, die hinter nginx oder Traefik nie laden, und doppelte Host-IDs.
-sourceHash: d8d40468c66f
+sourceHash: 2bfe62100d1d
 ---
 
 # Häufig gestellte Fragen
@@ -111,7 +111,7 @@ http:
 
 Dozzle hat eine spezielle [Route](https://github.com/amir20/dozzle/blob/main/assets/pages/show.vue), mit der sich Container über den Namen suchen und anschließend dorthin weiterleiten lassen. Hast du zum Beispiel einen Container mit dem Namen `"foo.bar"` und der ID `abc123`, kannst du deine Benutzer auf `/show?name=foo.bar` schicken, was auf `/container/abc123` weiterleitet.
 
-Um mehrere Container in einer zusammengeführten Ansicht zu öffnen, trenne die Namen mit Kommas: `/show?name=foo,bar` leitet auf `/merged/<ids>` weiter. Haben mehrere Container denselben Namen, gewinnt der zuletzt gestartete. Mit `host=<host id>` werden nur Container auf diesem Host berücksichtigt, z. B. `/show?name=foo,bar&host=abc`. Namen ohne Treffer werden übersprungen.
+Um mehrere Container in einer zusammengeführten Ansicht zu öffnen, trenne die Namen mit Kommas: `/show?name=foo,bar` leitet auf `/merged/<ids>` weiter. Haben mehrere Container denselben Namen, gewinnt der zuletzt gestartete. Mit `host=<host id>` werden nur Container auf diesem Host berücksichtigt, z. B. `/show?name=foo,bar&host=abc`, oder mit `hostname=<host name>` stattdessen nach dem [Namen, den Dozzle für den Host anzeigt](/de/guide/hostname), z. B. `/show?name=foo.bar&hostname=my-server`. Namen ohne Treffer werden übersprungen.
 
 ## Ich habe Dozzle installiert, aber der Speicherverbrauch wird nicht angezeigt!
 

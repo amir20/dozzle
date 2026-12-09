@@ -4,6 +4,7 @@ const route = useRoute();
 
 const store = useContainerStore();
 const { containers, ready } = storeToRefs(store);
+const { hosts } = useHosts();
 
 whenever(
   ready,
@@ -19,15 +20,20 @@ whenever(
     }
 
     const host = route.query.host as string | undefined;
+    const hostname = route.query.hostname as string | undefined;
     const ids: string[] = [];
     for (const name of names) {
       const match = containers.value
-        .filter((c) => c.name == name && (!host || c.host == host))
+        .filter(
+          (c) => c.name == name && (!host || c.host == host) && (!hostname || hosts.value[c.host]?.name == hostname),
+        )
         .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())[0];
       if (match) {
         if (!ids.includes(match.id)) ids.push(match.id);
       } else {
-        console.warn(`No containers found matching name=${name}${host ? ` host=${host}` : ""}`);
+        console.warn(
+          `No containers found matching name=${name}${host ? ` host=${host}` : ""}${hostname ? ` hostname=${hostname}` : ""}`,
+        );
       }
     }
 
