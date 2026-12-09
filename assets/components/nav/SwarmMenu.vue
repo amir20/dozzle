@@ -1,8 +1,13 @@
 <template>
   <NavHeader :title="$t('label.service', services.length)" filterable v-model:filter="query">
     <template #actions>
-      <NavOverflow v-if="!filtering">
-        <button type="button" class="nav-menu-item" @click="toggleAll()">
+      <NavOverflow>
+        <button type="button" class="nav-menu-item" @click="showAllContainers = !showAllContainers">
+          <mdi:check class="size-4 shrink-0" v-if="showAllContainers" />
+          <span class="size-4 shrink-0" v-else></span>
+          {{ $t("label.show-all-containers") }}
+        </button>
+        <button type="button" class="nav-menu-item" v-if="!filtering" @click="toggleAll()">
           <mdi:unfold-more-horizontal class="size-4 shrink-0 opacity-60" v-if="allCollapsed" />
           <mdi:unfold-less-horizontal class="size-4 shrink-0 opacity-60" v-else />
           {{ allCollapsed ? $t("label.expand-all") : $t("label.collapse-all") }}
@@ -62,6 +67,7 @@
 <script lang="ts" setup>
 import Stack from "~icons/ph/stack";
 import CirclesFour from "~icons/ph/circles-four";
+import { showAllContainers } from "@/stores/settings";
 
 const store = useSwarmStore();
 
