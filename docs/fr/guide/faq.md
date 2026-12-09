@@ -1,7 +1,7 @@
 ---
 title: FAQ
 description: Solutions aux problèmes courants de Dozzle, comme la mise à jour, la sauvegarde de /data, les logs qui ne chargent jamais derrière nginx ou Traefik, et les ID d'hôte en double.
-sourceHash: d8d40468c66f
+sourceHash: 2bfe62100d1d
 ---
 
 # Foire aux questions
@@ -111,7 +111,7 @@ http:
 
 Dozzle dispose d'une [route](https://github.com/amir20/dozzle/blob/main/assets/pages/show.vue) spéciale qui permet de chercher un conteneur par son nom puis de rediriger vers lui. Par exemple, si vous avez un conteneur nommé `"foo.bar"` avec l'id `abc123`, vous pouvez envoyer vos utilisateurs sur `/show?name=foo.bar`, qui redirigera vers `/container/abc123`.
 
-Pour ouvrir plusieurs conteneurs dans une vue fusionnée, séparez les noms par des virgules : `/show?name=foo,bar` redirige vers `/merged/<ids>`. Si plusieurs conteneurs portent le même nom, c'est le plus récemment démarré qui est retenu. Ajoutez `host=<host id>` pour ne chercher que sur cet hôte, par exemple `/show?name=foo,bar&host=abc`. Les noms sans correspondance sont ignorés.
+Pour ouvrir plusieurs conteneurs dans une vue fusionnée, séparez les noms par des virgules : `/show?name=foo,bar` redirige vers `/merged/<ids>`. Si plusieurs conteneurs portent le même nom, c'est le plus récemment démarré qui est retenu. Ajoutez `host=<host id>` pour ne chercher que sur cet hôte, par exemple `/show?name=foo,bar&host=abc`, ou `hostname=<host name>` pour filtrer plutôt sur le [nom que Dozzle affiche pour l'hôte](/fr/guide/hostname), par exemple `/show?name=foo.bar&hostname=my-server`. Les noms sans correspondance sont ignorés.
 
 ## J'ai installé Dozzle mais la consommation mémoire ne s'affiche pas !
 

@@ -1,7 +1,7 @@
 ---
 title: Preguntas frecuentes
 description: Soluciones a problemas comunes de Dozzle, como actualizar, hacer copia de /data, logs que nunca cargan detrás de nginx o Traefik e IDs de host duplicados.
-sourceHash: d8d40468c66f
+sourceHash: 2bfe62100d1d
 ---
 
 # Preguntas frecuentes
@@ -111,7 +111,7 @@ http:
 
 Dozzle tiene una [ruta](https://github.com/amir20/dozzle/blob/main/assets/pages/show.vue) especial que sirve para buscar contenedores por nombre y redirigir a ese contenedor. Por ejemplo, si tienes un contenedor con nombre `"foo.bar"` e id `abc123`, puedes enviar a tus usuarios a `/show?name=foo.bar`, que redirigirá a `/container/abc123`.
 
-Para abrir varios contenedores en una vista combinada, separa los nombres con comas: `/show?name=foo,bar` redirige a `/merged/<ids>`. Si varios contenedores tienen el mismo nombre, se usa el que se inició más recientemente. Añade `host=<host id>` para buscar solo en ese host, por ejemplo `/show?name=foo,bar&host=abc`. Los nombres sin coincidencias se omiten.
+Para abrir varios contenedores en una vista combinada, separa los nombres con comas: `/show?name=foo,bar` redirige a `/merged/<ids>`. Si varios contenedores tienen el mismo nombre, se usa el que se inició más recientemente. Añade `host=<host id>` para buscar solo en ese host, por ejemplo `/show?name=foo,bar&host=abc`, o `hostname=<host name>` para buscar por el [nombre que Dozzle muestra para el host](/es/guide/hostname), por ejemplo `/show?name=foo.bar&hostname=my-server`. Los nombres sin coincidencias se omiten.
 
 ## Instalé Dozzle, pero no aparece el consumo de memoria
 
