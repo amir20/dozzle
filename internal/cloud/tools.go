@@ -476,6 +476,20 @@ type ToolDeps struct {
 	// with --remote-agent: each agent sends its own, hashed with its own key,
 	// so the server must not send them too.
 	ConfigHostService ConfigStreamHostService
+	// StreamHostService is the hosts whose logs and stats this process streams,
+	// or nil to stream HostService's. Like ConfigHostService it is narrower than
+	// HostService on a server with --remote-agent: each agent streams its own
+	// host over its own connection, so the server streaming them too would send
+	// every agent's logs and stats twice.
+	StreamHostService ToolHostService
+}
+
+// streamHosts is the host service the log and stats streamers walk.
+func (d ToolDeps) streamHosts() ToolHostService {
+	if d.StreamHostService != nil {
+		return d.StreamHostService
+	}
+	return d.HostService
 }
 
 // scoped returns the host service already confined to the principal's labels.
