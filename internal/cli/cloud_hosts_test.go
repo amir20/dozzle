@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amir20/dozzle/internal/cloud"
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/hostservice"
 	"github.com/stretchr/testify/assert"
@@ -61,7 +62,10 @@ func (m *fakeClientManager) all() []container.ClientService {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	services := []container.ClientService{m.local}
+	var services []container.ClientService
+	if m.local != nil {
+		services = append(services, m.local)
+	}
 	if m.agent != nil {
 		services = append(services, m.agent)
 	}
@@ -88,6 +92,9 @@ func (m *fakeClientManager) Hosts(ctx context.Context) []container.Host {
 func (m *fakeClientManager) LocalClients() []container.Client { return nil }
 
 func (m *fakeClientManager) LocalClientServices() []container.ClientService {
+	if m.local == nil {
+		return nil
+	}
 	return []container.ClientService{m.local}
 }
 
@@ -132,6 +139,56 @@ func TestNewConfigHostService_LeavesAgentsToThemselves(t *testing.T) {
 
 	assert.Equal(t, []string{"local-id"}, hostIDs(svc.Hosts()))
 	assert.Nil(t, newConfigHostService("k8s", newFakeHub()), "k8s sends no configs yet")
+}
+
+// Logs and stats are the same: each agent streams its own host over its own
+// cloud connection, so a hub that streamed them too sent every agent's logs and
+// stats to the cloud twice. Tools still see the whole fleet.
+func TestNewStreamHostService_LeavesAgentsToThemselves(t *testing.T) {
+	local := &fakeClientService{host: container.Host{ID: "local-id", Name: "hub", Type: "local"}}
+	agent := &fakeClientService{host: container.Host{ID: "agent-id", Name: "home-assistant", Type: "agent"}}
+	hub := hostservice.NewMultiHostService(&fakeClientManager{local: local, agent: agent}, time.Second)
+
+	svc := newStreamHostService("server", hub)
+	assert.Equal(t, []string{"local-id"}, hostIDs(svc.Hosts()))
+
+	lshs, ok := svc.(interface {
+		SubscribeContainersStarted(context.Context, chan<- container.Container, container.ContainerFilter)
+	})
+	if !ok {
+		t.Fatal("stream host service must support log streaming")
+	}
+	lshs.SubscribeContainersStarted(t.Context(), make(chan container.Container, 1), func(*container.Container) bool { return true })
+	assert.True(t, local.subscribed.Load(), "the hub's own docker host is streamed")
+	assert.False(t, agent.subscribed.Load(), "an agent streams itself; the hub must not stream it again")
+
+	assert.ElementsMatch(t, []string{"local-id", "agent-id"}, hostIDs(newCloudHostService("server", hub).Hosts()), "tools still see every host")
+}
+
+// A hub with no docker daemon of its own (only --remote-agent) streams nothing:
+// every host it knows streams itself.
+func TestNewStreamHostService_HubWithoutLocalDockerStreamsNothing(t *testing.T) {
+	agent := &fakeClientService{host: container.Host{ID: "agent-id", Name: "home-assistant", Type: "agent"}}
+	hub := hostservice.NewMultiHostService(&fakeClientManager{agent: agent}, time.Second)
+
+	svc := newStreamHostService("server", hub)
+	assert.Empty(t, svc.Hosts())
+	list, errs := svc.ListAllContainers(container.ContainerLabels{})
+	assert.Empty(t, list)
+	assert.Empty(t, errs)
+}
+
+// k8s streams the same view its tools use. That view is a *cloudHostService,
+// the only type that stamps each stat sample with its host: the cluster service
+// itself has no SubscribeStats for cloud samples, and handing it over directly
+// silently stopped k8s stats.
+func TestNewStreamHostService_K8sStreamsLikeTools(t *testing.T) {
+	hub := newFakeHub()
+	svc := newStreamHostService("k8s", hub)
+	_, ok := svc.(cloud.StatsStreamHostService)
+	assert.True(t, ok, "k8s must still stream stats")
+	_, ok = svc.(cloud.LogStreamHostService)
+	assert.True(t, ok, "k8s must still stream logs")
 }
 
 // An agent that is unreachable at boot joins later through RetryAndList. The

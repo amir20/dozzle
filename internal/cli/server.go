@@ -162,6 +162,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 		Principal:           cloud.APIKeyPrincipal(args.Filter),
 		NotificationService: notificationService,
 		ConfigHostService:   newConfigHostService(args.Mode, hostService),
+		StreamHostService:   newStreamHostService(args.Mode, hostService),
 	})
 	cloudClient.SetDeployment(args.Mode, swarmClusterID)
 	cloudClient.SetStreamLogsFunc(func() bool {

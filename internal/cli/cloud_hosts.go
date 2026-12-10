@@ -13,7 +13,8 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// cloudHostService is the view of the fleet the cloud client is given.
+// cloudHostService is the view of the fleet the cloud client is given for
+// tools. Log and stats streaming use the narrower newStreamHostService.
 //
 // In swarm mode every replica discovers every peer, so a replica reporting the
 // whole fleet would multiply hosts — and duplicate log and stat ingestion — by
@@ -49,12 +50,29 @@ func newCloudHostService(mode string, hs web.HostService) cloud.LogStreamHostSer
 		}
 	}
 	if len(services(false)) == 0 {
-		// k8s has no docker client services but its HostService already
-		// exposes only what this process can see, so use it directly.
+		// A HostService with no client services exposes only what this
+		// process can see, so use it directly.
 		return hs
 	}
 	return &cloudHostService{
 		services: services,
+		hs:       hs,
+		hostIDs:  make(map[container.ClientService]string),
+	}
+}
+
+// newStreamHostService is the hosts whose logs and stats this Dozzle streams to
+// the cloud: its own docker daemons (local and --remote-host), never its
+// --remote-agent agents. Each agent holds its own cloud connection and streams
+// its own host (agent_command.go), so a server streaming them too sent every
+// agent's logs and stats twice. A hub with no docker daemon of its own streams
+// nothing. k8s has no agents, so it streams the same view its tools use.
+func newStreamHostService(mode string, hs web.HostService) cloud.ToolHostService {
+	if mode == "k8s" {
+		return newCloudHostService(mode, hs)
+	}
+	return &cloudHostService{
+		services: func(bool) []container.ClientService { return hs.LocalClientServices() },
 		hs:       hs,
 		hostIDs:  make(map[container.ClientService]string),
 	}

@@ -389,7 +389,7 @@ func (c *Client) connect(ctx context.Context) (wasConnected bool, err error) {
 	// and is re-created on reconnect (re-evaluating the toggle each time).
 	if !streamLogs {
 		log.Debug().Msg("cloud log streaming disabled by user setting; skipping streamer")
-	} else if lshs, ok := c.deps.HostService.(LogStreamHostService); ok {
+	} else if lshs, ok := c.deps.streamHosts().(LogStreamHostService); ok {
 		wg.Go(func() {
 			// Asked before any reader starts, so each container's first reader
 			// can resume where Cloud's stored lines end.
@@ -419,7 +419,7 @@ func (c *Client) connect(ctx context.Context) (wasConnected bool, err error) {
 	// a user who opted out of shipping log contents has opted out of shipping
 	// their containers' resource usage too.
 	if streamLogs {
-		if sshs, ok := c.deps.HostService.(StatsStreamHostService); ok {
+		if sshs, ok := c.deps.streamHosts().(StatsStreamHostService); ok {
 			stats := newStatsStreamer(sshs, c.deps.Principal.Labels, sendResp)
 			wg.Go(func() {
 				stats.run(streamLifetime)
