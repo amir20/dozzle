@@ -9,14 +9,15 @@
     by a plan that caps them, so a paid plan never draws that meter.
 
     The `row` variant lays the same meters side by side and drops the percentage line
-    under each bar, one column per meter shown. On a settings pane that runs the width
+    under each bar. Four meters sit two by two until the pane is wide enough for one
+    line, so no label is cut short. On a settings pane that runs the width
     of the page, stacked meters cost a screenful for numbers that fit on one line.
   -->
   <div :class="row ? 'flex flex-col gap-2' : compact ? 'flex flex-col gap-3' : 'flex flex-col gap-4'">
     <div
       :class="
         row
-          ? 'grid gap-x-8 gap-y-3 @xl:auto-cols-fr @xl:grid-flow-col'
+          ? ['grid gap-x-8 gap-y-3', usage.hosts_limit ? '@xl:grid-cols-2 @4xl:grid-cols-4' : '@xl:grid-cols-3']
           : compact
             ? 'flex flex-col gap-3'
             : 'flex flex-col gap-4'
