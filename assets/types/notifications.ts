@@ -116,6 +116,9 @@ export interface CloudStatus {
     agent_messages_limit?: number;
     log_bytes_used?: number;
     log_bytes_limit?: number;
+    // Sent only for a plan that caps covered hosts (Free); past the limit a host is not scanned.
+    hosts_used?: number;
+    hosts_limit?: number;
     period: string;
   };
 }

@@ -950,6 +950,7 @@ cloud:
   usage: "इवेंट"
   usage-agent-messages: "एजेंट चैट"
   usage-log-bytes: "इंडेक्स किया गया डेटा"
+  usage-hosts: "होस्ट"
   dashboard: "डैशबोर्ड"
   error: "कनेक्शन में त्रुटि। कृपया अपना इंस्टेंस फिर से लिंक करें।"
   error-unavailable: "Dozzle Cloud अभी कुछ समय के लिए उपलब्ध नहीं है। कृपया बाद में फिर से कोशिश करें।"

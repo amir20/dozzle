@@ -716,6 +716,7 @@ cloud:
   usage: Zdarzenia
   usage-agent-messages: Czaty z agentem
   usage-log-bytes: Zaindeksowane dane
+  usage-hosts: Hosty
   dashboard: Panel
   error: Błąd połączenia. Połącz ponownie swoją instancję.
   error-unavailable: Dozzle Cloud jest chwilowo niedostępny. Spróbuj ponownie później.

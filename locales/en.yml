@@ -962,6 +962,7 @@ cloud:
   usage: Events
   usage-agent-messages: Agent chats
   usage-log-bytes: Data indexed
+  usage-hosts: Hosts
   dashboard: Dashboard
   error: Connection error. Please re-link your instance.
   error-unavailable: Dozzle Cloud is temporarily unavailable. Please try again later.

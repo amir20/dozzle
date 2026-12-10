@@ -957,6 +957,7 @@ cloud:
   usage: "الأحداث"
   usage-agent-messages: "محادثات الوكيل"
   usage-log-bytes: "البيانات المفهرسة"
+  usage-hosts: "المضيفون"
   dashboard: "لوحة التحكم"
   error: "خطأ في الاتصال. يرجى إعادة ربط النسخة."
   error-unavailable: "Dozzle Cloud غير متاح مؤقتاً. يرجى المحاولة لاحقاً."

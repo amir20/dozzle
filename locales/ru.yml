@@ -714,6 +714,7 @@ cloud:
   usage: События
   usage-agent-messages: Чаты с агентом
   usage-log-bytes: Проиндексированные данные
+  usage-hosts: Хосты
   dashboard: Панель управления
   error: Ошибка подключения. Пожалуйста, привяжите экземпляр повторно.
   error-unavailable: Dozzle Cloud временно недоступен. Попробуйте позже.

@@ -954,6 +954,7 @@ cloud:
   usage: Eventos
   usage-agent-messages: Chats del agente
   usage-log-bytes: Datos indexados
+  usage-hosts: Hosts
   dashboard: Panel
   error: Error de conexión. Por favor, revincule su instancia.
   error-unavailable: Dozzle Cloud no está disponible temporalmente. Inténtalo de nuevo más tarde.

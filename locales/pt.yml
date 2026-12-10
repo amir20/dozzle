@@ -714,6 +714,7 @@ cloud:
   usage: Eventos
   usage-agent-messages: Conversas com o agente
   usage-log-bytes: Dados indexados
+  usage-hosts: Hosts
   dashboard: Painel
   error: Erro de conexão. Por favor, revincule sua instância.
   error-unavailable: O Dozzle Cloud está temporariamente indisponível. Tente novamente mais tarde.

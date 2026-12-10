@@ -719,6 +719,7 @@ cloud:
   usage: Dogodki
   usage-agent-messages: Klepeti z agentom
   usage-log-bytes: Indeksirani podatki
+  usage-hosts: Gostitelji
   dashboard: Nadzorna plošča
   error: Napaka povezave. Prosimo, ponovno povežite svojo instanco.
   error-unavailable: Dozzle Cloud je začasno nedosegljiv. Poskusite znova pozneje.

@@ -714,6 +714,7 @@ cloud:
   usage: 事件
   usage-agent-messages: 智能体对话
   usage-log-bytes: 已索引数据
+  usage-hosts: 主机
   dashboard: 仪表盘
   error: 连接错误。请重新关联您的实例。
   error-unavailable: Dozzle Cloud 暂时不可用，请稍后重试。

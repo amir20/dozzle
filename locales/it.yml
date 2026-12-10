@@ -714,6 +714,7 @@ cloud:
   usage: Eventi
   usage-agent-messages: Chat con l'agente
   usage-log-bytes: Dati indicizzati
+  usage-hosts: Hosts
   dashboard: Dashboard
   error: Errore di connessione. Ricollega la tua istanza.
   error-unavailable: Dozzle Cloud non è temporaneamente disponibile. Riprova più tardi.

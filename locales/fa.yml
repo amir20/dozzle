@@ -962,6 +962,7 @@ cloud:
   usage: "رویدادها"
   usage-agent-messages: "گفتگوهای عامل"
   usage-log-bytes: "داده نمایه‌شده"
+  usage-hosts: "میزبان‌ها"
   dashboard: "داشبورد"
   error: "خطای اتصال. لطفاً نمونه خود را دوباره متصل کنید."
   error-unavailable: "Dozzle Cloud موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید."
