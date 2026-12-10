@@ -714,6 +714,7 @@ cloud:
   usage: Begivenheder
   usage-agent-messages: Agent-chats
   usage-log-bytes: Indekseret data
+  usage-hosts: Værter
   dashboard: Dashboard
   error: Forbindelsesfejl. Gentilknyt venligst din instans.
   error-unavailable: Dozzle Cloud er midlertidigt utilgængelig. Prøv igen senere.

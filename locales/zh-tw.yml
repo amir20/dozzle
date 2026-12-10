@@ -716,6 +716,7 @@ cloud:
   usage: 事件
   usage-agent-messages: 智慧代理對話
   usage-log-bytes: 已索引資料
+  usage-hosts: 主機
   dashboard: 儀表板
   error: 連線錯誤。請重新連結您的實例。
   error-unavailable: Dozzle Cloud 暫時無法使用，請稍後再試。

@@ -715,6 +715,7 @@ cloud:
   usage: Gebeurtenissen
   usage-agent-messages: Agentgesprekken
   usage-log-bytes: Geïndexeerde data
+  usage-hosts: Hosts
   dashboard: Dashboard
   error: Verbindingsfout. Koppel je instantie opnieuw.
   error-unavailable: Dozzle Cloud is tijdelijk niet beschikbaar. Probeer het later opnieuw.

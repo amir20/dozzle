@@ -955,6 +955,7 @@ cloud:
   usage: イベント
   usage-agent-messages: エージェントとのチャット
   usage-log-bytes: インデックス済みデータ
+  usage-hosts: ホスト
   dashboard: ダッシュボード
   error: 接続エラーです。インスタンスを再リンクしてください。
   error-unavailable: Dozzle Cloud は一時的に利用できません。しばらくしてからもう一度お試しください。

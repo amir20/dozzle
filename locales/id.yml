@@ -726,6 +726,7 @@ cloud:
   usage: Event
   usage-agent-messages: Obrolan agen
   usage-log-bytes: Data terindeks
+  usage-hosts: Host
   dashboard: Dasbor
   error: Kesalahan koneksi. Silakan tautkan ulang instans Anda.
   error-unavailable: Dozzle Cloud sedang tidak tersedia. Silakan coba lagi nanti.

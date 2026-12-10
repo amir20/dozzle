@@ -717,6 +717,7 @@ cloud:
   usage: Olaylar
   usage-agent-messages: Aracı sohbetleri
   usage-log-bytes: Dizine eklenen veri
+  usage-hosts: Sunucular
   dashboard: Pano
   error: Bağlantı hatası. Lütfen örneğinizi yeniden bağlayın.
   error-unavailable: Dozzle Cloud geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.

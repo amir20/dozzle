@@ -714,6 +714,7 @@ cloud:
   usage: Événements
   usage-agent-messages: Discussions avec l'agent
   usage-log-bytes: Données indexées
+  usage-hosts: Hôtes
   dashboard: Tableau de bord
   error: Erreur de connexion. Veuillez relier votre instance.
   error-unavailable: Dozzle Cloud est temporairement indisponible. Veuillez réessayer plus tard.
