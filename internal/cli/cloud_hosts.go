@@ -50,8 +50,8 @@ func newCloudHostService(mode string, hs web.HostService) cloud.LogStreamHostSer
 		}
 	}
 	if len(services(false)) == 0 {
-		// k8s has no docker client services but its HostService already
-		// exposes only what this process can see, so use it directly.
+		// A HostService with no client services exposes only what this
+		// process can see, so use it directly.
 		return hs
 	}
 	return &cloudHostService{
@@ -66,10 +66,10 @@ func newCloudHostService(mode string, hs web.HostService) cloud.LogStreamHostSer
 // --remote-agent agents. Each agent holds its own cloud connection and streams
 // its own host (agent_command.go), so a server streaming them too sent every
 // agent's logs and stats twice. A hub with no docker daemon of its own streams
-// nothing. k8s exposes only what this process can see, so it streams as is.
+// nothing. k8s has no agents, so it streams the same view its tools use.
 func newStreamHostService(mode string, hs web.HostService) cloud.ToolHostService {
 	if mode == "k8s" {
-		return hs
+		return newCloudHostService(mode, hs)
 	}
 	return &cloudHostService{
 		services: func(bool) []container.ClientService { return hs.LocalClientServices() },

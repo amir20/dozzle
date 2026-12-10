@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amir20/dozzle/internal/cloud"
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/hostservice"
 	"github.com/stretchr/testify/assert"
@@ -177,10 +178,17 @@ func TestNewStreamHostService_HubWithoutLocalDockerStreamsNothing(t *testing.T) 
 	assert.Empty(t, errs)
 }
 
-// k8s exposes only what this process can see, so it streams as is.
-func TestNewStreamHostService_K8sStreamsAsIs(t *testing.T) {
+// k8s streams the same view its tools use. That view is a *cloudHostService,
+// the only type that stamps each stat sample with its host: the cluster service
+// itself has no SubscribeStats for cloud samples, and handing it over directly
+// silently stopped k8s stats.
+func TestNewStreamHostService_K8sStreamsLikeTools(t *testing.T) {
 	hub := newFakeHub()
-	assert.Same(t, hub, newStreamHostService("k8s", hub))
+	svc := newStreamHostService("k8s", hub)
+	_, ok := svc.(cloud.StatsStreamHostService)
+	assert.True(t, ok, "k8s must still stream stats")
+	_, ok = svc.(cloud.LogStreamHostService)
+	assert.True(t, ok, "k8s must still stream logs")
 }
 
 // An agent that is unreachable at boot joins later through RetryAndList. The
