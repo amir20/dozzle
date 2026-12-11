@@ -63,6 +63,7 @@ const src = computed(() => (showAppIcons.value ? iconUrl(slug, isDark.value) : u
   min-width: 9px;
   min-height: 9px;
   border-radius: 9999px;
+  corner-shape: round;
   @apply bg-base-100 ring-base-100 ring-2;
 }
 
