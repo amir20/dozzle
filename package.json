@@ -95,7 +95,7 @@
     "concurrently": "^10.1.0",
     "eslint": "^10.16.0",
     "eslint-plugin-tailwindcss": "^4.4.0",
-    "jsdom": "^31.1.0",
+    "jsdom": "~31.0.1",
     "lint-staged": "^17.7.0",
     "prettier": "^3.10.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
