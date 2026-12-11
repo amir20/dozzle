@@ -16,6 +16,11 @@
       "groupName": "playwright"
     },
     {
+      "description": "jsdom 31.1 calls undici's interceptors.decompress, which Bun's built-in undici lacks, so vitest under bun --bun fails to start. Hold until Bun ships it.",
+      "matchPackageNames": ["jsdom"],
+      "allowedVersions": "<31.1.0"
+    },
+    {
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["digest", "pin"],
       "groupName": "github actions",
