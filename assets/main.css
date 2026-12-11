@@ -431,6 +431,7 @@
   .checkbox,
   .range,
   .radio,
+  .radio::before,
   .toggle,
   .toggle::before,
   .status,
