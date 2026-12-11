@@ -436,7 +436,8 @@
   .toggle::before,
   .status,
   .loading,
-  .mask {
+  .mask,
+  .progress {
     corner-shape: round;
   }
 
