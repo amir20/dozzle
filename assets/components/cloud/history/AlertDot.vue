@@ -152,6 +152,7 @@ function showLines(close: () => void) {
    comes from the base layer in main.css. */
 .alert-dot {
   @apply relative size-1.5 shrink-0 rounded-full transition-[box-shadow,transform];
+  corner-shape: round;
 }
 
 /* Roughly a 24px target without taking 24px of the row: the name beside it

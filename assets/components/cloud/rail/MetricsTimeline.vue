@@ -126,6 +126,7 @@ const deployLabel = (deploy: RecentDeploy) => `${t(`update-marker.${updateKind(d
    area AlertDot uses. */
 .deploy-mark {
   @apply bg-base-100 relative size-2 shrink-0 rounded-full border-[1.5px] border-current transition-[box-shadow,transform];
+  corner-shape: round;
 }
 
 .deploy-mark::after {

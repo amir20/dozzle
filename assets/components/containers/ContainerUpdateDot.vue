@@ -27,6 +27,7 @@ const showDrawer = useDrawer();
 
 .update-dot {
   @apply relative size-2 shrink-0 rounded-full border-[1.5px] border-current transition-[box-shadow,transform];
+  corner-shape: round;
 }
 
 /* The same invisible ~24px target AlertDot uses. */

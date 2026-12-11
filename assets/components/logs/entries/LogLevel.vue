@@ -66,6 +66,7 @@ const rail = computed(() => !!position || level === "error" || level === "fatal"
 /* Round only the outer ends so a grouped entry reads as one continuous rail. */
 .level-rail[data-position="start"] > div {
   border-radius: 9999px 9999px 0 0;
+  corner-shape: round;
 }
 
 .level-rail[data-position="middle"] > div {
@@ -74,6 +75,7 @@ const rail = computed(() => !!position || level === "error" || level === "fatal"
 
 .level-rail[data-position="end"] > div {
   border-radius: 0 0 9999px 9999px;
+  corner-shape: round;
 }
 
 /* Named data-event-level, NOT data-level: the unscoped block below paints any

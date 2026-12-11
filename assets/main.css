@@ -411,6 +411,34 @@
     cursor: pointer;
   }
 
+  /* Squircle corners everywhere.
+   *
+   * `corner-shape` only changes the curve of a radius that is already set, so
+   * square elements are untouched and browsers without support keep plain
+   * rounded corners. Circles and pills are excluded: a superellipse at 50%
+   * radius turns a dot or avatar into a rounded square. That covers
+   * `rounded-full` and daisyUI parts sized by `--radius-selector`; a scoped
+   * style that draws its own circle sets `corner-shape: round` beside it. */
+  *,
+  ::before,
+  ::after {
+    corner-shape: squircle;
+  }
+
+  .rounded-full,
+  .btn-circle,
+  .badge,
+  .checkbox,
+  .range,
+  .radio,
+  .toggle,
+  .toggle::before,
+  .status,
+  .loading,
+  .mask {
+    corner-shape: round;
+  }
+
   /* One focus ring for the whole app.
    *
    * The UA default is a hard blue that belongs to no theme, and on a nav row
