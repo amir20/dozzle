@@ -170,6 +170,31 @@ func TestRolloutRestartFindsOnlyVisibleWorkloads(t *testing.T) {
 	assert.ErrorIs(t, m.RolloutRestart(t.Context(), "default", "Deployment", "web", nil, nil), ErrWorkloadNotFound)
 }
 
+// deadlineService records whether the ctx it was called with has a deadline.
+type deadlineService struct {
+	containersService
+	hadDeadline bool
+}
+
+func (s *deadlineService) ListContainers(ctx context.Context, _ container.ContainerLabels) ([]container.Container, error) {
+	_, s.hadDeadline = ctx.Deadline()
+	return nil, nil
+}
+
+// k8s waits on the whole cluster's list, so a per-node listing is not cut
+// short by the timeout; per-host managers keep it.
+func TestListContainersForHostTimeoutOnlyPerHost(t *testing.T) {
+	svc := &deadlineService{}
+	_, err := NewMultiHostService(&clusterManager{listManager{clients: []container.ClientService{svc}}}, time.Second).ListContainersForHost("node-1", nil)
+	require.NoError(t, err)
+	assert.False(t, svc.hadDeadline)
+
+	svc = &deadlineService{}
+	_, err = NewMultiHostService(managerWith(map[string]container.ClientService{"h": svc}), time.Second).ListContainersForHost("h", nil)
+	require.NoError(t, err)
+	assert.True(t, svc.hadDeadline)
+}
+
 // A failed cluster list blames no host: web's hostsWithContainers keeps a
 // restricted user's nodes on screen as offline only for nil and a bare error.
 func TestListAllContainersClusterFailureIsWholeList(t *testing.T) {

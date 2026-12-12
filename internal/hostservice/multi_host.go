@@ -73,7 +73,7 @@ func (m *MultiHostService) FindContainer(host string, id string, labels containe
 	if !ok {
 		return nil, fmt.Errorf("host %s not found", host)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), m.timeout)
+	ctx, cancel := m.hostContext()
 	defer cancel()
 	c, err := client.FindContainer(ctx, id, labels)
 	if err != nil {
@@ -125,12 +125,21 @@ func (m *MultiHostService) ListReclaimable(ctx context.Context, host string) (co
 	return lister.ListReclaimable(ctx)
 }
 
+// hostContext bounds a call to one host by the timeout, except in k8s: there it
+// waits on the cluster-wide list, which a large cluster can take longer to fill.
+func (m *MultiHostService) hostContext() (context.Context, context.CancelFunc) {
+	if _, ok := m.manager.(manyHostsServer); ok {
+		return context.WithCancel(context.Background())
+	}
+	return context.WithTimeout(context.Background(), m.timeout)
+}
+
 func (m *MultiHostService) ListContainersForHost(host string, labels container.ContainerLabels) ([]container.Container, error) {
 	client, ok := m.manager.Find(host)
 	if !ok {
 		return nil, fmt.Errorf("host %s not found", host)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), m.timeout)
+	ctx, cancel := m.hostContext()
 	defer cancel()
 
 	list, err := client.ListContainers(ctx, labels)
