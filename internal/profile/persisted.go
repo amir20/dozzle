@@ -13,7 +13,7 @@ import (
 var persisted = sync.OnceValue(func() bool {
 	// Outside a container ./data is a directory on the host's own disk, so it
 	// already outlives the process.
-	if _, err := os.Stat("/.dockerenv"); err != nil {
+	if !InContainer() {
 		return true
 	}
 	f, err := os.Open("/proc/self/mountinfo")
