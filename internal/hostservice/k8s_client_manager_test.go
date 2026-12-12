@@ -2,6 +2,7 @@ package hostservice
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -75,7 +76,7 @@ func TestNodeToHostReadsReadyCondition(t *testing.T) {
 func TestSetHostPublishesOnlyChanges(t *testing.T) {
 	m := &K8sClientManager{
 		hosts:           xsync.NewMap[string, container.Host](),
-		hostSubscribers: xsync.NewMap[context.Context, chan<- container.Host](),
+		hostSubscribers: xsync.NewMap[*hostSubscriber, struct{}](),
 	}
 	updates := make(chan container.Host, 10)
 	m.Subscribe(t.Context(), updates)
@@ -167,4 +168,32 @@ func TestRolloutRestartFindsOnlyVisibleWorkloads(t *testing.T) {
 	assert.Equal(t, "default/Deployment/api", svc.restarted)
 
 	assert.ErrorIs(t, m.RolloutRestart(t.Context(), "default", "Deployment", "web", nil, nil), ErrWorkloadNotFound)
+}
+
+// A failed cluster list blames no host: web's hostsWithContainers keeps a
+// restricted user's nodes on screen as offline only for nil and a bare error.
+func TestListAllContainersClusterFailureIsWholeList(t *testing.T) {
+	down := errors.New("apiserver unreachable")
+	cluster := &clusterManager{listManager{clients: []container.ClientService{&containersService{err: down}}}}
+
+	list, errs := NewMultiHostService(cluster, time.Second).ListAllContainers(nil)
+	assert.Nil(t, list)
+	require.Len(t, errs, 1)
+	var unavailable *HostUnavailableError
+	assert.NotErrorAs(t, errs[0], &unavailable)
+}
+
+// Two subscriptions on one ctx both hear about a node.
+func TestSubscribeSharedContext(t *testing.T) {
+	m := &K8sClientManager{
+		hosts:           xsync.NewMap[string, container.Host](),
+		hostSubscribers: xsync.NewMap[*hostSubscriber, struct{}](),
+	}
+	a, b := make(chan container.Host, 1), make(chan container.Host, 1)
+	m.Subscribe(t.Context(), a)
+	m.Subscribe(t.Context(), b)
+
+	m.setHost(container.Host{ID: "worker-1"})
+	assert.Equal(t, "worker-1", (<-a).ID)
+	assert.Equal(t, "worker-1", (<-b).ID)
 }

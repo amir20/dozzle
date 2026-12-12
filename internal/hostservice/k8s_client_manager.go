@@ -25,7 +25,7 @@ import (
 type K8sClientManager struct {
 	service         *k8s.Service
 	hosts           *xsync.Map[string, container.Host] // node name -> host
-	hostSubscribers *xsync.Map[context.Context, chan<- container.Host]
+	hostSubscribers *xsync.Map[*hostSubscriber, struct{}]
 }
 
 func NewK8sClientManager(client *k8s.Client, filter container.ContainerLabels) (*K8sClientManager, error) {
@@ -41,7 +41,7 @@ func NewK8sClientManager(client *k8s.Client, filter container.ContainerLabels) (
 	m := &K8sClientManager{
 		service:         k8s.NewService(client, filter),
 		hosts:           xsync.NewMap[string, container.Host](),
-		hostSubscribers: xsync.NewMap[context.Context, chan<- container.Host](),
+		hostSubscribers: xsync.NewMap[*hostSubscriber, struct{}](),
 	}
 	for _, node := range nodes.Items {
 		m.hosts.Store(node.Name, nodeToHost(&node))
@@ -113,11 +113,11 @@ func (m *K8sClientManager) setHost(host container.Host) {
 	// Bounded, so one SSE client that is not reading cannot stall the node informer for
 	// everyone. A dropped update only leaves that client with a stale host until reload.
 	timeout := time.After(250 * time.Millisecond)
-	m.hostSubscribers.Range(func(ctx context.Context, ch chan<- container.Host) bool {
+	m.hostSubscribers.Range(func(sub *hostSubscriber, _ struct{}) bool {
 		select {
-		case ch <- host:
-		case <-ctx.Done():
-			m.hostSubscribers.Delete(ctx)
+		case sub.channel <- host:
+		case <-sub.ctx.Done():
+			m.hostSubscribers.Delete(sub)
 		case <-timeout:
 			log.Warn().Str("host", host.ID).Msg("subscriber is not reading host updates, dropping update")
 		}
@@ -140,11 +140,14 @@ func (m *K8sClientManager) RetryAndList() ([]container.ClientService, []error) {
 	return m.List(), nil
 }
 
+// Subscribe keys each call by its own subscriber, not its ctx: two subscriptions
+// sharing a ctx would otherwise replace each other's channel.
 func (m *K8sClientManager) Subscribe(ctx context.Context, channel chan<- container.Host) {
-	m.hostSubscribers.Store(ctx, channel)
+	sub := &hostSubscriber{ctx: ctx, channel: channel}
+	m.hostSubscribers.Store(sub, struct{}{})
 	go func() {
 		<-ctx.Done()
-		m.hostSubscribers.Delete(ctx)
+		m.hostSubscribers.Delete(sub)
 	}()
 }
 
@@ -178,6 +181,16 @@ type workloadRestarter interface {
 // With actionLabels (a user's action_filters), that pod must match them too. Outside
 // k8s no container carries the owner labels, so nothing is ever found.
 func (m *MultiHostService) RolloutRestart(ctx context.Context, namespace, kind, name string, labels, actionLabels container.ContainerLabels) error {
+	var restarter workloadRestarter
+	for _, client := range m.manager.List() {
+		if r, ok := client.(workloadRestarter); ok {
+			restarter = r
+			break
+		}
+	}
+	if restarter == nil {
+		return ErrWorkloadNotFound
+	}
 	containers, errs := m.ListAllContainers(labels)
 	if !workloadVisible(withinActionLabels(containers, actionLabels), namespace, kind, name) {
 		if len(errs) > 0 {
@@ -185,12 +198,7 @@ func (m *MultiHostService) RolloutRestart(ctx context.Context, namespace, kind, 
 		}
 		return ErrWorkloadNotFound
 	}
-	for _, client := range m.manager.List() {
-		if restarter, ok := client.(workloadRestarter); ok {
-			return restarter.RolloutRestart(ctx, namespace, kind, name)
-		}
-	}
-	return ErrWorkloadNotFound
+	return restarter.RolloutRestart(ctx, namespace, kind, name)
 }
 
 // workloadVisible matches any link in the owner chain, not only its top: an

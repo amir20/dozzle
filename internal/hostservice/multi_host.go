@@ -142,6 +142,16 @@ func (m *MultiHostService) ListContainersForHost(host string, labels container.C
 
 func (m *MultiHostService) ListAllContainers(labels container.ContainerLabels) ([]container.Container, []error) {
 	clients, errors := m.manager.RetryAndList()
+	if _, ok := m.manager.(manyHostsServer); ok && len(clients) == 1 {
+		// One client lists every host, so a failure blames none of them: nil
+		// containers and the bare error tell the caller the whole list failed.
+		// Unbounded, as a large cluster's list can outlast the timeout.
+		list, err := clients[0].ListContainers(context.Background(), labels)
+		if err != nil {
+			return nil, []error{err}
+		}
+		return list, nil
+	}
 
 	type result struct {
 		containers []container.Container
