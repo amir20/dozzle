@@ -2,11 +2,14 @@ package hostservice
 
 import (
 	"context"
+	"errors"
 	"testing"
+	"time"
 
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/puzpuzpuz/xsync/v4"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 )
@@ -71,12 +74,12 @@ func TestNodeToHostReadsReadyCondition(t *testing.T) {
 }
 
 func TestSetHostPublishesOnlyChanges(t *testing.T) {
-	m := &K8sClusterService{
+	m := &K8sClientManager{
 		hosts:           xsync.NewMap[string, container.Host](),
-		hostSubscribers: xsync.NewMap[context.Context, chan<- container.Host](),
+		hostSubscribers: xsync.NewMap[*hostSubscriber, struct{}](),
 	}
 	updates := make(chan container.Host, 10)
-	m.SubscribeAvailableHosts(t.Context(), updates)
+	m.Subscribe(t.Context(), updates)
 
 	added := container.Host{ID: "worker-2", Name: "worker-2", Type: "k8s", Available: true}
 	m.setHost(added)
@@ -88,7 +91,7 @@ func TestSetHostPublishesOnlyChanges(t *testing.T) {
 	assert.Equal(t, added, <-updates)
 	assert.Equal(t, gone, <-updates)
 	assert.Empty(t, updates)
-	assert.Equal(t, []container.Host{gone}, m.Hosts())
+	assert.Equal(t, []container.Host{gone}, m.Hosts(t.Context()))
 }
 
 // RolloutRestart looks for the workload with workloadVisible among the pods
@@ -113,4 +116,84 @@ func TestWithinActionLabels(t *testing.T) {
 	assert.False(t, workloadVisible(withinActionLabels(pods, onlyAPI), "default", "Deployment", "worker"))
 	assert.True(t, workloadVisible(withinActionLabels(pods, nil), "default", "Deployment", "worker"))
 	assert.Len(t, pods, 2, "the caller's list is left alone")
+}
+
+// clusterManager stands in for K8sClientManager: one client answers for every node.
+type clusterManager struct{ listManager }
+
+func (m *clusterManager) Find(string) (container.ClientService, bool) { return m.clients[0], true }
+func (m *clusterManager) RetryAndList() ([]container.ClientService, []error) {
+	return m.clients, nil
+}
+func (m *clusterManager) servesManyHosts() {}
+
+type restartService struct {
+	containersService
+	restarted string
+}
+
+func (s *restartService) RolloutRestart(_ context.Context, namespace, kind, name string) error {
+	s.restarted = namespace + "/" + kind + "/" + name
+	return nil
+}
+
+// The cluster client lists every node's pods, so a per-node listing is narrowed
+// to that node. A manager with a client per host is left alone: an agent that
+// came back under a new id still lists its containers before it is re-keyed.
+func TestListContainersForHostNarrowsOnlyClusterManagers(t *testing.T) {
+	pods := []container.Container{{ID: "a", Host: "node-1"}, {ID: "b", Host: "node-2"}}
+	cluster := &clusterManager{listManager{clients: []container.ClientService{&containersService{containers: pods}}}}
+
+	list, err := NewMultiHostService(cluster, time.Second).ListContainersForHost("node-2", nil)
+	require.NoError(t, err)
+	assert.Equal(t, []container.Container{{ID: "b", Host: "node-2"}}, list)
+
+	perHost := managerWith(map[string]container.ClientService{"old-id": &containersService{containers: pods}})
+	list, err = NewMultiHostService(perHost, time.Second).ListContainersForHost("old-id", nil)
+	require.NoError(t, err)
+	assert.Len(t, list, 2)
+}
+
+func TestRolloutRestartFindsOnlyVisibleWorkloads(t *testing.T) {
+	pod := container.Container{Labels: map[string]string{
+		"@k8s.namespace":    "default",
+		"@k8s.owner.count":  "1",
+		"@k8s.owner.0.kind": "Deployment",
+		"@k8s.owner.0.name": "api",
+	}}
+	svc := &restartService{containers: []container.Container{pod}}
+	m := NewMultiHostService(&clusterManager{listManager{clients: []container.ClientService{svc}}}, time.Second)
+
+	require.NoError(t, m.RolloutRestart(t.Context(), "default", "Deployment", "api", nil, nil))
+	assert.Equal(t, "default/Deployment/api", svc.restarted)
+
+	assert.ErrorIs(t, m.RolloutRestart(t.Context(), "default", "Deployment", "web", nil, nil), ErrWorkloadNotFound)
+}
+
+// A failed cluster list blames no host: web's hostsWithContainers keeps a
+// restricted user's nodes on screen as offline only for nil and a bare error.
+func TestListAllContainersClusterFailureIsWholeList(t *testing.T) {
+	down := errors.New("apiserver unreachable")
+	cluster := &clusterManager{listManager{clients: []container.ClientService{&containersService{err: down}}}}
+
+	list, errs := NewMultiHostService(cluster, time.Second).ListAllContainers(nil)
+	assert.Nil(t, list)
+	require.Len(t, errs, 1)
+	var unavailable *HostUnavailableError
+	assert.NotErrorAs(t, errs[0], &unavailable)
+}
+
+// Two subscriptions on one ctx both hear about a node.
+func TestSubscribeSharedContext(t *testing.T) {
+	m := &K8sClientManager{
+		hosts:           xsync.NewMap[string, container.Host](),
+		hostSubscribers: xsync.NewMap[*hostSubscriber, struct{}](),
+	}
+	a, b := make(chan container.Host, 1), make(chan container.Host, 1)
+	m.Subscribe(t.Context(), a)
+	m.Subscribe(t.Context(), b)
+
+	m.setHost(container.Host{ID: "worker-1"})
+	assert.Equal(t, "worker-1", (<-a).ID)
+	assert.Equal(t, "worker-1", (<-b).ID)
 }

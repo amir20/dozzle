@@ -45,7 +45,7 @@ func parseMinLevel(v string) (rank int, disabled bool, valid bool) {
 }
 
 // LogStreamHostService is the subset of the host service needed by the log
-// streamer. MultiHostService and K8sClusterService both satisfy it.
+// streamer. MultiHostService satisfies it.
 type LogStreamHostService interface {
 	ToolHostService
 	SubscribeContainersStarted(ctx context.Context, containers chan<- container.Container, filter container.ContainerFilter)

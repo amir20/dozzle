@@ -160,7 +160,8 @@ func (h *handler) containerUpdate(w http.ResponseWriter, r *http.Request) {
 	log.Info().Str("container", containerService.Container.Name).Msg("container update completed")
 }
 
-// workloadRestarter is implemented by the k8s host service only.
+// workloadRestarter finds a workload only in k8s mode; elsewhere it reports
+// hostservice.ErrWorkloadNotFound.
 type workloadRestarter interface {
 	RolloutRestart(ctx context.Context, namespace, kind, name string, labels, actionLabels container.ContainerLabels) error
 }
@@ -197,7 +198,8 @@ func (h *handler) rolloutRestart(w http.ResponseWriter, r *http.Request) {
 	http.Error(w, "", http.StatusNoContent)
 }
 
-// serviceScaler is implemented by the docker host services (server and swarm), not k8s.
+// serviceScaler finds a service only on swarm hosts; elsewhere it reports
+// hostservice.ErrServiceNotFound.
 type serviceScaler interface {
 	ScaleService(ctx context.Context, name string, replicas uint64, labels, actionLabels container.ContainerLabels) error
 }
@@ -247,7 +249,7 @@ func (h *handler) scaleService(w http.ResponseWriter, r *http.Request) {
 	http.Error(w, "", http.StatusNoContent)
 }
 
-// hostPruner is implemented by the docker host services (server and swarm), not k8s.
+// hostPruner reports errors.ErrUnsupported for a host that cannot prune (k8s).
 type hostPruner interface {
 	PruneHost(ctx context.Context, host string, opts container.PruneOptions) (container.PruneResult, *container.Reclaimable, error)
 }
