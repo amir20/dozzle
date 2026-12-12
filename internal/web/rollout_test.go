@@ -16,8 +16,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// fakeRestarter stands in for K8sClusterService, the only host service that can
-// restart a workload.
+// fakeRestarter stands in for MultiHostService, whose RolloutRestart only finds a
+// workload in k8s mode.
 type fakeRestarter struct {
 	HostService
 	err          error

@@ -710,20 +710,6 @@ func (m *RetriableClientManager) serves(id string, service container.ClientServi
 	return ok && current == service
 }
 
-func (m *RetriableClientManager) LocalClients() []container.Client {
-	services := m.List()
-
-	clients := make([]container.Client, 0)
-
-	for _, service := range services {
-		if clientService, ok := service.(*docker.Service); ok {
-			clients = append(clients, clientService.Client())
-		}
-	}
-
-	return clients
-}
-
 func (m *RetriableClientManager) LocalClientServices() []container.ClientService {
 	services := m.List()
 

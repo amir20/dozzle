@@ -89,8 +89,6 @@ func (m *fakeClientManager) Hosts(ctx context.Context) []container.Host {
 	return hosts
 }
 
-func (m *fakeClientManager) LocalClients() []container.Client { return nil }
-
 func (m *fakeClientManager) LocalClientServices() []container.ClientService {
 	if m.local == nil {
 		return nil
@@ -149,7 +147,7 @@ func TestNewStreamHostService_LeavesAgentsToThemselves(t *testing.T) {
 	agent := &fakeClientService{host: container.Host{ID: "agent-id", Name: "home-assistant", Type: "agent"}}
 	hub := hostservice.NewMultiHostService(&fakeClientManager{local: local, agent: agent}, time.Second)
 
-	svc := newStreamHostService("server", hub)
+	svc := newStreamHostService(hub)
 	assert.Equal(t, []string{"local-id"}, hostIDs(svc.Hosts()))
 
 	lshs, ok := svc.(interface {
@@ -171,20 +169,19 @@ func TestNewStreamHostService_HubWithoutLocalDockerStreamsNothing(t *testing.T) 
 	agent := &fakeClientService{host: container.Host{ID: "agent-id", Name: "home-assistant", Type: "agent"}}
 	hub := hostservice.NewMultiHostService(&fakeClientManager{agent: agent}, time.Second)
 
-	svc := newStreamHostService("server", hub)
+	svc := newStreamHostService(hub)
 	assert.Empty(t, svc.Hosts())
 	list, errs := svc.ListAllContainers(container.ContainerLabels{})
 	assert.Empty(t, list)
 	assert.Empty(t, errs)
 }
 
-// k8s streams the same view its tools use. That view is a *cloudHostService,
-// the only type that stamps each stat sample with its host: the cluster service
-// itself has no SubscribeStats for cloud samples, and handing it over directly
-// silently stopped k8s stats.
+// The stream view is always a *cloudHostService, the only type that stamps each
+// stat sample with its host: the host service itself has no SubscribeStats for
+// cloud samples, and handing it over directly silently stopped k8s stats.
 func TestNewStreamHostService_K8sStreamsLikeTools(t *testing.T) {
 	hub := newFakeHub()
-	svc := newStreamHostService("k8s", hub)
+	svc := newStreamHostService(hub)
 	_, ok := svc.(cloud.StatsStreamHostService)
 	assert.True(t, ok, "k8s must still stream stats")
 	_, ok = svc.(cloud.LogStreamHostService)
