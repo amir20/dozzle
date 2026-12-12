@@ -296,10 +296,6 @@ func (m *SwarmClientManager) String() string {
 	return fmt.Sprintf("SwarmClientManager{clients: %d}", len(m.clients))
 }
 
-func (m *SwarmClientManager) LocalClients() []container.Client {
-	return []container.Client{m.localClient}
-}
-
 func (m *SwarmClientManager) LocalClientServices() []container.ClientService {
 	m.mu.RLock()
 	defer m.mu.RUnlock()

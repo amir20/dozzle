@@ -232,10 +232,9 @@ The Go backend is organized into these key packages:
     - `agent/`: gRPC `client.go`/`server.go`, `convert.go` (proto conversion), `service.go`, and
       generated `pb/` (protos in `protos/`)
 
-- **`internal/hostservice/`** - Orchestration across hosts, one per deployment mode
-  - `multi_host.go`: `MultiHostService` (server and swarm modes)
-  - `retriable_client_manager.go` (server), `swarm_client_manager.go` (swarm)
-  - `k8s_cluster.go`: `K8sClusterService` (k8s mode)
+- **`internal/hostservice/`** - Orchestration across hosts: one `MultiHostService`, one `ClientManager` per deployment mode
+  - `multi_host.go`: `MultiHostService` (every mode)
+  - `retriable_client_manager.go` (server), `swarm_client_manager.go` (swarm), `k8s_client_manager.go` (k8s)
 
 - **`internal/cli/`** - Command-line parsing, subcommands, client wiring (`clients.go`)
 
@@ -550,7 +549,7 @@ means **two components may never share a basename**, at any depth.
 - **Service Layer Architecture**:
   - `container.ClientService` interface abstracts Docker/K8s/Agent backends
   - `hostservice.MultiHostService` orchestrates multi-host operations
-  - `ClientManager` implementations: `RetriableClientManager` (server mode), `SwarmClientManager` (swarm mode)
+  - `ClientManager` implementations: `RetriableClientManager` (server mode), `SwarmClientManager` (swarm mode), `K8sClientManager` (k8s mode)
 - **Where backend code goes**: code that only one platform needs lives in `internal/container/<platform>/`;
   code docker and k8s share lives in `internal/container/` (or `logparse/` for the log pipeline);
   code that coordinates several hosts lives in `internal/hostservice/`. `internal/container` never

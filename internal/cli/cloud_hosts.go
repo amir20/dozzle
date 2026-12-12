@@ -8,7 +8,6 @@ import (
 
 	"github.com/amir20/dozzle/internal/cloud"
 	"github.com/amir20/dozzle/internal/container"
-	"github.com/amir20/dozzle/internal/hostservice"
 	"github.com/amir20/dozzle/internal/web"
 	"github.com/rs/zerolog/log"
 )
@@ -43,11 +42,9 @@ type cloudHostService struct {
 }
 
 func newCloudHostService(mode string, hs web.HostService) cloud.LogStreamHostService {
-	services := func(bool) []container.ClientService { return hs.LocalClientServices() }
-	if mode != "swarm" {
-		if mhs, ok := hs.(*hostservice.MultiHostService); ok {
-			services = mhs.ClientServices
-		}
+	services := hs.ClientServices
+	if mode == "swarm" {
+		services = func(bool) []container.ClientService { return hs.LocalClientServices() }
 	}
 	if len(services(false)) == 0 {
 		// A HostService with no client services exposes only what this
@@ -66,11 +63,8 @@ func newCloudHostService(mode string, hs web.HostService) cloud.LogStreamHostSer
 // --remote-agent agents. Each agent holds its own cloud connection and streams
 // its own host (agent_command.go), so a server streaming them too sent every
 // agent's logs and stats twice. A hub with no docker daemon of its own streams
-// nothing. k8s has no agents, so it streams the same view its tools use.
-func newStreamHostService(mode string, hs web.HostService) cloud.ToolHostService {
-	if mode == "k8s" {
-		return newCloudHostService(mode, hs)
-	}
+// nothing.
+func newStreamHostService(hs web.HostService) cloud.ToolHostService {
 	return &cloudHostService{
 		services: func(bool) []container.ClientService { return hs.LocalClientServices() },
 		hs:       hs,

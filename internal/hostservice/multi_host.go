@@ -5,11 +5,14 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
+	"github.com/amir20/dozzle/internal/container/docker"
+	"github.com/amir20/dozzle/internal/container/k8s"
 	"github.com/amir20/dozzle/internal/migration"
 	"github.com/amir20/dozzle/internal/notification"
 	"github.com/amir20/dozzle/internal/notification/dispatcher"
@@ -32,8 +35,13 @@ type ClientManager interface {
 	RetryAndList() ([]container.ClientService, []error)
 	Subscribe(ctx context.Context, channel chan<- container.Host)
 	Hosts(ctx context.Context) []container.Host
-	LocalClients() []container.Client
 	LocalClientServices() []container.ClientService
+}
+
+// manyHostsServer is a ClientManager whose one client lists every host's
+// containers (k8s), so a per-host listing has to be narrowed here.
+type manyHostsServer interface {
+	servesManyHosts()
 }
 
 type MultiHostService struct {
@@ -65,7 +73,7 @@ func (m *MultiHostService) FindContainer(host string, id string, labels containe
 	if !ok {
 		return nil, fmt.Errorf("host %s not found", host)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), m.timeout)
+	ctx, cancel := m.hostContext()
 	defer cancel()
 	c, err := client.FindContainer(ctx, id, labels)
 	if err != nil {
@@ -117,19 +125,42 @@ func (m *MultiHostService) ListReclaimable(ctx context.Context, host string) (co
 	return lister.ListReclaimable(ctx)
 }
 
+// hostContext bounds a call to one host by the timeout, except in k8s: there it
+// waits on the cluster-wide list, which a large cluster can take longer to fill.
+func (m *MultiHostService) hostContext() (context.Context, context.CancelFunc) {
+	if _, ok := m.manager.(manyHostsServer); ok {
+		return context.WithCancel(context.Background())
+	}
+	return context.WithTimeout(context.Background(), m.timeout)
+}
+
 func (m *MultiHostService) ListContainersForHost(host string, labels container.ContainerLabels) ([]container.Container, error) {
 	client, ok := m.manager.Find(host)
 	if !ok {
 		return nil, fmt.Errorf("host %s not found", host)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), m.timeout)
+	ctx, cancel := m.hostContext()
 	defer cancel()
 
-	return client.ListContainers(ctx, labels)
+	list, err := client.ListContainers(ctx, labels)
+	if _, ok := m.manager.(manyHostsServer); ok && err == nil {
+		list = slices.DeleteFunc(list, func(c container.Container) bool { return c.Host != host })
+	}
+	return list, err
 }
 
 func (m *MultiHostService) ListAllContainers(labels container.ContainerLabels) ([]container.Container, []error) {
 	clients, errors := m.manager.RetryAndList()
+	if _, ok := m.manager.(manyHostsServer); ok && len(clients) == 1 {
+		// One client lists every host, so a failure blames none of them: nil
+		// containers and the bare error tell the caller the whole list failed.
+		// Unbounded, as a large cluster's list can outlast the timeout.
+		list, err := clients[0].ListContainers(context.Background(), labels)
+		if err != nil {
+			return nil, []error{err}
+		}
+		return list, nil
+	}
 
 	type result struct {
 		containers []container.Container
@@ -362,7 +393,7 @@ func (m *MultiHostService) LocalHost() (container.Host, error) {
 	// Swarm mode marks every host as "swarm" so the loop above never matches.
 	// Fall back to the local docker client directly — its host ID is stable
 	// per node and is what callers (cloud client instance ID, etc.) actually want.
-	for _, client := range m.manager.LocalClients() {
+	for _, client := range m.LocalClients() {
 		return client.Host(), nil
 	}
 	return container.Host{}, fmt.Errorf("local host not found")
@@ -372,8 +403,18 @@ func (m *MultiHostService) SubscribeAvailableHosts(ctx context.Context, hosts ch
 	m.manager.Subscribe(ctx, hosts)
 }
 
+// LocalClients is the engine client behind each of LocalClientServices.
 func (m *MultiHostService) LocalClients() []container.Client {
-	return m.manager.LocalClients()
+	clients := make([]container.Client, 0)
+	for _, service := range m.manager.LocalClientServices() {
+		switch s := service.(type) {
+		case *docker.Service:
+			clients = append(clients, s.Client())
+		case *k8s.Service:
+			clients = append(clients, s.Client())
+		}
+	}
+	return clients
 }
 
 func (m *MultiHostService) LocalClientServices() []container.ClientService {

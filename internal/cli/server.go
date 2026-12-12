@@ -55,7 +55,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	var hostService web.HostService
+	var hostService *hostservice.MultiHostService
 	var notificationService cloud.NotificationService
 	// validateServer already limited the mode to these three.
 	switch args.Mode {
@@ -119,10 +119,11 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 			log.Fatal().Err(err).Msg("Could not create k8s client")
 		}
 
-		clusterService, err := hostservice.NewK8sClusterService(localClient, args.Timeout, args.Filter)
+		manager, err := hostservice.NewK8sClientManager(localClient, args.Filter)
 		if err != nil {
 			log.Fatal().Err(err).Msg("Could not create k8s cluster service")
 		}
+		clusterService := hostservice.NewMultiHostService(manager, args.Timeout)
 
 		if err := clusterService.StartNotificationManager(ctx, imagecheck.Mode(args.ImageCheckMode) == imagecheck.ModeAutomatic, args.ImageCheckInterval, args.Filter); err != nil {
 			log.Fatal().Err(err).Msg("Could not start notification manager")
@@ -133,11 +134,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 	}
 
 	// The sidebar and a removed container's page name what was removed lately.
-	if follower, ok := hostService.(interface {
-		FollowRemovals(context.Context, *container.RemovedRecords)
-	}); ok {
-		follower.FollowRemovals(ctx, container.Removed)
-	}
+	hostService.FollowRemovals(ctx, container.Removed)
 
 	// Create cloud tool client — does nothing until Notify() is called
 	apiKeyFunc := func() string {
@@ -162,7 +159,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 		Principal:           cloud.APIKeyPrincipal(args.Filter),
 		NotificationService: notificationService,
 		ConfigHostService:   newConfigHostService(args.Mode, hostService),
-		StreamHostService:   newStreamHostService(args.Mode, hostService),
+		StreamHostService:   newStreamHostService(hostService),
 	})
 	cloudClient.SetDeployment(args.Mode, swarmClusterID)
 	cloudClient.SetStreamLogsFunc(func() bool {
@@ -172,9 +169,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 
 	// In swarm mode, peer broadcasts of cloud config should kick this
 	// replica's cloud client too, so every replica holds its own connection.
-	if mhs, ok := hostService.(*hostservice.MultiHostService); ok {
-		mhs.SetCloudNotifyFunc(cloudClient.Refresh)
-	}
+	hostService.SetCloudNotifyFunc(cloudClient.Refresh)
 
 	// If cloud is already configured at startup, start the client immediately
 	if apiKeyFunc() != "" {

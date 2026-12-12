@@ -57,7 +57,7 @@ type sentStart struct {
 const configChanBuf = 64
 
 // ConfigStreamHostService is what the config pusher needs from the host
-// service. MultiHostService and K8sClusterService both satisfy it.
+// service. MultiHostService satisfies it.
 type ConfigStreamHostService interface {
 	ToolHostService
 	SubscribeContainersStarted(ctx context.Context, containers chan<- container.Container, filter container.ContainerFilter)
