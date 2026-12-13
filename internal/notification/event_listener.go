@@ -2,6 +2,7 @@ package notification
 
 import (
 	"context"
+	"maps"
 	"strconv"
 	"strings"
 	"sync"
@@ -133,10 +134,11 @@ func (l *ContainerEventListener) IsRunning() bool {
 func normalizeEvent(event *container.ContainerEvent) {
 	if name, status, found := strings.Cut(event.Name, ": "); found && name == "health_status" {
 		event.Name = name
-		if event.ActorAttributes == nil {
-			event.ActorAttributes = map[string]string{}
-		}
-		event.ActorAttributes["healthStatus"] = status
+		// every subscriber of the store gets the same map, so write to a copy
+		attributes := make(map[string]string, len(event.ActorAttributes)+1)
+		maps.Copy(attributes, event.ActorAttributes)
+		attributes["healthStatus"] = status
+		event.ActorAttributes = attributes
 	}
 }
 
