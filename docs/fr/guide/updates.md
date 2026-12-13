@@ -1,7 +1,7 @@
 ---
 title: Mises à jour des conteneurs
 description: Comment Dozzle détecte les images plus récentes de vos conteneurs Docker et les met à jour à la main ou selon un planning, avec restauration automatique et nettoyage des anciennes images.
-sourceHash: a926ecd7f705
+sourceHash: b457e070116d
 ---
 
 # Mises à jour des conteneurs
@@ -16,9 +16,9 @@ L'ancien conteneur est conservé, renommé, jusqu'à ce que le nouveau ait tourn
 
 ### Conteneurs lents à démarrer {#slow-starting-containers}
 
-Dozzle attend un healthcheck aussi longtemps que le healthcheck lui-même en a besoin pour trancher : sa `start_period`, puis `retries + 1` vérifications de `interval` plus `timeout` chacune, et jamais moins de 3 minutes. Avec les valeurs par défaut de Docker, cela fait 4 minutes. Un conteneur qui met du temps à démarrer devrait définir `start_period`, pour que Docker ne le déclare pas unhealthy pendant qu'il charge encore, et Dozzle attend alors aussi longtemps.
+Dozzle attend un healthcheck aussi longtemps que le healthcheck lui-même en a besoin pour trancher : sa `start_period`, puis `retries + 1` vérifications de `interval` plus `timeout` chacune, jamais moins de 3 minutes ni plus de 10. Avec les valeurs par défaut de Docker, cela fait 4 minutes. Un conteneur qui met du temps à démarrer devrait définir `start_period`, pour que Docker ne le déclare pas unhealthy pendant qu'il charge encore, et Dozzle attend alors aussi longtemps.
 
-Pour choisir vous-même l'attente, ajoutez au conteneur le label `dev.dozzle.update.health-timeout` avec une durée comme `15m`. Le label ne compte que s'il est défini sur le conteneur. Celui qui vient de l'image est ignoré. Les rollbacks et la mise à jour automatique de Dozzle lui-même attendent de la même façon, tout comme les [agents distants](/fr/guide/agent) à partir de cette version.
+Pour choisir vous-même l'attente, ou attendre plus de 10 minutes, ajoutez au conteneur le label `dev.dozzle.update.health-timeout` avec une durée comme `15m`. Le label ne compte que s'il est défini sur le conteneur. Celui qui vient de l'image est ignoré. Les rollbacks attendent de la même façon, tout comme les [agents distants](/fr/guide/agent) à partir de cette version.
 
 ```yaml
 services:

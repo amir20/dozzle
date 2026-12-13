@@ -38,9 +38,15 @@ var (
 	// container is thrown away.
 	StableFor = 10 * time.Second
 	// HealthTimeout is the shortest wait for a healthcheck to report healthy.
-	// A healthcheck that needs longer to give a verdict gets that long; see
-	// HealthWait.
+	// A healthcheck that needs longer to give a verdict gets that long, up to
+	// MaxHealthWait; see HealthWait.
 	HealthTimeout = 3 * time.Minute
+	// MaxHealthWait caps the wait a healthcheck's own timings ask for. They
+	// usually come from the image, and the old container is already stopped
+	// while the wait runs, so a broken release with a start period of hours
+	// must not keep the service down that long. Only HealthTimeoutLabel, set
+	// on the container, waits longer.
+	MaxHealthWait = 10 * time.Minute
 	// GoneTimeout bounds the wait for a --rm container to be removed after stop.
 	GoneTimeout  = 30 * time.Second
 	PollInterval = time.Second
@@ -391,7 +397,8 @@ const (
 
 // HealthWait is how long to wait for hc to report healthy: long enough for
 // Docker to give a verdict (the start period, then retries+1 checks of
-// interval plus timeout each), and never less than HealthTimeout. A container
+// interval plus timeout each), never less than HealthTimeout and never more
+// than MaxHealthWait. A container
 // that needs a long time to start sets start_period, and gets waited for.
 // Docker copies the image's healthcheck into the container's config, so a nil
 // hc means the engine did not say, and gets HealthTimeout.
@@ -409,7 +416,7 @@ func HealthWait(hc *dcontainer.HealthConfig) time.Duration {
 	if hc.Retries > 0 {
 		retries = hc.Retries
 	}
-	return max(HealthTimeout, max(hc.StartPeriod, 0)+time.Duration(retries+1)*(interval+timeout))
+	return min(MaxHealthWait, max(HealthTimeout, max(hc.StartPeriod, 0)+time.Duration(retries+1)*(interval+timeout)))
 }
 
 // WaitStable requires the container to keep running, without restarting, for

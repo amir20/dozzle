@@ -1,7 +1,7 @@
 ---
 title: Actualizaciones de contenedores
 description: Cómo Dozzle comprueba si tus contenedores de Docker tienen imágenes más nuevas y los actualiza a mano o según una programación, con reversión automática y limpieza de imágenes antiguas.
-sourceHash: a926ecd7f705
+sourceHash: b457e070116d
 ---
 
 # Actualizaciones de contenedores
@@ -16,9 +16,9 @@ El contenedor antiguo se conserva, renombrado, hasta que el nuevo lleva 10 segun
 
 ### Contenedores que tardan en arrancar {#slow-starting-containers}
 
-Dozzle espera a un healthcheck tanto como el propio healthcheck necesita para decidir: su `start_period`, luego `retries + 1` comprobaciones de `interval` más `timeout` cada una, y nunca menos de 3 minutos. Con los valores por defecto de Docker son 4 minutos. Un contenedor que tarda en arrancar debería definir `start_period`, así Docker no lo marca como unhealthy mientras aún carga, y Dozzle espera lo mismo.
+Dozzle espera a un healthcheck tanto como el propio healthcheck necesita para decidir: su `start_period`, luego `retries + 1` comprobaciones de `interval` más `timeout` cada una, nunca menos de 3 minutos ni más de 10. Con los valores por defecto de Docker son 4 minutos. Un contenedor que tarda en arrancar debería definir `start_period`, así Docker no lo marca como unhealthy mientras aún carga, y Dozzle espera lo mismo.
 
-Para elegir tú la espera, pon al contenedor la etiqueta `dev.dozzle.update.health-timeout` con una duración como `15m`. La etiqueta solo cuenta si está definida en el contenedor. Si viene de la imagen, se ignora. Los rollbacks y la autoactualización del propio Dozzle esperan igual, y también los [agentes remotos](/es/guide/agent) a partir de esta versión.
+Para elegir tú la espera, o esperar más de 10 minutos, pon al contenedor la etiqueta `dev.dozzle.update.health-timeout` con una duración como `15m`. La etiqueta solo cuenta si está definida en el contenedor. Si viene de la imagen, se ignora. Los rollbacks esperan igual, y también los [agentes remotos](/es/guide/agent) a partir de esta versión.
 
 ```yaml
 services:

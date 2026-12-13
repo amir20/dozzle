@@ -15,9 +15,9 @@ The old container is kept, renamed, until the new one has run for 10 seconds wit
 
 ### Slow-starting containers {#slow-starting-containers}
 
-Dozzle waits for a healthcheck as long as the healthcheck itself needs to decide: its `start_period`, then `retries + 1` checks of `interval` plus `timeout`, and never less than 3 minutes. With Docker's defaults that is 4 minutes. A container that takes a while to start should set `start_period`, so Docker doesn't call it unhealthy while it is still loading and Dozzle waits that long too.
+Dozzle waits for a healthcheck as long as the healthcheck itself needs to decide: its `start_period`, then `retries + 1` checks of `interval` plus `timeout`, never less than 3 minutes and never more than 10. With Docker's defaults that is 4 minutes. A container that takes a while to start should set `start_period`, so Docker doesn't call it unhealthy while it is still loading and Dozzle waits that long too.
 
-To choose the wait yourself, label the container `dev.dozzle.update.health-timeout` with a duration such as `15m`. The label only counts when it is set on the container. One that comes from the image is ignored. Rollbacks and Dozzle's own self-update wait the same way, and so do [remote agents](/guide/agent) running this version or later.
+To choose the wait yourself, or to wait longer than 10 minutes, label the container `dev.dozzle.update.health-timeout` with a duration such as `15m`. The label only counts when it is set on the container. One that comes from the image is ignored. Rollbacks wait the same way, and so do [remote agents](/guide/agent) running this version or later.
 
 ```yaml
 services:

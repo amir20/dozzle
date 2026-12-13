@@ -475,7 +475,8 @@ func TestHealthWait(t *testing.T) {
 		{"no config reported", nil, HealthTimeout},
 		{"docker defaults", &dcontainer.HealthConfig{}, 4 * time.Minute},
 		{"fast check keeps the floor", &dcontainer.HealthConfig{Interval: time.Second, Timeout: time.Second, Retries: 1}, HealthTimeout},
-		{"start period is waited for", &dcontainer.HealthConfig{StartPeriod: 10 * time.Minute, Interval: 10 * time.Second, Timeout: 5 * time.Second, Retries: 3}, 11 * time.Minute},
+		{"start period is waited for", &dcontainer.HealthConfig{StartPeriod: 5 * time.Minute, Interval: 10 * time.Second, Timeout: 5 * time.Second, Retries: 3}, 6 * time.Minute},
+		{"capped for an image asking for hours", &dcontainer.HealthConfig{StartPeriod: 12 * time.Hour}, MaxHealthWait},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.want, HealthWait(tc.hc))

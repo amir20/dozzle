@@ -1,7 +1,7 @@
 ---
 title: Container-Updates
 description: Wie Dozzle Docker-Container auf neuere Images prüft und sie von Hand oder nach Zeitplan aktualisiert, mit automatischem Zurückrollen und Aufräumen alter Images.
-sourceHash: a926ecd7f705
+sourceHash: b457e070116d
 ---
 
 # Container-Updates
@@ -16,9 +16,9 @@ Der alte Container bleibt umbenannt erhalten, bis der neue 10 Sekunden lang ohne
 
 ### Langsam startende Container {#slow-starting-containers}
 
-Dozzle wartet auf einen Healthcheck so lange, wie der Healthcheck selbst für eine Entscheidung braucht: seine `start_period`, dann `retries + 1` Prüfungen von je `interval` plus `timeout`, und nie weniger als 3 Minuten. Mit Dockers Standardwerten sind das 4 Minuten. Ein Container, der eine Weile zum Starten braucht, sollte `start_period` setzen. Dann meldet Docker ihn nicht als unhealthy, solange er noch lädt, und Dozzle wartet ebenso lange.
+Dozzle wartet auf einen Healthcheck so lange, wie der Healthcheck selbst für eine Entscheidung braucht: seine `start_period`, dann `retries + 1` Prüfungen von je `interval` plus `timeout`, nie weniger als 3 und nie mehr als 10 Minuten. Mit Dockers Standardwerten sind das 4 Minuten. Ein Container, der eine Weile zum Starten braucht, sollte `start_period` setzen. Dann meldet Docker ihn nicht als unhealthy, solange er noch lädt, und Dozzle wartet ebenso lange.
 
-Um die Wartezeit selbst festzulegen, versieh den Container mit dem Label `dev.dozzle.update.health-timeout` und einer Dauer wie `15m`. Das Label zählt nur, wenn es am Container gesetzt ist. Eines, das aus dem Image stammt, wird ignoriert. Rollbacks und Dozzles eigenes Self-Update warten genauso, ebenso [Remote-Agents](/de/guide/agent) ab dieser Version.
+Um die Wartezeit selbst festzulegen oder länger als 10 Minuten zu warten, versieh den Container mit dem Label `dev.dozzle.update.health-timeout` und einer Dauer wie `15m`. Das Label zählt nur, wenn es am Container gesetzt ist. Eines, das aus dem Image stammt, wird ignoriert. Rollbacks warten genauso, ebenso [Remote-Agents](/de/guide/agent) ab dieser Version.
 
 ```yaml
 services:
