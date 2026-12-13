@@ -64,6 +64,38 @@ func TestNormalizeEvent(t *testing.T) {
 	}
 }
 
+// The store hands every subscriber the same ActorAttributes map, and the agent
+// stream marshals it while this listener runs, so normalizing must not write to it.
+func TestNormalizeEventLeavesSharedAttributesAlone(t *testing.T) {
+	shared := map[string]string{"name": "postgres"}
+	event := container.ContainerEvent{Name: "health_status: unhealthy", ActorAttributes: shared}
+
+	normalizeEvent(&event)
+
+	assert.Equal(t, map[string]string{"name": "postgres"}, shared)
+	assert.Equal(t, map[string]string{"name": "postgres", "healthStatus": "unhealthy"}, event.ActorAttributes)
+}
+
+func TestNormalizeEventWhileAnotherSubscriberReads(t *testing.T) {
+	shared := map[string]string{"name": "postgres", "image": "postgres:17"}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for range 1000 {
+			for k, v := range shared {
+				_, _ = k, v
+			}
+		}
+	}()
+
+	for range 1000 {
+		event := container.ContainerEvent{Name: "health_status: healthy", ActorAttributes: shared}
+		normalizeEvent(&event)
+	}
+	<-done
+}
+
 // Ensures the documented health alert expression actually matches a normalized event.
 func TestNormalizedHealthEventMatchesSubscription(t *testing.T) {
 	event := container.ContainerEvent{Name: "health_status: unhealthy"}
