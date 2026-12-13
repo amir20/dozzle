@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/amir20/dozzle/internal/profile"
 )
 
 // hostRoot is where a containerized Dozzle finds the host: its /proc at
@@ -31,27 +33,6 @@ var hostDisksRoot = filepath.Join(hostRoot, "disks")
 
 var errShort = errors.New("unexpected proc format")
 
-// inContainer reports whether we are running inside a container, where /proc
-// describes the container rather than the host. Detection is heuristic (the
-// usual marker files and the init cgroup), which is all the kernel exposes.
-func inContainer() bool {
-	if _, err := os.Stat("/.dockerenv"); err == nil {
-		return true
-	}
-	if _, err := os.Stat("/run/.containerenv"); err == nil { // podman
-		return true
-	}
-	if b, err := os.ReadFile("/proc/1/cgroup"); err == nil {
-		s := string(b)
-		for _, marker := range []string{"docker", "kubepods", "containerd", "lxc", "buildkit"} {
-			if strings.Contains(s, marker) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
 func fileExists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
@@ -65,7 +46,7 @@ func hostProcRoot() (string, bool) {
 	if proc := filepath.Join(hostRoot, "proc"); fileExists(filepath.Join(proc, "loadavg")) {
 		return proc, true
 	}
-	if !inContainer() {
+	if !profile.InContainer() {
 		if _, err := os.Stat("/proc/loadavg"); err == nil {
 			return "/proc", true
 		}
@@ -103,7 +84,7 @@ func diskPaths(dockerRootDir string, containerized, docker bool) []string {
 // /etc/hostname is not on its data disk.
 func ReadHostMetrics(dockerRootDir string, docker bool) (HostMetrics, bool) {
 	var m HostMetrics
-	for _, path := range diskPaths(dockerRootDir, inContainer(), docker) {
+	for _, path := range diskPaths(dockerRootDir, profile.InContainer(), docker) {
 		if total, free, err := statfs(path); err == nil {
 			m.DiskTotal, m.DiskFree = total, free
 			break
