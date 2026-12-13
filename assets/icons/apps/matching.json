@@ -48,6 +48,8 @@
   "suffix": "-(server|client|app|core|ce|ee|oss|nox|docker|alpine|slim|standalone|bin|sync|nightly)$",
   "aliases": {
     "postgres": "postgresql",
+    "postgis": "postgresql",
+    "pgautoupgrade": "postgresql",
     "pgvector": "postgresql",
     "timescaledb": "postgresql",
     "mongo": "mongodb",
