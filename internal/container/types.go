@@ -394,6 +394,11 @@ type UpdateResult struct {
 // one that is stopped on purpose and started again later.
 const KeepLabel = "dev.dozzle.keep"
 
+// HealthTimeoutLabel is how long an update or rollback waits for the new
+// container's healthcheck to report healthy, as a Go duration ("15m"). Unset,
+// the wait follows the healthcheck's own timings.
+const HealthTimeoutLabel = "dev.dozzle.update.health-timeout"
+
 // Labels an update leaves on the container it creates, and reads back on the
 // next one.
 const (

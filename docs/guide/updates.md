@@ -13,6 +13,23 @@ Every update is watched, and the old container comes back if the new one fails t
 
 The old container is kept, renamed, until the new one has run for 10 seconds without restarting, and has reported healthy if its image has a healthcheck. If the new container fails to start, exits, restarts or turns unhealthy, Dozzle removes it and puts the old one back, and the update reports **rolled back** with the reason. The new container is labelled `dev.dozzle.previous-image` with the image id it replaced, and `dev.dozzle.previous-ref` with that image's `repo@sha256:…` digest (absent for images built locally). A stopped container is never updated, since it may be stopped on purpose. It still shows when a newer image is available, but **Update** is not offered for it, the schedule skips it, and an update asked for anyway, from Dozzle Cloud for one, is refused with "Start the container first". Start it, and it can be updated.
 
+### Slow-starting containers {#slow-starting-containers}
+
+Dozzle waits for a healthcheck as long as the healthcheck itself needs to decide: its `start_period`, then `retries + 1` checks of `interval` plus `timeout`, never less than 3 minutes and never more than 10. With Docker's defaults that is 4 minutes. A container that takes a while to start should set `start_period`, so Docker doesn't call it unhealthy while it is still loading and Dozzle waits that long too.
+
+To choose the wait yourself, or to wait longer than 10 minutes, label the container `dev.dozzle.update.health-timeout` with a duration such as `15m`. The label only counts when it is set on the container. One that comes from the image is ignored. Rollbacks wait the same way, and so do [remote agents](/guide/agent) running this version or later.
+
+```yaml
+services:
+  ollama:
+    image: ollama/ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      start_period: 10m
+    labels:
+      dev.dozzle.update.health-timeout: 15m
+```
+
 ## Update checking {#update-checking}
 
 Dozzle checks whether the image a container is running is still the one its registry serves. When they differ, a dot appears on the container's menu and the menu says an update is available.

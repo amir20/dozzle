@@ -1,7 +1,7 @@
 ---
 title: 容器更新
 description: Dozzle 如何检查 Docker 容器是否有更新的镜像，并手动或按计划更新它们，失败时自动回滚，并清理旧镜像。
-sourceHash: 052cffc37c98
+sourceHash: b457e070116d
 ---
 
 # 容器更新
@@ -13,6 +13,23 @@ Dozzle 会检查容器是否有更新的镜像，并可以更新它们：在容�
 ## 更新的过程 {#how-an-update-works}
 
 旧容器会被重命名并保留，直到新容器连续运行 10 秒且没有重启，并且在镜像带有健康检查时报告为健康。如果新容器无法启动、退出、重启或变为不健康，Dozzle 会删除它并恢复旧容器，更新会显示**已回滚**及原因。新容器会带上标签 `dev.dozzle.previous-image`（被替换的镜像 ID）和 `dev.dozzle.previous-ref`（该镜像的 `repo@sha256:…` 摘要，本地构建的镜像没有此标签）。已停止的容器永远不会被更新，因为它可能是有意停止的。有新镜像时它仍会显示出来，但不会提供 **更新**，计划会跳过它，而通过其他方式（例如 Dozzle Cloud）请求的更新会被拒绝，并提示“请先启动容器”。启动它之后即可更新。
+
+### 启动较慢的容器 {#slow-starting-containers}
+
+Dozzle 等待健康检查的时长，取决于健康检查本身做出判断所需的时间：先是它的 `start_period`，再加上 `retries + 1` 次检查，每次为 `interval` 加 `timeout`，不少于 3 分钟，也不超过 10 分钟。按 Docker 的默认值是 4 分钟。启动需要一段时间的容器应设置 `start_period`，这样 Docker 不会在它仍在加载时判定为 unhealthy，Dozzle 也会等待同样长的时间。
+
+如需自行指定等待时间，或等待超过 10 分钟，给容器加上标签 `dev.dozzle.update.health-timeout`，值为 `15m` 这样的时长。该标签只有设置在容器上才生效，来自镜像的会被忽略。回滚也按同样方式等待，运行此版本及以后版本的[远程代理](/zh/guide/agent)同样如此。
+
+```yaml
+services:
+  ollama:
+    image: ollama/ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      start_period: 10m
+    labels:
+      dev.dozzle.update.health-timeout: 15m
+```
 
 ## 更新检查 {#update-checking}
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"sync"
 	"testing"
 	"time"
@@ -111,7 +112,7 @@ func (f *fakeDocker) ContainerCreate(_ context.Context, opts client.ContainerCre
 	if state == nil {
 		state = &dcontainer.State{Running: true, StartedAt: "t0"}
 	}
-	f.containers[id] = dcontainer.InspectResponse{ID: id, State: state}
+	f.containers[id] = dcontainer.InspectResponse{ID: id, Config: opts.Config, State: state}
 	return client.ContainerCreateResult{ID: id}, nil
 }
 
@@ -463,6 +464,85 @@ func TestSwapWaitsForHealthy(t *testing.T) {
 	result, err := swapApp(f, Options{})
 	require.NoError(t, err)
 	assert.Equal(t, "new1", result.NewID)
+}
+
+func TestHealthWait(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		hc   *dcontainer.HealthConfig
+		want time.Duration
+	}{
+		{"no config reported", nil, HealthTimeout},
+		{"docker defaults", &dcontainer.HealthConfig{}, 4 * time.Minute},
+		{"fast check keeps the floor", &dcontainer.HealthConfig{Interval: time.Second, Timeout: time.Second, Retries: 1}, HealthTimeout},
+		{"start period is waited for", &dcontainer.HealthConfig{StartPeriod: 5 * time.Minute, Interval: 10 * time.Second, Timeout: 5 * time.Second, Retries: 3}, 6 * time.Minute},
+		{"capped for an image asking for hours", &dcontainer.HealthConfig{StartPeriod: 12 * time.Hour}, MaxHealthWait},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, HealthWait(tc.hc))
+		})
+	}
+}
+
+// startingApp is the app with a healthcheck that never gets past starting.
+// Its own timings give a wait of 4ms, so fastTimings' 20ms floor applies
+// unless something stretches it.
+func startingApp(hc dcontainer.HealthConfig, labels map[string]string) *fakeDocker {
+	f := newFake()
+	app := f.containers[appID]
+	cfg := *app.Config
+	cfg.Healthcheck = &hc
+	cfg.Labels = map[string]string{}
+	maps.Copy(cfg.Labels, app.Config.Labels)
+	maps.Copy(cfg.Labels, labels)
+	app.Config = &cfg
+	f.containers[appID] = app
+	f.newState = &dcontainer.State{Running: true, StartedAt: "t0", Health: &dcontainer.Health{Status: dcontainer.Starting}}
+	return f
+}
+
+var fastCheck = dcontainer.HealthConfig{Interval: time.Millisecond, Timeout: time.Millisecond, Retries: 1}
+
+func TestSwapHealthWaitFollowsStartPeriod(t *testing.T) {
+	fastTimings(t)
+	hc := fastCheck
+	hc.StartPeriod = 40 * time.Millisecond
+	f := startingApp(hc, nil)
+	result, err := swapApp(f, Options{})
+	require.ErrorContains(t, err, "did not become healthy within 44ms")
+	assert.True(t, result.RolledBack)
+}
+
+func TestSwapHealthTimeoutLabel(t *testing.T) {
+	fastTimings(t)
+	f := startingApp(fastCheck, map[string]string{container.HealthTimeoutLabel: "50ms"})
+	_, err := swapApp(f, Options{})
+	require.ErrorContains(t, err, "did not become healthy within 50ms")
+}
+
+func TestSwapHealthTimeoutLabelIgnored(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		value string
+		image bool
+	}{
+		{"invalid", "soon", false},
+		{"not positive", "0s", false},
+		{"set by the image", "50ms", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fastTimings(t)
+			f := startingApp(fastCheck, map[string]string{container.HealthTimeoutLabel: tc.value})
+			var opts Options
+			if tc.image {
+				img := oldImage()
+				img.Config.Labels = map[string]string{container.HealthTimeoutLabel: tc.value}
+				opts.OldImage = &img
+			}
+			_, err := swapApp(f, opts)
+			require.ErrorContains(t, err, "did not become healthy within 20ms")
+		})
+	}
 }
 
 func TestSwapAutoRemoveRollbackRecreatesOld(t *testing.T) {

@@ -37,8 +37,16 @@ var (
 	// StableFor is how long the replacement has to stay up before the old
 	// container is thrown away.
 	StableFor = 10 * time.Second
-	// HealthTimeout bounds the wait for a healthcheck to report healthy.
+	// HealthTimeout is the shortest wait for a healthcheck to report healthy.
+	// A healthcheck that needs longer to give a verdict gets that long, up to
+	// MaxHealthWait; see HealthWait.
 	HealthTimeout = 3 * time.Minute
+	// MaxHealthWait caps the wait a healthcheck's own timings ask for. They
+	// usually come from the image, and the old container is already stopped
+	// while the wait runs, so a broken release with a start period of hours
+	// must not keep the service down that long. Only HealthTimeoutLabel, set
+	// on the container, waits longer.
+	MaxHealthWait = 10 * time.Minute
 	// GoneTimeout bounds the wait for a --rm container to be removed after stop.
 	GoneTimeout  = 30 * time.Second
 	PollInterval = time.Second
@@ -234,7 +242,7 @@ func (s *swap) forward(ctx context.Context) error {
 		s.opts.OnVerifying()
 	}
 	s.logger.Info().Dur("for", StableFor).Msg(s.prefix + ": waiting for replacement to stay up")
-	if err := WaitStable(ctx, s.cli, s.newID); err != nil {
+	if err := WaitStable(ctx, s.cli, s.newID, s.healthTimeout()); err != nil {
 		return err
 	}
 
@@ -358,10 +366,66 @@ func (s *swap) waitGone(ctx context.Context, id string) error {
 	}
 }
 
+// healthTimeout is the old container's HealthTimeoutLabel, or 0 when it is
+// unset, invalid, or came from the old image rather than the container's own
+// config: an image does not get to choose how long it is trusted for.
+func (s *swap) healthTimeout() time.Duration {
+	value, ok := s.old.Config.Labels[container.HealthTimeoutLabel]
+	if !ok {
+		return 0
+	}
+	if img := s.opts.OldImage; img != nil && img.Config != nil {
+		if fromImage, set := img.Config.Labels[container.HealthTimeoutLabel]; set && fromImage == value {
+			s.logger.Warn().Str("label", container.HealthTimeoutLabel).Msg(s.prefix + ": ignoring health timeout set by the image")
+			return 0
+		}
+	}
+	d, err := time.ParseDuration(value)
+	if err != nil || d <= 0 {
+		s.logger.Warn().Str("label", container.HealthTimeoutLabel).Str("value", value).Msg(s.prefix + ": ignoring invalid health timeout, want a duration like 15m")
+		return 0
+	}
+	return d
+}
+
+// Docker's healthcheck defaults, for fields a healthcheck leaves unset.
+const (
+	defaultHealthInterval = 30 * time.Second
+	defaultHealthTimeout  = 30 * time.Second
+	defaultHealthRetries  = 3
+)
+
+// HealthWait is how long to wait for hc to report healthy: long enough for
+// Docker to give a verdict (the start period, then retries+1 checks of
+// interval plus timeout each), never less than HealthTimeout and never more
+// than MaxHealthWait. A container
+// that needs a long time to start sets start_period, and gets waited for.
+// Docker copies the image's healthcheck into the container's config, so a nil
+// hc means the engine did not say, and gets HealthTimeout.
+func HealthWait(hc *dcontainer.HealthConfig) time.Duration {
+	if hc == nil {
+		return HealthTimeout
+	}
+	interval, timeout, retries := defaultHealthInterval, defaultHealthTimeout, defaultHealthRetries
+	if hc.Interval > 0 {
+		interval = hc.Interval
+	}
+	if hc.Timeout > 0 {
+		timeout = hc.Timeout
+	}
+	if hc.Retries > 0 {
+		retries = hc.Retries
+	}
+	return min(MaxHealthWait, max(HealthTimeout, max(hc.StartPeriod, 0)+time.Duration(retries+1)*(interval+timeout)))
+}
+
 // WaitStable requires the container to keep running, without restarting, for
-// StableFor, and then to report healthy if it has a healthcheck.
-func WaitStable(ctx context.Context, cli API, id string) error {
+// StableFor, and then to report healthy if it has a healthcheck. The wait for
+// healthy is healthTimeout when set, and HealthWait of the container's
+// healthcheck otherwise.
+func WaitStable(ctx context.Context, cli API, id string, healthTimeout time.Duration) error {
 	started := ""
+	var config *dcontainer.Config
 	check := func() (*dcontainer.State, error) {
 		result, err := cli.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
 		if isNotFound(err) {
@@ -370,6 +434,7 @@ func WaitStable(ctx context.Context, cli API, id string) error {
 		if err != nil {
 			return nil, fmt.Errorf("inspect replacement: %w", err)
 		}
+		config = result.Container.Config
 		state := result.Container.State
 		if !Running(state) {
 			if state == nil {
@@ -399,7 +464,16 @@ func WaitStable(ctx context.Context, cli API, id string) error {
 	if state.Health == nil {
 		return nil
 	}
-	deadline = time.Now().Add(HealthTimeout)
+	wait := healthTimeout
+	if wait <= 0 {
+		var hc *dcontainer.HealthConfig
+		if config != nil {
+			hc = config.Healthcheck
+		}
+		wait = HealthWait(hc)
+	}
+	log.Info().Str("id", shortID(id)).Dur("within", wait).Msg("waiting for replacement to become healthy")
+	deadline = time.Now().Add(wait)
 	for {
 		switch state.Health.Status {
 		case dcontainer.Healthy:
@@ -408,7 +482,7 @@ func WaitStable(ctx context.Context, cli API, id string) error {
 			return fmt.Errorf("replacement is unhealthy")
 		}
 		if time.Now().After(deadline) {
-			return fmt.Errorf("replacement did not become healthy within %s", HealthTimeout)
+			return fmt.Errorf("replacement did not become healthy within %s", wait)
 		}
 		if err := sleep(ctx, PollInterval); err != nil {
 			return err

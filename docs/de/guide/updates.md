@@ -1,7 +1,7 @@
 ---
 title: Container-Updates
 description: Wie Dozzle Docker-Container auf neuere Images prüft und sie von Hand oder nach Zeitplan aktualisiert, mit automatischem Zurückrollen und Aufräumen alter Images.
-sourceHash: 052cffc37c98
+sourceHash: b457e070116d
 ---
 
 # Container-Updates
@@ -13,6 +13,23 @@ Jedes Update wird überwacht, und der alte Container kommt zurück, wenn der neu
 ## So läuft ein Update ab {#how-an-update-works}
 
 Der alte Container bleibt umbenannt erhalten, bis der neue 10 Sekunden lang ohne Neustart gelaufen ist und, falls sein Image einen Healthcheck hat, als gesund gemeldet wurde. Startet der neue Container nicht, beendet er sich, startet er neu oder wird er ungesund, entfernt Dozzle ihn und stellt den alten wieder her. Das Update meldet dann **zurückgerollt** mit dem Grund. Der neue Container bekommt das Label `dev.dozzle.previous-image` mit der Image-ID, die er ersetzt hat, und `dev.dozzle.previous-ref` mit dem Digest `repo@sha256:…` dieses Images (fehlt bei lokal gebauten Images). Ein gestoppter Container wird nie aktualisiert, denn er kann absichtlich gestoppt sein. Ein neueres Image wird für ihn weiterhin angezeigt, aber **Aktualisieren** wird nicht angeboten, der Zeitplan überspringt ihn, und ein Update, das trotzdem angefordert wird, etwa aus Dozzle Cloud, wird mit „Starten Sie zuerst den Container“ abgelehnt. Sobald er läuft, lässt er sich aktualisieren.
+
+### Langsam startende Container {#slow-starting-containers}
+
+Dozzle wartet auf einen Healthcheck so lange, wie der Healthcheck selbst für eine Entscheidung braucht: seine `start_period`, dann `retries + 1` Prüfungen von je `interval` plus `timeout`, nie weniger als 3 und nie mehr als 10 Minuten. Mit Dockers Standardwerten sind das 4 Minuten. Ein Container, der eine Weile zum Starten braucht, sollte `start_period` setzen. Dann meldet Docker ihn nicht als unhealthy, solange er noch lädt, und Dozzle wartet ebenso lange.
+
+Um die Wartezeit selbst festzulegen oder länger als 10 Minuten zu warten, versieh den Container mit dem Label `dev.dozzle.update.health-timeout` und einer Dauer wie `15m`. Das Label zählt nur, wenn es am Container gesetzt ist. Eines, das aus dem Image stammt, wird ignoriert. Rollbacks warten genauso, ebenso [Remote-Agents](/de/guide/agent) ab dieser Version.
+
+```yaml
+services:
+  ollama:
+    image: ollama/ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      start_period: 10m
+    labels:
+      dev.dozzle.update.health-timeout: 15m
+```
 
 ## Update-Prüfung {#update-checking}
 

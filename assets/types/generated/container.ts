@@ -290,6 +290,12 @@ export interface UpdateResult {
  */
 export const KeepLabel = "dev.dozzle.keep";
 /**
+ * HealthTimeoutLabel is how long an update or rollback waits for the new
+ * container's healthcheck to report healthy, as a Go duration ("15m"). Unset,
+ * the wait follows the healthcheck's own timings.
+ */
+export const HealthTimeoutLabel = "dev.dozzle.update.health-timeout";
+/**
  * PreviousImageLabel is the image id the container ran before its last
  * update: the rollback target, and what cleanup removes on the update
  * after.
