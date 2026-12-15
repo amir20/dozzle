@@ -142,6 +142,9 @@
     "getarcaneapp": "arcane",
     "fluxerapp": "fluxer",
     "moby": "docker",
-    "rtorrent": "rutorrent"
+    "rtorrent": "rutorrent",
+    "adventurelog-frontend": "adventurelog",
+    "adventurelog-backend": "adventurelog",
+    "hortusfox-web": "hortusfox"
   }
 }
