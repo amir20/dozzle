@@ -1,7 +1,7 @@
 ---
 title: 代理模式
 description: 以代理模式运行 Dozzle，通过 TLS 查看远程 Docker 主机的日志，把主机分组管理，并用自己的证书锁定代理。
-sourceHash: 56e447ea6471
+sourceHash: d07827fa62e1
 ---
 
 # 代理模式
@@ -25,7 +25,7 @@ Dozzle 可以运行在代理模式下，把 Docker 主机暴露给其他 Dozzle 
 ::: code-group
 
 ```sh
-docker run -v /var/run/docker.sock:/var/run/docker.sock -p 7007:7007 amir20/dozzle:latest agent
+docker run -v /var/run/docker.sock:/var/run/docker.sock -v dozzle_agent_data:/data -p 7007:7007 amir20/dozzle:latest agent
 ```
 
 ```yaml [docker-compose.yml]
@@ -35,8 +35,12 @@ services:
     command: agent
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - dozzle_agent_data:/data
     ports:
       - 7007:7007
+
+volumes:
+  dozzle_agent_data:
 ```
 
 :::
@@ -130,6 +134,9 @@ services:
 点击分组名称旁边的合并图标，会打开一个从该分组所有主机汇总的日志视图。合并视图也可以直接通过 `/host-group/<group-name>` 访问。
 
 没有分组的代理行为和以前完全一样，显示在分组区块的下方。
+
+> [!TIP]
+> 代理所在主机上容器的告警由代理自己检查和发送。每次连接时，Dozzle 都会把告警规则发给代理，代理会在 `/data` 里保存一份。如果希望代理在 Dozzle 本身停机期间重启后仍能继续告警（例如两者同时更新），请把 `/data` 挂载到卷上。
 
 ## <Icon icon="mdi:alert-circle-outline" inline /> 常见问题
 

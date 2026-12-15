@@ -24,7 +24,7 @@ To create a Dozzle agent, you need to run Dozzle with the `agent` subcommand. He
 ::: code-group
 
 ```sh
-docker run -v /var/run/docker.sock:/var/run/docker.sock -p 7007:7007 amir20/dozzle:latest agent
+docker run -v /var/run/docker.sock:/var/run/docker.sock -v dozzle_agent_data:/data -p 7007:7007 amir20/dozzle:latest agent
 ```
 
 ```yaml [docker-compose.yml]
@@ -34,8 +34,12 @@ services:
     command: agent
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - dozzle_agent_data:/data
     ports:
       - 7007:7007
+
+volumes:
+  dozzle_agent_data:
 ```
 
 :::
@@ -129,6 +133,9 @@ The sidebar will display:
 Clicking the merge icon next to a group name opens a combined log view streaming from all hosts in that group. The merged view is also available directly at `/host-group/<group-name>`.
 
 Agents without a group continue to work exactly as before and appear below grouped sections.
+
+> [!TIP]
+> Alerts on an agent's containers are checked and sent by the agent itself. Dozzle sends the agent its alert rules every time it connects, and the agent keeps a copy in `/data`. Put `/data` on a volume if the agent should keep alerting after a restart while Dozzle itself is down, for example when both update at the same time.
 
 ## <Icon icon="mdi:alert-circle-outline" inline /> Common Issues
 

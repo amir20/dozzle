@@ -19,6 +19,21 @@ type service struct {
 	host     atomic.Pointer[container.Host]
 	retryMin time.Duration
 	retryMax time.Duration
+
+	// The last config the hub pushed, replayed when the agent reconnects: an
+	// agent recreated without a persistent /data comes back with none.
+	configMu sync.Mutex
+	notif    *notificationConfig
+	cloud    *types.CloudConfig
+	cloudSet bool
+	// Set when any stream drops, claimed by the first events stream to reopen,
+	// so one reconnect resends once however many tabs are subscribed.
+	needsResync atomic.Bool
+}
+
+type notificationConfig struct {
+	subscriptions []types.SubscriptionConfig
+	dispatchers   []types.DispatcherConfig
 }
 
 func NewService(client *Client) ClientService {
@@ -74,7 +89,12 @@ func (a *service) SubscribeStats(ctx context.Context, stats chan<- container.Con
 }
 
 func (a *service) SubscribeEvents(ctx context.Context, events chan<- container.ContainerEvent) {
-	go a.keepStreaming(ctx, "events", func(ctx context.Context) error { return a.client.StreamEvents(ctx, events) })
+	opened := func() {
+		if a.needsResync.CompareAndSwap(true, false) {
+			a.resyncConfig()
+		}
+	}
+	go a.keepStreaming(ctx, "events", func(ctx context.Context) error { return a.client.StreamEvents(ctx, events, opened) })
 }
 
 func (a *service) SubscribeContainersStarted(ctx context.Context, containers chan<- container.Container) {
@@ -93,6 +113,7 @@ func (a *service) keepStreaming(ctx context.Context, name string, stream func(co
 		if ctx.Err() != nil || a.client.closed() {
 			return
 		}
+		a.needsResync.Store(true)
 		// A stream that ran a while was healthy, so this is a fresh failure.
 		if time.Since(started) > a.retryMax {
 			backoff = a.retryMin
@@ -198,12 +219,43 @@ func (a *service) Exec(ctx context.Context, c container.Container, cmd []string,
 	return a.client.Exec(ctx, c.ID, cmd, events, stdout)
 }
 
+// Held across store and send, so a resync can never send an older config after a newer one.
 func (a *service) UpdateNotificationConfig(ctx context.Context, subscriptions []types.SubscriptionConfig, dispatchers []types.DispatcherConfig) error {
+	a.configMu.Lock()
+	defer a.configMu.Unlock()
+	a.notif = &notificationConfig{subscriptions: subscriptions, dispatchers: dispatchers}
 	return a.client.UpdateNotificationConfig(ctx, subscriptions, dispatchers)
 }
 
 func (a *service) UpdateCloudConfig(ctx context.Context, cloudConfig *types.CloudConfig) error {
+	a.configMu.Lock()
+	defer a.configMu.Unlock()
+	a.cloud, a.cloudSet = cloudConfig, true
 	return a.client.UpdateCloudConfig(ctx, cloudConfig)
+}
+
+// resyncConfig re-sends the last pushed config. Nothing pushed yet means the
+// hub has not started its notification manager, which broadcasts on its own.
+// It runs detached: the subscriber that happened to reopen first may be a tab
+// that closes mid-send. A failed send means the agent is gone again, and the
+// drop that follows re-arms it.
+func (a *service) resyncConfig() {
+	a.configMu.Lock()
+	defer a.configMu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if a.notif != nil {
+		if err := a.client.UpdateNotificationConfig(ctx, a.notif.subscriptions, a.notif.dispatchers); err != nil {
+			a.needsResync.Store(true)
+			log.Warn().Err(err).Str("endpoint", a.client.endpoint).Msg("could not resync notification config to agent")
+		}
+	}
+	if a.cloudSet {
+		if err := a.client.UpdateCloudConfig(ctx, a.cloud); err != nil {
+			a.needsResync.Store(true)
+			log.Warn().Err(err).Str("endpoint", a.client.endpoint).Msg("could not resync cloud config to agent")
+		}
+	}
 }
 
 func (a *service) GetNotificationStats(ctx context.Context) ([]types.SubscriptionStats, error) {

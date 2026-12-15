@@ -268,7 +268,7 @@ func TestStreamEventsOverAgent(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	ch := make(chan container.ContainerEvent)
-	go rpc.StreamEvents(ctx, ch)
+	go rpc.StreamEvents(ctx, ch, nil)
 
 	assert.Equal(t, events, receive(t, ctx, ch, len(events)), "the container rides along when the agent has one, and stays nil when it does not")
 }

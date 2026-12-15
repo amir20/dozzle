@@ -1,7 +1,7 @@
 ---
 title: Mode agent
 description: Utilisez Dozzle en mode agent pour consulter les logs d'hôtes Docker distants via TLS, organiser les hôtes en groupes et verrouiller les agents avec votre propre certificat.
-sourceHash: 56e447ea6471
+sourceHash: d07827fa62e1
 ---
 
 # Mode agent
@@ -25,7 +25,7 @@ Pour créer un agent Dozzle, lancez Dozzle avec la sous-commande `agent`. Voici 
 ::: code-group
 
 ```sh
-docker run -v /var/run/docker.sock:/var/run/docker.sock -p 7007:7007 amir20/dozzle:latest agent
+docker run -v /var/run/docker.sock:/var/run/docker.sock -v dozzle_agent_data:/data -p 7007:7007 amir20/dozzle:latest agent
 ```
 
 ```yaml [docker-compose.yml]
@@ -35,8 +35,12 @@ services:
     command: agent
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - dozzle_agent_data:/data
     ports:
       - 7007:7007
+
+volumes:
+  dozzle_agent_data:
 ```
 
 :::
@@ -130,6 +134,9 @@ La barre latérale affichera :
 Cliquer sur l'icône de fusion à côté d'un nom de groupe ouvre une vue de logs combinée qui streame depuis tous les hôtes du groupe. Cette vue fusionnée est aussi accessible directement à l'adresse `/host-group/<group-name>`.
 
 Les agents sans groupe continuent de fonctionner exactement comme avant et apparaissent sous les sections groupées.
+
+> [!TIP]
+> Les alertes sur les conteneurs d'un agent sont vérifiées et envoyées par l'agent lui-même. Dozzle envoie ses règles d'alerte à l'agent à chaque connexion, et l'agent en garde une copie dans `/data`. Placez `/data` sur un volume si l'agent doit continuer à alerter après un redémarrage pendant que Dozzle est arrêté, par exemple quand les deux sont mis à jour en même temps.
 
 ## <Icon icon="mdi:alert-circle-outline" inline /> Problèmes courants
 
