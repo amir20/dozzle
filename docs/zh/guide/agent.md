@@ -1,7 +1,7 @@
 ---
 title: 代理模式
 description: 以代理模式运行 Dozzle，通过 TLS 查看远程 Docker 主机的日志，把主机分组管理，并用自己的证书锁定代理。
-sourceHash: bb8cd8b66ad7
+sourceHash: d07827fa62e1
 ---
 
 # 代理模式
@@ -25,7 +25,7 @@ Dozzle 可以运行在代理模式下，把 Docker 主机暴露给其他 Dozzle 
 ::: code-group
 
 ```sh
-docker run -v /var/run/docker.sock:/var/run/docker.sock -p 7007:7007 amir20/dozzle:latest agent
+docker run -v /var/run/docker.sock:/var/run/docker.sock -v dozzle_agent_data:/data -p 7007:7007 amir20/dozzle:latest agent
 ```
 
 ```yaml [docker-compose.yml]
@@ -35,8 +35,12 @@ services:
     command: agent
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - dozzle_agent_data:/data
     ports:
       - 7007:7007
+
+volumes:
+  dozzle_agent_data:
 ```
 
 :::

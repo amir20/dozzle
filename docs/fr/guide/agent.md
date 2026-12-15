@@ -1,7 +1,7 @@
 ---
 title: Mode agent
 description: Utilisez Dozzle en mode agent pour consulter les logs d'hôtes Docker distants via TLS, organiser les hôtes en groupes et verrouiller les agents avec votre propre certificat.
-sourceHash: bb8cd8b66ad7
+sourceHash: d07827fa62e1
 ---
 
 # Mode agent
@@ -25,7 +25,7 @@ Pour créer un agent Dozzle, lancez Dozzle avec la sous-commande `agent`. Voici 
 ::: code-group
 
 ```sh
-docker run -v /var/run/docker.sock:/var/run/docker.sock -p 7007:7007 amir20/dozzle:latest agent
+docker run -v /var/run/docker.sock:/var/run/docker.sock -v dozzle_agent_data:/data -p 7007:7007 amir20/dozzle:latest agent
 ```
 
 ```yaml [docker-compose.yml]
@@ -35,8 +35,12 @@ services:
     command: agent
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - dozzle_agent_data:/data
     ports:
       - 7007:7007
+
+volumes:
+  dozzle_agent_data:
 ```
 
 :::
