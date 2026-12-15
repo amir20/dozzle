@@ -350,10 +350,14 @@ func (c *Client) StreamStats(ctx context.Context, stats chan<- container.Contain
 	}
 }
 
-func (c *Client) StreamEvents(ctx context.Context, events chan<- container.ContainerEvent) error {
+// StreamEvents calls opened, if set, in its own goroutine once the stream is up.
+func (c *Client) StreamEvents(ctx context.Context, events chan<- container.ContainerEvent, opened func()) error {
 	stream, err := c.client.StreamEvents(ctx, &pb.StreamEventsRequest{WithoutStats: !container.StatsWanted(ctx)})
 	if err != nil {
 		return err
+	}
+	if opened != nil {
+		go opened()
 	}
 
 	for {

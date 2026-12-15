@@ -1,7 +1,7 @@
 ---
 title: 代理模式
 description: 以代理模式运行 Dozzle，通过 TLS 查看远程 Docker 主机的日志，把主机分组管理，并用自己的证书锁定代理。
-sourceHash: 56e447ea6471
+sourceHash: bb8cd8b66ad7
 ---
 
 # 代理模式
@@ -130,6 +130,9 @@ services:
 点击分组名称旁边的合并图标，会打开一个从该分组所有主机汇总的日志视图。合并视图也可以直接通过 `/host-group/<group-name>` 访问。
 
 没有分组的代理行为和以前完全一样，显示在分组区块的下方。
+
+> [!TIP]
+> 代理所在主机上容器的告警由代理自己检查和发送。每次连接时，Dozzle 都会把告警规则发给代理，代理会在 `/data` 里保存一份。如果希望代理在 Dozzle 本身停机期间重启后仍能继续告警（例如两者同时更新），请把 `/data` 挂载到卷上。
 
 ## <Icon icon="mdi:alert-circle-outline" inline /> 常见问题
 

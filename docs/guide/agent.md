@@ -130,6 +130,9 @@ Clicking the merge icon next to a group name opens a combined log view streaming
 
 Agents without a group continue to work exactly as before and appear below grouped sections.
 
+> [!TIP]
+> Alerts on an agent's containers are checked and sent by the agent itself. Dozzle sends the agent its alert rules every time it connects, and the agent keeps a copy in `/data`. Put `/data` on a volume if the agent should keep alerting after a restart while Dozzle itself is down, for example when both update at the same time.
+
 ## <Icon icon="mdi:alert-circle-outline" inline /> Common Issues
 
 ### Agent Not Showing Up

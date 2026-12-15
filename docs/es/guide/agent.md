@@ -1,7 +1,7 @@
 ---
 title: Modo agente
 description: Ejecuta Dozzle en modo agente para ver los logs de hosts Docker remotos por TLS, organizar los hosts en grupos y proteger los agentes con tu propio certificado.
-sourceHash: 56e447ea6471
+sourceHash: bb8cd8b66ad7
 ---
 
 # Modo agente
@@ -130,6 +130,9 @@ La barra lateral mostrará:
 Al pulsar el icono de unir junto al nombre de un grupo se abre una vista de logs combinada con el streaming de todos los hosts de ese grupo. La vista combinada también está disponible directamente en `/host-group/<group-name>`.
 
 Los agentes sin grupo siguen funcionando exactamente igual que antes y aparecen debajo de las secciones agrupadas.
+
+> [!TIP]
+> Las alertas de los contenedores de un agente las comprueba y envía el propio agente. Dozzle le envía sus reglas de alerta cada vez que se conecta, y el agente guarda una copia en `/data`. Pon `/data` en un volumen si el agente debe seguir alertando tras un reinicio mientras Dozzle está caído, por ejemplo cuando ambos se actualizan a la vez.
 
 ## <Icon icon="mdi:alert-circle-outline" inline /> Problemas habituales
 
