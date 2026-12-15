@@ -26,6 +26,9 @@ type service struct {
 	notif    *notificationConfig
 	cloud    *types.CloudConfig
 	cloudSet bool
+	// Set when any stream drops, claimed by the first events stream to reopen,
+	// so one reconnect resends once however many tabs are subscribed.
+	needsResync atomic.Bool
 }
 
 type notificationConfig struct {
@@ -86,7 +89,11 @@ func (a *service) SubscribeStats(ctx context.Context, stats chan<- container.Con
 }
 
 func (a *service) SubscribeEvents(ctx context.Context, events chan<- container.ContainerEvent) {
-	opened := func() { a.resyncConfig(ctx) }
+	opened := func() {
+		if a.needsResync.CompareAndSwap(true, false) {
+			a.resyncConfig(ctx)
+		}
+	}
 	go a.keepStreaming(ctx, "events", func(ctx context.Context) error { return a.client.StreamEvents(ctx, events, opened) })
 }
 
@@ -106,6 +113,7 @@ func (a *service) keepStreaming(ctx context.Context, name string, stream func(co
 		if ctx.Err() != nil || a.client.closed() {
 			return
 		}
+		a.needsResync.Store(true)
 		// A stream that ran a while was healthy, so this is a fresh failure.
 		if time.Since(started) > a.retryMax {
 			backoff = a.retryMin
@@ -235,11 +243,13 @@ func (a *service) resyncConfig(ctx context.Context) {
 	defer a.configMu.Unlock()
 	if a.notif != nil {
 		if err := a.client.UpdateNotificationConfig(ctx, a.notif.subscriptions, a.notif.dispatchers); err != nil {
+			a.needsResync.Store(true)
 			log.Warn().Err(err).Str("endpoint", a.client.endpoint).Msg("could not resync notification config to agent")
 		}
 	}
 	if a.cloudSet {
 		if err := a.client.UpdateCloudConfig(ctx, a.cloud); err != nil {
+			a.needsResync.Store(true)
 			log.Warn().Err(err).Str("endpoint", a.client.endpoint).Msg("could not resync cloud config to agent")
 		}
 	}
