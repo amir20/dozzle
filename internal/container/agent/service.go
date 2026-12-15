@@ -91,7 +91,7 @@ func (a *service) SubscribeStats(ctx context.Context, stats chan<- container.Con
 func (a *service) SubscribeEvents(ctx context.Context, events chan<- container.ContainerEvent) {
 	opened := func() {
 		if a.needsResync.CompareAndSwap(true, false) {
-			a.resyncConfig(ctx)
+			a.resyncConfig()
 		}
 	}
 	go a.keepStreaming(ctx, "events", func(ctx context.Context) error { return a.client.StreamEvents(ctx, events, opened) })
@@ -236,11 +236,14 @@ func (a *service) UpdateCloudConfig(ctx context.Context, cloudConfig *types.Clou
 
 // resyncConfig re-sends the last pushed config. Nothing pushed yet means the
 // hub has not started its notification manager, which broadcasts on its own.
-func (a *service) resyncConfig(ctx context.Context) {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
+// It runs detached: the subscriber that happened to reopen first may be a tab
+// that closes mid-send. A failed send means the agent is gone again, and the
+// drop that follows re-arms it.
+func (a *service) resyncConfig() {
 	a.configMu.Lock()
 	defer a.configMu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 	if a.notif != nil {
 		if err := a.client.UpdateNotificationConfig(ctx, a.notif.subscriptions, a.notif.dispatchers); err != nil {
 			a.needsResync.Store(true)
