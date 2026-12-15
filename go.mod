@@ -16,7 +16,7 @@ require (
 	github.com/moby/moby/api v1.57.1
 	github.com/moby/moby/client v0.6.4
 	github.com/modelcontextprotocol/go-sdk v1.9.1
-	github.com/puzpuzpuz/xsync/v4 v4.5.1
+	github.com/puzpuzpuz/xsync/v4 v4.5.2
 	github.com/rs/zerolog v1.35.1
 	github.com/stretchr/testify v1.12.1
 	github.com/yuin/goldmark/v2 v2.1.17
@@ -39,7 +39,7 @@ require (
 	dario.cat/mergo v1.0.2 // indirect
 	github.com/BurntSushi/toml v1.4.1-0.20240526193622-a339e1f7089c // indirect
 	github.com/Microsoft/go-winio v0.6.2 // indirect
-	github.com/air-verse/air v1.67.5 // indirect
+	github.com/air-verse/air v1.67.6 // indirect
 	github.com/alexflint/go-scalar v1.2.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/containerd/errdefs/pkg v0.3.0 // indirect
