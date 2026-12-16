@@ -110,7 +110,7 @@ func (f *Fake) ContainerCreate(_ context.Context, opts client.ContainerCreateOpt
 	}
 	if opts.NetworkingConfig != nil && len(opts.NetworkingConfig.EndpointsConfig) > 1 {
 		names := slices.Sorted(maps.Keys(opts.NetworkingConfig.EndpointsConfig))
-		return client.ContainerCreateResult{}, fmt.Errorf("Container cannot be connected to network endpoints: %s", strings.Join(names, ", "))
+		return client.ContainerCreateResult{}, fmt.Errorf("container cannot be connected to network endpoints: %s", strings.Join(names, ", "))
 	}
 	n := len(f.Created)
 	id := fmt.Sprintf("new%d", n)
