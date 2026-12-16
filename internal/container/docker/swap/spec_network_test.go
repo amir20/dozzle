@@ -45,7 +45,7 @@ func networkInspect(mode string) dcontainer.InspectResponse {
 // cannot declare any of this itself, and cannot be attached to networks.
 func TestReplacementSpecContainerNetworkMode(t *testing.T) {
 	for _, mode := range []string{"container:abc", "container:some-name"} {
-		spec := ReplacementSpec(networkInspect(mode), nil, "web")
+		spec, _ := ReplacementSpec(networkInspect(mode), nil, "web")
 
 		assert.Nil(t, spec.NetworkingConfig, mode)
 		assert.Empty(t, spec.Config.Hostname, mode)
@@ -59,7 +59,7 @@ func TestReplacementSpecContainerNetworkMode(t *testing.T) {
 }
 
 func TestReplacementSpecHostNetworkMode(t *testing.T) {
-	spec := ReplacementSpec(networkInspect("host"), nil, "web")
+	spec, _ := ReplacementSpec(networkInspect("host"), nil, "web")
 
 	assert.Nil(t, spec.NetworkingConfig)
 	assert.Empty(t, spec.Config.Hostname)
@@ -70,7 +70,7 @@ func TestReplacementSpecHostNetworkMode(t *testing.T) {
 
 // An ordinary bridge container keeps everything it was created with.
 func TestReplacementSpecBridgeKeepsNetworking(t *testing.T) {
-	spec := ReplacementSpec(networkInspect("bridge"), nil, "web")
+	spec, _ := ReplacementSpec(networkInspect("bridge"), nil, "web")
 
 	require.NotNil(t, spec.NetworkingConfig)
 	assert.Equal(t, []string{"web"}, spec.NetworkingConfig.EndpointsConfig["bridge"].Aliases)
@@ -86,7 +86,7 @@ func TestReplacementSpecHostUTSMode(t *testing.T) {
 	old := networkInspect("bridge")
 	old.HostConfig.UTSMode = dcontainer.UTSMode("host")
 
-	spec := ReplacementSpec(old, nil, "web")
+	spec, _ := ReplacementSpec(old, nil, "web")
 
 	assert.Empty(t, spec.Config.Hostname)
 }
@@ -108,25 +108,27 @@ func TestReplacementSpecKeepsMACWithStaticIP(t *testing.T) {
 		IPAMConfig: &network.EndpointIPAMConfig{IPv4Address: netip.MustParseAddr("192.168.3.252")},
 		MacAddress: network.HardwareAddr(mac),
 	}}
-	ep := ReplacementSpec(pinned, nil, "web").NetworkingConfig.EndpointsConfig["vlan3"]
+	spec, _ := ReplacementSpec(pinned, nil, "web")
+	ep := spec.NetworkingConfig.EndpointsConfig["vlan3"]
 	assert.Equal(t, "2e:3a:f4:21:c4:f3", ep.MacAddress.String())
 	assert.Equal(t, "192.168.3.252", ep.IPAMConfig.IPv4Address.String())
 
 	dynamic := networkInspect("bridge")
 	dynamic.NetworkSettings.Networks = map[string]*network.EndpointSettings{"bridge": {MacAddress: network.HardwareAddr(mac)}}
-	ep = ReplacementSpec(dynamic, nil, "web").NetworkingConfig.EndpointsConfig["bridge"]
+	spec, _ = ReplacementSpec(dynamic, nil, "web")
+	ep = spec.NetworkingConfig.EndpointsConfig["bridge"]
 	assert.Empty(t, ep.MacAddress)
 }
 
-func TestReplacementSpecWithNetworksSingleNetwork(t *testing.T) {
-	spec, extra := ReplacementSpecWithNetworks(networkInspect("bridge"), nil, "web")
+func TestReplacementSpecSingleNetwork(t *testing.T) {
+	spec, extra := ReplacementSpec(networkInspect("bridge"), nil, "web")
 	require.NotNil(t, spec.NetworkingConfig)
 	assert.Len(t, spec.NetworkingConfig.EndpointsConfig, 1)
 	assert.Contains(t, spec.NetworkingConfig.EndpointsConfig, "bridge")
 	assert.Empty(t, extra)
 }
 
-func TestReplacementSpecWithNetworksMultipleNetworks(t *testing.T) {
+func TestReplacementSpecMultipleNetworks(t *testing.T) {
 	macStatic, err := net.ParseMAC("2e:3a:f4:21:c4:f3")
 	require.NoError(t, err)
 	macDyn, err := net.ParseMAC("02:42:ac:11:00:09")
@@ -160,7 +162,7 @@ func TestReplacementSpecWithNetworksMultipleNetworks(t *testing.T) {
 		},
 	}
 
-	spec, extra := ReplacementSpecWithNetworks(old, nil, "web")
+	spec, extra := ReplacementSpec(old, nil, "web")
 
 	require.NotNil(t, spec.NetworkingConfig)
 	assert.Equal(t, dcontainer.NetworkMode("net_b"), spec.HostConfig.NetworkMode)
@@ -196,14 +198,14 @@ func TestReplacementSpecWithNetworksMultipleNetworks(t *testing.T) {
 	assert.Equal(t, "runtime-a", old.NetworkSettings.Networks["net_a"].NetworkID)
 }
 
-func TestReplacementSpecWithNetworksDefaultBridgeFallback(t *testing.T) {
+func TestReplacementSpecDefaultBridgeFallback(t *testing.T) {
 	t.Run("default mode keeps bridge primary when attached", func(t *testing.T) {
 		old := networkInspect("default")
 		old.NetworkSettings.Networks = map[string]*network.EndpointSettings{
 			"alpha":  {Aliases: []string{"web"}},
 			"bridge": {Aliases: []string{"web"}},
 		}
-		spec, extra := ReplacementSpecWithNetworks(old, nil, "web")
+		spec, extra := ReplacementSpec(old, nil, "web")
 		assert.Equal(t, dcontainer.NetworkMode("default"), spec.HostConfig.NetworkMode)
 		assert.Equal(t, []string{"bridge"}, keysOf(spec.NetworkingConfig.EndpointsConfig))
 		require.Len(t, extra, 1)
@@ -216,7 +218,7 @@ func TestReplacementSpecWithNetworksDefaultBridgeFallback(t *testing.T) {
 			"zeta":  {Aliases: []string{"web"}},
 			"alpha": {Aliases: []string{"web"}},
 		}
-		spec, extra := ReplacementSpecWithNetworks(old, nil, "web")
+		spec, extra := ReplacementSpec(old, nil, "web")
 		assert.Equal(t, dcontainer.NetworkMode("alpha"), spec.HostConfig.NetworkMode)
 		assert.Equal(t, []string{"alpha"}, keysOf(spec.NetworkingConfig.EndpointsConfig))
 		require.Len(t, extra, 1)
@@ -229,7 +231,7 @@ func TestReplacementSpecWithNetworksDefaultBridgeFallback(t *testing.T) {
 			"net_a": {},
 			"net_b": {},
 		}
-		spec, extra := ReplacementSpecWithNetworks(old, nil, "web")
+		spec, extra := ReplacementSpec(old, nil, "web")
 		assert.Nil(t, spec.NetworkingConfig)
 		assert.Empty(t, extra)
 	})

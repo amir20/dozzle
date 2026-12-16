@@ -191,7 +191,7 @@ func newSwap(cli API, old dcontainer.InspectResponse, opts Options) *swap {
 // by id with the reference it followed kept in ImageRefLabel, and with labels
 // applied (an empty value removes one). oldImage is as Options.OldImage.
 func (s *swap) spec(oldImage *image.InspectResponse, image string, labels map[string]string) (client.ContainerCreateOptions, []NetworkEndpoint) {
-	spec, extra := ReplacementSpecWithNetworks(s.old, oldImage, s.name)
+	spec, extra := ReplacementSpec(s.old, oldImage, s.name)
 	if s.opts.Podman {
 		ForPodman(spec.HostConfig, s.old)
 	}

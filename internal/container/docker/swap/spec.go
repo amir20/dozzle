@@ -76,18 +76,10 @@ type NetworkEndpoint struct {
 //     short-id alias) is not carried over. A static IP is, and so is the MAC
 //     beside it.
 //
-// Docker's ContainerCreate accepts at most one network endpoint; additional
-// networks are returned separately by ReplacementSpecWithNetworks and must be
-// attached with NetworkConnect before ContainerStart.
-func ReplacementSpec(old dcontainer.InspectResponse, oldImage *image.InspectResponse, name string) client.ContainerCreateOptions {
-	spec, _ := ReplacementSpecWithNetworks(old, oldImage, name)
-	return spec
-}
-
-// ReplacementSpecWithNetworks builds the ContainerCreate options for old's
-// replacement along with any additional network endpoints that must be
-// connected via NetworkConnect before starting the container.
-func ReplacementSpecWithNetworks(old dcontainer.InspectResponse, oldImage *image.InspectResponse, name string) (client.ContainerCreateOptions, []NetworkEndpoint) {
+// It returns the replacement on one network and the rest separately, to be
+// attached with ConnectNetworks before ContainerStart: engines before API
+// 1.44 (Docker 25) refuse a create naming more than one network (#5835).
+func ReplacementSpec(old dcontainer.InspectResponse, oldImage *image.InspectResponse, name string) (client.ContainerCreateOptions, []NetworkEndpoint) {
 	cfg := dcontainer.Config{}
 	if old.Config != nil {
 		cfg = *old.Config

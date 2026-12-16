@@ -542,7 +542,7 @@ func (d *Client) ContainerCreate(ctx context.Context, inspectResp docker.Inspect
 	if d.host.Runtime == "podman" {
 		inspectResp = swap.WithPodmanKeepID(ctx, d.cli, inspectResp)
 	}
-	spec, extra := swap.ReplacementSpecWithNetworks(inspectResp, oldImage, name)
+	spec, extra := swap.ReplacementSpec(inspectResp, oldImage, name)
 	if d.host.Runtime == "podman" {
 		swap.ForPodman(spec.HostConfig, inspectResp)
 	}
