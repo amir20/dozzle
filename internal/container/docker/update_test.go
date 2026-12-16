@@ -14,6 +14,7 @@ import (
 	"github.com/amir20/dozzle/internal/container/docker/swap/swaptest"
 	docker_types "github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/image"
+	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/client"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -290,4 +291,65 @@ func TestUpdateRecordedAfterRequestCancelled(t *testing.T) {
 	require.True(t, ok, "the update is recorded")
 	assert.Equal(t, container.UpdateSourceDozzle, record.Source)
 	assert.Equal(t, appID[:12], record.OldID)
+}
+
+func multiNetInspect() docker_types.InspectResponse {
+	old := appInspect(nil)
+	old.HostConfig.NetworkMode = "net_b"
+	old.NetworkSettings = &docker_types.NetworkSettings{
+		Networks: map[string]*network.EndpointSettings{
+			"net_a": {Aliases: []string{"app", "api"}},
+			"net_b": {Aliases: []string{"app"}},
+			"net_c": {Aliases: []string{"app", "metrics"}},
+		},
+	}
+	return old
+}
+
+func TestUpdateContainerMultiNetwork(t *testing.T) {
+	cli := newUpdateClient(t, multiNetInspect())
+	run := runUpdate(cli)
+
+	require.NoError(t, run.err)
+	assert.True(t, run.updated)
+	assert.Equal(t, []string{"pulling", "recreating", "verifying", "done"}, run.statuses)
+	assert.Equal(t, []string{
+		"rename " + appID + " app-dozzle-old-abc000000000",
+		"create app",
+		"connect new1 net_a",
+		"connect new1 net_c",
+		"stop " + appID,
+		"start new1",
+		"remove " + appID,
+	}, cli.engine.Calls)
+
+	require.Len(t, cli.engine.Created, 1)
+	assert.Len(t, cli.engine.Created[0].NetworkingConfig.EndpointsConfig, 1)
+	assert.Contains(t, cli.engine.Created[0].NetworkingConfig.EndpointsConfig, "net_b")
+	require.Len(t, cli.engine.Connected, 2)
+	assert.Equal(t, "net_a", cli.engine.Connected[0].Network)
+	assert.Equal(t, []string{"app", "api"}, cli.engine.Connected[0].Endpoint.Aliases)
+	assert.Equal(t, "net_c", cli.engine.Connected[1].Network)
+}
+
+func TestUpdateContainerMultiNetworkRollbackOnConnectFailure(t *testing.T) {
+	cli := newUpdateClient(t, multiNetInspect())
+	cli.engine.NetworkConnectErrFor = map[string]error{"net_c": errors.New("network net_c not found")}
+	run := runUpdate(cli)
+
+	require.ErrorContains(t, run.err, "update rolled back")
+	require.ErrorContains(t, run.err, "connect network net_c")
+	assert.False(t, run.updated)
+	assert.Equal(t, []string{"pulling", "recreating", "rolled-back"}, run.statuses)
+	assert.Equal(t, []string{
+		"rename " + appID + " app-dozzle-old-abc000000000",
+		"create app",
+		"connect new1 net_a",
+		"connect new1 net_c",
+		"remove new1",
+		"rename " + appID + " app",
+	}, cli.engine.Calls)
+	require.NotNil(t, run.last.Result)
+	assert.True(t, run.last.Result.RolledBack)
+	assert.Equal(t, appID[:12], run.last.Result.NewID)
 }

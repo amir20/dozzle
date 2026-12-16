@@ -5,6 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net"
+	"net/netip"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -42,7 +46,11 @@ type fakeDocker struct {
 	createErr   error
 	startErrFor string // container id whose start fails
 	created     []client.ContainerCreateOptions
-	forced      []string // ids removed with Force
+	connected   []NetworkEndpoint
+	connectErr  map[string]error // network name -> error on NetworkConnect
+	// connectErrOnCall fails NetworkConnect on the Nth 1-based call across the fake.
+	connectErrOnCall int
+	forced           []string // ids removed with Force
 	// goneAfter makes an inspect of that id report it still present for that
 	// many calls, the way a --rm removal still in progress does.
 	goneAfter map[string]int
@@ -107,6 +115,10 @@ func (f *fakeDocker) ContainerCreate(_ context.Context, opts client.ContainerCre
 		f.createErr = nil
 		return client.ContainerCreateResult{}, err
 	}
+	if opts.NetworkingConfig != nil && len(opts.NetworkingConfig.EndpointsConfig) > 1 {
+		names := slices.Sorted(maps.Keys(opts.NetworkingConfig.EndpointsConfig))
+		return client.ContainerCreateResult{}, fmt.Errorf("Container cannot be connected to network endpoints: %s", strings.Join(names, ", "))
+	}
 	id := fmt.Sprintf("new%d", len(f.created))
 	state := f.newState
 	if state == nil {
@@ -155,6 +167,18 @@ func (f *fakeDocker) ContainerRemove(_ context.Context, id string, opts client.C
 	}
 	delete(f.containers, id)
 	return client.ContainerRemoveResult{}, nil
+}
+
+func (f *fakeDocker) NetworkConnect(_ context.Context, networkID string, opts client.NetworkConnectOptions) (client.NetworkConnectResult, error) {
+	f.record("connect %s %s", opts.Container, networkID)
+	f.connected = append(f.connected, NetworkEndpoint{Name: networkID, Endpoint: opts.EndpointConfig})
+	if f.connectErrOnCall > 0 && len(f.connected) == f.connectErrOnCall {
+		return client.NetworkConnectResult{}, fmt.Errorf("connect boom on %s", networkID)
+	}
+	if err := f.connectErr[networkID]; err != nil {
+		return client.NetworkConnectResult{}, err
+	}
+	return client.NetworkConnectResult{}, nil
 }
 
 func appContainer() dcontainer.InspectResponse {
@@ -215,7 +239,7 @@ func swapApp(f *fakeDocker, opts Options) (Result, error) {
 func TestReplacementSpec(t *testing.T) {
 	old := appContainer()
 	img := oldImage()
-	spec := ReplacementSpec(old, &img, "dozzle")
+	spec, _ := ReplacementSpec(old, &img, "dozzle")
 
 	assert.Equal(t, "dozzle", spec.Name)
 	assert.Equal(t, "amir20/dozzle:latest", spec.Config.Image)
@@ -248,7 +272,7 @@ func TestReplacementSpecSharedNamespace(t *testing.T) {
 	old := appContainer()
 	old.HostConfig.NetworkMode = "container:vpn"
 	old.HostConfig.PortBindings = nil
-	spec := ReplacementSpec(old, nil, "dozzle")
+	spec, _ := ReplacementSpec(old, nil, "dozzle")
 	assert.Nil(t, spec.NetworkingConfig)
 	assert.Empty(t, spec.Config.Hostname)
 }
@@ -389,7 +413,7 @@ func TestSwapRunsGivenImage(t *testing.T) {
 	assert.Equal(t, "amir20/dozzle:latest", ImageRef(spec.Config), "the replacement still follows its tag")
 
 	// Swapping it forward again drops the pin.
-	again := ReplacementSpec(dcontainer.InspectResponse{ID: "new1", Config: spec.Config, HostConfig: spec.HostConfig}, nil, "dozzle")
+	again, _ := ReplacementSpec(dcontainer.InspectResponse{ID: "new1", Config: spec.Config, HostConfig: spec.HostConfig}, nil, "dozzle")
 	assert.Equal(t, "amir20/dozzle:latest", again.Config.Image)
 	assert.NotContains(t, again.Config.Labels, ImageRefLabel)
 }
@@ -720,4 +744,148 @@ func TestCleanupImage(t *testing.T) {
 			assert.Equal(t, tt.removed, f.removedImages)
 		})
 	}
+}
+
+func multiNetAppContainer() dcontainer.InspectResponse {
+	old := appContainer()
+	mac, err := net.ParseMAC("2e:3a:f4:21:c4:f3")
+	if err != nil {
+		panic(err)
+	}
+	old.HostConfig.NetworkMode = "net_b"
+	old.NetworkSettings = &dcontainer.NetworkSettings{
+		Networks: map[string]*network.EndpointSettings{
+			"net_a": {
+				Aliases:    []string{"dozzle", old.ID[:12]},
+				IPAMConfig: &network.EndpointIPAMConfig{IPv4Address: netip.MustParseAddr("172.21.0.5")},
+				MacAddress: network.HardwareAddr(mac),
+				GwPriority: 10,
+				NetworkID:  "rt-a",
+				EndpointID: "ep-a",
+			},
+			"net_b": {
+				Aliases:    []string{"dozzle", old.ID[:12]},
+				NetworkID:  "rt-b",
+				EndpointID: "ep-b",
+			},
+			"net_c": {
+				Aliases:    []string{"dozzle-metrics", old.ID[:12]},
+				MacAddress: network.HardwareAddr(mac),
+				DriverOpts: map[string]string{"mtu": "1400"},
+				Links:      []string{"prom:prom"},
+				NetworkID:  "rt-c",
+				EndpointID: "ep-c",
+			},
+		},
+	}
+	return old
+}
+
+func TestSwapSingleNetworkDoesNotCallNetworkConnect(t *testing.T) {
+	fastTimings(t)
+	f := newFake()
+	_, err := swapApp(f, Options{})
+	require.NoError(t, err)
+	assert.Empty(t, f.connected)
+	require.NotNil(t, f.created[0].NetworkingConfig)
+	assert.Len(t, f.created[0].NetworkingConfig.EndpointsConfig, 1)
+}
+
+func TestSwapMultiNetworkConnectsAdditionalBeforeStart(t *testing.T) {
+	fastTimings(t)
+	f := newFake()
+	f.containers[appID] = multiNetAppContainer()
+
+	result, err := swapApp(f, Options{})
+	require.NoError(t, err)
+	assert.Equal(t, Result{NewID: "new1", OldStopped: true}, result)
+	assert.Equal(t, []string{
+		"rename " + appID + " dozzle-dozzle-old-aaaaaaaaaaaa",
+		"create dozzle",
+		"connect new1 net_a",
+		"connect new1 net_c",
+		"stop " + appID,
+		"start new1",
+		"remove " + appID + " volumes=false",
+	}, f.calls)
+
+	require.Len(t, f.created, 1)
+	require.NotNil(t, f.created[0].NetworkingConfig)
+	assert.Equal(t, []string{"dozzle"}, f.created[0].NetworkingConfig.EndpointsConfig["net_b"].Aliases)
+	assert.Len(t, f.created[0].NetworkingConfig.EndpointsConfig, 1)
+
+	require.Len(t, f.connected, 2)
+	assert.Equal(t, "net_a", f.connected[0].Name)
+	assert.Equal(t, []string{"dozzle"}, f.connected[0].Endpoint.Aliases)
+	assert.Equal(t, "172.21.0.5", f.connected[0].Endpoint.IPAMConfig.IPv4Address.String())
+	assert.Equal(t, "2e:3a:f4:21:c4:f3", f.connected[0].Endpoint.MacAddress.String())
+	assert.Equal(t, 10, f.connected[0].Endpoint.GwPriority)
+
+	assert.Equal(t, "net_c", f.connected[1].Name)
+	assert.Equal(t, []string{"dozzle-metrics"}, f.connected[1].Endpoint.Aliases)
+	assert.Empty(t, f.connected[1].Endpoint.MacAddress)
+	assert.Equal(t, map[string]string{"mtu": "1400"}, f.connected[1].Endpoint.DriverOpts)
+	assert.Equal(t, []string{"prom:prom"}, f.connected[1].Endpoint.Links)
+}
+
+func TestSwapRollbackOnNetworkConnectFailure(t *testing.T) {
+	fastTimings(t)
+	f := newFake()
+	f.containers[appID] = multiNetAppContainer()
+	f.connectErr = map[string]error{"net_c": errors.New("network net_c not found")}
+
+	result, err := swapApp(f, Options{})
+	require.ErrorContains(t, err, "connect network net_c")
+	assert.Equal(t, Result{RolledBack: true, RestoredID: appID, OldStopped: false}, result)
+	assert.Equal(t, []string{
+		"rename " + appID + " dozzle-dozzle-old-aaaaaaaaaaaa",
+		"create dozzle",
+		"connect new1 net_a",
+		"connect new1 net_c",
+		"remove new1 volumes=false",
+		"rename " + appID + " dozzle",
+	}, f.calls, "old container was never stopped and replacement is removed")
+	assert.Equal(t, []string{"new1"}, f.forced)
+}
+
+func TestSwapAutoRemoveRollbackReconnectsExtraNetworks(t *testing.T) {
+	fastTimings(t)
+	f := newFake()
+	old := multiNetAppContainer()
+	old.HostConfig.AutoRemove = true
+	f.containers[appID] = old
+	f.startErrFor = "new1"
+
+	result, err := swapApp(f, Options{})
+	require.ErrorContains(t, err, "start replacement")
+	assert.Equal(t, Result{RolledBack: true, RestoredID: "new2", OldStopped: true}, result)
+	assert.Equal(t, []string{
+		"rename " + appID + " dozzle-dozzle-old-aaaaaaaaaaaa",
+		"create dozzle",
+		"connect new1 net_a",
+		"connect new1 net_c",
+		"stop " + appID,
+		"start new1",
+		"remove new1 volumes=false",
+		"create dozzle",
+		"connect new2 net_a",
+		"connect new2 net_c",
+		"start new2",
+	}, f.calls)
+}
+
+func TestSwapAutoRemoveRollbackNetworkConnectFailureCleansUp(t *testing.T) {
+	fastTimings(t)
+	f := newFake()
+	old := multiNetAppContainer()
+	old.HostConfig.AutoRemove = true
+	f.containers[appID] = old
+	f.startErrFor = "new1"
+	f.connectErrOnCall = 3 // 1st and 2nd are forward (net_a, net_c); 3rd is rollback (net_a)
+
+	result, err := swapApp(f, Options{})
+	require.ErrorContains(t, err, "rollback failed: recreate old container: connect network net_a")
+	assert.Equal(t, Result{OldStopped: true}, result)
+	assert.Equal(t, []string{"new1", "new2"}, f.forced)
+	assert.NotContains(t, f.calls, "start new2")
 }

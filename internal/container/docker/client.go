@@ -61,6 +61,7 @@ type CLI interface {
 	VolumePrune(ctx context.Context, options client.VolumePruneOptions) (client.VolumePruneResult, error)
 	BuildCachePrune(ctx context.Context, opts client.BuildCachePruneOptions) (client.BuildCachePruneResult, error)
 	NetworkInspect(ctx context.Context, networkID string, options client.NetworkInspectOptions) (client.NetworkInspectResult, error)
+	NetworkConnect(ctx context.Context, networkID string, options client.NetworkConnectOptions) (client.NetworkConnectResult, error)
 	VolumeInspect(ctx context.Context, volumeID string, options client.VolumeInspectOptions) (client.VolumeInspectResult, error)
 }
 
@@ -541,12 +542,18 @@ func (d *Client) ContainerCreate(ctx context.Context, inspectResp docker.Inspect
 	if d.host.Runtime == "podman" {
 		inspectResp = swap.WithPodmanKeepID(ctx, d.cli, inspectResp)
 	}
-	spec := swap.ReplacementSpec(inspectResp, oldImage, name)
+	spec, extra := swap.ReplacementSpec(inspectResp, oldImage, name)
 	if d.host.Runtime == "podman" {
 		swap.ForPodman(spec.HostConfig, inspectResp)
 	}
 	resp, err := d.cli.ContainerCreate(ctx, spec)
 	if err != nil {
+		return "", err
+	}
+	if err := swap.ConnectNetworks(ctx, d.cli, resp.ID, extra); err != nil {
+		if _, rmErr := d.cli.ContainerRemove(ctx, resp.ID, client.ContainerRemoveOptions{Force: true}); rmErr != nil {
+			log.Warn().Err(rmErr).Str("id", shortID(resp.ID)).Msg("unable to remove container after network connect failed")
+		}
 		return "", err
 	}
 	return resp.ID, nil

@@ -61,6 +61,21 @@ type API interface {
 	ContainerStop(ctx context.Context, containerID string, options client.ContainerStopOptions) (client.ContainerStopResult, error)
 	ContainerRename(ctx context.Context, containerID string, options client.ContainerRenameOptions) (client.ContainerRenameResult, error)
 	ContainerRemove(ctx context.Context, containerID string, options client.ContainerRemoveOptions) (client.ContainerRemoveResult, error)
+	NetworkConnect(ctx context.Context, networkID string, options client.NetworkConnectOptions) (client.NetworkConnectResult, error)
+}
+
+// ConnectNetworks attaches id to each additional network in order before the
+// container starts, stopping at the first failure.
+func ConnectNetworks(ctx context.Context, cli API, id string, networks []NetworkEndpoint) error {
+	for _, n := range networks {
+		if _, err := cli.NetworkConnect(ctx, n.Name, client.NetworkConnectOptions{
+			Container:      id,
+			EndpointConfig: n.Endpoint,
+		}); err != nil {
+			return fmt.Errorf("connect network %s: %w", n.Name, err)
+		}
+	}
+	return nil
 }
 
 // Options tune one swap. The zero value replaces the container on whatever its
@@ -173,13 +188,17 @@ func newSwap(cli API, old dcontainer.InspectResponse, opts Options) *swap {
 // spec is the container to create in place of old: on image when set, pinned
 // by id with the reference it followed kept in ImageRefLabel, and with labels
 // applied (an empty value removes one). oldImage is as Options.OldImage.
-func (s *swap) spec(oldImage *image.InspectResponse, image string, labels map[string]string) client.ContainerCreateOptions {
-	spec := ReplacementSpec(s.old, oldImage, s.name)
+func (s *swap) spec(oldImage *image.InspectResponse, image string, labels map[string]string) (client.ContainerCreateOptions, []NetworkEndpoint) {
+	spec, extra := ReplacementSpec(s.old, oldImage, s.name)
 	if s.opts.Podman {
 		ForPodman(spec.HostConfig, s.old)
 	}
 	if s.opts.NetworkMode != "" {
 		spec.HostConfig.NetworkMode = dcontainer.NetworkMode(s.opts.NetworkMode)
+		if isSharedNetworkMode(s.opts.NetworkMode) {
+			spec.NetworkingConfig = nil
+			extra = nil
+		}
 	}
 	if image != "" {
 		if ref := spec.Config.Image; ref != "" && !IsImageID(ref) {
@@ -200,7 +219,7 @@ func (s *swap) spec(oldImage *image.InspectResponse, image string, labels map[st
 		}
 		spec.Config.Labels[k] = v
 	}
-	return spec
+	return spec, extra
 }
 
 func (s *swap) forward(ctx context.Context) error {
@@ -211,11 +230,18 @@ func (s *swap) forward(ctx context.Context) error {
 	s.renamed = true
 
 	s.logger.Info().Msg(s.prefix + ": creating replacement")
-	created, err := s.cli.ContainerCreate(ctx, s.spec(s.opts.OldImage, s.opts.Image, s.opts.Labels))
+	spec, extra := s.spec(s.opts.OldImage, s.opts.Image, s.opts.Labels)
+	created, err := s.cli.ContainerCreate(ctx, spec)
 	if err != nil {
 		return fmt.Errorf("create replacement: %w", err)
 	}
 	s.newID = created.ID
+	if len(extra) > 0 {
+		s.logger.Info().Int("extraNetworks", len(extra)).Msg(s.prefix + ": connecting additional networks")
+		if err := ConnectNetworks(ctx, s.cli, s.newID, extra); err != nil {
+			return err
+		}
+	}
 
 	s.logger.Info().Msg(s.prefix + ": stopping old container")
 	if _, err := s.cli.ContainerStop(ctx, s.old.ID, client.ContainerStopOptions{}); err != nil && !isNotFound(err) {
@@ -306,10 +332,16 @@ func (s *swap) rollback(ctx context.Context) error {
 	if s.oldGone {
 		// A --rm container removed itself on stop. Rebuild it on the image it
 		// was running; its volumes are still there, held by name.
-		spec := s.spec(nil, s.old.Image, nil)
+		spec, extra := s.spec(nil, s.old.Image, nil)
 		s.logger.Info().Str("image", shortID(s.old.Image)).Msg("rollback: recreating old container")
 		created, err := s.cli.ContainerCreate(ctx, spec)
 		if err != nil {
+			return fmt.Errorf("recreate old container: %w", err)
+		}
+		if err := ConnectNetworks(ctx, s.cli, created.ID, extra); err != nil {
+			if _, rmErr := s.cli.ContainerRemove(ctx, created.ID, client.ContainerRemoveOptions{Force: true}); rmErr != nil && !isNotFound(rmErr) {
+				s.logger.Warn().Err(rmErr).Str("id", shortID(created.ID)).Msg("rollback: unable to remove partially recreated container")
+			}
 			return fmt.Errorf("recreate old container: %w", err)
 		}
 		s.restoredID = created.ID

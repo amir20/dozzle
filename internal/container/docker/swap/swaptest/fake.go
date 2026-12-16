@@ -6,6 +6,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -13,6 +16,7 @@ import (
 	"github.com/amir20/dozzle/internal/container/docker/swap"
 	dcontainer "github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/image"
+	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/client"
 )
 
@@ -40,6 +44,10 @@ type Fake struct {
 	StartErrFor string
 	// CreateErr fails the next create.
 	CreateErr error
+	// Connected records every NetworkConnect call in order.
+	Connected []NetworkConnectCall
+	// NetworkConnectErrFor fails NetworkConnect for the named network.
+	NetworkConnectErrFor map[string]error
 
 	// Images are what an image inspect finds, by id.
 	Images map[string]image.InspectResponse
@@ -47,6 +55,13 @@ type Fake struct {
 	RemovedImages []string
 	// ImageRemoveErr fails every image removal.
 	ImageRemoveErr error
+}
+
+// NetworkConnectCall records one NetworkConnect request.
+type NetworkConnectCall struct {
+	Network   string
+	Container string
+	Endpoint  *network.EndpointSettings
 }
 
 var _ swap.API = (*Fake)(nil)
@@ -92,6 +107,10 @@ func (f *Fake) ContainerCreate(_ context.Context, opts client.ContainerCreateOpt
 		err := f.CreateErr
 		f.CreateErr = nil
 		return client.ContainerCreateResult{}, err
+	}
+	if opts.NetworkingConfig != nil && len(opts.NetworkingConfig.EndpointsConfig) > 1 {
+		names := slices.Sorted(maps.Keys(opts.NetworkingConfig.EndpointsConfig))
+		return client.ContainerCreateResult{}, fmt.Errorf("container cannot be connected to network endpoints: %s", strings.Join(names, ", "))
 	}
 	n := len(f.Created)
 	id := fmt.Sprintf("new%d", n)
@@ -139,6 +158,21 @@ func (f *Fake) ContainerRemove(_ context.Context, id string, _ client.ContainerR
 	f.record("remove %s", id)
 	delete(f.Containers, id)
 	return client.ContainerRemoveResult{}, nil
+}
+
+func (f *Fake) NetworkConnect(_ context.Context, networkID string, opts client.NetworkConnectOptions) (client.NetworkConnectResult, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.record("connect %s %s", opts.Container, networkID)
+	f.Connected = append(f.Connected, NetworkConnectCall{
+		Network:   networkID,
+		Container: opts.Container,
+		Endpoint:  opts.EndpointConfig,
+	})
+	if err := f.NetworkConnectErrFor[networkID]; err != nil {
+		return client.NetworkConnectResult{}, err
+	}
+	return client.NetworkConnectResult{}, nil
 }
 
 func (f *Fake) ImageInspect(_ context.Context, id string, _ ...client.ImageInspectOption) (client.ImageInspectResult, error) {

@@ -55,6 +55,13 @@ func shortID(id string) string {
 	return id
 }
 
+// NetworkEndpoint pairs a network name with the sanitized endpoint config to
+// attach to it.
+type NetworkEndpoint struct {
+	Name     string
+	Endpoint *network.EndpointSettings
+}
+
 // ReplacementSpec turns the inspect of the running container into the create
 // request for its replacement on newImage. Both self-update and the ordinary
 // container Update action (internal/container/docker) recreate through it.
@@ -68,7 +75,11 @@ func shortID(id string) string {
 //   - runtime state (hostname from the old id, dynamic IPs and MACs, the
 //     short-id alias) is not carried over. A static IP is, and so is the MAC
 //     beside it.
-func ReplacementSpec(old dcontainer.InspectResponse, oldImage *image.InspectResponse, name string) client.ContainerCreateOptions {
+//
+// It returns the replacement on one network and the rest separately, to be
+// attached with ConnectNetworks before ContainerStart: engines before API
+// 1.44 (Docker 25) refuse a create naming more than one network (#5835).
+func ReplacementSpec(old dcontainer.InspectResponse, oldImage *image.InspectResponse, name string) (client.ContainerCreateOptions, []NetworkEndpoint) {
 	cfg := dcontainer.Config{}
 	if old.Config != nil {
 		cfg = *old.Config
@@ -125,42 +136,88 @@ func ReplacementSpec(old dcontainer.InspectResponse, oldImage *image.InspectResp
 	sharesNamespace := sanitizeNetworkMode(&cfg, &hc)
 	hc.Mounts = preserveVolumes(old, &cfg, hc.Binds, hc.Mounts)
 
-	var networking *network.NetworkingConfig
-	if !sharesNamespace && old.NetworkSettings != nil && len(old.NetworkSettings.Networks) > 0 {
-		endpoints := make(map[string]*network.EndpointSettings, len(old.NetworkSettings.Networks))
-		for netName, ep := range old.NetworkSettings.Networks {
-			if ep == nil {
-				endpoints[netName] = &network.EndpointSettings{}
-				continue
-			}
-			settings := &network.EndpointSettings{
-				// Older engines list the container's short id as an alias; the
-				// new container gets its own.
-				Aliases:    slices.DeleteFunc(slices.Clone(ep.Aliases), func(a string) bool { return strings.HasPrefix(old.ID, a) && len(a) >= 12 }),
-				IPAMConfig: ep.IPAMConfig,
-				Links:      ep.Links,
-				DriverOpts: ep.DriverOpts,
-				GwPriority: ep.GwPriority,
-			}
-			// Inspect shows the MAC in use, not whether it was asked for, so it
-			// is kept only beside a static IP: the same IP behind a new MAC
-			// reads as an address conflict to routers and IDSes (#5652). The
-			// old container is stopped before the replacement starts, so the
-			// engine never sees the MAC twice.
-			if hasStaticIP(ep.IPAMConfig) {
-				settings.MacAddress = ep.MacAddress
-			}
-			endpoints[netName] = settings
-		}
-		networking = &network.NetworkingConfig{EndpointsConfig: endpoints}
-	}
+	networking, extra := splitNetworkEndpoints(old, &hc, sharesNamespace)
 
 	return client.ContainerCreateOptions{
 		Name:             name,
 		Config:           &cfg,
 		HostConfig:       &hc,
 		NetworkingConfig: networking,
+	}, extra
+}
+
+func splitNetworkEndpoints(old dcontainer.InspectResponse, hc *dcontainer.HostConfig, sharesNamespace bool) (*network.NetworkingConfig, []NetworkEndpoint) {
+	if sharesNamespace || old.NetworkSettings == nil || len(old.NetworkSettings.Networks) == 0 {
+		return nil, nil
 	}
+
+	endpoints := make(map[string]*network.EndpointSettings, len(old.NetworkSettings.Networks))
+	for netName, ep := range old.NetworkSettings.Networks {
+		endpoints[netName] = sanitizeEndpoint(old.ID, ep)
+	}
+
+	names := slices.Sorted(maps.Keys(endpoints))
+	primary := primaryNetwork(hc.NetworkMode, endpoints, names)
+	// If the container's recorded NetworkMode (e.g. "default" after disconnecting
+	// bridge) is not among its attached networks, align HostConfig.NetworkMode
+	// with the chosen primary network so ContainerCreate attaches only it.
+	if string(hc.NetworkMode) != primary && !((hc.NetworkMode == "" || hc.NetworkMode == "default") && primary == "bridge") {
+		hc.NetworkMode = dcontainer.NetworkMode(primary)
+	}
+
+	networking := &network.NetworkingConfig{
+		EndpointsConfig: map[string]*network.EndpointSettings{primary: endpoints[primary]},
+	}
+
+	var extra []NetworkEndpoint
+	for _, netName := range names {
+		if netName == primary {
+			continue
+		}
+		extra = append(extra, NetworkEndpoint{Name: netName, Endpoint: endpoints[netName]})
+	}
+	return networking, extra
+}
+
+func primaryNetwork(mode dcontainer.NetworkMode, endpoints map[string]*network.EndpointSettings, sortedNames []string) string {
+	m := string(mode)
+	if _, ok := endpoints[m]; ok {
+		return m
+	}
+	if m == "" || m == "default" {
+		if _, ok := endpoints["bridge"]; ok {
+			return "bridge"
+		}
+	}
+	return sortedNames[0]
+}
+
+func sanitizeEndpoint(oldID string, ep *network.EndpointSettings) *network.EndpointSettings {
+	if ep == nil {
+		return &network.EndpointSettings{}
+	}
+	var ipam *network.EndpointIPAMConfig
+	if ep.IPAMConfig != nil {
+		ipam = ep.IPAMConfig.Copy()
+	}
+	settings := &network.EndpointSettings{
+		// Older engines list the container's short id as an alias; the
+		// new container gets its own.
+		Aliases:    slices.DeleteFunc(slices.Clone(ep.Aliases), func(a string) bool { return strings.HasPrefix(oldID, a) && len(a) >= 12 }),
+		IPAMConfig: ipam,
+		Links:      slices.Clone(ep.Links),
+		DriverOpts: maps.Clone(ep.DriverOpts),
+		GwPriority: ep.GwPriority,
+	}
+	// Inspect shows the MAC in use, not whether it was asked for, so it
+	// is kept only beside a static IP: the same IP behind a new MAC
+	// reads as an address conflict to routers and IDSes (#5652). The
+	// old container is stopped before the replacement starts, so the
+	// engine never sees the MAC twice.
+	if hasStaticIP(ep.IPAMConfig) {
+		settings.MacAddress = ep.MacAddress
+	}
+	return settings
 }
 
 // ForPodman adjusts a replacement's host config for a Podman engine, given
@@ -266,6 +323,10 @@ func preserveVolumes(old dcontainer.InspectResponse, cfg *dcontainer.Config, bin
 		cfg.Volumes = nil
 	}
 	return result
+}
+
+func isSharedNetworkMode(mode string) bool {
+	return mode == "host" || mode == "container" || strings.HasPrefix(mode, "container:")
 }
 
 // sanitizeNetworkMode strips what inspect reports but create rejects for a
