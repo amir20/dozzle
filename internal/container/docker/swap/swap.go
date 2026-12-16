@@ -66,9 +66,7 @@ type API interface {
 
 // ConnectNetworks attaches id to each additional network in order before the
 // container starts, stopping at the first failure.
-func ConnectNetworks(ctx context.Context, cli interface {
-	NetworkConnect(ctx context.Context, networkID string, options client.NetworkConnectOptions) (client.NetworkConnectResult, error)
-}, id string, networks []NetworkEndpoint) error {
+func ConnectNetworks(ctx context.Context, cli API, id string, networks []NetworkEndpoint) error {
 	for _, n := range networks {
 		if _, err := cli.NetworkConnect(ctx, n.Name, client.NetworkConnectOptions{
 			Container:      id,
