@@ -85,6 +85,26 @@ func (m *mockedProxy) ContainerRestart(ctx context.Context, containerID string, 
 	return client.ContainerRestartResult{}, args.Error(0)
 }
 
+func (m *mockedProxy) ImageInspect(ctx context.Context, imageID string, opts ...client.ImageInspectOption) (client.ImageInspectResult, error) {
+	args := m.Called(ctx, imageID)
+	return args.Get(0).(client.ImageInspectResult), args.Error(1)
+}
+
+func (m *mockedProxy) ContainerCreate(ctx context.Context, options client.ContainerCreateOptions) (client.ContainerCreateResult, error) {
+	args := m.Called(ctx, options)
+	return args.Get(0).(client.ContainerCreateResult), args.Error(1)
+}
+
+func (m *mockedProxy) ContainerRemove(ctx context.Context, containerID string, options client.ContainerRemoveOptions) (client.ContainerRemoveResult, error) {
+	args := m.Called(ctx, containerID, options)
+	return client.ContainerRemoveResult{}, args.Error(0)
+}
+
+func (m *mockedProxy) NetworkConnect(ctx context.Context, networkID string, options client.NetworkConnectOptions) (client.NetworkConnectResult, error) {
+	args := m.Called(ctx, networkID, options)
+	return client.NetworkConnectResult{}, args.Error(0)
+}
+
 func Test_dockerClient_ListContainers_null(t *testing.T) {
 	proxy := new(mockedProxy)
 	proxy.On("ContainerList", mock.Anything, mock.Anything).Return(nil, nil)
@@ -743,4 +763,63 @@ func Test_newContainerFromJSON_portWithoutHostIP(t *testing.T) {
 	}, "localhost")
 
 	assert.Equal(t, []string{":5432->5432/tcp"}, c.Ports)
+}
+
+func Test_dockerClient_ContainerCreate_multiNetwork(t *testing.T) {
+	proxy := new(mockedProxy)
+	proxy.On("ImageInspect", mock.Anything, "old-img").Return(client.ImageInspectResult{}, errors.New("missing"))
+	proxy.On("ContainerCreate", mock.Anything, mock.MatchedBy(func(opts client.ContainerCreateOptions) bool {
+		return opts.Name == "web" &&
+			opts.NetworkingConfig != nil &&
+			len(opts.NetworkingConfig.EndpointsConfig) == 1 &&
+			opts.NetworkingConfig.EndpointsConfig["net1"] != nil
+	})).Return(client.ContainerCreateResult{ID: "new-id"}, nil)
+	proxy.On("NetworkConnect", mock.Anything, "net2", client.NetworkConnectOptions{
+		Container:      "new-id",
+		EndpointConfig: &network.EndpointSettings{Aliases: []string{"web"}},
+	}).Return(nil)
+
+	c := &Client{cli: proxy, host: container.Host{ID: "localhost"}}
+	id, err := c.ContainerCreate(context.Background(), docker.InspectResponse{
+		ID:         "1111111111110000000000000000000000000000000000000000000000000000",
+		Image:      "old-img",
+		Config:     &docker.Config{Image: "nginx:latest"},
+		HostConfig: &docker.HostConfig{NetworkMode: "net1"},
+		NetworkSettings: &docker.NetworkSettings{
+			Networks: map[string]*network.EndpointSettings{
+				"net1": {Aliases: []string{"web"}},
+				"net2": {Aliases: []string{"web"}},
+			},
+		},
+	}, "web")
+
+	require.NoError(t, err)
+	assert.Equal(t, "new-id", id)
+	proxy.AssertExpectations(t)
+}
+
+func Test_dockerClient_ContainerCreate_networkConnectFailure(t *testing.T) {
+	proxy := new(mockedProxy)
+	proxy.On("ImageInspect", mock.Anything, "old-img").Return(client.ImageInspectResult{}, errors.New("missing"))
+	proxy.On("ContainerCreate", mock.Anything, mock.Anything).Return(client.ContainerCreateResult{ID: "new-id"}, nil)
+	proxy.On("NetworkConnect", mock.Anything, "net2", mock.Anything).Return(errors.New("network gone"))
+	proxy.On("ContainerRemove", mock.Anything, "new-id", client.ContainerRemoveOptions{Force: true}).Return(nil)
+
+	c := &Client{cli: proxy, host: container.Host{ID: "localhost"}}
+	id, err := c.ContainerCreate(context.Background(), docker.InspectResponse{
+		ID:         "1111111111110000000000000000000000000000000000000000000000000000",
+		Image:      "old-img",
+		Config:     &docker.Config{Image: "nginx:latest"},
+		HostConfig: &docker.HostConfig{NetworkMode: "net1"},
+		NetworkSettings: &docker.NetworkSettings{
+			Networks: map[string]*network.EndpointSettings{
+				"net1": {Aliases: []string{"web"}},
+				"net2": {Aliases: []string{"web"}},
+			},
+		},
+	}, "web")
+
+	require.ErrorContains(t, err, "connect network net2")
+	assert.Empty(t, id)
+	proxy.AssertExpectations(t)
 }

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"iter"
+	"maps"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -129,6 +131,10 @@ func (f *fakeDocker) ContainerCreate(_ context.Context, opts client.ContainerCre
 		f.createErr = nil
 		return client.ContainerCreateResult{}, err
 	}
+	if opts.NetworkingConfig != nil && len(opts.NetworkingConfig.EndpointsConfig) > 1 {
+		names := slices.Sorted(maps.Keys(opts.NetworkingConfig.EndpointsConfig))
+		return client.ContainerCreateResult{}, fmt.Errorf("Container cannot be connected to network endpoints: %s", strings.Join(names, ", "))
+	}
 	id := fmt.Sprintf("new%d", len(f.created))
 	state := f.newState
 	if state == nil {
@@ -169,6 +175,11 @@ func (f *fakeDocker) ContainerRemove(_ context.Context, id string, opts client.C
 	}
 	delete(f.containers, id)
 	return client.ContainerRemoveResult{}, nil
+}
+
+func (f *fakeDocker) NetworkConnect(_ context.Context, networkID string, opts client.NetworkConnectOptions) (client.NetworkConnectResult, error) {
+	f.record("connect %s %s", opts.Container, networkID)
+	return client.NetworkConnectResult{}, nil
 }
 
 func (f *fakeDocker) ImageInspect(_ context.Context, ref string, _ ...client.ImageInspectOption) (client.ImageInspectResult, error) {
