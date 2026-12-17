@@ -1,7 +1,7 @@
 ---
 title: dtop CLI
 description: Installiere dtop, ein Terminal-Tool, das deine laufenden Docker-Container live über SSH, TCP oder einen lokalen Socket anzeigt und für Logs Dozzle öffnet.
-sourceHash: 7e2218a215a1
+sourceHash: bac257d917b0
 ---
 
 # dtop
@@ -10,7 +10,7 @@ sourceHash: 7e2218a215a1
 
 Es verbindet sich über `ssh`, `tcp` oder einen lokalen `unix socket` mit Docker-Hosts und passt damit gut zu denselben Multi-Host-Setups, die auch Dozzle unterstützt.
 
-![dtop Screenshot](https://github.com/amir20/dtop/raw/master/demo.gif)
+![dtop Screenshot](https://github.com/amir20/dtop/raw/main/demo.gif)
 
 ## Installation
 
