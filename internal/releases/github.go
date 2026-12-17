@@ -20,6 +20,12 @@ var (
 	// releaseVersion matches a version Dozzle was released under, e.g. v11.1.0
 	// or v11.1.0-beta.1. A dev build (main-<sha>, pr-123-<sha>, local) does not.
 	releaseVersion = regexp.MustCompile(`^v?\d+\.\d+\.\d+([-+].*)?$`)
+
+	// githubClient bounds the whole GitHub request, response body included.
+	// Fetch runs inside the releases cache, which holds its lock for the whole
+	// call: http.DefaultClient has no timeout, so one stalled response would
+	// block every /api/releases request behind it.
+	githubClient = &http.Client{Timeout: 10 * time.Second}
 )
 
 type githubRelease struct {
@@ -51,7 +57,7 @@ func OnReleaseLine(version string) bool {
 }
 
 func Fetch(currentVersion string) ([]Release, error) {
-	response, err := http.Get("https://api.github.com/repos/amir20/dozzle/releases?per_page=9")
+	response, err := githubClient.Get("https://api.github.com/repos/amir20/dozzle/releases?per_page=9")
 	if err != nil {
 		return nil, err
 	}

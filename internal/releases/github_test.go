@@ -1,9 +1,13 @@
 package releases
 
 import (
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -57,6 +61,39 @@ func TestParseBodyCounts(t *testing.T) {
 			_, features, bugFixes, breaking := parseBody([]byte(tt.body))
 			assert.Equal(t, tt.want, counts{features, bugFixes, breaking})
 		})
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// Fetch runs inside the releases cache, which holds its lock for the whole
+// call. A GitHub response that never finishes would block every /api/releases
+// request behind it, so the request must carry a deadline.
+func TestFetchRequestHasDeadline(t *testing.T) {
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+
+	var (
+		deadline time.Time
+		bounded  bool
+	)
+	http.DefaultTransport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		deadline, bounded = r.Context().Deadline()
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     make(http.Header),
+			Body:       io.NopCloser(strings.NewReader("[]")),
+			Request:    r,
+		}, nil
+	})
+
+	start := time.Now()
+	_, err := Fetch("v11.0.0")
+	assert.NoError(t, err)
+	if assert.True(t, bounded, "the GitHub request has no deadline, so a stalled response blocks Fetch for good") {
+		assert.LessOrEqual(t, deadline.Sub(start), time.Minute)
 	}
 }
 
