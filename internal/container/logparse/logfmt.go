@@ -82,6 +82,10 @@ func ParseLogFmt(log string) (container.Fields[string], error) {
 		result = append(result, container.Field[string]{Key: key, Value: value})
 	}
 
+	if len(result) == 0 {
+		return nil, errors.New("invalid format: no key-value pairs")
+	}
+
 	return result.Compact(), nil
 }
 

@@ -78,6 +78,12 @@ func TestParseLog(t *testing.T) {
 			wantErr: false,
 		},
 		{
+			name:    "Whitespace-only line is not logfmt",
+			log:     "   ",
+			want:    nil,
+			wantErr: true,
+		},
+		{
 			name: "Escaped quotes and backslashes in quoted values",
 			log:  `level=info msg="failed to open \"config.yml\"" path="C:\\temp"`,
 			want: container.Fields[string]{
