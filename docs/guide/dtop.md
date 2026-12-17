@@ -9,7 +9,7 @@ description: Install dtop, a terminal tool that shows your running Docker contai
 
 It connects to Docker hosts via `ssh`, `tcp`, or a local `unix socket`, making it well suited for the same multi-host setups Dozzle supports.
 
-![dtop screenshot](https://github.com/amir20/dtop/raw/master/demo.gif)
+![dtop screenshot](https://github.com/amir20/dtop/raw/main/demo.gif)
 
 ## Installation
 

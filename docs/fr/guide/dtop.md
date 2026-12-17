@@ -10,7 +10,7 @@ sourceHash: 7e2218a215a1
 
 Il se connecte aux hôtes Docker via `ssh`, `tcp` ou une `unix socket` locale, ce qui le rend adapté aux mêmes configurations multi-hôtes que Dozzle.
 
-![Capture d'écran de dtop](https://github.com/amir20/dtop/raw/master/demo.gif)
+![Capture d'écran de dtop](https://github.com/amir20/dtop/raw/main/demo.gif)
 
 ## Installation
 

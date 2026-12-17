@@ -10,7 +10,7 @@ sourceHash: 7e2218a215a1
 
 Es verbindet sich über `ssh`, `tcp` oder einen lokalen `unix socket` mit Docker-Hosts und passt damit gut zu denselben Multi-Host-Setups, die auch Dozzle unterstützt.
 
-![dtop Screenshot](https://github.com/amir20/dtop/raw/master/demo.gif)
+![dtop Screenshot](https://github.com/amir20/dtop/raw/main/demo.gif)
 
 ## Installation
 

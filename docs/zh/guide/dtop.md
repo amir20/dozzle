@@ -10,7 +10,7 @@ sourceHash: 7e2218a215a1
 
 它通过 `ssh`、`tcp` 或本地 `unix socket` 连接 Docker 主机，因此同样适用于 Dozzle 支持的多主机场景。
 
-![dtop screenshot](https://github.com/amir20/dtop/raw/master/demo.gif)
+![dtop screenshot](https://github.com/amir20/dtop/raw/main/demo.gif)
 
 ## 安装
 
