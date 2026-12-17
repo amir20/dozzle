@@ -29,6 +29,11 @@ func ParseLogFmt(log string) (container.Fields[string], error) {
 				if i > start {
 					return nil, errors.New("invalid format: unexpected space in key")
 				}
+				if i == start {
+					// Skip extra spaces before a key so they do not
+					// end up as part of the key name.
+					start = i + 1
+				}
 			}
 
 		} else {
@@ -75,6 +80,10 @@ func ParseLogFmt(log string) (container.Fields[string], error) {
 		}
 		value = log[start:]
 		result = append(result, container.Field[string]{Key: key, Value: value})
+	}
+
+	if len(result) == 0 {
+		return nil, errors.New("invalid format: no key-value pairs")
 	}
 
 	return result.Compact(), nil

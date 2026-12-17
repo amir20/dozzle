@@ -59,6 +59,31 @@ func TestParseLog(t *testing.T) {
 			wantErr: false,
 		},
 		{
+			name: "Extra spaces before keys are skipped",
+			log:  " level=info  msg=hello",
+			want: container.Fields[string]{
+				{Key: "level", Value: "info"},
+				{Key: "msg", Value: "hello"},
+			},
+			wantErr: false,
+		},
+		{
+			name: "Extra spaces around quoted values are skipped",
+			log:  `level=info  msg="hello world"  count=3`,
+			want: container.Fields[string]{
+				{Key: "level", Value: "info"},
+				{Key: "msg", Value: "hello world"},
+				{Key: "count", Value: "3"},
+			},
+			wantErr: false,
+		},
+		{
+			name:    "Whitespace-only line is not logfmt",
+			log:     "   ",
+			want:    nil,
+			wantErr: true,
+		},
+		{
 			name: "Escaped quotes and backslashes in quoted values",
 			log:  `level=info msg="failed to open \"config.yml\"" path="C:\\temp"`,
 			want: container.Fields[string]{
