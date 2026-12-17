@@ -60,7 +60,7 @@ describe("MetricCard", () => {
 
     expect(wrapper.text()).toContain("1.0%");
     expect(wrapper.text()).not.toContain("avg");
-    expect(wrapper.text()).toContain("1 min. ago");
+    expect(wrapper.text()).toContain("58 sec. ago");
   });
 
   test("the newest bar reads as now", async () => {

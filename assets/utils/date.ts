@@ -31,10 +31,10 @@ export function toRelativeTime(
   const diffInSeconds = (date.getTime() - new Date().getTime()) / 1000;
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style });
 
+  // Pick the unit by the whole amount, then round: rounding first made 15 hours "yesterday".
   for (const [unit, seconds] of units) {
-    const value = Math.round(diffInSeconds / seconds);
-    if (Math.abs(value) >= 1) {
-      return rtf.format(value, unit);
+    if (Math.abs(diffInSeconds) >= seconds) {
+      return rtf.format(Math.round(diffInSeconds / seconds), unit);
     }
   }
 

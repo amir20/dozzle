@@ -121,7 +121,7 @@ describe("<RailFindings />", () => {
     const wrapper = mount(RailFindings, { global: { plugins: [i18n], stubs: { RelativeTime: true } } });
     const schedule = wrapper.find("[data-schedule]").text();
     expect(schedule).toContain("Next review in 3 hours, 03:00 PM");
-    expect(schedule).toContain("Last reviewed yesterday");
+    expect(schedule).toContain("Last reviewed 21 hours ago");
     expect(wrapper.text()).toContain("Nothing noticed on api in the last review.");
   });
 
