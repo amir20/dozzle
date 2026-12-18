@@ -51,6 +51,10 @@ var errorLineCorpus = []string{
 	`{"@l":"Error","@m":"serilog compact"}`,
 	"level=error msg=logfmt",
 	"\x1b[31mERROR\x1b[0m colored",
+	"PANIC:  could not locate a valid checkpoint record",
+	"2026-10-08 19:37:00.681 UTC [61] PANIC:  could not write to file",
+	`{"level" : 50,"msg":"spaced colon pino"}`,
+	"{\"level\":\t50,\"msg\":\"tab pino\"}",
 	// Not errors.
 	"INFO: all good",
 	"WARN: careful",
@@ -82,6 +86,7 @@ func TestMayBeErrorRejectsPlainLines(t *testing.T) {
 		"pool stats active=8 idle=12 waiting=0",
 		"INFO request handled path=/v1/orders/1 status=200",
 		`{"level":30,"msg":"ok"}`,
+		`{"level" : 30,"msg":"ok"}`,
 	} {
 		assert.False(t, mayBeError(ts+message), message)
 	}

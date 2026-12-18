@@ -26,9 +26,10 @@ func IsErrorLine(line string, std container.StdType) bool {
 }
 
 // mayBeError is a superset test for the error and fatal aliases in logLevels
-// (error, err, fail, fatal, sev, severe, crit, critical), their single-letter
-// forms, and the numeric levels of pino, Monolog and OpenTelemetry. A false negative
-// would hide an error from the count, so anything ambiguous passes.
+// (error, err, fail, fatal, sev, severe, crit, critical), the upper-case-only
+// PANIC, their single-letter forms, and the numeric levels of pino, Monolog
+// and OpenTelemetry. A false negative would hide an error from the count, so
+// anything ambiguous passes.
 func mayBeError(line string) bool {
 	message := line
 	if _, after, ok := strings.Cut(line, " "); ok {
@@ -63,6 +64,13 @@ func mayBeError(line string) bool {
 			if i+3 < len(message) && message[i+1]|0x20 == 'r' && message[i+2]|0x20 == 'i' && message[i+3]|0x20 == 't' {
 				return true
 			}
+		case 'p':
+			// PANIC is fatal in upper case; lower-case panic in prose also
+			// passes here and is rejected by the full guess.
+			if i+4 < len(message) && message[i+1]|0x20 == 'a' && message[i+2]|0x20 == 'n' &&
+				message[i+3]|0x20 == 'i' && message[i+4]|0x20 == 'c' {
+				return true
+			}
 		case '[' | 0x20:
 			// '[' | 0x20 is '{', so this arm also sees '{'. Both are cheap to check.
 			if message[i] == '[' && (message[i+1] == 'E' || message[i+1] == 'F') && message[i+2] == ']' {
@@ -73,13 +81,35 @@ func mayBeError(line string) bool {
 
 	// Numeric levels only mean anything inside JSON.
 	if strings.HasPrefix(message, "{") {
-		return strings.Contains(message, `"level":4`) ||
-			strings.Contains(message, `"level": 4`) ||
-			strings.Contains(message, `"level":5`) ||
-			strings.Contains(message, `"level":6`) ||
-			strings.Contains(message, `"level": 5`) ||
-			strings.Contains(message, `"level": 6`) ||
-			strings.Contains(message, `"severityNumber"`)
+		return hasNumericErrorLevel(message) || strings.Contains(message, `"severityNumber"`)
 	}
 	return false
+}
+
+// hasNumericErrorLevel reports whether message holds a "level" key whose
+// numeric value starts with 4, 5 or 6 (pino 40/50/60, Monolog 400-600),
+// allowing JSON whitespace around the colon: `"level" : 50` is as much an
+// error as `"level":50`.
+func hasNumericErrorLevel(message string) bool {
+	for rest := message; ; {
+		i := strings.Index(rest, `"level"`)
+		if i < 0 {
+			return false
+		}
+		rest = rest[i+len(`"level"`):]
+		j := 0
+		for j < len(rest) && (rest[j] == ' ' || rest[j] == '\t') {
+			j++
+		}
+		if j >= len(rest) || rest[j] != ':' {
+			continue
+		}
+		j++
+		for j < len(rest) && (rest[j] == ' ' || rest[j] == '\t') {
+			j++
+		}
+		if j < len(rest) && rest[j] >= '4' && rest[j] <= '6' {
+			return true
+		}
+	}
 }
