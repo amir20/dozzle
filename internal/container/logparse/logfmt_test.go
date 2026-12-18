@@ -78,6 +78,15 @@ func TestParseLog(t *testing.T) {
 			wantErr: false,
 		},
 		{
+			name: "Tabs separate fields outside quoted values",
+			log:  "\tlevel=warn\tmsg=\"retry\tlater\"\t count=3\t",
+			want: container.Fields[string]{
+				{Key: "level", Value: "warn"},
+				{Key: "msg", Value: "retry\tlater"},
+				{Key: "count", Value: "3"},
+			},
+		},
+		{
 			name:    "Whitespace-only line is not logfmt",
 			log:     "   ",
 			want:    nil,
