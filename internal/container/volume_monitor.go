@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"os"
 	"sync/atomic"
 	"time"
 
@@ -127,6 +128,12 @@ func (v *volumeMonitor) refresh(id string) {
 			LastChecked: time.Now(),
 		}
 		if m.Source == "" {
+			stats[m.Destination] = ms
+			continue
+		}
+		// A bind-mounted socket or file (e.g. /var/run/docker.sock) has no
+		// volume of its own: statfs would report whatever filesystem holds it.
+		if fi, err := os.Stat(m.Source); err == nil && !fi.IsDir() {
 			stats[m.Destination] = ms
 			continue
 		}
