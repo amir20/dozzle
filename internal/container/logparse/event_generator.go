@@ -332,7 +332,11 @@ func createEvent(message string, streamType container.StdType) *container.LogEve
 	if index := strings.IndexByte(message, ' '); index != -1 {
 		if timestamp, err := time.Parse(time.RFC3339Nano, message[:index]); err == nil {
 			logEvent.Timestamp = timestamp.UnixMilli()
-			message = strings.TrimSuffix(message[index+1:], "\n")
+			message = message[index+1:]
+			// A TTY can turn LF into CRLF. Keep a lone CR in the message.
+			if line, ok := strings.CutSuffix(message, "\n"); ok {
+				message = strings.TrimSuffix(line, "\r")
+			}
 			logEvent.Message = message
 			logEvent.RawMessage = message
 			if message == "" {
