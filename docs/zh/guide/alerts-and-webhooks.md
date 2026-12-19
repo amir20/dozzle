@@ -1,7 +1,7 @@
 ---
 title: 警报
 description: 为 Docker 容器日志、CPU 和内存指标以及生命周期事件设置 Dozzle 警报，并发送到 webhook、Slack、Discord 或 ntfy。
-sourceHash: f3c7d22b3c1b
+sourceHash: 39cab65351ba
 ---
 
 # 警报
@@ -217,7 +217,7 @@ Log:       message matches "(?i)(unauthorized|forbidden|invalid token)"
 
 ## <Icon icon="mdi:chart-line" inline /> 指标警报
 
-当容器的 CPU 或内存使用率越过阈值时，指标警报就会触发。触发表达式针对的是滑动窗口内采样统计的平滑平均值，这样可以避免短暂尖峰造成误报。
+当容器的 CPU、内存或磁盘使用率越过阈值时，指标警报就会触发。触发表达式针对的是滑动窗口内采样统计的平滑平均值，这样可以避免短暂尖峰造成误报。
 
 ### 指标表达式
 
@@ -228,6 +228,20 @@ Log:       message matches "(?i)(unauthorized|forbidden|invalid token)"
 | `cpu`         | 数字 | CPU 使用百分比（0–100），与界面一致 |
 | `memory`      | 数字 | 内存使用百分比（0–100）             |
 | `memoryUsage` | 数字 | 内存使用量（字节）                  |
+| `mounts`      | 列表 | 容器各挂载点的可用空间（见下文）    |
+
+`mounts` 中的每一项包含：
+
+| 属性             | 类型   | 说明                               |
+| ---------------- | ------ | ---------------------------------- |
+| `destination`    | 字符串 | 挂载点在容器内的路径，例如 `/data` |
+| `totalBytes`     | 数字   | 文件系统大小（字节）               |
+| `freeBytes`      | 数字   | 可用空间（字节）                   |
+| `availableBytes` | 数字   | 与 `freeBytes` 相同                |
+| `usedBytes`      | 数字   | 已用空间（字节）                   |
+| `usedPercent`    | 数字   | 已用空间百分比（0–100）            |
+
+使用 `any(mounts, ...)` 可在至少一个挂载点满足条件时触发。无法测量可用空间的挂载点（例如 Windows 卷或权限错误）会被忽略，因此永远不会触发警报。
 
 ### 冷却时间与采样窗口
 
@@ -255,6 +269,20 @@ Metric:    memory > 85
 ```
 Container: name == "postgres"
 Metric:    memoryUsage > 1073741824
+```
+
+**某个挂载点快满了（任一挂载点超过 85%）：**
+
+```
+Container: name == "nextcloud"
+Metric:    any(mounts, .usedPercent >= 85)
+```
+
+**某个挂载点可用空间少于 20 GiB：**
+
+```
+Container: name == "postgres"
+Metric:    any(mounts, .destination == "/var/lib/postgresql/data" && .availableBytes < 21474836480)
 ```
 
 ## <Icon icon="mdi:bell-outline" inline /> 事件警报
