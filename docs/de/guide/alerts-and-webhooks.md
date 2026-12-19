@@ -1,7 +1,7 @@
 ---
 title: Alarme
 description: Richte in Dozzle Alarme für Docker-Container-Logs, CPU- und Speichermetriken sowie Lebenszyklus-Ereignisse ein und sende sie an einen Webhook, Slack, Discord oder ntfy.
-sourceHash: f3c7d22b3c1b
+sourceHash: 39cab65351ba
 ---
 
 # Alarme
@@ -217,7 +217,7 @@ Log:       message matches "(?i)(unauthorized|forbidden|invalid token)"
 
 ## <Icon icon="mdi:chart-line" inline /> Metrik-Alarme
 
-Metrik-Alarme feuern, wenn die CPU- oder Speicherauslastung eines Containers einen Schwellenwert überschreitet. Der Auslöse-Ausdruck wird gegen einen geglätteten Durchschnitt der Messwerte aus einem gleitenden Zeitfenster ausgewertet, was Fehlalarme durch kurze Spitzen verhindert.
+Metrik-Alarme feuern, wenn die CPU-, Speicher- oder Festplattenauslastung eines Containers einen Schwellenwert überschreitet. Der Auslöse-Ausdruck wird gegen einen geglätteten Durchschnitt der Messwerte aus einem gleitenden Zeitfenster ausgewertet, was Fehlalarme durch kurze Spitzen verhindert.
 
 ### Metrik-Ausdruck
 
@@ -228,6 +228,20 @@ Verfügbare Eigenschaften:
 | `cpu`         | number | CPU-Auslastung in Prozent (0–100), wie in der Oberfläche |
 | `memory`      | number | Speicherauslastung in Prozent (0–100)                    |
 | `memoryUsage` | number | Speicherverbrauch in Bytes                               |
+| `mounts`      | list   | Freier Platz auf den Mounts des Containers (siehe unten) |
+
+Jeder Eintrag in `mounts` hat:
+
+| Eigenschaft      | Typ    | Beschreibung                                       |
+| ---------------- | ------ | -------------------------------------------------- |
+| `destination`    | string | Wo der Mount im Container erscheint, z. B. `/data` |
+| `totalBytes`     | number | Größe des Dateisystems in Bytes                    |
+| `freeBytes`      | number | Freier Platz in Bytes                              |
+| `availableBytes` | number | Wie `freeBytes`                                    |
+| `usedBytes`      | number | Belegter Platz in Bytes                            |
+| `usedPercent`    | number | Belegter Platz in Prozent (0–100)                  |
+
+Mit `any(mounts, ...)` greift der Ausdruck, sobald mindestens ein Mount die Bedingung erfüllt. Mounts, deren freier Platz sich nicht messen lässt (zum Beispiel Windows-Volumes oder bei fehlenden Rechten), werden ausgelassen und lösen daher nie einen Alarm aus.
 
 ### Abklingzeit & Messfenster
 
@@ -255,6 +269,20 @@ Metric:    memory > 85
 ```
 Container: name == "postgres"
 Metric:    memoryUsage > 1073741824
+```
+
+**Ein Mount fast voll (ein Mount über 85 %):**
+
+```
+Container: name == "nextcloud"
+Metric:    any(mounts, .usedPercent >= 85)
+```
+
+**Weniger als 20 GiB frei auf einem Mount:**
+
+```
+Container: name == "postgres"
+Metric:    any(mounts, .destination == "/var/lib/postgresql/data" && .availableBytes < 21474836480)
 ```
 
 ## <Icon icon="mdi:bell-outline" inline /> Ereignis-Alarme

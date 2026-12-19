@@ -216,7 +216,7 @@ Log:       message matches "(?i)(unauthorized|forbidden|invalid token)"
 
 ## <Icon icon="mdi:chart-line" inline /> Metric Alerts
 
-Metric alerts fire when a container's CPU or memory usage crosses a threshold. The trigger expression is evaluated against a smoothed average of stats sampled over a rolling window, which avoids false alarms from short spikes.
+Metric alerts fire when a container's CPU, memory or disk usage crosses a threshold. The trigger expression is evaluated against a smoothed average of stats sampled over a rolling window, which avoids false alarms from short spikes.
 
 ### Metric Expression
 
@@ -227,6 +227,20 @@ Available properties:
 | `cpu`         | number | CPU usage percentage (0–100), matching the UI |
 | `memory`      | number | Memory usage percentage (0–100)               |
 | `memoryUsage` | number | Memory usage in bytes                         |
+| `mounts`      | list   | Free space on the container's mounts (below)  |
+
+Each entry in `mounts` has:
+
+| Property         | Type   | Description                                                |
+| ---------------- | ------ | ---------------------------------------------------------- |
+| `destination`    | string | Where the mount appears inside the container, e.g. `/data` |
+| `totalBytes`     | number | Size of the filesystem in bytes                            |
+| `freeBytes`      | number | Free space in bytes                                        |
+| `availableBytes` | number | Same as `freeBytes`                                        |
+| `usedBytes`      | number | Used space in bytes                                        |
+| `usedPercent`    | number | Used space as a percentage (0–100)                         |
+
+Use `any(mounts, ...)` to match when at least one mount meets the condition. Mounts whose free space can't be measured (for example Windows volumes, or a permission error) are left out, so they never trigger an alert.
 
 ### Cooldown & Sample Window
 
@@ -254,6 +268,20 @@ Metric:    memory > 85
 ```
 Container: name == "postgres"
 Metric:    memoryUsage > 1073741824
+```
+
+**A mount almost full (any mount over 85%):**
+
+```
+Container: name == "nextcloud"
+Metric:    any(mounts, .usedPercent >= 85)
+```
+
+**Less than 20 GiB free on one mount:**
+
+```
+Container: name == "postgres"
+Metric:    any(mounts, .destination == "/var/lib/postgresql/data" && .availableBytes < 21474836480)
 ```
 
 ## <Icon icon="mdi:bell-outline" inline /> Event Alerts

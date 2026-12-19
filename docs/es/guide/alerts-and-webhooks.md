@@ -1,7 +1,7 @@
 ---
 title: Alertas
 description: Configura alertas de Dozzle sobre los logs de contenedores Docker, las métricas de CPU y memoria y los eventos del ciclo de vida, y envíalas a un webhook, Slack, Discord o ntfy.
-sourceHash: f3c7d22b3c1b
+sourceHash: 39cab65351ba
 ---
 
 # Alertas
@@ -217,7 +217,7 @@ Log:       message matches "(?i)(unauthorized|forbidden|invalid token)"
 
 ## <Icon icon="mdi:chart-line" inline /> Alertas de métrica
 
-Las alertas de métrica se disparan cuando el uso de CPU o memoria de un contenedor cruza un umbral. La expresión de disparo se evalúa sobre una media suavizada de las estadísticas tomadas en una ventana móvil, lo que evita falsas alarmas por picos breves.
+Las alertas de métrica se disparan cuando el uso de CPU, memoria o disco de un contenedor cruza un umbral. La expresión de disparo se evalúa sobre una media suavizada de las estadísticas tomadas en una ventana móvil, lo que evita falsas alarmas por picos breves.
 
 ### Expresión de métrica
 
@@ -228,6 +228,20 @@ Propiedades disponibles:
 | `cpu`         | número | Porcentaje de uso de CPU (0-100), igual que en la interfaz |
 | `memory`      | número | Porcentaje de uso de memoria (0-100)                       |
 | `memoryUsage` | número | Uso de memoria en bytes                                    |
+| `mounts`      | lista  | Espacio libre en los montajes del contenedor (abajo)       |
+
+Cada entrada de `mounts` tiene:
+
+| Propiedad        | Tipo   | Descripción                                                    |
+| ---------------- | ------ | -------------------------------------------------------------- |
+| `destination`    | cadena | Dónde aparece el montaje dentro del contenedor, p. ej. `/data` |
+| `totalBytes`     | número | Tamaño del sistema de archivos en bytes                        |
+| `freeBytes`      | número | Espacio libre en bytes                                         |
+| `availableBytes` | número | Igual que `freeBytes`                                          |
+| `usedBytes`      | número | Espacio usado en bytes                                         |
+| `usedPercent`    | número | Espacio usado en porcentaje (0–100)                            |
+
+Usa `any(mounts, ...)` para que coincida cuando al menos un montaje cumple la condición. Los montajes cuyo espacio libre no se puede medir (por ejemplo, volúmenes de Windows o un error de permisos) se omiten, así que nunca disparan una alerta.
 
 ### Enfriamiento y ventana de muestreo
 
@@ -255,6 +269,20 @@ Metric:    memory > 85
 ```
 Container: name == "postgres"
 Metric:    memoryUsage > 1073741824
+```
+
+**Un montaje casi lleno (cualquier montaje por encima del 85%):**
+
+```
+Container: name == "nextcloud"
+Metric:    any(mounts, .usedPercent >= 85)
+```
+
+**Menos de 20 GiB libres en un montaje:**
+
+```
+Container: name == "postgres"
+Metric:    any(mounts, .destination == "/var/lib/postgresql/data" && .availableBytes < 21474836480)
 ```
 
 ## <Icon icon="mdi:bell-outline" inline /> Alertas de evento
