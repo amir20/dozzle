@@ -14,6 +14,36 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestEventGenerator_CRLF(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		message string
+		want    string
+	}{
+		{"logfmt", "msg=timeout level=error", `{"msg":"timeout","level":"error"}`},
+		{"prefixed JSON", "ERROR\trequest failed\t" + `{"status":503}`, `{"level":"error","msg":"request failed","status":503}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			line := "2026-09-05T00:00:00Z " + tc.message + "\r\n"
+			g := NewEventGenerator(t.Context(), makeFakeReader(line, container.STDOUT), container.Container{})
+			event := <-g.Events
+			require.NotNil(t, event)
+			assert.Equal(t, "error", event.Level)
+			assert.Equal(t, container.LogTypeComplex, event.Type)
+			assert.JSONEq(t, tc.want, event.RawMessage)
+			assert.True(t, IsErrorLine(line, container.STDOUT))
+		})
+	}
+}
+
+func TestCreateEvent_PreservesTrailingWhitespace(t *testing.T) {
+	const message = "progress  \r"
+	for _, ending := range []string{"", "\r\n"} {
+		event := createEvent("2026-09-05T00:00:00Z "+message+ending, container.STDOUT)
+		assert.Equal(t, message, event.Message)
+	}
+}
+
 func TestEventGenerator_Pino(t *testing.T) {
 	const message = `{"level":30,"time":1788571152988,"pid":1,"hostname":"example","msg":"Service started"}`
 	for _, stream := range []container.StdType{container.STDOUT, container.STDERR} {
