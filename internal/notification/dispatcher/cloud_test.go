@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/amir20/dozzle/types"
@@ -174,37 +175,49 @@ func (c *CloudDispatcher) queueLen() int {
 // A notification that hits a 5xx is held and delivered, in order, once cloud
 // is back.
 func TestCloudDispatcher_QueuedNotificationsResentInOrder(t *testing.T) {
-	var hits atomic.Int32
-	received := make(chan string, 10)
-	srv := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-		if hits.Add(1) == 1 {
-			rw.Header().Set("Retry-After", "1")
-			rw.WriteHeader(http.StatusBadGateway)
-			return
+	// The handler is served in memory rather than over a socket so the
+	// one-second Retry-After passes on synctest's fake clock.
+	synctest.Test(t, func(t *testing.T) {
+		var hits atomic.Int32
+		received := make(chan string, 10)
+		handler := http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+			if hits.Add(1) == 1 {
+				rw.Header().Set("Retry-After", "1")
+				rw.WriteHeader(http.StatusBadGateway)
+				return
+			}
+			var n types.Notification
+			_ = json.NewDecoder(r.Body).Decode(&n)
+			received <- n.Detail
+			rw.WriteHeader(http.StatusOK)
+		})
+
+		d := newTestCloudDispatcher("http://cloud.test")
+		d.client.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, r)
+			return rec.Result(), nil
+		})
+
+		require.NoError(t, d.Send(context.Background(), newTestNotification("first")))
+		require.NoError(t, d.Send(context.Background(), newTestNotification("second")))
+		require.EqualValues(t, 1, hits.Load())
+
+		for _, want := range []string{"first", "second"} {
+			select {
+			case got := <-received:
+				assert.Equal(t, want, got)
+			case <-time.After(5 * time.Second):
+				t.Fatalf("timed out waiting for %q", want)
+			}
 		}
-		var n types.Notification
-		_ = json.NewDecoder(r.Body).Decode(&n)
-		received <- n.Detail
-		rw.WriteHeader(http.StatusOK)
-	}))
-	defer srv.Close()
-
-	d := newTestCloudDispatcher(srv.URL)
-
-	require.NoError(t, d.Send(context.Background(), newTestNotification("first")))
-	require.NoError(t, d.Send(context.Background(), newTestNotification("second")))
-	require.EqualValues(t, 1, hits.Load())
-
-	for _, want := range []string{"first", "second"} {
-		select {
-		case got := <-received:
-			assert.Equal(t, want, got)
-		case <-time.After(5 * time.Second):
-			t.Fatalf("timed out waiting for %q", want)
-		}
-	}
-	assert.Eventually(t, func() bool { return d.queueLen() == 0 }, time.Second, 10*time.Millisecond)
+		assert.Eventually(t, func() bool { return d.queueLen() == 0 }, time.Second, 10*time.Millisecond)
+	})
 }
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 // A network failure is retried just like a 5xx.
 func TestCloudDispatcher_NetworkErrorQueues(t *testing.T) {

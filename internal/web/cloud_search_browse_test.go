@@ -117,16 +117,16 @@ func Test_streamEvents_removed_containers_withheld_from_restricted_users(t *test
 		h := restrictedHandler(t)
 		ctx, cancel := context.WithCancel(context.Background())
 		req := httptest.NewRequest(http.MethodGet, "/api/events/stream", nil).WithContext(auth.WithUser(ctx, user))
-		rr := httptest.NewRecorder()
+		rr := newLockedRecorder()
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
 			h.streamEvents(rr, req)
 		}()
-		time.Sleep(300 * time.Millisecond)
+		waitForInitialEvents(t, rr)
 		cancel()
 		<-done
-		return rr.Body.String()
+		return rr.String()
 	}
 
 	assert.NotContains(t, stream(auth.User{ContainerLabels: devLabels}), "removed-containers")

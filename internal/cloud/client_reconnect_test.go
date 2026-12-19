@@ -52,8 +52,9 @@ func startFakeCloud(t *testing.T, f *fakeCloud, streamLogs *atomic.Bool) *Client
 	go srv.Serve(lis)
 	t.Cleanup(srv.Stop)
 
-	t.Setenv("AGENT_URL", "http://"+lis.Addr().String())
 	c := NewClient(func() string { return "key" }, "test", "v0", ToolDeps{})
+	// Set directly rather than via t.Setenv(AGENT_URL) so the slow tests below can run in parallel.
+	c.target, c.plaintext = lis.Addr().String(), true
 	c.SetDeployment(deploymentAgent, "")
 	c.SetStreamLogsFunc(streamLogs.Load)
 
