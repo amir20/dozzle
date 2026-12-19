@@ -671,8 +671,6 @@ func phaseToState(phase corev1.PodPhase) string {
 		return "exited"
 	case corev1.PodFailed:
 		return "exited"
-	case corev1.PodUnknown:
-		return "unknown"
 	default:
 		return "unknown"
 	}
