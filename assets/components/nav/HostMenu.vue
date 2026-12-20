@@ -124,22 +124,21 @@
                 :label="entry.item.name"
                 :title="`${entry.item.name} · ${removedAgo(entry.item)}`"
                 class="text-base-content/40"
+                :class="{ 'keep-actions': entry.copies.length > 0 }"
                 data-testid="removed-row"
               >
                 <template #icon>
                   <ContainerIcon state="deleted" :slug="iconSlugForImage(entry.item.image)" class="size-5" />
                 </template>
-                <template #trailing>
+                <template #trailing v-if="!entry.copies.length && cloudAvailable">
+                  <mdi:cloud-outline class="size-3.5" :title="$t('removed-container.in-cloud')" />
+                </template>
+                <!-- In #actions, a sibling of the link: a button can't nest in it. -->
+                <template #actions v-if="entry.copies.length">
                   <RemovedCopiesToggle
-                    v-if="entry.copies.length"
                     :count="entry.copies.length"
                     :expanded="isExpanded(key, entry)"
                     @toggle="toggleExpanded(key, entry)"
-                  />
-                  <mdi:cloud-outline
-                    v-else-if="cloudAvailable"
-                    class="size-3.5"
-                    :title="$t('removed-container.in-cloud')"
                   />
                 </template>
               </NavItem>
@@ -154,6 +153,7 @@
                       'highlight-new': entry.item.isNew,
                       'is-merged': isMerged && isStreaming(entry.item.id),
                       'is-active': historyId === entry.item.id,
+                      'keep-actions': entry.copies.length > 0,
                     },
                   ]"
                   @click.alt.stop.prevent="pinnedStore.pinContainer(entry.item)"
@@ -180,7 +180,7 @@
                     <ph:arrows-merge class="size-3.5" />
                   </template>
                   <!-- Its removed copies, which a redeploy left behind. -->
-                  <template #trailing v-else-if="entry.copies.length">
+                  <template #actions v-if="entry.copies.length">
                     <RemovedCopiesToggle
                       :count="entry.copies.length"
                       :expanded="isExpanded(key, entry)"
@@ -487,6 +487,11 @@ const toggleShowAllContainers = () => (showAllContainers.value = !showAllContain
 
 .containers :deep(.deleted) {
   @apply hidden;
+}
+
+/* The copies toggle always shows and is wider than the row actions NavItem makes room for. */
+.containers :deep(.nav-item.keep-actions) {
+  @apply pr-13;
 }
 
 .containers :deep(.highlight-new) {

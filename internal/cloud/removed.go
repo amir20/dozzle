@@ -96,7 +96,9 @@ func (c *Client) ListRemoved(ctx context.Context, q RemovedQuery) (*RemovedPage,
 		mdPairs = append(mdPairs, "x-instance-id", c.instanceID)
 	}
 	resp, err := client.ListRecentContainers(metadata.NewOutgoingContext(ctx, metadata.Pairs(mdPairs...)), &pb.ListRecentContainersRequest{
-		Name: q.Name, Query: q.Query, Limit: q.Limit, BeforeTsNs: q.Before, ExcludeContainerIds: q.Exclude,
+		// Ignored by a Cloud that pages; it bounds what an older one scans before Dozzle drops it.
+		SinceTsNs: time.Now().Add(-container.RemovedKeepFor).UnixNano(),
+		Name:      q.Name, Query: q.Query, Limit: q.Limit, BeforeTsNs: q.Before, ExcludeContainerIds: q.Exclude,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("cloud: removed containers: %w", err)
