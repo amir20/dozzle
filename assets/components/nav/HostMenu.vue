@@ -94,7 +94,7 @@
           v-for="{ key, label, containers, icon } in visibleMenuItems"
           :key="key"
           :label="label.startsWith('label.') ? $t(label) : label"
-          :count="containers.length"
+          :count="nameCount(containers)"
           :icon="icon"
           :open="isOpen(key, !collapsedGroups.has(key))"
           @update:open="setOpen(key, $event, (open) => setCollapsed(collapsedGroups, key, open))"
@@ -137,6 +137,7 @@
                 <template #actions v-if="entry.copies.length">
                   <RemovedCopiesToggle
                     :count="entry.copies.length"
+                    :removed="entry.copies.every(isRemoved)"
                     :expanded="isExpanded(key, entry)"
                     @toggle="toggleExpanded(key, entry)"
                   />
@@ -183,6 +184,7 @@
                   <template #actions v-if="entry.copies.length">
                     <RemovedCopiesToggle
                       :count="entry.copies.length"
+                      :removed="entry.copies.every(isRemoved)"
                       :expanded="isExpanded(key, entry)"
                       @toggle="toggleExpanded(key, entry)"
                     />
@@ -199,12 +201,13 @@
                   :key="copy.id"
                   :to="{ name: '/container/[id]', params: { id: copy.id } }"
                   :label="copy.id.slice(0, 12)"
-                  :title="`${copy.name} · ${removedAgo(copy)}`"
+                  :title="isRemoved(copy) ? `${copy.name} · ${removedAgo(copy)}` : `${copy.name} · ${copy.state}`"
                   class="text-base-content/40 ms-4 font-mono text-xs"
                   data-testid="removed-copy"
                 >
                   <template #icon>
-                    <mdi:trash-can-outline class="size-3.5" />
+                    <mdi:trash-can-outline v-if="isRemoved(copy)" class="size-3.5" />
+                    <ContainerIcon v-else :state="copy.state" :slug="copy.icon" class="size-3.5" />
                   </template>
                 </NavItem>
               </template>
@@ -362,6 +365,8 @@ const history = useRemovedHistory(() => {
   return showAllContainers.value ? {} : undefined;
 }, 50);
 const removedRows = computed(() => mergeRemoved(removedContainers.value, history.items.value));
+// A group counts names, as it shows them: copies fold under their name's row.
+const nameCount = (rows: Row[]) => new Set(rows.map((r) => baseContainerName(r.name))).size;
 // Removed rows can't be merged; a group of only removed ones gets no merge link.
 const liveIds = (rows: Row[]) => rows.flatMap((r) => (isRemoved(r) ? [] : [r.id])).join(",");
 
@@ -386,11 +391,14 @@ const menuItems = computed(() => {
   // and to a filter, which is someone looking for it. Appended after the live rows, so
   // each group lists what runs, then what stopped, then what went.
   if (showAllContainers.value || filtering.value) {
+    // A pinned name keeps its removed copies with it, under the pinned row.
+    const pinnedNames = new Set(pinned.map((c) => baseContainerName(c.name)));
     for (const item of removedRows.value) {
-      // A copy a running container replaced folds under that container's row.
       if (item.host !== sessionHost.value) continue;
       const namespace = item.group;
-      if (namespace) {
+      if (pinnedNames.has(baseContainerName(item.name))) {
+        pinned.push(item);
+      } else if (namespace) {
         namespaced[namespace] ||= [];
         namespaced[namespace].push(item);
       } else {

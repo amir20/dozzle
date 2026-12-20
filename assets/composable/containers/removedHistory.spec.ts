@@ -57,10 +57,24 @@ describe("groupByName", () => {
     const { rows, shown, folded } = groupByName(live, removed, 5);
     expect(rows).toEqual([{ kind: "live", item: live[0], copies: [removed[0]] }]);
     // job's newest copy heads its row; the crashed one folds under it.
-    expect(shown.map((s) => [(s.item as RemovedContainer).id, s.copies.map((c) => c.id)])).toEqual([
+    expect(
+      shown.map((s) => [(s.item as RemovedContainer).id, s.copies.map((c) => (c as RemovedContainer).id)]),
+    ).toEqual([
       ["job-1", ["job-2"]],
       ["web-1", []],
     ]);
     expect(folded).toBe(0);
+  });
+
+  test("a stopped container of a running name folds under it, ahead of removed copies", () => {
+    // Running first, as the sidebar sorts them; swarm task names share their base name.
+    const live = [{ name: "app_api.1" }, { name: "app_ui.1" }, { name: "app_api.1" }];
+    const removed = [r("api-old", 3, { name: "app_api.1" })];
+    const { rows, shown } = groupByName(live, removed, 5);
+    expect(rows).toEqual([
+      { kind: "live", item: live[0], copies: [live[2], removed[0]] },
+      { kind: "live", item: live[1], copies: [] },
+    ]);
+    expect(shown).toEqual([]);
   });
 });

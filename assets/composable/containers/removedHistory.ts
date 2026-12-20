@@ -102,13 +102,14 @@ export function foldRemoved(removed: RemovedContainer[], limit: number) {
 /** A sidebar row: a live container or the newest removed copy of a name, with the
  *  other removed copies of that name folded under it. */
 export type NameRow<L> =
-  | { kind: "live"; item: L; copies: RemovedContainer[] }
+  | { kind: "live"; item: L; copies: (L | RemovedContainer)[] }
   | { kind: "removed"; item: RemovedContainer; copies: RemovedContainer[] };
 
 /**
- * One row per name. A removed copy of a name that still runs folds under the live
- * row; a name that only has removed copies is one row, its newest copy. Those rows
- * past `limit` fold into a count (see foldRemoved), crashed ones kept first.
+ * One row per name. The first live container of a name heads its row (callers list
+ * running ones first); stopped ones of that name and its removed copies fold under it.
+ * A name that only has removed copies is one row, its newest copy. Those rows past
+ * `limit` fold into a count (see foldRemoved), crashed ones kept first.
  */
 export function groupByName<L extends { name: string }>(live: L[], removed: RemovedContainer[], limit: number) {
   const byName = new Map<string, RemovedContainer[]>();
@@ -116,9 +117,14 @@ export function groupByName<L extends { name: string }>(live: L[], removed: Remo
     const name = baseContainerName(r.name);
     byName.set(name, [...(byName.get(name) ?? []), r]);
   }
-  const rows: NameRow<L>[] = live.map((item) => {
-    const copies = byName.get(item.name) ?? [];
-    byName.delete(item.name);
+  const liveByName = new Map<string, L[]>();
+  for (const item of live) {
+    const name = baseContainerName(item.name);
+    liveByName.set(name, [...(liveByName.get(name) ?? []), item]);
+  }
+  const rows: NameRow<L>[] = [...liveByName].map(([name, [item, ...stopped]]) => {
+    const copies = [...stopped, ...(byName.get(name) ?? [])];
+    byName.delete(name);
     return { kind: "live", item, copies };
   });
   const { shown, folded, all } = foldRemoved(
