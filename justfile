@@ -1,4 +1,4 @@
-go_test := "go test -cover -race -count 1 -timeout 40s ./..."
+go_test := "go test -race -count 1 -timeout 40s ./..."
 
 # List recipes
 default:
