@@ -584,6 +584,7 @@ func TestSearchContainerLogsRequiredParams(t *testing.T) {
 }
 
 func TestSearchContainerLogsTruncates(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	big := strings.Repeat("match ", 200) // ~1.2KB per entry
 	events := make([]*container.LogEvent, 2000)
@@ -768,6 +769,7 @@ func TestParseTimeRange(t *testing.T) {
 }
 
 func TestCollectLogEntriesStopsAfterMaxScanned(t *testing.T) {
+	t.Parallel()
 	events := make(chan *container.LogEvent, maxLogsScanned+2)
 	for i := range maxLogsScanned + 2 {
 		events <- &container.LogEvent{Timestamp: int64(i) * 1000, RawMessage: "line", Type: container.LogTypeSingle}
@@ -782,6 +784,7 @@ func TestCollectLogEntriesStopsAfterMaxScanned(t *testing.T) {
 // Logs stream oldest first, so a range too big to read whole is read again
 // over its tail and the answer is still the newest lines.
 func TestGetContainerLogsTooBigRangeReadsTheTail(t *testing.T) {
+	t.Parallel()
 	start := time.Date(2026, 10, 28, 4, 0, 0, 0, time.UTC)
 	total := maxLogsScanned * 3 / 2
 	events := make([]*container.LogEvent, total)

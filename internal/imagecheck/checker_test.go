@@ -440,7 +440,11 @@ func TestTimeoutsAreNotCached(t *testing.T) {
 	slow.Store(true)
 	checker, calls, host := newTestChecker(t, time.Minute, func(w http.ResponseWriter, r *http.Request) {
 		if slow.Swap(false) {
-			time.Sleep(300 * time.Millisecond)
+			// Hold until the client gives up, so server.Close does not wait out a sleep.
+			select {
+			case <-r.Context().Done():
+			case <-time.After(5 * time.Second):
+			}
 		}
 		w.Header().Set("Docker-Content-Digest", "sha256:aaa")
 		w.WriteHeader(http.StatusOK)

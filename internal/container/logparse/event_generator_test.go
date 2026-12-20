@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
@@ -169,18 +170,22 @@ func TestEventGenerator_doesNotStallOnSustainedLevellessStream(t *testing.T) {
 	// MaxGroupTimeDelta, every line looks like an orphaned continuation, so the
 	// skip loop buffers forever and the UI shows "no logs". The generator must
 	// give up and emit instead.
-	ctx := t.Context()
+	// The bubble makes the reader's per-line delay virtual, so the ~1s of
+	// buffering before the generator gives up takes no wall time.
+	synctest.Test(t, func(t *testing.T) {
+		ctx := t.Context()
 
-	reader := &steadyLevellessReader{ctx: ctx, base: time.Now(), step: time.Millisecond, delay: time.Millisecond}
-	// startedAt far in the past so the near-start short-circuit cannot fire
-	g := NewEventGenerator(ctx, reader, container.Container{StartedAt: time.Now().Add(-time.Hour)})
+		reader := &steadyLevellessReader{ctx: ctx, base: time.Now(), step: time.Millisecond, delay: time.Millisecond}
+		// startedAt far in the past so the near-start short-circuit cannot fire
+		g := NewEventGenerator(ctx, reader, container.Container{StartedAt: time.Now().Add(-time.Hour)})
 
-	select {
-	case event := <-g.Events:
-		require.NotNil(t, event)
-	case <-time.After(5 * time.Second):
-		t.Fatal("no event within 5s: skipOrphanedLines stalled on a sustained level-less stream")
-	}
+		select {
+		case event := <-g.Events:
+			require.NotNil(t, event)
+		case <-time.After(5 * time.Second):
+			t.Fatal("no event within 5s: skipOrphanedLines stalled on a sustained level-less stream")
+		}
+	})
 }
 
 func Test_createEvent(t *testing.T) {

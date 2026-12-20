@@ -3,9 +3,14 @@ package web
 import (
 	"bytes"
 	"io"
+	"net/http/httptest"
 	"os"
+	"strings"
 	"sync"
 	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
 )
 
 // testLogs is where the global logger writes in this package's tests, set in
@@ -56,4 +61,40 @@ func (b *lockedBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.buf.String()
+}
+
+// lockedRecorder lets a test read what a stream has written while the handler
+// is still writing it.
+type lockedRecorder struct {
+	*httptest.ResponseRecorder
+	mu sync.Mutex
+}
+
+func newLockedRecorder() *lockedRecorder {
+	return &lockedRecorder{ResponseRecorder: httptest.NewRecorder()}
+}
+
+func (r *lockedRecorder) Write(p []byte) (int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.ResponseRecorder.Write(p)
+}
+
+func (r *lockedRecorder) Flush() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.ResponseRecorder.Flush()
+}
+
+func (r *lockedRecorder) String() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.Body.String()
+}
+
+// waitForInitialEvents waits for auto-prune, the last event streamEvents writes
+// before its loop, so everything it sends on connect is in.
+func waitForInitialEvents(t *testing.T, rr *lockedRecorder) {
+	t.Helper()
+	require.Eventually(t, func() bool { return strings.Contains(rr.String(), "event: auto-prune") }, 5*time.Second, 5*time.Millisecond)
 }

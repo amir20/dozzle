@@ -7,6 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
@@ -170,74 +171,77 @@ func collectBatches(t *testing.T, mu *sync.Mutex, out *[]*pb.LogBatch, wantEntri
 }
 
 func TestLogStreamer_InitialSnapshotAndBatching(t *testing.T) {
-	client := newFakeClientService("host-1")
-	hs := &fakeHostService{
-		containers: []container.Container{
-			{ID: "c1", Name: "nginx", Host: "host-1", State: "running"},
-		},
-		clients: map[string]*fakeClientService{"host-1": client},
-	}
+	// synctest makes the 1s flush ticker virtual.
+	synctest.Test(t, func(t *testing.T) {
+		client := newFakeClientService("host-1")
+		hs := &fakeHostService{
+			containers: []container.Container{
+				{ID: "c1", Name: "nginx", Host: "host-1", State: "running"},
+			},
+			clients: map[string]*fakeClientService{"host-1": client},
+		}
 
-	var sendMu sync.Mutex
-	var sent []*pb.LogBatch
-	send := func(resp *pb.ToolResponse) error {
+		var sendMu sync.Mutex
+		var sent []*pb.LogBatch
+		send := func(resp *pb.ToolResponse) error {
+			sendMu.Lock()
+			defer sendMu.Unlock()
+			if lb := resp.GetLogBatch(); lb != nil {
+				sent = append(sent, lb)
+			}
+			return nil
+		}
+
+		ls := newLogStreamer(hs, nil, send, nil)
+
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+
+		runDone := make(chan struct{})
+		go func() {
+			ls.run(ctx)
+			close(runDone)
+		}()
+
+		// Wait for reader to hook in.
+		select {
+		case <-client.wait:
+		case <-time.After(2 * time.Second):
+			t.Fatal("StreamLogs was never called")
+		}
+
+		ts := time.Now().UnixMilli()
+		for range 3 {
+			client.logsCh <- &container.LogEvent{
+				Timestamp:  ts,
+				RawMessage: "hello world",
+				Stream:     "stdout",
+				Level:      "info",
+			}
+		}
+
+		collectBatches(t, &sendMu, &sent, 3, 3*time.Second)
+
 		sendMu.Lock()
-		defer sendMu.Unlock()
-		if lb := resp.GetLogBatch(); lb != nil {
-			sent = append(sent, lb)
+		var allEntries []*pb.LogBatchEntry
+		for _, b := range sent {
+			allEntries = append(allEntries, b.Entries...)
 		}
-		return nil
-	}
+		sendMu.Unlock()
 
-	ls := newLogStreamer(hs, nil, send, nil)
+		require.GreaterOrEqual(t, len(allEntries), 3)
+		e := allEntries[0]
+		assert.Equal(t, "host-1", e.HostId)
+		assert.Equal(t, "c1", e.ContainerId)
+		assert.Equal(t, "nginx", e.ContainerName)
+		assert.Equal(t, "hello world", e.Message)
+		assert.Equal(t, "stdout", e.Stream)
+		assert.Equal(t, "info", e.Level)
+		assert.Equal(t, ts*int64(time.Millisecond), e.TimestampNs)
 
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-
-	runDone := make(chan struct{})
-	go func() {
-		ls.run(ctx)
-		close(runDone)
-	}()
-
-	// Wait for reader to hook in.
-	select {
-	case <-client.wait:
-	case <-time.After(2 * time.Second):
-		t.Fatal("StreamLogs was never called")
-	}
-
-	ts := time.Now().UnixMilli()
-	for range 3 {
-		client.logsCh <- &container.LogEvent{
-			Timestamp:  ts,
-			RawMessage: "hello world",
-			Stream:     "stdout",
-			Level:      "info",
-		}
-	}
-
-	collectBatches(t, &sendMu, &sent, 3, 3*time.Second)
-
-	sendMu.Lock()
-	var allEntries []*pb.LogBatchEntry
-	for _, b := range sent {
-		allEntries = append(allEntries, b.Entries...)
-	}
-	sendMu.Unlock()
-
-	require.GreaterOrEqual(t, len(allEntries), 3)
-	e := allEntries[0]
-	assert.Equal(t, "host-1", e.HostId)
-	assert.Equal(t, "c1", e.ContainerId)
-	assert.Equal(t, "nginx", e.ContainerName)
-	assert.Equal(t, "hello world", e.Message)
-	assert.Equal(t, "stdout", e.Stream)
-	assert.Equal(t, "info", e.Level)
-	assert.Equal(t, ts*int64(time.Millisecond), e.TimestampNs)
-
-	cancel()
-	<-runDone
+		cancel()
+		<-runDone
+	})
 }
 
 func TestLogStreamer_NewContainerStartsReader(t *testing.T) {
@@ -280,37 +284,40 @@ func TestLogStreamer_NewContainerStartsReader(t *testing.T) {
 }
 
 func TestLogStreamer_LevelUnknownIsBlank(t *testing.T) {
-	client := newFakeClientService("host-1")
-	hs := &fakeHostService{
-		containers: []container.Container{
-			{ID: "c1", Name: "n", Host: "host-1", State: "running"},
-		},
-		clients: map[string]*fakeClientService{"host-1": client},
-	}
-
-	var sendMu sync.Mutex
-	var sent []*pb.LogBatch
-	send := func(resp *pb.ToolResponse) error {
-		sendMu.Lock()
-		defer sendMu.Unlock()
-		if lb := resp.GetLogBatch(); lb != nil {
-			sent = append(sent, lb)
+	// synctest makes the 1s flush ticker virtual.
+	synctest.Test(t, func(t *testing.T) {
+		client := newFakeClientService("host-1")
+		hs := &fakeHostService{
+			containers: []container.Container{
+				{ID: "c1", Name: "n", Host: "host-1", State: "running"},
+			},
+			clients: map[string]*fakeClientService{"host-1": client},
 		}
-		return nil
-	}
-	ls := newLogStreamer(hs, nil, send, nil)
 
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	go ls.run(ctx)
+		var sendMu sync.Mutex
+		var sent []*pb.LogBatch
+		send := func(resp *pb.ToolResponse) error {
+			sendMu.Lock()
+			defer sendMu.Unlock()
+			if lb := resp.GetLogBatch(); lb != nil {
+				sent = append(sent, lb)
+			}
+			return nil
+		}
+		ls := newLogStreamer(hs, nil, send, nil)
 
-	<-client.wait
-	client.logsCh <- &container.LogEvent{Timestamp: time.Now().UnixMilli(), RawMessage: "m", Stream: "stdout", Level: "unknown"}
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		go ls.run(ctx)
 
-	collectBatches(t, &sendMu, &sent, 1, 2*time.Second)
-	sendMu.Lock()
-	assert.Equal(t, "", sent[0].Entries[0].Level)
-	sendMu.Unlock()
+		<-client.wait
+		client.logsCh <- &container.LogEvent{Timestamp: time.Now().UnixMilli(), RawMessage: "m", Stream: "stdout", Level: "unknown"}
+
+		collectBatches(t, &sendMu, &sent, 1, 2*time.Second)
+		sendMu.Lock()
+		assert.Equal(t, "", sent[0].Entries[0].Level)
+		sendMu.Unlock()
+	})
 }
 
 func TestLogStreamer_LabelDisabledSkipsContainer(t *testing.T) {
@@ -355,111 +362,117 @@ func TestLogStreamer_LabelDisabledSkipsContainer(t *testing.T) {
 }
 
 func TestLogStreamer_LabelMinLevelFiltersBelow(t *testing.T) {
-	client := newFakeClientService("host-1")
-	hs := &fakeHostService{
-		containers: []container.Container{
-			{
-				ID: "c1", Name: "n", Host: "host-1", State: "running",
-				Labels: map[string]string{cloudMinLevelLabel: "warn"},
+	// synctest makes the 1s flush ticker virtual.
+	synctest.Test(t, func(t *testing.T) {
+		client := newFakeClientService("host-1")
+		hs := &fakeHostService{
+			containers: []container.Container{
+				{
+					ID: "c1", Name: "n", Host: "host-1", State: "running",
+					Labels: map[string]string{cloudMinLevelLabel: "warn"},
+				},
 			},
-		},
-		clients: map[string]*fakeClientService{"host-1": client},
-	}
+			clients: map[string]*fakeClientService{"host-1": client},
+		}
 
-	var sendMu sync.Mutex
-	var sent []*pb.LogBatch
-	send := func(resp *pb.ToolResponse) error {
+		var sendMu sync.Mutex
+		var sent []*pb.LogBatch
+		send := func(resp *pb.ToolResponse) error {
+			sendMu.Lock()
+			defer sendMu.Unlock()
+			if lb := resp.GetLogBatch(); lb != nil {
+				sent = append(sent, lb)
+			}
+			return nil
+		}
+		ls := newLogStreamer(hs, nil, send, nil)
+
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		runDone := make(chan struct{})
+		go func() { ls.run(ctx); close(runDone) }()
+
+		<-client.wait
+		ts := time.Now().UnixMilli()
+		// debug + info should be dropped; warn + error pass; unknown passes.
+		client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "d", Stream: "stdout", Level: "debug"}
+		client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "i", Stream: "stdout", Level: "info"}
+		client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "w", Stream: "stdout", Level: "warn"}
+		client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "e", Stream: "stdout", Level: "error"}
+		client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "u", Stream: "stdout", Level: "unknown"}
+
+		collectBatches(t, &sendMu, &sent, 3, 2*time.Second)
+
 		sendMu.Lock()
-		defer sendMu.Unlock()
-		if lb := resp.GetLogBatch(); lb != nil {
-			sent = append(sent, lb)
+		var msgs []string
+		for _, b := range sent {
+			for _, e := range b.Entries {
+				msgs = append(msgs, e.Message)
+			}
 		}
-		return nil
-	}
-	ls := newLogStreamer(hs, nil, send, nil)
+		sendMu.Unlock()
 
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	runDone := make(chan struct{})
-	go func() { ls.run(ctx); close(runDone) }()
+		assert.ElementsMatch(t, []string{"w", "e", "u"}, msgs)
 
-	<-client.wait
-	ts := time.Now().UnixMilli()
-	// debug + info should be dropped; warn + error pass; unknown passes.
-	client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "d", Stream: "stdout", Level: "debug"}
-	client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "i", Stream: "stdout", Level: "info"}
-	client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "w", Stream: "stdout", Level: "warn"}
-	client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "e", Stream: "stdout", Level: "error"}
-	client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "u", Stream: "stdout", Level: "unknown"}
-
-	collectBatches(t, &sendMu, &sent, 3, 2*time.Second)
-
-	sendMu.Lock()
-	var msgs []string
-	for _, b := range sent {
-		for _, e := range b.Entries {
-			msgs = append(msgs, e.Message)
-		}
-	}
-	sendMu.Unlock()
-
-	assert.ElementsMatch(t, []string{"w", "e", "u"}, msgs)
-
-	cancel()
-	<-runDone
+		cancel()
+		<-runDone
+	})
 }
 
 func TestLogStreamer_InvalidLabelIgnoredStreamsAll(t *testing.T) {
-	client := newFakeClientService("host-1")
-	hs := &fakeHostService{
-		containers: []container.Container{
-			{
-				ID: "c1", Name: "n", Host: "host-1", State: "running",
-				Labels: map[string]string{cloudMinLevelLabel: "garbage"},
+	// synctest makes the 1s flush ticker virtual.
+	synctest.Test(t, func(t *testing.T) {
+		client := newFakeClientService("host-1")
+		hs := &fakeHostService{
+			containers: []container.Container{
+				{
+					ID: "c1", Name: "n", Host: "host-1", State: "running",
+					Labels: map[string]string{cloudMinLevelLabel: "garbage"},
+				},
 			},
-		},
-		clients: map[string]*fakeClientService{"host-1": client},
-	}
+			clients: map[string]*fakeClientService{"host-1": client},
+		}
 
-	var sendMu sync.Mutex
-	var sent []*pb.LogBatch
-	send := func(resp *pb.ToolResponse) error {
+		var sendMu sync.Mutex
+		var sent []*pb.LogBatch
+		send := func(resp *pb.ToolResponse) error {
+			sendMu.Lock()
+			defer sendMu.Unlock()
+			if lb := resp.GetLogBatch(); lb != nil {
+				sent = append(sent, lb)
+			}
+			return nil
+		}
+		ls := newLogStreamer(hs, nil, send, nil)
+
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		runDone := make(chan struct{})
+		go func() { ls.run(ctx); close(runDone) }()
+
+		<-client.wait
+		ts := time.Now().UnixMilli()
+		// An invalid label is ignored, so no filtering: every level passes through.
+		client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "d", Stream: "stdout", Level: "debug"}
+		client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "i", Stream: "stdout", Level: "info"}
+		client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "w", Stream: "stdout", Level: "warn"}
+
+		collectBatches(t, &sendMu, &sent, 3, 2*time.Second)
+
 		sendMu.Lock()
-		defer sendMu.Unlock()
-		if lb := resp.GetLogBatch(); lb != nil {
-			sent = append(sent, lb)
+		var msgs []string
+		for _, b := range sent {
+			for _, e := range b.Entries {
+				msgs = append(msgs, e.Message)
+			}
 		}
-		return nil
-	}
-	ls := newLogStreamer(hs, nil, send, nil)
+		sendMu.Unlock()
 
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	runDone := make(chan struct{})
-	go func() { ls.run(ctx); close(runDone) }()
+		assert.ElementsMatch(t, []string{"d", "i", "w"}, msgs)
 
-	<-client.wait
-	ts := time.Now().UnixMilli()
-	// An invalid label is ignored, so no filtering: every level passes through.
-	client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "d", Stream: "stdout", Level: "debug"}
-	client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "i", Stream: "stdout", Level: "info"}
-	client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "w", Stream: "stdout", Level: "warn"}
-
-	collectBatches(t, &sendMu, &sent, 3, 2*time.Second)
-
-	sendMu.Lock()
-	var msgs []string
-	for _, b := range sent {
-		for _, e := range b.Entries {
-			msgs = append(msgs, e.Message)
-		}
-	}
-	sendMu.Unlock()
-
-	assert.ElementsMatch(t, []string{"d", "i", "w"}, msgs)
-
-	cancel()
-	<-runDone
+		cancel()
+		<-runDone
+	})
 }
 
 func TestParseMinLevel(t *testing.T) {
@@ -544,57 +557,60 @@ func TestLogStreamer_BatchFlushesOnMaxEntries(t *testing.T) {
 }
 
 func TestLogStreamer_OversizedLineIsClippedAndSentAlone(t *testing.T) {
-	client := newFakeClientService("host-1")
-	hs := &fakeHostService{
-		containers: []container.Container{
-			{ID: "c1", Name: "n", Host: "host-1", State: "running"},
-		},
-		clients: map[string]*fakeClientService{"host-1": client},
-	}
+	// synctest makes the 1s flush ticker virtual.
+	synctest.Test(t, func(t *testing.T) {
+		client := newFakeClientService("host-1")
+		hs := &fakeHostService{
+			containers: []container.Container{
+				{ID: "c1", Name: "n", Host: "host-1", State: "running"},
+			},
+			clients: map[string]*fakeClientService{"host-1": client},
+		}
 
-	var sendMu sync.Mutex
-	var sent []*pb.LogBatch
-	send := func(resp *pb.ToolResponse) error {
+		var sendMu sync.Mutex
+		var sent []*pb.LogBatch
+		send := func(resp *pb.ToolResponse) error {
+			sendMu.Lock()
+			defer sendMu.Unlock()
+			if lb := resp.GetLogBatch(); lb != nil {
+				sent = append(sent, lb)
+			}
+			return nil
+		}
+		ls := newLogStreamer(hs, nil, send, nil)
+
+		ctx, cancel := context.WithCancel(t.Context())
+		runDone := make(chan struct{})
+		go func() { ls.run(ctx); close(runDone) }()
+
+		<-client.wait
+		ts := time.Now().UnixMilli()
+		client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "before", Stream: "stdout"}
+		// The shape from #5229: one line well past gRPC's 4MiB default.
+		client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: strings.Repeat("x", 5*1024*1024), Stream: "stdout"}
+		client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "after", Stream: "stdout"}
+
+		collectBatches(t, &sendMu, &sent, 3, 3*time.Second)
+		cancel()
+		<-runDone
+
 		sendMu.Lock()
 		defer sendMu.Unlock()
-		if lb := resp.GetLogBatch(); lb != nil {
-			sent = append(sent, lb)
+		for _, b := range sent {
+			assert.Less(t, proto.Size(b), 4*1024*1024, "a batch must stay under gRPC's default frame limit")
 		}
-		return nil
-	}
-	ls := newLogStreamer(hs, nil, send, nil)
-
-	ctx, cancel := context.WithCancel(t.Context())
-	runDone := make(chan struct{})
-	go func() { ls.run(ctx); close(runDone) }()
-
-	<-client.wait
-	ts := time.Now().UnixMilli()
-	client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "before", Stream: "stdout"}
-	// The shape from #5229: one line well past gRPC's 4MiB default.
-	client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: strings.Repeat("x", 5*1024*1024), Stream: "stdout"}
-	client.logsCh <- &container.LogEvent{Timestamp: ts, RawMessage: "after", Stream: "stdout"}
-
-	collectBatches(t, &sendMu, &sent, 3, 3*time.Second)
-	cancel()
-	<-runDone
-
-	sendMu.Lock()
-	defer sendMu.Unlock()
-	for _, b := range sent {
-		assert.Less(t, proto.Size(b), 4*1024*1024, "a batch must stay under gRPC's default frame limit")
-	}
-	var huge *pb.LogBatchEntry
-	for _, b := range sent {
-		for _, e := range b.Entries {
-			if len(e.Message) > 1024 {
-				require.Nil(t, huge)
-				require.Len(t, b.Entries, 1, "the oversized entry travels on its own")
-				huge = e
+		var huge *pb.LogBatchEntry
+		for _, b := range sent {
+			for _, e := range b.Entries {
+				if len(e.Message) > 1024 {
+					require.Nil(t, huge)
+					require.Len(t, b.Entries, 1, "the oversized entry travels on its own")
+					huge = e
+				}
 			}
 		}
-	}
-	require.NotNil(t, huge)
-	assert.True(t, strings.HasSuffix(huge.Message, container.LogTruncationSuffix))
-	assert.LessOrEqual(t, len(huge.Message), container.MaxLogLineBytes+len(container.LogTruncationSuffix))
+		require.NotNil(t, huge)
+		assert.True(t, strings.HasSuffix(huge.Message, container.LogTruncationSuffix))
+		assert.LessOrEqual(t, len(huge.Message), container.MaxLogLineBytes+len(container.LogTruncationSuffix))
+	})
 }

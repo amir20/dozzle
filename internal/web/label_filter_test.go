@@ -191,6 +191,7 @@ func Test_streamContainerLogs_no_update_marker_out_of_scope(t *testing.T) {
 		{query: "container=localhost/dev123&container=localhost/prod456", marker: true},
 	} {
 		t.Run(tc.query, func(t *testing.T) {
+			t.Parallel()
 			h := restrictedHandler(t)
 			ctx, cancel := context.WithCancel(context.Background())
 			req := httptest.NewRequest(http.MethodGet, "/api/containers/logs/stream?stdout=1&stderr=1&"+tc.query, nil).
@@ -235,16 +236,16 @@ func Test_streamEvents_update_feed_out_of_scope(t *testing.T) {
 		h := restrictedHandler(t)
 		ctx, cancel := context.WithCancel(context.Background())
 		req := httptest.NewRequest(http.MethodGet, "/api/events/stream", nil).WithContext(auth.WithUser(ctx, user))
-		rr := httptest.NewRecorder()
+		rr := newLockedRecorder()
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
 			h.streamEvents(rr, req)
 		}()
-		time.Sleep(300 * time.Millisecond)
+		waitForInitialEvents(t, rr)
 		cancel()
 		<-done
-		return rr.Body.String()
+		return rr.String()
 	}
 
 	filtered := stream(auth.User{ContainerLabels: devLabels})

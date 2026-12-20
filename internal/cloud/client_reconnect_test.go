@@ -52,8 +52,9 @@ func startFakeCloud(t *testing.T, f *fakeCloud, streamLogs *atomic.Bool) *Client
 	go srv.Serve(lis)
 	t.Cleanup(srv.Stop)
 
-	t.Setenv("AGENT_URL", "http://"+lis.Addr().String())
 	c := NewClient(func() string { return "key" }, "test", "v0", ToolDeps{})
+	// Set directly rather than via t.Setenv(AGENT_URL) so the slow tests below can run in parallel.
+	c.target, c.plaintext = lis.Addr().String(), true
 	c.SetDeployment(deploymentAgent, "")
 	c.SetStreamLogsFunc(streamLogs.Load)
 
@@ -68,6 +69,7 @@ func startFakeCloud(t *testing.T, f *fakeCloud, streamLogs *atomic.Bool) *Client
 // must leave an unchanged connection alone and drop one whose settings changed:
 // otherwise turning log streaming off on the hub never reached a connected agent.
 func TestRefreshRedialsOnlyWhenSettingsChange(t *testing.T) {
+	t.Parallel()
 	f := &fakeCloud{hold: true}
 	var streamLogs atomic.Bool
 	streamLogs.Store(true)
@@ -87,6 +89,7 @@ func TestRefreshRedialsOnlyWhenSettingsChange(t *testing.T) {
 // A cloud that accepts a stream, sends ListTools and drops it must not be
 // redialed every second: backoff only resets after a stable connection.
 func TestBackoffGrowsWhenStreamsDropQuickly(t *testing.T) {
+	t.Parallel()
 	f := &fakeCloud{}
 	var streamLogs atomic.Bool
 	startFakeCloud(t, f, &streamLogs)

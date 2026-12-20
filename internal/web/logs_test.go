@@ -610,14 +610,15 @@ func Test_handler_streamHostLogs_container_started_while_event_buffered(t *testi
 		})
 
 	handler := createDefaultHandler(mockedClient)
-	rr := httptest.NewRecorder()
+	rr := newLockedRecorder()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		handler.ServeHTTP(rr, req)
 	}()
 
-	time.Sleep(300 * time.Millisecond) // handler is up and subscribed
+	// the handler writes its first bytes once it has subscribed to started containers
+	require.Eventually(t, func() bool { return rr.String() != "" }, 5*time.Second, 5*time.Millisecond)
 	close(startEvent)
 	<-inNewContainer
 	close(releaseStopped)              // container-stopped now occupies the buffer
@@ -786,13 +787,16 @@ func Test_handler_streamContainerLogs_across_hosts(t *testing.T) {
 		config: &Config{Base: "/", Authorization: Authorization{Provider: NONE}},
 	})
 
-	rr := httptest.NewRecorder()
+	rr := newLockedRecorder()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		h.ServeHTTP(rr, req)
 	}()
-	time.Sleep(300 * time.Millisecond)
+	require.Eventually(t, func() bool {
+		body := rr.String()
+		return strings.Contains(body, "from nas") && strings.Contains(body, "from pi")
+	}, 5*time.Second, 5*time.Millisecond)
 	cancel()
 	<-done
 

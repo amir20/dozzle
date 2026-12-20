@@ -35,13 +35,13 @@ func Test_streamEvents_sends_null_auto_prune(t *testing.T) {
 	h := restrictedHandler(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	req := httptest.NewRequest(http.MethodGet, "/api/events/stream", nil).WithContext(auth.WithUser(ctx, auth.User{}))
-	rr := httptest.NewRecorder()
+	rr := newLockedRecorder()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		h.streamEvents(rr, req)
 	}()
-	time.Sleep(300 * time.Millisecond)
+	waitForInitialEvents(t, rr)
 	cancel()
 	<-done
 
@@ -63,13 +63,13 @@ func Test_streamEvents_sends_last_auto_prune(t *testing.T) {
 	h := restrictedHandler(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	req := httptest.NewRequest(http.MethodGet, "/api/events/stream", nil).WithContext(auth.WithUser(ctx, auth.User{}))
-	rr := httptest.NewRecorder()
+	rr := newLockedRecorder()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		h.streamEvents(rr, req)
 	}()
-	time.Sleep(300 * time.Millisecond)
+	waitForInitialEvents(t, rr)
 	cancel()
 	<-done
 

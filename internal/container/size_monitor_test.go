@@ -6,6 +6,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -478,24 +479,26 @@ func TestStore_PruneMeasuresAfterError(t *testing.T) {
 // A walk already running started before the prune, so the prune waits for it and
 // walks again rather than reporting what is gone.
 func TestStore_PruneWaitsForRunningWalk(t *testing.T) {
-	client := &prunedClient{sizedClient: &sizedClient{mockedClient: new(mockedClient)}}
-	store := bareStore(t, client)
-	store.sizeMonitor = newSizeMonitor(store, client)
-	assert.True(t, store.sizeMonitor.claimVolumes())
+	synctest.Test(t, func(t *testing.T) {
+		client := &prunedClient{sizedClient: &sizedClient{mockedClient: new(mockedClient)}}
+		store := bareStore(t, client)
+		store.sizeMonitor = newSizeMonitor(store, client)
+		assert.True(t, store.sizeMonitor.claimVolumes())
 
-	done := make(chan struct{})
-	go func() {
-		_, _ = store.Prune(t.Context(), PruneOptions{Images: true})
-		close(done)
-	}()
-	select {
-	case <-done:
-		t.Fatal("prune returned while another walk held the claim")
-	case <-time.After(250 * time.Millisecond):
-	}
-	store.sizeMonitor.volumesRunning.Store(false)
-	<-done
-	assert.Equal(t, int32(1), client.volumesCalled.Load())
+		done := make(chan struct{})
+		go func() {
+			_, _ = store.Prune(t.Context(), PruneOptions{Images: true})
+			close(done)
+		}()
+		select {
+		case <-done:
+			t.Fatal("prune returned while another walk held the claim")
+		case <-time.After(250 * time.Millisecond):
+		}
+		store.sizeMonitor.volumesRunning.Store(false)
+		<-done
+		assert.Equal(t, int32(1), client.volumesCalled.Load())
+	})
 }
 
 func TestStore_PruneUnsupported(t *testing.T) {

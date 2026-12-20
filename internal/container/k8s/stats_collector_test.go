@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
@@ -78,68 +79,80 @@ func TestStopTimerEndsStartedCollector(t *testing.T) {
 // Each tick polls every namespace, and one namespace the metrics API refuses
 // does not stop the others from reporting.
 func TestStatsCollectorPollsEveryNamespace(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// /apis/metrics.k8s.io/v1beta1/namespaces/{ns}/pods
-		parts := strings.Split(r.URL.Path, "/")
-		ns := parts[len(parts)-2]
-		w.Header().Set("Content-Type", "application/json")
-		if ns == "denied" {
-			w.WriteHeader(http.StatusForbidden)
-			fmt.Fprint(w, `{"kind":"Status","apiVersion":"v1","status":"Failure","reason":"Forbidden","code":403}`)
-			return
-		}
-		fmt.Fprintf(w, `{"kind":"PodMetricsList","apiVersion":"metrics.k8s.io/v1beta1","items":[
-			{"metadata":{"name":"pod-%[1]s","namespace":"%[1]s"},"timestamp":"2026-01-01T00:00:00Z","window":"1s",
-			 "containers":[{"name":"app","usage":{"cpu":"500m","memory":"1Mi"}}]}]}`, ns)
-	}))
-	t.Cleanup(srv.Close)
-
-	metrics, err := metricsclient.NewForConfig(&rest.Config{Host: srv.URL})
-	require.NoError(t, err)
-	collector := newTestCollector()
-	collector.client.Clientset = k8sfake.NewSimpleClientset(
-		&corev1.Pod{
-			Name: "pod-a", Namespace: "a",
-			Spec: corev1.PodSpec{Containers: []corev1.Container{{
-				Name:      "app",
-				Resources: corev1.ResourceRequirements{Limits: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("4Mi")}},
-			}}},
-		},
-	)
-	collector.client.namespace = []string{"a", "denied", "b", "c"}
-	collector.metrics = metrics
-
-	ctx, cancel := context.WithCancel(t.Context())
-	stats := make(chan container.ContainerStat, 100)
-	collector.Subscribe(ctx, stats)
-	done := make(chan struct{})
-	go func() {
-		collector.Start(ctx)
-		close(done)
-	}()
-
-	want := map[string]bool{"a:pod-a:app": true, "b:pod-b:app": true, "c:pod-c:app": true}
-	seen := map[string]bool{}
-	timeout := time.After(5 * time.Second)
-	for len(seen) < len(want) {
-		select {
-		case stat := <-stats:
-			assert.Truef(t, want[stat.ID], "unexpected stat for %s", stat.ID)
-			assert.InDelta(t, 50.0, stat.CPUPercent, 0.001)
-			if stat.ID == "a:pod-a:app" {
-				assert.InDelta(t, 25.0, stat.MemoryPercent, 0.001, "1Mi used of a 4Mi limit")
+	synctest.Test(t, func(t *testing.T) {
+		handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// /apis/metrics.k8s.io/v1beta1/namespaces/{ns}/pods
+			parts := strings.Split(r.URL.Path, "/")
+			ns := parts[len(parts)-2]
+			w.Header().Set("Content-Type", "application/json")
+			if ns == "denied" {
+				w.WriteHeader(http.StatusForbidden)
+				fmt.Fprint(w, `{"kind":"Status","apiVersion":"v1","status":"Failure","reason":"Forbidden","code":403}`)
+				return
 			}
-			seen[stat.ID] = true
-		case <-timeout:
-			t.Fatalf("only saw stats for %v", seen)
-		}
-	}
-	cancel()
-	<-done
+			fmt.Fprintf(w, `{"kind":"PodMetricsList","apiVersion":"metrics.k8s.io/v1beta1","items":[
+				{"metadata":{"name":"pod-%[1]s","namespace":"%[1]s"},"timestamp":"2026-01-01T00:00:00Z","window":"1s",
+				 "containers":[{"name":"app","usage":{"cpu":"500m","memory":"1Mi"}}]}]}`, ns)
+		})
+		// Served in memory rather than over a socket so the one-second tick
+		// passes on synctest's fake clock.
+		transport := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, r)
+			return rec.Result(), nil
+		})
 
-	_, failing := collector.metricsFailing.Load("denied")
-	assert.True(t, failing, "the refused namespace is remembered as failing")
+		metrics, err := metricsclient.NewForConfig(&rest.Config{Host: "http://metrics.test", Transport: transport})
+		require.NoError(t, err)
+		collector := newTestCollector()
+		collector.client.Clientset = k8sfake.NewSimpleClientset(
+			&corev1.Pod{
+				Name: "pod-a", Namespace: "a",
+				Spec: corev1.PodSpec{Containers: []corev1.Container{{
+					Name:      "app",
+					Resources: corev1.ResourceRequirements{Limits: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("4Mi")}},
+				}}},
+			},
+		)
+		collector.client.namespace = []string{"a", "denied", "b", "c"}
+		collector.metrics = metrics
+
+		ctx, cancel := context.WithCancel(t.Context())
+		stats := make(chan container.ContainerStat, 100)
+		collector.Subscribe(ctx, stats)
+		done := make(chan struct{})
+		go func() {
+			collector.Start(ctx)
+			close(done)
+		}()
+
+		want := map[string]bool{"a:pod-a:app": true, "b:pod-b:app": true, "c:pod-c:app": true}
+		seen := map[string]bool{}
+		timeout := time.After(5 * time.Second)
+		for len(seen) < len(want) {
+			select {
+			case stat := <-stats:
+				assert.Truef(t, want[stat.ID], "unexpected stat for %s", stat.ID)
+				assert.InDelta(t, 50.0, stat.CPUPercent, 0.001)
+				if stat.ID == "a:pod-a:app" {
+					assert.InDelta(t, 25.0, stat.MemoryPercent, 0.001, "1Mi used of a 4Mi limit")
+				}
+				seen[stat.ID] = true
+			case <-timeout:
+				t.Fatalf("only saw stats for %v", seen)
+			}
+		}
+		cancel()
+		<-done
+
+		_, failing := collector.metricsFailing.Load("denied")
+		assert.True(t, failing, "the refused namespace is remembered as failing")
+	})
 }
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 // A container's own limit wins; without one it is measured against its node, the
 // way Docker reports a container with no limit against the host.
