@@ -1360,6 +1360,8 @@ reclaim:
   last-run-failed: "Не удалось очистить {count} хост, смотрите логи. | Не удалось очистить {count} хоста, смотрите логи."
 removed-container:
   pill: "Удалён"
+  older: "ещё {count} старых"
+  more: "ещё {count} удалённых"
   in-cloud: "Логи хранятся в Dozzle Cloud"
   banner: "Логи только для чтения из Dozzle Cloud"
   removed-at: "удалён {time}"

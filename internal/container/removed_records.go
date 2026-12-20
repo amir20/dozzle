@@ -122,19 +122,7 @@ func FromCloud(id, name, host, image, group string, lastLog time.Time, exitCode 
 // what rr holds already, and marks Replaced what a running container of the same
 // workload on its host took over.
 func (rr *RemovedRecords) Seed(records []RemovedContainer, live []Container) {
-	present := make(map[string]bool, len(live))
-	running := map[string]map[string]bool{}
-	for _, c := range live {
-		present[c.ID] = true
-		if c.State == "running" {
-			if running[c.Host] == nil {
-				running[c.Host] = map[string]bool{}
-			}
-			running[c.Host][workloadOf(c)] = true
-			// Cloud names a swarm task by its slot, so a newer task in that slot replaces it.
-			running[c.Host][baseName(swarmTaskSuffix.ReplaceAllString(c.Name, "$1"))] = true
-		}
-	}
+	present, running := liveWorkloads(live)
 
 	rr.mu.Lock()
 	defer rr.mu.Unlock()
@@ -155,6 +143,40 @@ func (rr *RemovedRecords) Seed(records []RemovedContainer, live []Container) {
 	if changed {
 		rr.notify()
 	}
+}
+
+// liveWorkloads is the ids in live, and per host the workloads a running container
+// there has, as a record read back from Cloud names them.
+func liveWorkloads(live []Container) (present map[string]bool, running map[string]map[string]bool) {
+	present, running = make(map[string]bool, len(live)), map[string]map[string]bool{}
+	for _, c := range live {
+		present[c.ID] = true
+		if c.State == "running" {
+			if running[c.Host] == nil {
+				running[c.Host] = map[string]bool{}
+			}
+			running[c.Host][workloadOf(c)] = true
+			// Cloud names a swarm task by its slot, so a newer task in that slot replaces it.
+			running[c.Host][baseName(swarmTaskSuffix.ReplaceAllString(c.Name, "$1"))] = true
+		}
+	}
+	return present, running
+}
+
+// History is records Cloud listed, as Seed would keep them: what is still in live
+// is dropped, and what a running container of the same workload took over is
+// marked Replaced. A pod's record is dropped too (see Seed).
+func History(records []RemovedContainer, live []Container) []RemovedContainer {
+	present, running := liveWorkloads(live)
+	out := make([]RemovedContainer, 0, len(records))
+	for _, r := range records {
+		if strings.Contains(r.Workload, "/") || present[r.ID] {
+			continue
+		}
+		r.Replaced = running[r.Host][r.Workload]
+		out = append(out, r)
+	}
+	return out
 }
 
 // Forget marks Replaced every record whose workload a running container on host now

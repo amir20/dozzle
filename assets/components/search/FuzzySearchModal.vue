@@ -159,6 +159,13 @@
                       {{ entry.item.type }}
                     </span>
                     <span
+                      v-else-if="entry.item.removed"
+                      class="border-base-content/15 text-base-content/50 shrink-0 rounded border px-1.5 py-px text-[10px]"
+                      data-testid="removed-pill"
+                    >
+                      {{ $t("removed-container.pill") }}
+                    </span>
+                    <span
                       v-else-if="entry.item.state && entry.item.state !== 'running'"
                       class="border-base-content/15 text-base-content/50 shrink-0 rounded border px-1.5 py-px text-[10px]"
                     >
@@ -167,13 +174,13 @@
                   </div>
                   <RelativeTime
                     v-if="entry.item.type !== 'host'"
-                    :date="entry.item.created"
+                    :date="entry.item.removed ?? entry.item.created"
                     class="text-base-content/40 shrink-0 text-xs"
                   />
                   <!-- Only offered where it would work: something is streaming. The
                        sidebar popup explains the rest. -->
                   <button
-                    v-if="entry.item.type === 'container' && canToggle(entry.item.id)"
+                    v-if="entry.item.type === 'container' && !entry.item.removed && canToggle(entry.item.id)"
                     type="button"
                     class="text-base-content/40 hover:text-secondary relative shrink-0 after:absolute after:-inset-2 after:content-['']"
                     :class="{ 'text-secondary': isStreaming(entry.item.id) }"
@@ -185,7 +192,7 @@
                     <ph:arrows-merge class="size-4" />
                   </button>
                   <button
-                    v-if="entry.item.type === 'container' && !isMobile"
+                    v-if="entry.item.type === 'container' && !isMobile && !entry.item.removed"
                     type="button"
                     class="text-base-content/40 hover:text-secondary relative shrink-0 after:absolute after:-inset-2 after:content-['']"
                     :title="$t('tooltip.pin-column')"
@@ -439,6 +446,8 @@ type Item = {
   host?: string;
   icon?: string;
   type: "container" | "service" | "stack" | "host";
+  /** When it was removed: a row that opens its read-only page and nothing else. */
+  removed?: Date;
 };
 
 const { hosts } = useHosts();
@@ -716,6 +725,36 @@ function drillOut() {
   });
 }
 
+// Removed containers whose name has what was typed: the store's own day, and what
+// Cloud remembers past it, asked once typing pauses.
+const REMOVED_LIMIT = 5;
+const debouncedQuery = refDebounced(trimmedQuery, 250);
+const removedHistory = useRemovedHistory(
+  () => (scope.value === "all" && !drilled.value && debouncedQuery.value ? { q: debouncedQuery.value } : undefined),
+  REMOVED_LIMIT,
+);
+const removedResults = computed<FuseResult<Item>[]>(() => {
+  const q = trimmedQuery.value.toLowerCase();
+  if (!q || scope.value !== "all") return [];
+  const live = new Set(visibleContainers.value.map((c) => c.id));
+  return mergeRemoved(containerStore.removedContainers, removedHistory.items.value)
+    .filter((r) => !live.has(r.id) && r.name.toLowerCase().includes(q))
+    .slice(0, REMOVED_LIMIT)
+    .map((r, refIndex) => ({
+      item: {
+        id: r.id,
+        name: baseContainerName(r.name),
+        created: new Date(r.removedAt),
+        removed: new Date(r.removedAt),
+        state: "deleted",
+        host: hosts.value[r.host]?.name,
+        icon: iconSlugForImage(r.image),
+        type: "container",
+      },
+      refIndex,
+    }));
+});
+
 type EntryKind =
   | { kind: "command"; command: Command }
   | { kind: "container"; result: FuseResult<Item>; item: Item }
@@ -784,6 +823,7 @@ const groups = computed<Group[]>(() => {
       trimmedQuery.value ? t("cloud-search.containers-section") : t("command-palette.section-recent"),
       (trimmedQuery.value ? containerResults.value : recentResults.value).map(containerEntry),
     );
+    push("removed", t("removed-container.pill"), removedResults.value.map(containerEntry));
   }
 
   if (scope.value !== "ask") {
@@ -931,7 +971,7 @@ function onEnter(e: KeyboardEvent) {
 // host, command or the log search row.
 const selectedContainerItem = computed(() => {
   const entry = selectedEntry.value;
-  return entry?.kind === "container" && entry.item.type === "container" ? entry.item : undefined;
+  return entry?.kind === "container" && entry.item.type === "container" && !entry.item.removed ? entry.item : undefined;
 });
 
 function onTab(e: KeyboardEvent) {

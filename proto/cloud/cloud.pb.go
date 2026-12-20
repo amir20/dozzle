@@ -3537,9 +3537,22 @@ func (x *GetLogResumeResponse) GetPoints() []*LogResumePoint {
 type ListRecentContainersRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Oldest last line to include, unix nanoseconds.
-	SinceTsNs     int64 `protobuf:"varint,1,opt,name=since_ts_ns,json=sinceTsNs,proto3" json:"since_ts_ns,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	SinceTsNs int64 `protobuf:"varint,1,opt,name=since_ts_ns,json=sinceTsNs,proto3" json:"since_ts_ns,omitempty"`
+	// Only containers of this exact name, as Cloud stores it (a swarm task by
+	// its slot, shop_api.1). Empty for any name.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Only containers whose name contains this, case-insensitive.
+	Query string `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
+	// Page size, capped by Cloud.
+	Limit int32 `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Only containers older than this, unix nanoseconds: the previous page's
+	// next_before_ts_ns. 0 for the newest.
+	BeforeTsNs int64 `protobuf:"varint,5,opt,name=before_ts_ns,json=beforeTsNs,proto3" json:"before_ts_ns,omitempty"`
+	// Containers still present, which are not history. Dozzle knows them; Cloud
+	// does not.
+	ExcludeContainerIds []string `protobuf:"bytes,6,rep,name=exclude_container_ids,json=excludeContainerIds,proto3" json:"exclude_container_ids,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *ListRecentContainersRequest) Reset() {
@@ -3579,9 +3592,50 @@ func (x *ListRecentContainersRequest) GetSinceTsNs() int64 {
 	return 0
 }
 
+func (x *ListRecentContainersRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ListRecentContainersRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *ListRecentContainersRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListRecentContainersRequest) GetBeforeTsNs() int64 {
+	if x != nil {
+		return x.BeforeTsNs
+	}
+	return 0
+}
+
+func (x *ListRecentContainersRequest) GetExcludeContainerIds() []string {
+	if x != nil {
+		return x.ExcludeContainerIds
+	}
+	return nil
+}
+
 type ListRecentContainersResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Containers    []*RecentContainer     `protobuf:"bytes,1,rep,name=containers,proto3" json:"containers,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Containers []*RecentContainer     `protobuf:"bytes,1,rep,name=containers,proto3" json:"containers,omitempty"`
+	// Paged mode only: the matches from this page on, this page included.
+	Total int32 `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	// Paged mode only: before_ts_ns for the next page, 0 when this was the last.
+	NextBeforeTsNs int64 `protobuf:"varint,3,opt,name=next_before_ts_ns,json=nextBeforeTsNs,proto3" json:"next_before_ts_ns,omitempty"`
+	// Paged mode only: how far back Cloud looked, which the plan decides.
+	WindowNs      int64 `protobuf:"varint,4,opt,name=window_ns,json=windowNs,proto3" json:"window_ns,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3621,6 +3675,27 @@ func (x *ListRecentContainersResponse) GetContainers() []*RecentContainer {
 		return x.Containers
 	}
 	return nil
+}
+
+func (x *ListRecentContainersResponse) GetTotal() int32 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *ListRecentContainersResponse) GetNextBeforeTsNs() int64 {
+	if x != nil {
+		return x.NextBeforeTsNs
+	}
+	return 0
+}
+
+func (x *ListRecentContainersResponse) GetWindowNs() int64 {
+	if x != nil {
+		return x.WindowNs
+	}
+	return 0
 }
 
 // One container Cloud holds stored lines for, as its newest ContainerConfig
@@ -7974,13 +8049,22 @@ const file_cloud_proto_rawDesc = "" +
 	"rolledBackJ\x04\b\x06\x10\aJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10R\bfrom_refR\x06to_refR\x06run_idR\aconsent\"\x15\n" +
 	"\x13GetLogResumeRequest\"E\n" +
 	"\x14GetLogResumeResponse\x12-\n" +
-	"\x06points\x18\x01 \x03(\v2\x15.cloud.LogResumePointR\x06points\"=\n" +
+	"\x06points\x18\x01 \x03(\v2\x15.cloud.LogResumePointR\x06points\"\xd3\x01\n" +
 	"\x1bListRecentContainersRequest\x12\x1e\n" +
-	"\vsince_ts_ns\x18\x01 \x01(\x03R\tsinceTsNs\"V\n" +
+	"\vsince_ts_ns\x18\x01 \x01(\x03R\tsinceTsNs\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
+	"\x05query\x18\x03 \x01(\tR\x05query\x12\x14\n" +
+	"\x05limit\x18\x04 \x01(\x05R\x05limit\x12 \n" +
+	"\fbefore_ts_ns\x18\x05 \x01(\x03R\n" +
+	"beforeTsNs\x122\n" +
+	"\x15exclude_container_ids\x18\x06 \x03(\tR\x13excludeContainerIds\"\xb4\x01\n" +
 	"\x1cListRecentContainersResponse\x126\n" +
 	"\n" +
 	"containers\x18\x01 \x03(\v2\x16.cloud.RecentContainerR\n" +
-	"containers\"\xcb\x02\n" +
+	"containers\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\x12)\n" +
+	"\x11next_before_ts_ns\x18\x03 \x01(\x03R\x0enextBeforeTsNs\x12\x1b\n" +
+	"\twindow_ns\x18\x04 \x01(\x03R\bwindowNs\"\xcb\x02\n" +
 	"\x0fRecentContainer\x12\x17\n" +
 	"\ahost_id\x18\x01 \x01(\tR\x06hostId\x12!\n" +
 	"\fcontainer_id\x18\x02 \x01(\tR\vcontainerId\x12\x12\n" +

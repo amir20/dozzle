@@ -1363,6 +1363,8 @@ reclaim:
   last-run-failed: "{count} sunucu temizlenemedi, loglara bakın. | {count} sunucu temizlenemedi, loglara bakın."
 removed-container:
   pill: "Kaldırıldı"
+  older: "+{count} daha eski"
+  more: "+{count} kaldırıldı"
   in-cloud: "Günlükler Dozzle Cloud'da saklanıyor"
   banner: "Dozzle Cloud'dan salt okunur günlükler"
   removed-at: "{time} kaldırıldı"

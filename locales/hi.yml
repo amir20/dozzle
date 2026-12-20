@@ -1356,6 +1356,8 @@ reclaim:
   last-run-failed: "{count} होस्ट की सफ़ाई नहीं हो सकी, लॉग देखें। | {count} होस्ट की सफ़ाई नहीं हो सकी, लॉग देखें।"
 removed-container:
   pill: "हटाया गया"
+  older: "+{count} पुराने"
+  more: "+{count} हटाए गए"
   in-cloud: "लॉग Dozzle Cloud में रखे गए"
   banner: "Dozzle Cloud से केवल-पढ़ने वाले लॉग"
   removed-at: "{time} हटाया गया"

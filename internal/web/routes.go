@@ -126,6 +126,9 @@ type CloudHooks struct {
 	// GetRecentDeploys fetches the container updates Cloud recorded lately, with
 	// its verdict on each, for the megaphone. Nil when cloud is not wired.
 	GetRecentDeploys func(ctx context.Context, sinceNs int64, limit int32) ([]cloud.RecentDeploy, error)
+	// ListRemoved pages the containers Cloud remembers this instance ran, as far
+	// back as the plan keeps logs. Nil when cloud is not wired.
+	ListRemoved func(ctx context.Context, q cloud.RemovedQuery) (*cloud.RemovedPage, error)
 	// GetFindings asks what Cloud's scheduled review found about containers,
 	// by name. Nil when cloud is not wired.
 	GetFindings func(ctx context.Context, containerNames []string, status string, ignored bool, limit int32) (*cloud.FindingsResult, error)
@@ -424,6 +427,7 @@ func createRouter(h *handler) *chi.Mux {
 					r.Get("/alerts", h.cloudAlerts)
 					r.Get("/alerts/recent", h.cloudRecentAlerts)
 					r.Get("/deploys/recent", h.cloudRecentDeploys)
+					r.Get("/containers/removed", h.cloudRemoved)
 					r.Get("/findings", h.cloudFindings)
 					r.With(requireJSON).Post("/patterns", h.cloudPatterns)
 					r.Get("/hosts/{host}/containers/{id}/metrics", h.cloudContainerMetrics)

@@ -105,6 +105,7 @@ declare global {
   const copyLabels: typeof import('./composable/logs/copyLogs').copyLabels
   const cpuBars: typeof import('./composable/cloud/chatVisuals').cpuBars
   const cpuPeak: typeof import('./composable/cloud/chatVisuals').cpuPeak
+  const crashed: typeof import('./composable/containers/removedHistory').crashed
   const createApp: typeof import('vue').createApp
   const createContainerHints: typeof import('./composable/editor/exprEditor').createContainerHints
   const createDisposableDirective: typeof import('@vueuse/core').createDisposableDirective
@@ -152,11 +153,13 @@ declare global {
   const fetchAlerts: typeof import('./composable/cloud/cloudAlerts').fetchAlerts
   const fetchFindings: typeof import('./composable/cloud/cloudFindings').fetchFindings
   const fetchPatternContext: typeof import('./composable/cloud/patternMemory').fetchPatternContext
+  const fetchRemoved: typeof import('./composable/containers/removedHistory').fetchRemoved
   const findingMoment: typeof import('./composable/cloud/cloudFindings').findingMoment
   const findingsUrl: typeof import('./composable/cloud/cloudFindings').findingsUrl
   const firstLineByContainer: typeof import('./composable/logs/updateMarkers').firstLineByContainer
   const flattenJSON: typeof import('./utils/index').flattenJSON
   const flattenJSONToMap: typeof import('./utils/index').flattenJSONToMap
+  const foldRemoved: typeof import('./composable/containers/removedHistory').foldRemoved
   const foldRepeats: typeof import('./stores/settings').foldRepeats
   const forgetPlaced: typeof import('./composable/cloud/cloudAlerts').forgetPlaced
   const formatAgo: typeof import('./utils/index').formatAgo
@@ -175,6 +178,7 @@ declare global {
   const getK8sOwnerRefs: typeof import('./stores/k8s').getK8sOwnerRefs
   const goBack: typeof import('./composable/app/mobileShell').goBack
   const groupByDay: typeof import('./utils/index').groupByDay
+  const groupByName: typeof import('./composable/containers/removedHistory').groupByName
   const groupContainers: typeof import('./stores/settings').groupContainers
   const groupK8sOwners: typeof import('./stores/k8s').groupK8sOwners
   const groupPinKey: typeof import('./composable/nav/hostOrder').groupPinKey
@@ -254,6 +258,7 @@ declare global {
   const mergeCloudEvents: typeof import('./composable/cloud/cloudAlerts').mergeCloudEvents
   const mergeDeploys: typeof import('./composable/cloud/cloudAlerts').mergeDeploys
   const mergeRecentDeploys: typeof import('./composable/cloud/recentDeploys').mergeRecentDeploys
+  const mergeRemoved: typeof import('./composable/containers/removedHistory').mergeRemoved
   const mergeTop: typeof import('./composable/cloud/hostMetrics').mergeTop
   const messageKeyOf: typeof import('./composable/logs/similarSearch').messageKeyOf
   const modKey: typeof import('./composable/app/commands').modKey
@@ -608,6 +613,7 @@ declare global {
   const useRefHistory: typeof import('@vueuse/core').useRefHistory
   const useRemovedContainer: typeof import('./composable/containers/removedContainer').useRemovedContainer
   const useRemovedContainerLogs: typeof import('./composable/cloud/removedContainerLogs').useRemovedContainerLogs
+  const useRemovedHistory: typeof import('./composable/containers/removedHistory').useRemovedHistory
   const useResizeObserver: typeof import('@vueuse/core').useResizeObserver
   const useResolvedTheme: typeof import('./composable/app/theme').useResolvedTheme
   const useRolloutRestart: typeof import('./composable/containers/rolloutRestart').useRolloutRestart
@@ -792,6 +798,9 @@ declare global {
   export type { ImageUpdateStatus, ImageUpdateResult, ImageVersionReason } from './composable/containers/imageUpdate'
   import('./composable/containers/imageUpdate')
   // @ts-ignore
+  export type { RemovedPage, RemovedFilter, NameRow } from './composable/containers/removedHistory'
+  import('./composable/containers/removedHistory')
+  // @ts-ignore
   export type { K8sWorkload } from './composable/containers/rolloutRestart'
   import('./composable/containers/rolloutRestart')
   // @ts-ignore
@@ -961,6 +970,7 @@ declare module 'vue' {
     readonly controlledRef: UnwrapRef<typeof import('@vueuse/core')['controlledRef']>
     readonly cpuBars: UnwrapRef<typeof import('./composable/cloud/chatVisuals')['cpuBars']>
     readonly cpuPeak: UnwrapRef<typeof import('./composable/cloud/chatVisuals')['cpuPeak']>
+    readonly crashed: UnwrapRef<typeof import('./composable/containers/removedHistory')['crashed']>
     readonly createApp: UnwrapRef<typeof import('vue')['createApp']>
     readonly createContainerHints: UnwrapRef<typeof import('./composable/editor/exprEditor')['createContainerHints']>
     readonly createDisposableDirective: UnwrapRef<typeof import('@vueuse/core')['createDisposableDirective']>
@@ -1006,11 +1016,13 @@ declare module 'vue' {
     readonly fetchAlerts: UnwrapRef<typeof import('./composable/cloud/cloudAlerts')['fetchAlerts']>
     readonly fetchFindings: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['fetchFindings']>
     readonly fetchPatternContext: UnwrapRef<typeof import('./composable/cloud/patternMemory')['fetchPatternContext']>
+    readonly fetchRemoved: UnwrapRef<typeof import('./composable/containers/removedHistory')['fetchRemoved']>
     readonly findingMoment: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['findingMoment']>
     readonly findingsUrl: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['findingsUrl']>
     readonly firstLineByContainer: UnwrapRef<typeof import('./composable/logs/updateMarkers')['firstLineByContainer']>
     readonly flattenJSON: UnwrapRef<typeof import('./utils/index')['flattenJSON']>
     readonly flattenJSONToMap: UnwrapRef<typeof import('./utils/index')['flattenJSONToMap']>
+    readonly foldRemoved: UnwrapRef<typeof import('./composable/containers/removedHistory')['foldRemoved']>
     readonly foldRepeats: UnwrapRef<typeof import('./stores/settings')['foldRepeats']>
     readonly forgetPlaced: UnwrapRef<typeof import('./composable/cloud/cloudAlerts')['forgetPlaced']>
     readonly formatAgo: UnwrapRef<typeof import('./utils/index')['formatAgo']>
@@ -1028,6 +1040,7 @@ declare module 'vue' {
     readonly getK8sOwnerRefs: UnwrapRef<typeof import('./stores/k8s')['getK8sOwnerRefs']>
     readonly goBack: UnwrapRef<typeof import('./composable/app/mobileShell')['goBack']>
     readonly groupByDay: UnwrapRef<typeof import('./utils/index')['groupByDay']>
+    readonly groupByName: UnwrapRef<typeof import('./composable/containers/removedHistory')['groupByName']>
     readonly groupContainers: UnwrapRef<typeof import('./stores/settings')['groupContainers']>
     readonly groupK8sOwners: UnwrapRef<typeof import('./stores/k8s')['groupK8sOwners']>
     readonly groupPinKey: UnwrapRef<typeof import('./composable/nav/hostOrder')['groupPinKey']>
@@ -1103,6 +1116,7 @@ declare module 'vue' {
     readonly mergeCloudEvents: UnwrapRef<typeof import('./composable/cloud/cloudAlerts')['mergeCloudEvents']>
     readonly mergeDeploys: UnwrapRef<typeof import('./composable/cloud/cloudAlerts')['mergeDeploys']>
     readonly mergeRecentDeploys: UnwrapRef<typeof import('./composable/cloud/recentDeploys')['mergeRecentDeploys']>
+    readonly mergeRemoved: UnwrapRef<typeof import('./composable/containers/removedHistory')['mergeRemoved']>
     readonly mergeTop: UnwrapRef<typeof import('./composable/cloud/hostMetrics')['mergeTop']>
     readonly messageKeyOf: UnwrapRef<typeof import('./composable/logs/similarSearch')['messageKeyOf']>
     readonly movingAverage: UnwrapRef<typeof import('./stores/settings')['movingAverage']>
@@ -1447,6 +1461,7 @@ declare module 'vue' {
     readonly useRefHistory: UnwrapRef<typeof import('@vueuse/core')['useRefHistory']>
     readonly useRemovedContainer: UnwrapRef<typeof import('./composable/containers/removedContainer')['useRemovedContainer']>
     readonly useRemovedContainerLogs: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['useRemovedContainerLogs']>
+    readonly useRemovedHistory: UnwrapRef<typeof import('./composable/containers/removedHistory')['useRemovedHistory']>
     readonly useResizeObserver: UnwrapRef<typeof import('@vueuse/core')['useResizeObserver']>
     readonly useResolvedTheme: UnwrapRef<typeof import('./composable/app/theme')['useResolvedTheme']>
     readonly useRolloutRestart: UnwrapRef<typeof import('./composable/containers/rolloutRestart')['useRolloutRestart']>

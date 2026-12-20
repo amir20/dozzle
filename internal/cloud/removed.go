@@ -2,12 +2,14 @@ package cloud
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
 	pb "github.com/amir20/dozzle/proto/cloud"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
@@ -37,18 +39,76 @@ func seedRemoved(ctx context.Context, client pb.CloudToolServiceClient, hs liveC
 	if len(errs) > 0 {
 		return false
 	}
-	seeded := make([]container.RemovedContainer, 0, len(resp.GetContainers()))
-	for _, c := range resp.GetContainers() {
+	records.Seed(recentRecords(resp.GetContainers()), live)
+	return true
+}
+
+func recentRecords(containers []*pb.RecentContainer) []container.RemovedContainer {
+	out := make([]container.RemovedContainer, 0, len(containers))
+	for _, c := range containers {
 		var exit *int
 		if c.ExitCode != nil {
 			code := int(c.GetExitCode())
 			exit = &code
 		}
-		seeded = append(seeded, container.FromCloud(c.GetContainerId(), c.GetName(), c.GetHostId(), c.GetImage(), c.GetGroup(),
+		out = append(out, container.FromCloud(c.GetContainerId(), c.GetName(), c.GetHostId(), c.GetImage(), c.GetGroup(),
 			time.Unix(0, c.GetLastLogTsNs()), exit, c.GetOomKilled(), fromUnixNano(c.GetFinishedAtNs()), fromUnixNano(c.GetRemovedAtNs())))
 	}
-	records.Seed(seeded, live)
-	return true
+	return out
+}
+
+// RemovedQuery narrows ListRemoved: one name exactly, or a part of one, a page
+// at a time, newest first. Exclude is the containers still present.
+type RemovedQuery struct {
+	Name    string
+	Query   string
+	Limit   int32
+	Before  int64
+	Exclude []string
+}
+
+// RemovedPage is one page of the containers Cloud remembers, from Cloud's own
+// record of what this instance reported, as far back as the plan keeps logs.
+type RemovedPage struct {
+	Containers []container.RemovedContainer `json:"containers"`
+	// Total is the matches from this page on, this page included.
+	Total int `json:"total"`
+	// NextBefore is Before for the next page, 0 when this is the last.
+	NextBefore int64 `json:"nextBefore,omitempty"`
+	// WindowNs is how far back Cloud looked: the plan decides it.
+	WindowNs int64 `json:"windowNs"`
+}
+
+// ListRemoved asks Cloud for one page of the containers this instance ran
+// lately. Cloud decides how far back that goes; the caller drops what is still
+// here and confines it to what the requesting user may see.
+func (c *Client) ListRemoved(ctx context.Context, q RemovedQuery) (*RemovedPage, error) {
+	apiKey := c.apiKeyFunc()
+	if apiKey == "" {
+		return nil, ErrNotConfigured
+	}
+	client, err := c.unaryServiceClient()
+	if err != nil {
+		return nil, err
+	}
+	mdPairs := []string{"x-api-key", apiKey}
+	if c.instanceID != "" {
+		mdPairs = append(mdPairs, "x-instance-id", c.instanceID)
+	}
+	resp, err := client.ListRecentContainers(metadata.NewOutgoingContext(ctx, metadata.Pairs(mdPairs...)), &pb.ListRecentContainersRequest{
+		// Ignored by a Cloud that pages; it bounds what an older one scans before Dozzle drops it.
+		SinceTsNs: time.Now().Add(-container.RemovedKeepFor).UnixNano(),
+		Name:      q.Name, Query: q.Query, Limit: q.Limit, BeforeTsNs: q.Before, ExcludeContainerIds: q.Exclude,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("cloud: removed containers: %w", err)
+	}
+	return &RemovedPage{
+		Containers: recentRecords(resp.GetContainers()),
+		Total:      int(resp.GetTotal()),
+		NextBefore: resp.GetNextBeforeTsNs(),
+		WindowNs:   resp.GetWindowNs(),
+	}, nil
 }
 
 // pushRemovals sends Cloud every removal Dozzle records, with how it ended, so a

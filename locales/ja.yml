@@ -1361,6 +1361,8 @@ reclaim:
   last-run-failed: "{count} 台のホストをクリーンアップできませんでした。ログを確認してください。 | {count} 台のホストをクリーンアップできませんでした。ログを確認してください。"
 removed-container:
   pill: "削除済み"
+  older: "+{count} 件（以前）"
+  more: "+{count} 件（削除済み）"
   in-cloud: "Dozzle Cloud にログを保存済み"
   banner: "Dozzle Cloud の読み取り専用ログ"
   removed-at: "{time}に削除"

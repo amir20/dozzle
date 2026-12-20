@@ -1362,6 +1362,8 @@ reclaim:
   last-run-failed: "호스트 {count}개를 정리하지 못했습니다. 로그를 확인하세요. | 호스트 {count}개를 정리하지 못했습니다. 로그를 확인하세요."
 removed-container:
   pill: "제거됨"
+  older: "+{count}개 이전"
+  more: "+{count}개 삭제됨"
   in-cloud: "Dozzle Cloud에 로그 보관됨"
   banner: "Dozzle Cloud의 읽기 전용 로그"
   removed-at: "{time} 제거됨"

@@ -1360,6 +1360,8 @@ reclaim:
   last-run-failed: "{count} Host konnte nicht aufgeräumt werden, siehe Logs. | {count} Hosts konnten nicht aufgeräumt werden, siehe Logs."
 removed-container:
   pill: "Entfernt"
+  older: "+{count} ältere"
+  more: "+{count} entfernt"
   in-cloud: "Logs in Dozzle Cloud gespeichert"
   banner: "Schreibgeschützte Logs aus Dozzle Cloud"
   removed-at: "entfernt {time}"

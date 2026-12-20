@@ -1361,6 +1361,8 @@ reclaim:
   last-run-failed: "{count} host kon niet worden opgeruimd, zie de logs. | {count} hosts konden niet worden opgeruimd, zie de logs."
 removed-container:
   pill: "Verwijderd"
+  older: "+{count} oudere"
+  more: "+{count} verwijderd"
   in-cloud: "Logs bewaard in Dozzle Cloud"
   banner: "Alleen-lezen logs uit Dozzle Cloud"
   removed-at: "verwijderd {time}"

@@ -98,3 +98,34 @@ describe("ContainerTitle same-name menu", () => {
     expect(wrapper.find("[data-testid=switcher]").exists()).toBe(false);
   });
 });
+
+vi.mock("@/composable/cloud/cloudLogSearch", () => ({
+  useCloudSearchHandoff: () => ({ available: ref(true), open: () => {} }),
+}));
+
+describe("ContainerTitle history from Cloud", () => {
+  const page = (ids: string[], total: number, nextBefore?: number) =>
+    new Response(JSON.stringify({ containers: ids.map(gone), total, nextBefore, windowNs: 1 }));
+
+  test("lists the newest five, then loads older ones from Cloud on demand", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(page(["c1", "c2", "c3", "c4", "c5"], 8, 42))
+      .mockResolvedValueOnce(page(["c6", "c7", "c8"], 3));
+    vi.stubGlobal("fetch", fetch);
+    const store = useContainerStore();
+    store.containers.push(containerFixture({ id: "live1", name: "shop_api.1" }));
+
+    const wrapper = await render(store.containers[0]);
+    await vi.waitFor(() => expect(wrapper.find("[data-testid=removed-older]").exists()).toBe(true));
+    expect(fetch.mock.calls[0][0]).toBe("/api/cloud/containers/removed?name=shop_api.1&limit=5");
+    expect(wrapper.findAll("[data-testid=switcher] li a")).toHaveLength(6);
+    expect(wrapper.find("button .badge").text()).toBe("9");
+    expect(wrapper.find("[data-testid=removed-older]").text()).toBe("removed-container.older");
+
+    await wrapper.find("[data-testid=removed-older]").trigger("click");
+    await vi.waitFor(() => expect(wrapper.findAll("[data-testid=switcher] li a")).toHaveLength(9));
+    expect(fetch.mock.calls[1][0]).toBe("/api/cloud/containers/removed?name=shop_api.1&before=42&limit=5");
+    expect(wrapper.find("[data-testid=removed-older]").exists()).toBe(false);
+  });
+});
