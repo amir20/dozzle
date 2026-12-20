@@ -490,7 +490,7 @@ const toggleShowAllContainers = () => (showAllContainers.value = !showAllContain
 }
 
 /* The copies toggle always shows and is wider than the row actions NavItem makes room for. */
-.containers :deep(.nav-item.keep-actions) {
+.containers :deep(.nav-item.has-actions.keep-actions) {
   @apply pr-13;
 }
 
