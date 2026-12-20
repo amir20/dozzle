@@ -365,8 +365,11 @@ const history = useRemovedHistory(() => {
   return showAllContainers.value ? {} : undefined;
 }, 50);
 const removedRows = computed(() => mergeRemoved(removedContainers.value, history.items.value));
-// A group counts names, as it shows them: copies fold under their name's row.
-const nameCount = (rows: Row[]) => new Set(rows.map((r) => baseContainerName(r.name))).size;
+// A group counts the rows it shows, folded copies not included.
+function nameCount(rows: Row[]) {
+  const named = groupByName(rows.filter((r) => !isRemoved(r)) as Container[], rows.filter(isRemoved), Infinity);
+  return named.rows.length + named.all.length;
+}
 // Removed rows can't be merged; a group of only removed ones gets no merge link.
 const liveIds = (rows: Row[]) => rows.flatMap((r) => (isRemoved(r) ? [] : [r.id])).join(",");
 

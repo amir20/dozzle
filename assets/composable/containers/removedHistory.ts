@@ -106,27 +106,39 @@ export type NameRow<L> =
   | { kind: "removed"; item: RemovedContainer; copies: RemovedContainer[] };
 
 /**
- * One row per name. The first live container of a name heads its row (callers list
- * running ones first); stopped ones of that name and its removed copies fold under it.
- * A name that only has removed copies is one row, its newest copy. Those rows past
- * `limit` fold into a count (see foldRemoved), crashed ones kept first.
+ * One row per name. Every running container is a row of its own (replicas can share a
+ * name); stopped ones and removed copies fold under the first row of their name, which
+ * is a running one when any runs (callers list running first). A name that only has
+ * removed copies is one row, its newest copy. Those rows past `limit` fold into a
+ * count (see foldRemoved), crashed ones kept first.
  */
-export function groupByName<L extends { name: string }>(live: L[], removed: RemovedContainer[], limit: number) {
+export function groupByName<L extends { name: string; state: string }>(
+  live: L[],
+  removed: RemovedContainer[],
+  limit: number,
+) {
   const byName = new Map<string, RemovedContainer[]>();
   for (const r of mergeRemoved([], removed)) {
     const name = baseContainerName(r.name);
     byName.set(name, [...(byName.get(name) ?? []), r]);
   }
-  const liveByName = new Map<string, L[]>();
+  const rows: Extract<NameRow<L>, { kind: "live" }>[] = [];
+  const heads = new Map<string, (typeof rows)[number]>();
   for (const item of live) {
     const name = baseContainerName(item.name);
-    liveByName.set(name, [...(liveByName.get(name) ?? []), item]);
+    const head = heads.get(name);
+    if (head && item.state !== "running") {
+      head.copies.push(item);
+      continue;
+    }
+    const row = { kind: "live" as const, item, copies: [] };
+    rows.push(row);
+    if (!head) heads.set(name, row);
   }
-  const rows: NameRow<L>[] = [...liveByName].map(([name, [item, ...stopped]]) => {
-    const copies = [...stopped, ...(byName.get(name) ?? [])];
+  for (const [name, head] of heads) {
+    head.copies.push(...(byName.get(name) ?? []));
     byName.delete(name);
-    return { kind: "live", item, copies };
-  });
+  }
   const { shown, folded, all } = foldRemoved(
     [...byName.values()].map((copies) => copies[0]),
     limit,
@@ -136,5 +148,5 @@ export function groupByName<L extends { name: string }>(live: L[], removed: Remo
     item: head,
     copies: byName.get(baseContainerName(head.name))!.slice(1),
   });
-  return { rows, shown: shown.map(row), all: all.map(row), folded };
+  return { rows: rows as NameRow<L>[], shown: shown.map(row), all: all.map(row), folded };
 }

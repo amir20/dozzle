@@ -47,7 +47,7 @@ describe("mergeRemoved", () => {
 
 describe("groupByName", () => {
   test("folds copies under the live row of their name, one row per removed-only name", () => {
-    const live = [{ name: "api" }];
+    const live = [{ name: "api", state: "running" }];
     const removed = [
       r("api-old", 3, { name: "api" }),
       r("job-1", 1, { name: "job" }),
@@ -68,7 +68,11 @@ describe("groupByName", () => {
 
   test("a stopped container of a running name folds under it, ahead of removed copies", () => {
     // Running first, as the sidebar sorts them; swarm task names share their base name.
-    const live = [{ name: "app_api.1" }, { name: "app_ui.1" }, { name: "app_api.1" }];
+    const live = [
+      { name: "app_api.1", state: "running" },
+      { name: "app_ui.1", state: "running" },
+      { name: "app_api.1", state: "exited" },
+    ];
     const removed = [r("api-old", 3, { name: "app_api.1" })];
     const { rows, shown } = groupByName(live, removed, 5);
     expect(rows).toEqual([
@@ -76,5 +80,16 @@ describe("groupByName", () => {
       { kind: "live", item: live[1], copies: [] },
     ]);
     expect(shown).toEqual([]);
+  });
+
+  test("running replicas of one name keep a row each", () => {
+    const live = [
+      { name: "web", state: "running" },
+      { name: "web", state: "running" },
+      { name: "web", state: "exited" },
+    ];
+    const { rows } = groupByName(live, [r("web-old", 1, { name: "web" })], 5);
+    expect(rows.map((row) => row.copies.length)).toEqual([2, 0]);
+    expect(rows.map((row) => row.item)).toEqual([live[0], live[1]]);
   });
 });
