@@ -205,6 +205,7 @@ users:
 // has to fail the login rather than take the process down. A users.yml reload
 // can also put one in front of this long after startup.
 func TestCompareHashAndPasswordRefusesSha256WithoutExiting(t *testing.T) {
+	t.Parallel()
 	require.False(t, CompareHashAndPassword("5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8", "password"))
 	require.False(t, CompareHashAndPassword("too-short", "password"))
 	require.True(t, CompareHashAndPassword("$2y$11$pTGu6dnTT7Uh3ob7uC6X7OkAamlhHpJ0/mEbsmiPyO85pumillZme", "password"))
@@ -212,6 +213,7 @@ func TestCompareHashAndPasswordRefusesSha256WithoutExiting(t *testing.T) {
 
 // What `dozzle generate` writes has to load back as the same user.
 func TestGeneratedUsersRoundTrip(t *testing.T) {
+	t.Parallel()
 	buffer := GenerateUsers(User{
 		Username:        "amir",
 		Email:           "amir@example.com",

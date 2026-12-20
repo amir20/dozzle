@@ -208,33 +208,35 @@ func TestRetriableClientManager_AvailabilityFollowsRekeyAndRemoval(t *testing.T)
 // An add rolled back by a remove has to reach every subscriber in that order,
 // or a tab ends up listing an agent that is gone.
 func TestRetriableClientManager_PublishKeepsOrder(t *testing.T) {
-	closers := map[string]*closeCounter{}
-	m := newRetriableClientManager(nil, nil, time.Second, tls.Certificate{},
-		stubDialer(map[string]container.Host{"nas:7007|nas": {ID: "nas-id"}}, nil, closers))
+	synctest.Test(t, func(t *testing.T) {
+		closers := map[string]*closeCounter{}
+		m := newRetriableClientManager(nil, nil, time.Second, tls.Certificate{},
+			stubDialer(map[string]container.Host{"nas:7007|nas": {ID: "nas-id"}}, nil, closers))
 
-	// Unbuffered, so every update has to wait for the reader.
-	hosts := make(chan container.Host)
-	m.Subscribe(t.Context(), hosts)
+		// Unbuffered, so every update has to wait for the reader.
+		hosts := make(chan container.Host)
+		m.Subscribe(t.Context(), hosts)
 
-	for range 20 {
-		_, err := m.AddAgent(t.Context(), "nas:7007|nas", nil)
-		require.NoError(t, err)
-		require.NoError(t, m.RemoveAgent("nas:7007|nas"))
-	}
-
-	// Updates for one host collapse to its latest state while the reader lags,
-	// so what matters is that the last one it sees is the removal.
-	var last container.Host
-	for {
-		select {
-		case last = <-hosts:
-			continue
-		case <-time.After(200 * time.Millisecond):
+		for range 20 {
+			_, err := m.AddAgent(t.Context(), "nas:7007|nas", nil)
+			require.NoError(t, err)
+			require.NoError(t, m.RemoveAgent("nas:7007|nas"))
 		}
-		break
-	}
-	assert.True(t, last.Removed, "the removal must not be overtaken by an earlier add")
-	assert.Equal(t, "nas:7007", last.Endpoint, "removal reports the address, as Hosts does")
+
+		// Updates for one host collapse to its latest state while the reader lags,
+		// so what matters is that the last one it sees is the removal.
+		var last container.Host
+		for {
+			select {
+			case last = <-hosts:
+				continue
+			case <-time.After(200 * time.Millisecond):
+			}
+			break
+		}
+		assert.True(t, last.Removed, "the removal must not be overtaken by an earlier add")
+		assert.Equal(t, "nas:7007", last.Endpoint, "removal reports the address, as Hosts does")
+	})
 }
 
 // blockingService holds Host() until release is closed.

@@ -362,6 +362,7 @@ func TestSafeRelativePath(t *testing.T) {
 // Password login has to keep working beside OAuth, and an account with no hash
 // must not be signed in by an empty password.
 func TestPasswordLoginStillWorksBesideOAuth(t *testing.T) {
+	t.Parallel()
 	a := testAuth(t, "amir20", testGithubProvider(t, "amir20"))
 
 	_, err := a.CreateToken("amir", "")

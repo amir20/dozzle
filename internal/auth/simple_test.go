@@ -139,6 +139,7 @@ func TestSimpleAuthRejectsTokenForUnknownUser(t *testing.T) {
 // A login for a missing user, or one with no password, still runs bcrypt, so
 // the response time doesn't reveal which usernames exist.
 func TestSimpleAuthCreateTokenUnknownUserRunsBcrypt(t *testing.T) {
+	t.Parallel()
 	users := UserDatabase{Users: map[string]*User{"oauth-only": {Username: "oauth-only", RolesConfigured: "all"}}}
 	a := NewSimpleAuth(users, 0, testSecret)
 
