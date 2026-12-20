@@ -6,7 +6,7 @@
   "bugs": {
     "url": "https://github.com/amir20/dozzle/issues"
   },
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "type": "module",
   "repository": {
     "type": "git",
@@ -58,7 +58,7 @@
     "daisyui": "5.8.3",
     "fuse.js": "^7.5.0",
     "lodash.debounce": "^4.0.8",
-    "markdown-it": "^15.1.0",
+    "markdown-it": "^15.1.1",
     "pinia": "^4.1.1",
     "sortablejs": "^1.15.7",
     "splitpanes": "^4.1.2",
@@ -73,7 +73,7 @@
     "vitepress": "1.6.4",
     "vue": "^3.5.48",
     "vue-i18n": "^11.5.2",
-    "vue-router": "^5.7.5"
+    "vue-router": "^5.7.6"
   },
   "devDependencies": {
     "@apache-arrow/esnext-esm": "^21.2.0",
