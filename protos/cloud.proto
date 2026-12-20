@@ -660,10 +660,37 @@ message GetLogResumeResponse {
 message ListRecentContainersRequest {
   // Oldest last line to include, unix nanoseconds.
   int64 since_ts_ns = 1;
+
+  // Set any of the fields below and Cloud answers from its record of every
+  // container the instance reported instead, one page at a time, newest first,
+  // as far back as the plan's window (since_ts_ns is ignored). It is how the
+  // title menu, the sidebar and search look past what Dozzle holds in memory.
+  // last_log_ts_ns is then when Cloud last heard of the container (a config
+  // push or its removal), not its newest stored line.
+
+  // Only containers of this exact name, as Cloud stores it (a swarm task by
+  // its slot, shop_api.1). Empty for any name.
+  string name = 2;
+  // Only containers whose name contains this, case-insensitive.
+  string query = 3;
+  // Page size, capped by Cloud.
+  int32 limit = 4;
+  // Only containers older than this, unix nanoseconds: the previous page's
+  // next_before_ts_ns. 0 for the newest.
+  int64 before_ts_ns = 5;
+  // Containers still present, which are not history. Dozzle knows them; Cloud
+  // does not.
+  repeated string exclude_container_ids = 6;
 }
 
 message ListRecentContainersResponse {
   repeated RecentContainer containers = 1;
+  // Paged mode only: the matches from this page on, this page included.
+  int32 total = 2;
+  // Paged mode only: before_ts_ns for the next page, 0 when this was the last.
+  int64 next_before_ts_ns = 3;
+  // Paged mode only: how far back Cloud looked, which the plan decides.
+  int64 window_ns = 4;
 }
 
 // One container Cloud holds stored lines for, as its newest ContainerConfig

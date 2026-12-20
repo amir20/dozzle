@@ -1360,6 +1360,8 @@ reclaim:
   last-run-failed: "有 {count} 台主机无法清理，请查看日志。 | 有 {count} 台主机无法清理，请查看日志。"
 removed-container:
   pill: "已移除"
+  older: "+{count} 个较旧"
+  more: "+{count} 个已移除"
   in-cloud: "日志保存在 Dozzle Cloud"
   banner: "来自 Dozzle Cloud 的只读日志"
   removed-at: "{time}移除"

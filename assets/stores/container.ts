@@ -291,7 +291,17 @@ export const useContainerStore = defineStore("container", () => {
 
   const findContainerById = (id: string) => allContainersById.value[id];
 
-  const removedById = (id: Ref<string>) => computed(() => removedContainers.value.find((c) => c.id === id.value));
+  // Records Cloud listed past this server's own day (menus, sidebar, search), so a page
+  // opened from one still knows what it opened when Cloud holds no lines for it.
+  const cloudRemoved = shallowRef(new Map<string, RemovedContainer>());
+  const rememberRemoved = (records: RemovedContainer[]) => {
+    if (!records.length) return;
+    const next = new Map(cloudRemoved.value);
+    for (const r of records) next.set(r.id, r);
+    cloudRemoved.value = next;
+  };
+  const removedById = (id: Ref<string>) =>
+    computed(() => removedContainers.value.find((c) => c.id === id.value) ?? cloudRemoved.value.get(id.value));
 
   const containersByHost = computed(() =>
     containers.value.reduce(
@@ -320,6 +330,7 @@ export const useContainerStore = defineStore("container", () => {
     lastAutoPrune,
     removedContainers,
     removedById,
+    rememberRemoved,
     allContainersById,
     containersByHost,
     visibleContainers,

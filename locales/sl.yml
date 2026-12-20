@@ -1365,6 +1365,8 @@ reclaim:
   last-run-failed: "{count} gostitelja ni bilo mogoče počistiti, poglejte dnevnike. | {count} gostiteljev ni bilo mogoče počistiti, poglejte dnevnike."
 removed-container:
   pill: "Odstranjen"
+  older: "+{count} starejših"
+  more: "+{count} odstranjenih"
   in-cloud: "Dnevniki shranjeni v Dozzle Cloud"
   banner: "Dnevniki samo za branje iz Dozzle Cloud"
   removed-at: "odstranjen {time}"

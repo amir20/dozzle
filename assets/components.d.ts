@@ -314,6 +314,7 @@ declare module 'vue' {
     ReadOnlyRow: typeof import('./components/ui/ReadOnlyRow.vue')['default']
     RelativeTime: typeof import('./components/ui/RelativeTime.vue')['default']
     RemovedContainerLog: typeof import('./components/views/RemovedContainerLog.vue')['default']
+    RemovedCopiesToggle: typeof import('./components/nav/RemovedCopiesToggle.vue')['default']
     RepeatCount: typeof import('./components/logs/RepeatCount.vue')['default']
     'Ri:terminalWindowFill': typeof import('~icons/ri/terminal-window-fill')['default']
     RouterLink: typeof import('vue-router')['RouterLink']

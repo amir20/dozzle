@@ -1356,6 +1356,8 @@ reclaim:
   last-run-failed: "{count} värd kunde inte rensas, se loggarna. | {count} värdar kunde inte rensas, se loggarna."
 removed-container:
   pill: "Borttagen"
+  older: "+{count} äldre"
+  more: "+{count} borttagna"
   in-cloud: "Loggar sparade i Dozzle Cloud"
   banner: "Skrivskyddade loggar från Dozzle Cloud"
   removed-at: "borttagen {time}"

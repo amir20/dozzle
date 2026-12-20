@@ -1372,6 +1372,8 @@ reclaim:
   last-run-failed: "{count} host tidak bisa dibersihkan, lihat log. | {count} host tidak bisa dibersihkan, lihat log."
 removed-container:
   pill: "Dihapus"
+  older: "+{count} lebih lama"
+  more: "+{count} dihapus"
   in-cloud: "Log disimpan di Dozzle Cloud"
   banner: "Log hanya-baca dari Dozzle Cloud"
   removed-at: "dihapus {time}"

@@ -1368,6 +1368,8 @@ reclaim:
   last-run-failed: "{count} میزبان پاک‌سازی نشد، لاگ‌ها را ببینید. | {count} میزبان پاک‌سازی نشدند، لاگ‌ها را ببینید."
 removed-container:
   pill: "حذف‌شده"
+  older: "+{count} قدیمی‌تر"
+  more: "+{count} حذف‌شده"
   in-cloud: "لاگ‌ها در Dozzle Cloud نگه داشته شده‌اند"
   banner: "لاگ‌های فقط‌خواندنی از Dozzle Cloud"
   removed-at: "حذف‌شده {time}"

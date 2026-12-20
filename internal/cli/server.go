@@ -184,6 +184,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 
 		GetRecentAlerts:   cloudClient.GetRecentAlerts,
 		GetRecentDeploys:  cloudClient.GetRecentDeploys,
+		ListRemoved:       cloudClient.ListRemoved,
 		GetPatternContext: cloudClient.GetPatternContext,
 		GetFindings:       cloudClient.GetFindings,
 		IgnoreFinding:     cloudClient.IgnoreFinding,

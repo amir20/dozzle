@@ -91,70 +91,124 @@
     <template #right>
       <ul class="containers space-y-1">
         <NavGroup
-          v-for="{ label, containers, icon } in visibleMenuItems"
-          :key="label"
+          v-for="{ key, label, containers, icon } in visibleMenuItems"
+          :key="key"
           :label="label.startsWith('label.') ? $t(label) : label"
           :count="containers.length"
           :icon="icon"
-          :open="isOpen(label, !collapsedGroups.has(label))"
-          @update:open="setOpen(label, $event, (open) => setCollapsed(collapsedGroups, label, open))"
+          :open="isOpen(key, !collapsedGroups.has(key))"
+          @update:open="setOpen(key, $event, (open) => setCollapsed(collapsedGroups, key, open))"
         >
           <template #actions v-if="liveIds(containers)">
             <NavMergeLink :to="{ name: '/merged/[ids]', params: { ids: liveIds(containers) } }" />
           </template>
 
-          <template v-for="item in containers" :key="item.id">
-            <!-- Removed lately: a muted row in its own group, opening what Cloud kept. -->
+          <template v-for="entry in shownRows(key, containers)" :key="entry.kind === 'fold' ? entry.id : entry.item.id">
+            <!-- Past the first few removed names of a group, one row stands for the rest. -->
             <NavItem
-              v-if="isRemoved(item)"
-              :to="{ name: '/container/[id]', params: { id: item.id } }"
-              :label="item.name"
-              :title="`${item.name} · ${removedAgo(item)}`"
+              v-if="entry.kind === 'fold'"
+              :label="$t('removed-container.more', { count: entry.count })"
               class="text-base-content/40"
-              data-testid="removed-row"
+              data-testid="removed-more"
+              @click="expandedRemoved.add(key)"
             >
               <template #icon>
-                <ContainerIcon state="deleted" :slug="iconSlugForImage(item.image)" class="size-5" />
-              </template>
-              <template #trailing v-if="cloudAvailable">
-                <mdi:cloud-outline class="size-3.5" :title="$t('removed-container.in-cloud')" />
+                <mdi:trash-can-outline class="size-4" />
               </template>
             </NavItem>
-            <Popup v-else>
+            <template v-else>
+              <!-- Removed lately: a muted row, the newest copy of its name, opening what Cloud kept. -->
               <NavItem
-                :to="{ name: '/container/[id]', params: { id: item.id } }"
-                :label="item.name"
-                :title="item.name"
-                :class="[
-                  item.state,
-                  {
-                    'highlight-new': item.isNew,
-                    'is-merged': isMerged && isStreaming(item.id),
-                    'is-active': historyId === item.id,
-                  },
-                ]"
-                @click.alt.stop.prevent="pinnedStore.pinContainer(item)"
-                @animationend="item.isNew = false"
+                v-if="entry.kind === 'removed'"
+                :to="{ name: '/container/[id]', params: { id: entry.item.id } }"
+                :label="entry.item.name"
+                :title="`${entry.item.name} · ${removedAgo(entry.item)}`"
+                class="text-base-content/40"
+                data-testid="removed-row"
               >
                 <template #icon>
-                  <svg-spinners:ring-resize v-if="item.isNew" class="text-secondary size-4" />
-                  <ContainerIcon v-else :state="item.state" :health="item.health" :slug="item.icon" class="size-5" />
+                  <ContainerIcon state="deleted" :slug="iconSlugForImage(entry.item.image)" class="size-5" />
                 </template>
-                <!-- The tint alone reads as "selected"; the arrows say why several rows
-                   are selected at once, and the clock that the row is open at a past
-                   moment rather than live. The history route is a sibling of the live
-                   one, so router-link never marks the row active on its own. -->
-                <template #trailing v-if="historyId === item.id">
-                  <mdi:history class="size-3.5" />
-                </template>
-                <template #trailing v-else-if="isMerged && isStreaming(item.id)">
-                  <ph:arrows-merge class="size-3.5" />
+                <template #trailing>
+                  <RemovedCopiesToggle
+                    v-if="entry.copies.length"
+                    :count="entry.copies.length"
+                    :expanded="isExpanded(key, entry)"
+                    @toggle="toggleExpanded(key, entry)"
+                  />
+                  <mdi:cloud-outline
+                    v-else-if="cloudAvailable"
+                    class="size-3.5"
+                    :title="$t('removed-container.in-cloud')"
+                  />
                 </template>
               </NavItem>
-              <template #content>
-                <ContainerPopup :container="item" />
+              <Popup v-else>
+                <NavItem
+                  :to="{ name: '/container/[id]', params: { id: entry.item.id } }"
+                  :label="entry.item.name"
+                  :title="entry.item.name"
+                  :class="[
+                    entry.item.state,
+                    {
+                      'highlight-new': entry.item.isNew,
+                      'is-merged': isMerged && isStreaming(entry.item.id),
+                      'is-active': historyId === entry.item.id,
+                    },
+                  ]"
+                  @click.alt.stop.prevent="pinnedStore.pinContainer(entry.item)"
+                  @animationend="entry.item.isNew = false"
+                >
+                  <template #icon>
+                    <svg-spinners:ring-resize v-if="entry.item.isNew" class="text-secondary size-4" />
+                    <ContainerIcon
+                      v-else
+                      :state="entry.item.state"
+                      :health="entry.item.health"
+                      :slug="entry.item.icon"
+                      class="size-5"
+                    />
+                  </template>
+                  <!-- The tint alone reads as "selected"; the arrows say why several rows
+                     are selected at once, and the clock that the row is open at a past
+                     moment rather than live. The history route is a sibling of the live
+                     one, so router-link never marks the row active on its own. -->
+                  <template #trailing v-if="historyId === entry.item.id">
+                    <mdi:history class="size-3.5" />
+                  </template>
+                  <template #trailing v-else-if="isMerged && isStreaming(entry.item.id)">
+                    <ph:arrows-merge class="size-3.5" />
+                  </template>
+                  <!-- Its removed copies, which a redeploy left behind. -->
+                  <template #trailing v-else-if="entry.copies.length">
+                    <RemovedCopiesToggle
+                      :count="entry.copies.length"
+                      :expanded="isExpanded(key, entry)"
+                      @toggle="toggleExpanded(key, entry)"
+                    />
+                  </template>
+                </NavItem>
+                <template #content>
+                  <ContainerPopup :container="entry.item" />
+                </template>
+              </Popup>
+              <!-- The other copies of the name, indented under it once opened. -->
+              <template v-if="isExpanded(key, entry)">
+                <NavItem
+                  v-for="copy in entry.copies"
+                  :key="copy.id"
+                  :to="{ name: '/container/[id]', params: { id: copy.id } }"
+                  :label="copy.id.slice(0, 12)"
+                  :title="`${copy.name} · ${removedAgo(copy)}`"
+                  class="text-base-content/40 ms-4 font-mono text-xs"
+                  data-testid="removed-copy"
+                >
+                  <template #icon>
+                    <mdi:trash-can-outline class="size-3.5" />
+                  </template>
+                </NavItem>
               </template>
-            </Popup>
+            </template>
           </template>
         </NavGroup>
       </ul>
@@ -168,6 +222,7 @@
 <script lang="ts" setup>
 import { Container } from "@/models/Container";
 import type { RemovedContainer } from "@/types/generated/container";
+import type { NameRow } from "@/composable/containers/removedHistory";
 import { sessionHost, pinnedHosts } from "@/composable/app/storage";
 import { orderHosts, hostPinKey, groupPinKey } from "@/composable/nav/hostOrder";
 import { useStreamedContainers } from "@/composable/containers/streamedContainers";
@@ -229,19 +284,19 @@ const allCollapsed = computed(() => {
   const hostGroups = groupedHostEntries.value.filter(([groupName]) => groupName);
   if (containerGroups.length === 0 && hostGroups.length === 0) return false;
   return (
-    containerGroups.every(({ label }) => collapsedGroups.value.has(label)) &&
+    containerGroups.every(({ key }) => collapsedGroups.value.has(key)) &&
     hostGroups.every(([groupName]) => collapsedHostGroups.value.has(groupName))
   );
 });
 
 const collapseAll = () => {
   if (allCollapsed.value) {
-    menuItems.value.forEach(({ label }) => collapsedGroups.value.delete(label));
+    menuItems.value.forEach(({ key }) => collapsedGroups.value.delete(key));
     groupedHostEntries.value.forEach(([groupName]) => {
       if (groupName) collapsedHostGroups.value.delete(groupName);
     });
   } else {
-    menuItems.value.forEach(({ label }) => collapsedGroups.value.add(label));
+    menuItems.value.forEach(({ key }) => collapsedGroups.value.add(key));
     groupedHostEntries.value.forEach(([groupName]) => {
       if (groupName) collapsedHostGroups.value.add(groupName);
     });
@@ -266,8 +321,47 @@ const sorter = (a: Container, b: Container) => {
   }
 };
 
+const { query, active: filtering, filterGroups, isOpen, setOpen } = useListFilter();
+
 type Row = Container | RemovedContainer;
 const isRemoved = (row: Row): row is RemovedContainer => !(row instanceof Container);
+
+// One row per name: removed copies fold under the live container of that name, or
+// under their newest copy. Removed names past the first few fold into one row.
+const REMOVED_SHOWN = 5;
+type Entry = NameRow<Container> | { kind: "fold"; id: string; count: number };
+const expandedRemoved = reactive(new Set<string>());
+const expandedNames = reactive(new Set<string>());
+const nameKey = (group: string, entry: NameRow<Container>) => `${group}/${baseContainerName(entry.item.name)}`;
+const isExpanded = (group: string, entry: NameRow<Container>) =>
+  entry.copies.length > 0 && expandedNames.has(nameKey(group, entry));
+function toggleExpanded(group: string, entry: NameRow<Container>) {
+  const name = nameKey(group, entry);
+  if (expandedNames.has(name)) expandedNames.delete(name);
+  else expandedNames.add(name);
+}
+function shownRows(group: string, rows: Row[]): Entry[] {
+  const {
+    rows: live,
+    shown,
+    all,
+    folded,
+  } = groupByName(rows.filter((r) => !isRemoved(r)) as Container[], rows.filter(isRemoved), REMOVED_SHOWN);
+  if (!folded || expandedRemoved.has(group)) return [...live, ...all];
+  return [...live, ...shown, { kind: "fold", id: `fold:${group}`, count: folded }];
+}
+
+// Past this Dozzle's own day, what Cloud remembers of the host's removed containers:
+// those whose name has what is typed in the filter, or the newest while stopped ones
+// are shown.
+// shortcut: the sidebar reads one page (Cloud's cap of 50) newest first; page it if a host's list ever needs more.
+const debouncedFilter = refDebounced(query, 250);
+const history = useRemovedHistory(() => {
+  if (!sessionHost.value) return undefined;
+  if (debouncedFilter.value.trim()) return { q: debouncedFilter.value.trim() };
+  return showAllContainers.value ? {} : undefined;
+}, 50);
+const removedRows = computed(() => mergeRemoved(removedContainers.value, history.items.value));
 // Removed rows can't be merged; a group of only removed ones gets no merge link.
 const liveIds = (rows: Row[]) => rows.flatMap((r) => (isRemoved(r) ? [] : [r.id])).join(",");
 
@@ -288,12 +382,13 @@ const menuItems = computed(() => {
     }
   }
 
-  // Shown with stopped containers only: the toggle already means "not just what runs".
-  // Appended after the live rows, so each group lists what runs, then what stopped, then what went.
-  if (showAllContainers.value) {
-    for (const item of removedContainers.value) {
-      // A running container took its place: its title menu lists it instead.
-      if (item.host !== sessionHost.value || item.replaced) continue;
+  // Shown with stopped containers, since the toggle already means "not just what runs",
+  // and to a filter, which is someone looking for it. Appended after the live rows, so
+  // each group lists what runs, then what stopped, then what went.
+  if (showAllContainers.value || filtering.value) {
+    for (const item of removedRows.value) {
+      // A copy a running container replaced folds under that container's row.
+      if (item.host !== sessionHost.value) continue;
       const namespace = item.group;
       if (namespace) {
         namespaced[namespace] ||= [];
@@ -306,14 +401,14 @@ const menuItems = computed(() => {
 
   const items = [];
   if (pinned.length) {
-    items.push({ label: "label.pinned", containers: pinned, icon: Pin });
+    items.push({ key: "label.pinned", label: "label.pinned", containers: pinned, icon: Pin });
   }
   for (const [label, containers] of Object.entries(namespaced).sort(([a], [b]) => a.localeCompare(b))) {
     const shouldGroup =
       groupContainers.value === "always" || (groupContainers.value === "at-least-2" && containers.length > 1);
 
     if (shouldGroup) {
-      items.push({ label, containers, icon: Stack });
+      items.push({ key: label, label, containers, icon: Stack });
     } else {
       for (const container of containers) {
         singular.push(container);
@@ -328,7 +423,9 @@ const menuItems = computed(() => {
 
   if (singular.length) {
     items.push({
-      label: showAllContainers.value ? "label.all-containers" : "label.running-containers",
+      // One key whatever the label says, so flipping "show all" keeps it open or closed.
+      key: "label.running-containers",
+      label: showAllContainers.value || filtering.value ? "label.all-containers" : "label.running-containers",
       containers: singular,
       icon: Containers,
     });
@@ -336,8 +433,6 @@ const menuItems = computed(() => {
 
   return items;
 });
-
-const { query, active: filtering, filterGroups, isOpen, setOpen } = useListFilter();
 
 const { available: cloudAvailable } = useCloudSearchHandoff();
 const { t } = useI18n();

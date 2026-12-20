@@ -1360,6 +1360,8 @@ reclaim:
   last-run-failed: "{count} vært kunne ikke ryddes op, se loggene. | {count} værter kunne ikke ryddes op, se loggene."
 removed-container:
   pill: "Fjernet"
+  older: "+{count} ældre"
+  more: "+{count} fjernet"
   in-cloud: "Logs gemt i Dozzle Cloud"
   banner: "Skrivebeskyttede logs fra Dozzle Cloud"
   removed-at: "fjernet {time}"

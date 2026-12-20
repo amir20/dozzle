@@ -67,7 +67,7 @@
                     </router-link>
                   </li>
                   <!-- Removed ones of the same name, newest first: their logs open read-only. -->
-                  <li v-for="gone in removedSiblings" :key="gone.id">
+                  <li v-for="gone in shownRemoved" :key="gone.id">
                     <router-link
                       :to="{ name: '/container/[id]', params: { id: gone.id } }"
                       active-class="menu-active"
@@ -81,6 +81,18 @@
                         <RelativeTime :date="new Date(gone.removedAt)" class="text-base-content/50 text-[11px]" />
                       </div>
                     </router-link>
+                  </li>
+                  <!-- Past the first few, older ones load from Cloud on demand. stop: the menu stays open. -->
+                  <li v-if="olderCount > 0">
+                    <button
+                      type="button"
+                      class="text-base-content/60 justify-center text-xs"
+                      data-testid="removed-older"
+                      :disabled="history.loading.value"
+                      @click.stop="showOlder"
+                    >
+                      {{ $t("removed-container.older", { count: olderCount }) }}
+                    </button>
                   </li>
                 </ul>
               </Popover>
@@ -151,15 +163,36 @@ async function copyImage() {
 const pinned = usePinnedContainer(() => container);
 const sameNameContainers = useSameNameContainers(() => container);
 
-// Removed ones of the same name. A container just destroyed is still in the live list
-// until its host relists, so a record whose id is listed there already is not a second row.
+// Removed ones of the same name: the store's own day, and what Cloud remembers past it
+// (as far back as the plan keeps logs). A container just destroyed is still in the live
+// list until its host relists, so a record whose id is listed there already is not a second row.
 const { removedContainers } = storeToRefs(useContainerStore());
+const PAGE = 5;
+const history = useRemovedHistory(() => ({ name: container.name }), PAGE);
 const removedSiblings = computed(() => {
   const live = new Set(sameNameContainers.value.map((c) => c.id));
-  return removedContainers.value
-    .filter((r) => !live.has(r.id) && baseContainerName(r.name) === container.name)
-    .sort((a, b) => +new Date(b.removedAt) - +new Date(a.removedAt));
+  return mergeRemoved(removedContainers.value, history.items.value).filter(
+    (r) => !live.has(r.id) && baseContainerName(r.name) === container.name,
+  );
 });
+
+// The newest few, then a row that shows the next few, loading them when Cloud has to.
+const shown = ref(PAGE);
+watch(
+  () => container.name,
+  () => (shown.value = PAGE),
+);
+const shownRemoved = computed(() => removedSiblings.value.slice(0, shown.value));
+// Cloud's list holds what the store does, so the larger of the two counts is the
+// number of removed namesakes, not their sum.
+const removedCount = computed(() =>
+  Math.max(removedSiblings.value.length, history.items.value.length + history.remaining.value),
+);
+const olderCount = computed(() => Math.max(removedCount.value - shown.value, 0));
+async function showOlder() {
+  if (removedSiblings.value.length < shown.value + PAGE) await history.loadMore();
+  shown.value += PAGE;
+}
 
 // Every container of this name, the page's own counted once whether or not a list holds
 // it: a removed page Cloud named has no local record, and its live namesake must still
@@ -170,7 +203,7 @@ const siblingCount = computed(() => {
     ...sameNameContainers.value.map((c) => c.id),
     ...removedSiblings.value.map((r) => r.id),
   ]);
-  return ids.size;
+  return ids.size + removedCount.value - removedSiblings.value.length;
 });
 
 // Same-name containers are usually the same service restarted, so the host only tells them
