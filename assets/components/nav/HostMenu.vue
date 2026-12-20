@@ -354,7 +354,7 @@ function shownRows(group: string, rows: Row[]): Entry[] {
 // Past this Dozzle's own day, what Cloud remembers of the host's removed containers:
 // those whose name has what is typed in the filter, or the newest while stopped ones
 // are shown.
-// shortcut: the sidebar reads one page (Cloud's cap of 50) newest first; page it if a host's list ever needs more.
+// shortcut: one page of 50, newest first across every host (the query names no host); add a host filter if a multi-host sidebar comes up short.
 const debouncedFilter = refDebounced(query, 250);
 const history = useRemovedHistory(() => {
   if (!sessionHost.value) return undefined;
@@ -466,7 +466,7 @@ watch(
   ([name, id]) => {
     if (containerRoutes.includes(name as string) && id) {
       const container =
-        containerStore.findContainerById(id as string) ?? containerStore.removedContainers.find((c) => c.id === id);
+        containerStore.findContainerById(id as string) ?? containerStore.removedById(ref(id as string)).value;
       if (container) {
         setHost(container.host);
       }

@@ -13,8 +13,8 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// removedPageLimit is the default page, and its cap, for cloudRemoved.
-const removedPageLimit = 20
+// removedPageLimit is the default page, and its cap, for cloudRemoved: Cloud's own cap.
+const removedPageLimit = 50
 
 // cloudRemoved lists the containers Cloud remembers that are no longer here, one
 // page at a time, newest first: by exact name for a container's title menu, by a
