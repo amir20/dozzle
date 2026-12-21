@@ -47,7 +47,8 @@ func ParseLogFmt(log string) (container.Fields[string], error) {
 					result = append(result, container.Field[string]{Key: key, Value: value})
 					inQuotes = false
 					isKey = true
-					start = i + 2
+					// Leading separators are skipped in key mode, so don't assume one here.
+					start = i + 1
 				}
 			} else {
 				if char == '"' {
