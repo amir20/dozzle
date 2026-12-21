@@ -5,6 +5,8 @@ describe("iconSlugForImage", () => {
   test.each([
     ["sonarr", "sonarr"],
     ["sonarr:latest", "sonarr"],
+    ["rednoah/filebot:watcher", "filebot"],
+    ["ghcr.io/perber/leafwiki", "leafwiki"],
     ["linuxserver/radarr", "radarr"],
     ["lscr.io/linuxserver/prowlarr:latest", "prowlarr"],
     ["ghcr.io/hotio/bazarr", "bazarr"],
