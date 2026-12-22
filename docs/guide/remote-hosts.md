@@ -83,12 +83,12 @@ When using remote host, mounting `/var/run/docker.sock` is optional. You need to
 
 ## Adding Labels to Hosts
 
-`--remote-host` supports host labels by appending them to the connection string with `|`. For example, `--remote-host tcp://123.1.1.1:2375|foobar.com` will use foobar.com as the label in the UI. A full example using the CLI or compose:
+`--remote-host` supports host labels by appending them to the connection string with `|`. For example, `--remote-host "tcp://123.1.1.1:2375|foobar.com"` will use foobar.com as the label in the UI. A full example using the CLI or compose:
 
 ::: code-group
 
 ```sh
-docker run --volume=/var/run/docker.sock:/var/run/docker.sock -p 8080:8080 amir20/dozzle --remote-host tcp://123.1.1.1:2375|foobar.com
+docker run --volume=/var/run/docker.sock:/var/run/docker.sock -p 8080:8080 amir20/dozzle --remote-host "tcp://123.1.1.1:2375|foobar.com"
 ```
 
 ```yaml [docker-compose.yml]

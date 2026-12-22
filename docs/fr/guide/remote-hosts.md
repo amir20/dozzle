@@ -1,7 +1,7 @@
 ---
 title: Configuration des hôtes distants
 description: Connectez Dozzle à des hôtes Docker distants via TLS ou un Docker Socket Proxy et étiquetez chaque hôte, même si les agents sont désormais la méthode recommandée.
-sourceHash: db7e4da08042
+sourceHash: da8411961af5
 ---
 
 # Configuration des hôtes distants
@@ -84,12 +84,12 @@ Avec un hôte distant, monter `/var/run/docker.sock` est facultatif. Il vous fau
 
 ## Ajouter des labels aux hôtes
 
-`--remote-host` accepte des labels d'hôte en les ajoutant à la chaîne de connexion avec `|`. Par exemple, `--remote-host tcp://123.1.1.1:2375|foobar.com` utilisera foobar.com comme label dans l'interface. Voici un exemple complet avec la CLI ou Compose :
+`--remote-host` accepte des labels d'hôte en les ajoutant à la chaîne de connexion avec `|`. Par exemple, `--remote-host "tcp://123.1.1.1:2375|foobar.com"` utilisera foobar.com comme label dans l'interface. Voici un exemple complet avec la CLI ou Compose :
 
 ::: code-group
 
 ```sh
-docker run --volume=/var/run/docker.sock:/var/run/docker.sock -p 8080:8080 amir20/dozzle --remote-host tcp://123.1.1.1:2375|foobar.com
+docker run --volume=/var/run/docker.sock:/var/run/docker.sock -p 8080:8080 amir20/dozzle --remote-host "tcp://123.1.1.1:2375|foobar.com"
 ```
 
 ```yaml [docker-compose.yml]

@@ -1,7 +1,7 @@
 ---
 title: Agent-Modus
 description: Betreibe Dozzle im Agent-Modus, um Logs entfernter Docker-Hosts über TLS anzuzeigen, Hosts in Gruppen zu ordnen und Agents mit einem eigenen Zertifikat abzusichern.
-sourceHash: d07827fa62e1
+sourceHash: d29a734c15b5
 ---
 
 # Agent-Modus
@@ -103,9 +103,9 @@ Das Format der Verbindungszeichenfolge ist `endpoint|name|group`, wobei alle dre
 
 ```sh
 docker run -p 8080:8080 amir20/dozzle:latest \
-  --remote-agent agent1:7007|web-1|Production \
-  --remote-agent agent2:7007|web-2|Production \
-  --remote-agent agent3:7007|dev-1|Development
+  --remote-agent "agent1:7007|web-1|Production" \
+  --remote-agent "agent2:7007|web-2|Production" \
+  --remote-agent "agent3:7007|dev-1|Development"
 ```
 
 ```yaml [docker-compose.yml]

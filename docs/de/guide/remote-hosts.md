@@ -1,7 +1,7 @@
 ---
 title: Entfernte Hosts einrichten
 description: Verbinde Dozzle über TLS oder einen Docker Socket Proxy mit entfernten Docker-Hosts und gib jedem Host ein Label, auch wenn Agents inzwischen der empfohlene Weg sind.
-sourceHash: db7e4da08042
+sourceHash: da8411961af5
 ---
 
 # Entfernte Hosts einrichten
@@ -84,12 +84,12 @@ Bei entfernten Hosts ist das Einbinden von `/var/run/docker.sock` optional. Du b
 
 ## Hosts mit Bezeichnungen versehen
 
-`--remote-host` unterstützt Host-Bezeichnungen, die du mit `|` an die Verbindungszeichenfolge anhängst. Zum Beispiel nutzt `--remote-host tcp://123.1.1.1:2375|foobar.com` foobar.com als Bezeichnung in der Oberfläche. Ein vollständiges Beispiel mit CLI oder Compose:
+`--remote-host` unterstützt Host-Bezeichnungen, die du mit `|` an die Verbindungszeichenfolge anhängst. Zum Beispiel nutzt `--remote-host "tcp://123.1.1.1:2375|foobar.com"` foobar.com als Bezeichnung in der Oberfläche. Ein vollständiges Beispiel mit CLI oder Compose:
 
 ::: code-group
 
 ```sh
-docker run --volume=/var/run/docker.sock:/var/run/docker.sock -p 8080:8080 amir20/dozzle --remote-host tcp://123.1.1.1:2375|foobar.com
+docker run --volume=/var/run/docker.sock:/var/run/docker.sock -p 8080:8080 amir20/dozzle --remote-host "tcp://123.1.1.1:2375|foobar.com"
 ```
 
 ```yaml [docker-compose.yml]
