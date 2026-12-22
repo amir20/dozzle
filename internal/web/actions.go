@@ -321,7 +321,7 @@ func (h *handler) pruneHost(w http.ResponseWriter, r *http.Request) {
 // listReclaimable previews a prune: the images and volumes it would delete now.
 // It is gated like pruneHost, since the names describe the whole host.
 func (h *handler) listReclaimable(w http.ResponseWriter, r *http.Request) {
-	if !h.permitActions(r) {
+	if !h.permitCleanup(r) {
 		http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
 		return
 	}

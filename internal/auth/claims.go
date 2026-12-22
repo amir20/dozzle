@@ -89,6 +89,31 @@ func (c claimSet) strings(paths []claimPath) ([]string, claimPath, bool) {
 	return nil, nil, false
 }
 
+// unusable finds a claim ahead of the one strings would use that is present but
+// holds something other than strings. For filters, reading that as "no claim" would
+// show the user everything. A null claim is how some providers send an unset one.
+func (c claimSet) unusable(paths []claimPath) (claimPath, bool) {
+	for _, path := range paths {
+		value, ok := c.lookup(path)
+		if !ok || value == nil {
+			continue
+		}
+		if _, ok := claimStrings(value); !ok {
+			return path, true
+		}
+		if list, ok := value.([]any); ok {
+			for _, item := range list {
+				if _, ok := item.(string); !ok {
+					return path, true
+				}
+			}
+		}
+		return nil, false
+	}
+
+	return nil, false
+}
+
 func claimStrings(value any) ([]string, bool) {
 	switch v := value.(type) {
 	case []any:

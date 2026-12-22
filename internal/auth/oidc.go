@@ -149,6 +149,11 @@ func (a *oidcAuthContext) loginUser(provider IdentityProvider, identity external
 		return "", false
 	}
 
+	if path, bad := identity.Claims.unusable(a.filtersClaims); bad {
+		log.Warn().Str("sub", identity.Sub).Str("claim", path.String()).Msg("OIDC login rejected: the filters claim does not hold strings")
+		return "", false
+	}
+
 	var filters []string
 	if values, path, ok := identity.Claims.strings(a.filtersClaims); ok {
 		filters = values

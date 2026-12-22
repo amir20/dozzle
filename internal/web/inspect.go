@@ -45,7 +45,7 @@ func (h *handler) inspectContainer(w http.ResponseWriter, r *http.Request) {
 	}
 
 	c := containerService.Container
-	reveal := h.config.EnableShell && h.userRoles(r).Has(auth.Shell)
+	reveal := h.config.EnableShell && h.userRoles(r).Has(auth.Shell) && h.shellAllowedOnHost(r.Host)
 
 	env := make([]InspectEnv, 0, len(c.Env))
 	for _, kv := range c.Env {

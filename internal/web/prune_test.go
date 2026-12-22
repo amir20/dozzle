@@ -165,3 +165,10 @@ func Test_handler_listReclaimable_refusesRestrictedUser(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, rr.Code)
 	assert.False(t, pruner.called)
 }
+
+// The preview takes the same role as the clean up it previews.
+func Test_listReclaimable_needs_the_cleanup_role(t *testing.T) {
+	h := &handler{config: &Config{EnableActions: true, Authorization: Authorization{Provider: SIMPLE}}}
+	user := auth.User{Username: "dev", Roles: auth.Actions}
+	assert.Equal(t, http.StatusForbidden, serveAs(user, h.listReclaimable, http.MethodGet, "", "host", "nas").Code)
+}
