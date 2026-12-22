@@ -51,3 +51,22 @@ func TestNumberFieldIsMarked(t *testing.T) {
 	status, _ := event.Message.(container.Fields[any]).Get("status")
 	assert.Equal(t, MarkerStart+"404"+MarkerEnd, status)
 }
+
+// Objects inside arrays decode as Fields too, so search must reach into them
+// the same way escaping already does. Without it a match inside an array
+// element is missed and the whole line drops out of the results.
+func TestObjectsInArraysAreSearchedAndEscaped(t *testing.T) {
+	fields, err := container.ParseFields([]byte(`{"items":[{"name":"<b>needle</b>"}]}`))
+	require.NoError(t, err)
+	event := &container.LogEvent{Type: container.LogTypeComplex, Message: fields}
+
+	re, err := ParseRegex("needle")
+	require.NoError(t, err)
+	require.True(t, Search(re, event))
+
+	EscapeHTMLValues(event)
+
+	out, err := event.Message.(container.Fields[any]).MarshalJSON()
+	require.NoError(t, err)
+	assert.Equal(t, `{"items":[{"name":"&lt;b&gt;<mark>needle</mark>&lt;/b&gt;"}]}`, string(out))
+}
