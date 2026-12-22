@@ -156,19 +156,31 @@ func (p *Persister) SetCloudStreamLogs(enabled bool) {
 	p.SaveCloud()
 }
 
-// SetUserRefSecret stores the secret for chat references on the current cloud
-// config. No-op when no cloud config is set.
-func (p *Persister) SetUserRefSecret(secret string) {
+// MergeUserRefSecret takes another node's CloudConfig.UserRefSecret when it is
+// older than the one held, and reports whether the other node needs this one. It
+// goes by its own age and not by the version of the link, which a node from before
+// it existed can hold without it. No-op when nothing is linked.
+func (p *Persister) MergeUserRefSecret(theirs string) (send bool) {
+	p.applyMu.Lock()
+	defer p.applyMu.Unlock()
 	p.mu.Lock()
-	if p.cloudConfig == nil || p.cloudConfig.UserRefSecret == secret {
+	if p.cloudConfig == nil {
 		p.mu.Unlock()
-		return
+		return false
+	}
+	mine := p.cloudConfig.UserRefSecret
+	if theirs == "" || theirs == mine || (mine != "" && mine < theirs) {
+		p.mu.Unlock()
+		return mine != "" && mine != theirs
 	}
 	cc := *p.cloudConfig
-	cc.UserRefSecret = secret
+	cc.UserRefSecret = theirs
 	p.cloudConfig = &cc
 	p.mu.Unlock()
 	p.SaveCloud()
+	// Or the file looks edited by hand after a restart.
+	p.setVersion(CloudLinkConfig, p.held(CloudLinkConfig))
+	return false
 }
 
 // RemoveCloudConfig clears the cloud config, clears the cloud dispatcher, and

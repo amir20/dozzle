@@ -17,7 +17,8 @@ type CloudConfig struct {
 	// before this field existed.
 	StreamLogs *bool `yaml:"streamLogs,omitempty"`
 	// UserRefSecret is what every swarm node makes chat user references with, so a
-	// thread is found again from any of them. Never sent to Cloud.
+	// thread is found again from any of them. It starts with when it was first
+	// shared, in unix nanoseconds, and the oldest wins. Never sent to Cloud.
 	UserRefSecret string `yaml:"userRefSecret,omitempty"`
 }
 

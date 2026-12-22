@@ -787,10 +787,6 @@ func (s *server) UpdateCloudConfig(ctx context.Context, req *pb.UpdateCloudConfi
 			return err
 		}
 		s.notificationConfigHandler.SetCloudDispatcher(d)
-		// Agents serve no chat, so only a swarm node has a use for it.
-		if node, ok := s.notificationConfigHandler.(interface{ SetUserRefSecret(string) }); ok && req.UserRefSecret != "" {
-			node.SetUserRefSecret(req.UserRefSecret)
-		}
 		// After SetCloudDispatcher, which rebuilds the stored config from the
 		// dispatcher and so cannot carry this itself.
 		s.notificationConfigHandler.SetCloudStreamLogs(cc.StreamLogs)
@@ -800,6 +796,10 @@ func (s *server) UpdateCloudConfig(ctx context.Context, req *pb.UpdateCloudConfi
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to apply cloud config from broadcast")
 		return nil, status.Error(codes.Internal, err.Error())
+	}
+	// Agents serve no chat, so only a swarm node has a use for it.
+	if node, ok := s.notificationConfigHandler.(interface{ MergeUserRefSecret(string) }); ok && !empty {
+		node.MergeUserRefSecret(req.UserRefSecret)
 	}
 	return &pb.UpdateCloudConfigResponse{}, nil
 }

@@ -51,6 +51,9 @@ func (p *swarmPeerClient) UpdateNotificationConfig(_ context.Context, subs []typ
 
 func (p *swarmPeerClient) UpdateCloudConfig(_ context.Context, cc *types.CloudConfig, version *int64) error {
 	h := p.node.SwarmNotificationHandler()
+	if cc != nil {
+		defer h.MergeUserRefSecret(cc.UserRefSecret)
+	}
 	return h.ApplyConfig(notification.CloudLinkConfig, version, cc == nil, func() error {
 		if cc == nil {
 			h.ClearCloudDispatcher()
@@ -61,9 +64,6 @@ func (p *swarmPeerClient) UpdateCloudConfig(_ context.Context, cc *types.CloudCo
 			return err
 		}
 		h.SetCloudDispatcher(d)
-		if cc.UserRefSecret != "" {
-			h.SetUserRefSecret(cc.UserRefSecret)
-		}
 		h.SetCloudStreamLogs(cc.StreamLogs)
 		return nil
 	})
@@ -429,4 +429,27 @@ func TestSwarm_ChatSecretIsShared(t *testing.T) {
 	link(server, "server")
 	assert.Equal(t, "aa", server.UserRefSecret("aa"))
 	assert.Empty(t, server.CloudConfig().UserRefSecret, "outside a swarm it stays in its own file")
+}
+
+// A node can hold the current link without the secret, after an update from a
+// version that drops it, and then shares its own. The one in use stays.
+func TestSwarm_OldestChatSecretWins(t *testing.T) {
+	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
+	connect(a, b)
+	link(a, "key")
+	settle(t, a, b)
+	connect(a)
+	connect(b)
+	assert.Equal(t, "aa", a.UserRefSecret("aa"))
+	assert.Equal(t, "bb", b.UserRefSecret("bb"))
+
+	connect(a, b)
+	b.announce()
+	settle(t, a, b)
+	assert.Equal(t, "aa", a.UserRefSecret("cc"))
+	assert.Equal(t, "aa", b.UserRefSecret("cc"))
+
+	version := *b.persister.Version(notification.CloudLinkConfig)
+	b = startNode(t, b.dir)
+	assert.Equal(t, version, *b.persister.Version(notification.CloudLinkConfig), "not taken for an edit by hand")
 }

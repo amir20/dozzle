@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -642,22 +643,18 @@ func (m *MultiHostService) SetCloudStreamLogs(enabled bool) {
 // all nodes share. The first node somebody chats on gives them its own.
 func (m *MultiHostService) UserRefSecret(own string) string {
 	cc := m.CloudConfig()
-	if cc == nil || m.persister.VersionsPath == "" {
+	if cc == nil || own == "" || m.persister.VersionsPath == "" {
 		return own
 	}
-	if cc.UserRefSecret == "" && own != "" {
-		m.changeCloudConfig(func() {
-			// Another node can have been first since.
-			if now := m.persister.CloudConfig(); now != nil && now.UserRefSecret == "" {
-				m.persister.SetUserRefSecret(own)
-			}
-		})
-		cc = m.CloudConfig()
+	if cc.UserRefSecret == "" {
+		m.persister.MergeUserRefSecret(fmt.Sprintf("%d.%s", time.Now().UnixNano(), own))
+		m.broadcastCloudConfig()
+		if cc = m.CloudConfig(); cc == nil {
+			return own
+		}
 	}
-	if cc == nil || cc.UserRefSecret == "" {
-		return own
-	}
-	return cc.UserRefSecret
+	_, secret, _ := strings.Cut(cc.UserRefSecret, ".")
+	return secret
 }
 
 // ResetCloudDispatcherBreaker clears the cloud dispatcher's auth circuit breaker
@@ -866,9 +863,12 @@ func (h *swarmNotificationHandler) SetCloudStreamLogs(enabled *bool) {
 	h.notify()
 }
 
-// SetUserRefSecret takes the secret for chat references from a peer.
-func (h *swarmNotificationHandler) SetUserRefSecret(secret string) {
-	h.persister.SetUserRefSecret(secret)
+// MergeUserRefSecret takes the secret for chat references from a peer, or sends it
+// the one held here.
+func (h *swarmNotificationHandler) MergeUserRefSecret(secret string) {
+	if h.persister.MergeUserRefSecret(secret) {
+		h.push()
+	}
 }
 
 func (h *swarmNotificationHandler) ClearCloudDispatcher() {
