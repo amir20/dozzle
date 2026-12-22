@@ -1,28 +1,48 @@
 /** @vitest-environment jsdom */
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { nextTick } from "vue";
 
-const config = vi.hoisted(() => ({ mode: "swarm", profile: { visibleKeys: undefined, releaseSeen: "from-server" } }));
+const config = vi.hoisted(() => ({
+  mode: "swarm",
+  user: { username: "amy" },
+  profile: { releaseSeen: "old", savedAt: { releaseSeen: 1 } },
+}));
 vi.mock("@/stores/config", () => ({ __esModule: true, default: config, withBase: (path: string) => path }));
+const fetchMock = vi.fn((_url: string, _init: { body: string }) => Promise.resolve());
+vi.stubGlobal("fetch", fetchMock);
 
 const { useProfileStorage } = await import("./profileStorage");
+const load = () => useProfileStorage("releaseSeen", "");
 
 describe("useProfileStorage", () => {
-  beforeEach(() => localStorage.clear());
-
-  test("swarm keeps this browser's value over another node's older copy", () => {
-    localStorage.setItem("DOZZLE_RELEASESEEN", "from-browser");
+  beforeEach(async () => {
+    localStorage.clear();
     config.mode = "swarm";
-    expect(useProfileStorage("releaseSeen", "").value).toBe("from-browser");
+    config.user = { username: "amy" };
+    config.profile = { releaseSeen: "old", savedAt: { releaseSeen: 1 } };
+    const storage = load();
+    expect(storage.value).toBe("old");
+    storage.value = "changed here";
+    await nextTick();
   });
 
-  test("swarm takes the server's value in a new browser", () => {
-    config.mode = "swarm";
-    expect(useProfileStorage("releaseSeen", "").value).toBe("from-server");
+  test("a swarm node with an older copy does not undo a change", () => {
+    expect(load().value).toBe("changed here");
   });
 
-  test("server mode always takes the server's value", () => {
-    localStorage.setItem("DOZZLE_RELEASESEEN", "from-browser");
+  test("a change made later in another browser is taken", () => {
+    const { savedAt } = JSON.parse(fetchMock.mock.lastCall![1].body);
+    config.profile = { releaseSeen: "changed there", savedAt: { releaseSeen: savedAt.releaseSeen + 1 } };
+    expect(load().value).toBe("changed there");
+  });
+
+  test("another user on this browser gets their own", () => {
+    config.user = { username: "ben" };
+    expect(load().value).toBe("old");
+  });
+
+  test("outside a swarm the server always wins", () => {
     config.mode = "server";
-    expect(useProfileStorage("releaseSeen", "").value).toBe("from-server");
+    expect(load().value).toBe("old");
   });
 });

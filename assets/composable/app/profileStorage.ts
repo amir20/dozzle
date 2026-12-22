@@ -5,6 +5,15 @@ interface SerializerTransformer<T, U> {
   to: (value: T) => U;
 }
 
+function localSavedAt(savedKey: string, user: string): number {
+  try {
+    const saved = JSON.parse(localStorage.getItem(savedKey) ?? "null");
+    return saved?.user === user ? saved.at : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export function useProfileStorage<K extends keyof Profile>(
   key: K,
   defaultValue: NonNullable<Profile[K]>,
@@ -26,8 +35,12 @@ export function useProfileStorage<K extends keyof Profile>(
   });
 
   // Each swarm node saves the profile in its own /data, so the one that serves this
-  // page may hold an older copy than this browser.
-  const keepLocal = config.mode === "swarm" && localStorage.getItem(storageKey) !== null;
+  // page may hold an older copy than this browser. The user is in there because the
+  // next one to sign in on this browser has settings of their own.
+  const savedKey = `${storageKey}_SAVED`;
+  const user = config.user?.username ?? "";
+  const serverSavedAt = config.profile?.savedAt?.[key] ?? 0;
+  const keepLocal = config.mode === "swarm" && localSavedAt(savedKey, user) > serverSavedAt;
 
   if (config.profile?.[key] && !keepLocal) {
     if (transformer) {
@@ -43,15 +56,21 @@ export function useProfileStorage<K extends keyof Profile>(
     }
   }
 
+  if (config.mode === "swarm" && !keepLocal) {
+    localStorage.setItem(savedKey, JSON.stringify({ user, at: serverSavedAt }));
+  }
+
   if (config.user || config.authProvider === "none") {
     watch(
       storage,
       (value) => {
         const transformedValue = transformer ? transformer.to(value) : value;
+        const at = Date.now();
+        if (config.mode === "swarm") localStorage.setItem(savedKey, JSON.stringify({ user, at }));
 
         fetch(withBase("/api/profile"), {
           method: "PATCH",
-          body: JSON.stringify({ [key]: transformedValue }, (_, value) => {
+          body: JSON.stringify({ [key]: transformedValue, savedAt: { [key]: at } }, (_, value) => {
             if (value instanceof Set) {
               return Array.from(value);
             } else if (value instanceof Map) {

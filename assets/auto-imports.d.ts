@@ -861,7 +861,7 @@ declare global {
   export type { PopoverPlacement } from './composable/ui/popover'
   import('./composable/ui/popover')
   // @ts-ignore
-  export type { Config, Profile } from './stores/config'
+  export type { Config, Profile, ProfileSavedAt } from './stores/config'
   import('./stores/config')
   // @ts-ignore
   export type { Host, Reclaimable, ReclaimableItems, ReclaimablePreview, HostMetrics } from './stores/hosts'

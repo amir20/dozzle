@@ -69,6 +69,9 @@ type Profile struct {
 	// Follows them across browsers, because "have I looked at this" is about
 	// the person and not the machine.
 	LastSeenAlertTs int64 `json:"lastSeenAlertTs,omitempty"`
+	// SavedAt is when a browser saved each of the keys above, in its milliseconds.
+	// Swarm nodes each have their own profile, and it tells which one is behind.
+	SavedAt map[string]int64 `json:"savedAt,omitempty"`
 }
 
 var dataPath string

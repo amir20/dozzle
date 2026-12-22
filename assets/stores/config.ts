@@ -49,7 +49,7 @@ export interface Config {
     email: string;
     name: string;
   };
-  profile?: Profile;
+  profile?: Profile & { savedAt?: ProfileSavedAt };
 }
 
 export interface Profile {
@@ -66,6 +66,9 @@ export interface Profile {
   lastSeenAlertTs?: number;
   setupSeen?: boolean;
 }
+
+/** When each profile key was last saved, in milliseconds. */
+export type ProfileSavedAt = Partial<Record<keyof Profile, number>>;
 
 const pageConfig = JSON.parse(text);
 
