@@ -288,3 +288,66 @@ func TestSendTest_ErrorOmitsResponseBodySubstring(t *testing.T) {
 	result := w.SendTest(context.Background(), newTestNotification("x"))
 	assert.False(t, strings.Contains(result.Error, "internal-marker"))
 }
+
+func TestExecuteJSONTemplate_StopsRunawayTemplates(t *testing.T) {
+	double := strings.Repeat(`{{$x = printf "%s%s" $x $x}}`, 60)
+	for name, tmpl := range map[string]string{
+		"output":         `{{range 100000000000}}aaaaaaaaaaaaaaaa{{end}}`,
+		"json output":    `{"text":"{{range 100000000000}}aaaaaaaaaaaaaaaa{{end}}"}`,
+		"silent loop":    `{{range 100000000000}}{{end}}`,
+		"nested loop":    `{{if true}}{{range 100000000000}}{{end}}{{end}}`,
+		"recursion":      `{{define "a"}}{{template "a"}}{{template "a"}}{{end}}{{template "a"}}`,
+		"doubled value":  `{{$x := "aaaaaaaa"}}` + double,
+		"padded value":   `{{$x := printf "%[1]1000000d%[1]1000000d%[1]1000000d%[1]1000000d%[1]1000000d%[1]1000000d%[1]1000000d%[1]1000000d%[1]1000000d" 1}}`,
+		"padded in loop": `{{$y := ""}}{{range 99999}}{{$y = printf "%1000000d" 1}}{{$y = printf "%1000000d" 1}}{{end}}`,
+		"slow compares": `{{$x := printf "%8000000d" 1}}{{$y := printf "%8000000d" 2}}{{range 99999}}` +
+			strings.Repeat(`{{if eq $x $y}}{{end}}`, 40_000) + `{{end}}`,
+		"kept values":    strings.Repeat(`{{$y := printf "%1000000d" 1}}`, 2000),
+		"escaped loop":   `{{$x := printf "%1000000d" 1}}{{range 99999}}{{$y := html $x}}{{end}}`,
+		"width argument": `{{printf "%*d" 1000000 1}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := executeJSONTemplate(tmpl, map[string]any{})
+			require.Error(t, err)
+		})
+	}
+}
+
+// The deadline is only checked between actions, so the source cap is what bounds one.
+func TestTemplateSourceIsCapped(t *testing.T) {
+	head := `{{$x := printf "%8000000d" 1}}{{$y := printf "%8000000d" 2}}{{print`
+	compare := ` (eq $x $y)`
+	largest := head + strings.Repeat(compare, (maxTemplateSource-len(head)-2)/len(compare)) + `}}`
+
+	start := time.Now()
+	executeJSONTemplate(largest, map[string]any{})
+	assert.Less(t, time.Since(start), 15*time.Second)
+
+	_, err := NewWebhookDispatcher("test", "https://example.com", largest+strings.Repeat(" ", 100), nil)
+	require.ErrorContains(t, err, "larger than 64 KB")
+}
+
+// Markdown and mentions around a verb are not widths.
+func TestExecuteJSONTemplate_KeepsPrintfText(t *testing.T) {
+	for tmpl, want := range map[string]string{
+		`{{printf "*%s*" .}}`:                           "*web*",
+		`{{printf "**%s** %s" . "x"}}`:                  "**web** x",
+		`{{printf "<@&123456789012345678> %s" .}}`:      "<@&123456789012345678> web",
+		`{{printf "%-5s|%.2f|100%% *" . 1.5}}`:          "web  |1.50|100% *",
+		`{{printf "%[2]s 99999999999999 %[1]s" . "x"}}`: "x 99999999999999 web",
+	} {
+		out, err := executeJSONTemplate(tmpl, "web")
+		require.NoError(t, err, tmpl)
+		assert.Equal(t, want, string(out))
+	}
+}
+
+// A log line at its own cap still fits, even when every byte is escaped.
+func TestExecuteJSONTemplate_KeepsTheLongestLogLine(t *testing.T) {
+	line := strings.Repeat("<", 1<<20)
+	out, err := executeJSONTemplate(`{"text":"{{range $k, $v := .}}{{printf "%s: %s" $k $v}}{{html $v}}{{end}}"}`, map[string]any{"m": line})
+	if err != nil { // the quotes above end the JSON string, so it runs as raw text
+		t.Fatal(err)
+	}
+	assert.Contains(t, string(out), line)
+}

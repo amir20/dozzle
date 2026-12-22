@@ -19,7 +19,6 @@ import (
 	"github.com/amir20/dozzle/internal/releases"
 	"github.com/amir20/dozzle/internal/web/search"
 	"github.com/amir20/dozzle/types"
-	"github.com/expr-lang/expr"
 	"github.com/go-chi/chi/v5"
 	"github.com/rs/zerolog/log"
 )
@@ -283,7 +282,7 @@ func (h *handler) getNotificationRule(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) createNotificationRule(w http.ResponseWriter, r *http.Request) {
 	var input NotificationRuleInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&input); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
@@ -318,7 +317,7 @@ func (h *handler) replaceNotificationRule(w http.ResponseWriter, r *http.Request
 	}
 
 	var input NotificationRuleInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&input); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
@@ -354,7 +353,7 @@ func (h *handler) updateNotificationRule(w http.ResponseWriter, r *http.Request)
 	}
 
 	var input NotificationRuleUpdateInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&input); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
@@ -452,7 +451,7 @@ func (h *handler) getDispatcher(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) createDispatcher(w http.ResponseWriter, r *http.Request) {
 	var input DispatcherInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&input); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
@@ -506,7 +505,7 @@ func (h *handler) updateDispatcher(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var input DispatcherInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&input); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
@@ -726,7 +725,7 @@ func previewMetricSamples(sub *notification.Subscription, containers []container
 // Preview and test handlers
 func (h *handler) previewExpression(w http.ResponseWriter, r *http.Request) {
 	var input PreviewInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&input); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
@@ -751,7 +750,7 @@ func (h *handler) previewExpression(w http.ResponseWriter, r *http.Request) {
 
 	// Compile container expression
 	if sub.ContainerExpression != "" {
-		program, err := expr.Compile(sub.ContainerExpression, expr.Env(types.NotificationContainer{}))
+		program, err := notification.CompileContainerExpression(sub.ContainerExpression)
 		if err != nil {
 			errStr := err.Error()
 			result.ContainerError = &errStr
@@ -762,7 +761,7 @@ func (h *handler) previewExpression(w http.ResponseWriter, r *http.Request) {
 
 	// Compile log expression
 	if sub.LogExpression != "" {
-		program, err := expr.Compile(sub.LogExpression, expr.Env(types.NotificationLog{}))
+		program, err := notification.CompileLogExpression(sub.LogExpression)
 		if err != nil {
 			errStr := err.Error()
 			result.LogError = &errStr
@@ -773,7 +772,7 @@ func (h *handler) previewExpression(w http.ResponseWriter, r *http.Request) {
 
 	// Compile metric expression
 	if sub.MetricExpression != "" {
-		program, err := expr.Compile(sub.MetricExpression, expr.Env(types.NotificationStat{}))
+		program, err := notification.CompileMetricExpression(sub.MetricExpression)
 		if err != nil {
 			errStr := err.Error()
 			result.MetricError = &errStr
@@ -783,7 +782,7 @@ func (h *handler) previewExpression(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if sub.EventExpression != "" {
-		program, err := expr.Compile(sub.EventExpression, expr.Env(types.NotificationEvent{}))
+		program, err := notification.CompileEventExpression(sub.EventExpression)
 		if err != nil {
 			errStr := err.Error()
 			result.EventError = &errStr
@@ -895,12 +894,26 @@ func (h *handler) previewExpression(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if sub.TooSlow() {
+		errStr := "expression took too long"
+		switch {
+		case len(result.MatchedContainers) == 0:
+			result.ContainerError = &errStr
+		case sub.MetricProgram != nil:
+			result.MetricError = &errStr
+		case sub.EventProgram != nil:
+			result.EventError = &errStr
+		default:
+			result.LogError = &errStr
+		}
+	}
+
 	writeJSON(w, http.StatusOK, result)
 }
 
 func (h *handler) testWebhook(w http.ResponseWriter, r *http.Request) {
 	var input TestWebhookInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&input); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}

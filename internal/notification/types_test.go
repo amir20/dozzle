@@ -143,7 +143,7 @@ func TestSubscription_MatchesLog(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			program, err := expr.Compile(tt.expression, expr.Env(types.NotificationLog{}), expr.AsBool())
+			program, err := CompileLogExpression(tt.expression)
 			require.NoError(t, err, "failed to compile expression")
 
 			sub := &Subscription{
@@ -266,7 +266,7 @@ func TestSubscription_MatchesEvent(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			program, err := expr.Compile(tt.expression, expr.Env(types.NotificationEvent{}), expr.AsBool())
+			program, err := CompileEventExpression(tt.expression)
 			require.NoError(t, err, "failed to compile expression")
 			sub := &Subscription{EventProgram: program}
 			got := sub.MatchesEvent(tt.event)
@@ -287,7 +287,7 @@ func TestSubscription_IsEventAlert(t *testing.T) {
 		assert.False(t, sub.IsEventAlert())
 	})
 	t.Run("returns true when event expression is compiled", func(t *testing.T) {
-		program, err := expr.Compile(`name == "die"`, expr.Env(types.NotificationEvent{}))
+		program, err := CompileEventExpression(`name == "die"`)
 		require.NoError(t, err)
 		sub := &Subscription{EventExpression: `name == "die"`, EventProgram: program}
 		assert.True(t, sub.IsEventAlert())
@@ -363,7 +363,7 @@ func TestFromLogEvent_GroupedLogFragments(t *testing.T) {
 			_, isString := notificationLog.Message.(string)
 			assert.True(t, isString, "grouped log message should be converted to string")
 
-			program, err := expr.Compile(tt.expression, expr.Env(types.NotificationLog{}), expr.AsBool())
+			program, err := CompileLogExpression(tt.expression)
 			require.NoError(t, err, "failed to compile expression")
 
 			sub := &Subscription{
@@ -439,7 +439,7 @@ func TestFromLogEvent_OrderedMapConversion(t *testing.T) {
 			assert.True(t, isMap, "message should be converted to map[string]any")
 
 			// Compile and run the expression
-			program, err := expr.Compile(tt.expression, expr.Env(types.NotificationLog{}), expr.AsBool())
+			program, err := CompileLogExpression(tt.expression)
 			require.NoError(t, err, "failed to compile expression")
 
 			sub := &Subscription{
@@ -470,7 +470,7 @@ func TestFromLogEvent_NestedFieldsBecomeMaps(t *testing.T) {
 		`message.status >= 500`:               true,
 		`message.user.name == "someone else"`: false,
 	} {
-		program, err := expr.Compile(expression, expr.Env(types.NotificationLog{}), expr.AsBool())
+		program, err := CompileLogExpression(expression)
 		require.NoError(t, err, expression)
 		sub := &Subscription{LogProgram: program}
 		assert.Equal(t, want, sub.MatchesLog(notificationLog), expression)
@@ -537,7 +537,7 @@ func TestSubscription_MatchesMetric_Mounts(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			program, err := expr.Compile(tt.expression, expr.Env(types.NotificationStat{}))
+			program, err := CompileMetricExpression(tt.expression)
 			require.NoError(t, err, "failed to compile expression")
 
 			sub := &Subscription{

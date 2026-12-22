@@ -8,7 +8,6 @@ import (
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/imagecheck"
 	"github.com/amir20/dozzle/types"
-	"github.com/expr-lang/expr"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -161,7 +160,7 @@ func TestDescribeUpdateAvailable(t *testing.T) {
 }
 
 func TestUpdateAvailableEventMatchesExample(t *testing.T) {
-	program, err := expr.Compile(`name == "update_available"`, expr.Env(types.NotificationEvent{}))
+	program, err := CompileEventExpression(`name == "update_available"`)
 	require.NoError(t, err)
 	sub := &Subscription{EventProgram: program}
 

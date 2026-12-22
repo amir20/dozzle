@@ -11,7 +11,6 @@ import (
 	"github.com/amir20/dozzle/internal/notification/dispatcher"
 	"github.com/amir20/dozzle/internal/utils"
 	"github.com/amir20/dozzle/types"
-	"github.com/expr-lang/expr"
 	"github.com/puzpuzpuz/xsync/v4"
 	"github.com/rs/zerolog/log"
 	"golang.org/x/sync/semaphore"
@@ -189,7 +188,7 @@ func (m *Manager) UpdateSubscription(id int, updates map[string]any) error {
 				}
 			case "containerExpression":
 				if exprStr, ok := value.(string); ok {
-					program, err := expr.Compile(exprStr, expr.Env(types.NotificationContainer{}))
+					program, err := CompileContainerExpression(exprStr)
 					if err != nil {
 						updateErr = fmt.Errorf("failed to compile container expression: %w", err)
 						return nil, xsync.CancelOp
@@ -200,7 +199,7 @@ func (m *Manager) UpdateSubscription(id int, updates map[string]any) error {
 			case "logExpression":
 				if exprStr, ok := value.(string); ok {
 					if exprStr != "" {
-						program, err := expr.Compile(exprStr, expr.Env(types.NotificationLog{}))
+						program, err := CompileLogExpression(exprStr)
 						if err != nil {
 							updateErr = fmt.Errorf("failed to compile log expression: %w", err)
 							return nil, xsync.CancelOp
@@ -215,7 +214,7 @@ func (m *Manager) UpdateSubscription(id int, updates map[string]any) error {
 			case "metricExpression":
 				if exprStr, ok := value.(string); ok {
 					if exprStr != "" {
-						program, err := expr.Compile(exprStr, expr.Env(types.NotificationStat{}))
+						program, err := CompileMetricExpression(exprStr)
 						if err != nil {
 							updateErr = fmt.Errorf("failed to compile metric expression: %w", err)
 							return nil, xsync.CancelOp
@@ -230,7 +229,7 @@ func (m *Manager) UpdateSubscription(id int, updates map[string]any) error {
 			case "eventExpression":
 				if exprStr, ok := value.(string); ok {
 					if exprStr != "" {
-						program, err := expr.Compile(exprStr, expr.Env(types.NotificationEvent{}))
+						program, err := CompileEventExpression(exprStr)
 						if err != nil {
 							updateErr = fmt.Errorf("failed to compile event expression: %w", err)
 							return nil, xsync.CancelOp
