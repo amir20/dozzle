@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -223,6 +224,8 @@ func (a *AgentCmd) Run(args Args, embeddedCerts embed.FS) error {
 				log.Info().Msg("Loaded cloud config from disk")
 			}
 		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		log.Warn().Err(err).Msg("Could not open cloud config on agent")
 	}
 
 	// Create a single-host MultiHostService so the cloud client has a
