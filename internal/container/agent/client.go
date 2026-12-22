@@ -491,6 +491,7 @@ func (c *Client) Host(ctx context.Context) (container.Host, error) {
 		DockerVersion:   info.Host.DockerVersion,
 		Runtime:         info.Host.Runtime,
 		AgentVersion:    info.Host.AgentVersion,
+		ConfigVersions:  info.Host.ConfigVersions,
 		Group:           c.group,
 		ActionsDisabled: info.Host.ActionsDisabled,
 		ShellDisabled:   info.Host.ShellDisabled,

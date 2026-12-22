@@ -156,6 +156,9 @@ message Host {
   // allowing both.
   bool actionsDisabled = 23;
   bool shellDisabled = 24;
+  // Set by a Dozzle that reads the version on a config update. An older one
+  // leaves it unset, and takes an empty config as a removal.
+  bool configVersions = 25;
 }
 
 message Reclaimable {

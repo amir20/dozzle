@@ -39,6 +39,8 @@ type Host struct {
 	Type          string       `json:"type"`
 	Available     bool         `json:"available"`
 	Swarm         bool         `json:"-"`
+	// ConfigVersions is set by an agent that reads the version on a config update.
+	ConfigVersions bool `json:"-"`
 	// SwarmClusterID identifies the swarm this node belongs to, empty outside
 	// a swarm. Every node of one swarm reports the same value, which is what
 	// lets Dozzle Cloud tell "one swarm, N replicas" apart from one API key

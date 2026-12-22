@@ -354,6 +354,7 @@ func TestHostInfoReportsRestrictions(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, host.ActionsDisabled)
 	assert.False(t, host.ShellDisabled)
+	assert.True(t, host.ConfigVersions)
 
 	host, err = newRestrictedTestAgent(t, svc, &recordingHandler{}, Restrictions{DisableActions: true, DisableShell: true}).Host(context.Background())
 	require.NoError(t, err)
