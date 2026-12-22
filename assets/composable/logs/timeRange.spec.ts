@@ -23,6 +23,10 @@ describe("parseSince", () => {
     expect(parseSince(undefined, now)).toEqual({ kind: "live" });
     expect(parseSince("soon", now)).toEqual({ kind: "live" });
     expect(parseSince(["15m"], now)).toEqual({ kind: "live" });
+    // Inherited Object keys are not spans: "constructor" used to pass the `in`
+    // check and resolve to an Invalid Date, which then threw in toISOString().
+    expect(parseSince("constructor", now)).toEqual({ kind: "live" });
+    expect(parseSince("toString", now)).toEqual({ kind: "live" });
   });
 });
 
