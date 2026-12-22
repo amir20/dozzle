@@ -155,6 +155,7 @@ func readSGR(s string, i int) (end int, isReset bool, ok bool) {
 //
 //	2006-01-02T15:04:05Z
 //	2006-01-02 15:04:05.000000+07:00
+//	2006-01-02 15:04:05 +07:00
 //	2006-01-02 15:04:05,000
 //	2006/01/02 15:04:05
 //
@@ -175,7 +176,7 @@ func parseTimestampPrefix(s string, i int) (ms int64, zoned bool, end int) {
 	second, ok6 := digits(s, i+17, 2)
 	if !(ok1 && ok2 && ok3 && ok4 && ok5 && ok6) ||
 		(sep != '-' && sep != '/') || s[i+7] != sep ||
-		(s[i+10] != 'T' && s[i+10] != ' ') ||
+		(s[i+10] != 'T' && s[i+10] != 't' && s[i+10] != ' ') ||
 		s[i+13] != ':' || s[i+16] != ':' {
 		return 0, false, 0
 	}
@@ -200,22 +201,28 @@ func parseTimestampPrefix(s string, i int) (ms int64, zoned bool, end int) {
 	}
 
 	offset := 0
-	if j < len(s) {
-		switch s[j] {
-		case 'Z':
-			zoned = true
-			j++
-		case '+', '-':
-			// +07:00 or +0700
-			if h, okH := digits(s, j+1, 2); okH {
-				n := j + 3
+	if j < len(s) && (s[j] == 'Z' || s[j] == 'z') {
+		zoned = true
+		j++
+	} else {
+		// +07:00 or +0700, optionally separated from the time by a space or
+		// tab (e.g. "2006-01-02 15:04:05 +07:00"). The separator is only
+		// consumed when a valid offset follows it, so a message starting
+		// with "+5 items" keeps its text.
+		k := j
+		if k+1 < len(s) && (s[k] == ' ' || s[k] == '\t') && (s[k+1] == '+' || s[k+1] == '-') {
+			k++
+		}
+		if k < len(s) && (s[k] == '+' || s[k] == '-') {
+			if h, okH := digits(s, k+1, 2); okH {
+				n := k + 3
 				if n < len(s) && s[n] == ':' {
 					n++
 				}
 				m, okM := digits(s, n, 2)
 				if okM && h <= 14 && m < 60 {
 					offset = h*3600 + m*60
-					if s[j] == '-' {
+					if s[k] == '-' {
 						offset = -offset
 					}
 					zoned = true
