@@ -8,12 +8,15 @@ import (
 	"strings"
 	"text/template"
 	"text/template/parse"
+	"time"
 )
 
 const (
 	// maxTemplateBytes leaves room for a log line at its own 1 MiB cap, escaped.
 	maxTemplateBytes = 8 << 20
 	maxTemplateSteps = 100_000
+	// maxTemplateTime is for steps that are slow on their own, like comparing long text.
+	maxTemplateTime = 2 * time.Second
 	// maxTemplateText is for text the functions return, which a variable can hold on to
 	// without it ever being output.
 	maxTemplateText = 64 << 20
@@ -27,6 +30,7 @@ type templateLimits struct {
 	bytes int
 	steps int
 	text  int
+	until time.Time
 }
 
 func (l *templateLimits) render(text string, data any) (string, error) {
@@ -59,7 +63,7 @@ func (l *templateLimits) charge(s string) (string, error) {
 func (l *templateLimits) funcs() template.FuncMap {
 	funcs := template.FuncMap{
 		"__step": func() (string, error) {
-			if l.steps--; l.steps < 0 {
+			if l.steps--; l.steps < 0 || time.Now().After(l.until) {
 				return "", errors.New("template runs for too long")
 			}
 			return "", nil
@@ -125,11 +129,12 @@ func textSize(args []any) int {
 
 var stepNode = template.Must(template.New("").Funcs(template.FuncMap{"__step": func() string { return "" }}).Parse("{{__step}}")).Root.Nodes[0]
 
-// countSteps puts a step at the start of list and of every loop body inside it.
+// countSteps puts a step before every action in list and in the lists inside it.
 func countSteps(list *parse.ListNode) {
 	if list == nil {
 		return
 	}
+	nodes := []parse.Node{stepNode} // an empty loop body still takes a step
 	for _, node := range list.Nodes {
 		switch n := node.(type) {
 		case *parse.RangeNode:
@@ -142,8 +147,9 @@ func countSteps(list *parse.ListNode) {
 			countSteps(n.List)
 			countSteps(n.ElseList)
 		}
+		nodes = append(nodes, stepNode, node)
 	}
-	list.Nodes = append([]parse.Node{stepNode}, list.Nodes...)
+	list.Nodes = nodes
 }
 
 type limitedOutput struct {
