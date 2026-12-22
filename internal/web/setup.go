@@ -363,6 +363,11 @@ func (h *handler) createSetupAccount(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "password must be at least 8 characters", http.StatusBadRequest)
 		return
 	}
+	// bcrypt refuses more, and GenerateUsers exits the process when it does.
+	if len(req.Password) > 72 {
+		http.Error(w, "password must be at most 72 bytes", http.StatusBadRequest)
+		return
+	}
 
 	buffer := auth.GenerateUsers(auth.User{
 		Username: req.Username,

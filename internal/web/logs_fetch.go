@@ -161,7 +161,8 @@ func fetchWindowedLogs(ctx context.Context, containerService *container.Containe
 		}
 
 		from = from.Add(-delta)
-		delta = delta * 2
+		// Capped, or dates centuries ahead overflow it to zero and from never moves.
+		delta = min(delta, math.MaxInt64/2) * 2
 	}
 
 	return buffer.Data(), nil

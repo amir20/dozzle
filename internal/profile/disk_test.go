@@ -2,8 +2,10 @@ package profile
 
 import (
 	"encoding/json"
+	"io"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -53,4 +55,28 @@ func TestUpdateKeepsCollapsedHostGroups(t *testing.T) {
 	got, err := Load("alice")
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Testing"}, got.CollapsedHostGroups)
+}
+
+// A client that never finishes its body must not hold up another user's save.
+func TestSlowUpdateDoesNotBlockOthers(t *testing.T) {
+	old := dataPath
+	dataPath = t.TempDir()
+	t.Cleanup(func() { dataPath = old })
+
+	slow, w := io.Pipe()
+	stuck := make(chan error, 1)
+	go func() { stuck <- UpdateFromReader("mallory", slow) }()
+	_, err := w.Write([]byte("{")) // returns once the slow update is reading
+	require.NoError(t, err)
+
+	saved := make(chan error, 1)
+	go func() { saved <- UpdateFromReader("alice", strings.NewReader(`{"releaseSeen":"v1"}`)) }()
+	select {
+	case err := <-saved:
+		require.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		t.Error("blocked by another user's upload")
+	}
+	w.Close()
+	require.Error(t, <-stuck)
 }

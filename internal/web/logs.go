@@ -36,18 +36,14 @@ func (h *handler) streamContainerLogs(w http.ResponseWriter, r *http.Request) {
 	}
 
 	wanted := make(map[containerRef]struct{}, len(refs))
-	unique := make([]containerRef, 0, len(refs))
 	for _, ref := range refs {
-		if _, seen := wanted[ref]; !seen {
-			wanted[ref] = struct{}{}
-			unique = append(unique, ref)
-		}
+		wanted[ref] = struct{}{}
 	}
 
 	h.streamLogsForContainers(w, r, func(c *container.Container) bool {
 		_, ok := wanted[containerRef{c.Host, c.ID}]
 		return ok
-	}, streamScope{containers: unique})
+	}, streamScope{containers: refs})
 }
 
 func (h *handler) streamLogsWithLabels(w http.ResponseWriter, r *http.Request) {

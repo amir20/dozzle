@@ -122,7 +122,8 @@ func (h *handler) containerLogs(w http.ResponseWriter, r *http.Request) {
 // containerRef is one `<host>/<id>` a request names.
 type containerRef struct{ host, id string }
 
-// parseContainerRefs splits `<host>/<id>` pairs, keeping their order. Neither host
+// parseContainerRefs splits `<host>/<id>` pairs, keeping their order and dropping
+// repeats, so naming one container many times never reads it many times. Neither host
 // ids nor container ids (k8s ids are `ns:pod:container`) can hold a `/`, so the
 // first one splits them.
 func parseContainerRefs(values []string) ([]containerRef, error) {
@@ -130,12 +131,18 @@ func parseContainerRefs(values []string) ([]containerRef, error) {
 		return nil, fmt.Errorf("at least one container is required")
 	}
 	refs := make([]containerRef, 0, len(values))
+	seen := make(map[containerRef]struct{}, len(values))
 	for _, value := range values {
 		host, id, ok := strings.Cut(value, "/")
 		if !ok || host == "" || id == "" {
 			return nil, fmt.Errorf("container must be <host>/<id>: %q", value)
 		}
-		refs = append(refs, containerRef{host, id})
+		ref := containerRef{host, id}
+		if _, ok := seen[ref]; ok {
+			continue
+		}
+		seen[ref] = struct{}{}
+		refs = append(refs, ref)
 	}
 	return refs, nil
 }

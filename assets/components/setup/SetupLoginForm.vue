@@ -128,7 +128,7 @@
               type="password"
               autocomplete="new-password"
               class="input focus:input-primary w-full text-base"
-              :class="{ 'input-error': password && password.length < 8 }"
+              :class="{ 'input-error': password && !passwordValid }"
             />
           </label>
           <label class="flex flex-col gap-1">
@@ -270,9 +270,11 @@ const confirm = ref("");
 // still being typed out.
 const mismatch = computed(() => confirm.value !== "" && !password.value.startsWith(confirm.value));
 const usernameValid = computed(() => /^[A-Za-z0-9_.-]{1,64}$/.test(username.value));
-const accountValid = computed(
-  () => usernameValid.value && password.value.length >= 8 && password.value === confirm.value,
+// bcrypt hashes no more than 72 bytes, so the server refuses a longer one.
+const passwordValid = computed(
+  () => password.value.length >= 8 && new TextEncoder().encode(password.value).length <= 72,
 );
+const accountValid = computed(() => usernameValid.value && passwordValid.value && password.value === confirm.value);
 
 // Whether this tab has anything to save: OIDC and an existing users file are set up
 // in the compose file, not here.
