@@ -7,7 +7,6 @@ import (
 
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/types"
-	"github.com/expr-lang/expr"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -106,7 +105,7 @@ func TestNormalizedHealthEventMatchesSubscription(t *testing.T) {
 	sub := &Subscription{
 		EventExpression: `name == "health_status" && attributes["healthStatus"] == "unhealthy"`,
 	}
-	program, err := expr.Compile(sub.EventExpression, expr.Env(types.NotificationEvent{}))
+	program, err := CompileEventExpression(sub.EventExpression)
 	require.NoError(t, err)
 	sub.EventProgram = program
 
@@ -216,7 +215,7 @@ func TestDescribeUpdate(t *testing.T) {
 
 // The starter rule the Cloud welcome modal offers matches an update event.
 func TestUpdateEventMatchesStarterRule(t *testing.T) {
-	program, err := expr.Compile(`name == "update"`, expr.Env(types.NotificationEvent{}))
+	program, err := CompileEventExpression(`name == "update"`)
 	require.NoError(t, err)
 	sub := &Subscription{EventExpression: `name == "update"`, EventProgram: program}
 

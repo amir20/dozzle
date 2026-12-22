@@ -9,7 +9,6 @@ import (
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/utils"
 	"github.com/amir20/dozzle/types"
-	"github.com/expr-lang/expr"
 	"github.com/expr-lang/expr/vm"
 	"github.com/puzpuzpuz/xsync/v4"
 	"github.com/rs/zerolog/log"
@@ -125,6 +124,9 @@ type Subscription struct {
 	MetricProgram    *vm.Program `json:"-" yaml:"-"` // Compiled metric filter expression
 	EventProgram     *vm.Program `json:"-" yaml:"-"` // Compiled event filter expression
 
+	// Set once an expression ran past maxExpressionTime
+	tooSlow atomic.Bool
+
 	// Runtime stats (not persisted)
 	TriggerCount          atomic.Int64                 `json:"-" yaml:"-"`
 	LastTriggeredAt       atomic.Pointer[time.Time]    `json:"-" yaml:"-"`
@@ -160,7 +162,7 @@ func (s *Subscription) AddTriggeredContainer(id string) {
 // Returns an error describing which expression failed to compile.
 func (s *Subscription) CompileExpressions() error {
 	if s.ContainerExpression != "" {
-		program, err := expr.Compile(s.ContainerExpression, expr.Env(types.NotificationContainer{}))
+		program, err := CompileContainerExpression(s.ContainerExpression)
 		if err != nil {
 			return fmt.Errorf("failed to compile container expression: %w", err)
 		}
@@ -168,7 +170,7 @@ func (s *Subscription) CompileExpressions() error {
 	}
 
 	if s.LogExpression != "" {
-		program, err := expr.Compile(s.LogExpression, expr.Env(types.NotificationLog{}))
+		program, err := CompileLogExpression(s.LogExpression)
 		if err != nil {
 			return fmt.Errorf("failed to compile log expression: %w", err)
 		}
@@ -176,7 +178,7 @@ func (s *Subscription) CompileExpressions() error {
 	}
 
 	if s.MetricExpression != "" {
-		program, err := expr.Compile(s.MetricExpression, expr.Env(types.NotificationStat{}))
+		program, err := CompileMetricExpression(s.MetricExpression)
 		if err != nil {
 			return fmt.Errorf("failed to compile metric expression: %w", err)
 		}
@@ -184,7 +186,7 @@ func (s *Subscription) CompileExpressions() error {
 	}
 
 	if s.EventExpression != "" {
-		program, err := expr.Compile(s.EventExpression, expr.Env(types.NotificationEvent{}))
+		program, err := CompileEventExpression(s.EventExpression)
 		if err != nil {
 			return fmt.Errorf("failed to compile event expression: %w", err)
 		}
@@ -217,7 +219,7 @@ func (s *Subscription) MatchesContainer(c types.NotificationContainer) bool {
 		return false
 	}
 
-	result, err := expr.Run(s.ContainerProgram, c)
+	result, err := s.run(s.ContainerProgram, containerEnv{c, time.Now().Add(maxExpressionTime)})
 	if err != nil {
 		log.Warn().Err(err).Str("expression", s.ContainerExpression).Msg("container expression evaluation error")
 		return false
@@ -233,7 +235,7 @@ func (s *Subscription) MatchesLog(l types.NotificationLog) bool {
 		return false
 	}
 
-	result, err := expr.Run(s.LogProgram, l)
+	result, err := s.run(s.LogProgram, logEnv{l, time.Now().Add(maxExpressionTime)})
 	if err != nil {
 		// Type mismatches are expected when expression doesn't match log type
 		// e.g., "message contains X" on JSON logs or "message.field" on string logs
@@ -265,7 +267,7 @@ func (s *Subscription) MatchesEvent(event types.NotificationEvent) bool {
 	if s.EventProgram == nil {
 		return false
 	}
-	result, err := expr.Run(s.EventProgram, event)
+	result, err := s.run(s.EventProgram, eventEnv{event, time.Now().Add(maxExpressionTime)})
 	if err != nil {
 		log.Debug().Err(err).Str("expression", s.EventExpression).Msg("event expression evaluation error")
 		return false
@@ -298,7 +300,7 @@ func (s *Subscription) MatchesMetric(stat types.NotificationStat) bool {
 		return false
 	}
 
-	result, err := expr.Run(s.MetricProgram, stat)
+	result, err := s.run(s.MetricProgram, statEnv{stat, time.Now().Add(maxExpressionTime)})
 	if err != nil {
 		log.Debug().Err(err).Str("expression", s.MetricExpression).Msg("metric expression evaluation error")
 		return false

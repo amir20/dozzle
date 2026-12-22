@@ -397,21 +397,19 @@ func (w *WebhookDispatcher) scrub(msg string) string {
 // in string values, and marshals back to JSON. This ensures all values are properly
 // JSON-escaped regardless of their content (e.g., log messages containing quotes or braces).
 func executeJSONTemplate(templateText string, data any) ([]byte, error) {
+	limits := &templateLimits{bytes: maxTemplateBytes, steps: maxTemplateSteps}
+
 	var structure any
 	if err := json.Unmarshal([]byte(templateText), &structure); err != nil {
 		// Not valid JSON — fall back to raw text/template execution
-		tmpl, parseErr := template.New("webhook").Parse(templateText)
-		if parseErr != nil {
-			return nil, fmt.Errorf("failed to parse template: %w", parseErr)
+		out, err := limits.render(templateText, data)
+		if err != nil {
+			return nil, err
 		}
-		var buf bytes.Buffer
-		if execErr := tmpl.Execute(&buf, data); execErr != nil {
-			return nil, fmt.Errorf("failed to execute template: %w", execErr)
-		}
-		return buf.Bytes(), nil
+		return []byte(out), nil
 	}
 
-	resolved, err := resolveTemplateValues(structure, data)
+	resolved, err := resolveTemplateValues(structure, data, limits)
 	if err != nil {
 		return nil, err
 	}
@@ -421,12 +419,12 @@ func executeJSONTemplate(templateText string, data any) ([]byte, error) {
 
 // resolveTemplateValues recursively walks a JSON structure and executes
 // Go template expressions found in string values.
-func resolveTemplateValues(v any, data any) (any, error) {
+func resolveTemplateValues(v any, data any, limits *templateLimits) (any, error) {
 	switch val := v.(type) {
 	case map[string]any:
 		result := make(map[string]any, len(val))
 		for k, child := range val {
-			resolved, err := resolveTemplateValues(child, data)
+			resolved, err := resolveTemplateValues(child, data, limits)
 			if err != nil {
 				return nil, err
 			}
@@ -436,7 +434,7 @@ func resolveTemplateValues(v any, data any) (any, error) {
 	case []any:
 		result := make([]any, len(val))
 		for i, child := range val {
-			resolved, err := resolveTemplateValues(child, data)
+			resolved, err := resolveTemplateValues(child, data, limits)
 			if err != nil {
 				return nil, err
 			}
@@ -447,15 +445,11 @@ func resolveTemplateValues(v any, data any) (any, error) {
 		if !strings.Contains(val, "{{") {
 			return val, nil
 		}
-		tmpl, err := template.New("field").Parse(val)
+		out, err := limits.render(val, data)
 		if err != nil {
-			return nil, fmt.Errorf("failed to parse template field %q: %w", val, err)
+			return nil, fmt.Errorf("template field %q: %w", val, err)
 		}
-		var buf bytes.Buffer
-		if err := tmpl.Execute(&buf, data); err != nil {
-			return nil, fmt.Errorf("failed to execute template field %q: %w", val, err)
-		}
-		return buf.String(), nil
+		return out, nil
 	default:
 		return val, nil
 	}
