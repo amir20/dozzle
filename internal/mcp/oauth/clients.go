@@ -81,7 +81,7 @@ func (s *Server) Register(w http.ResponseWriter, r *http.Request) {
 	}
 	jwtauth.SetIssuedAt(claims, now)
 
-	_, id, err := s.clients.Encode(claims)
+	_, id, err := s.clients().Encode(claims)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "server_error", "")
 		return
@@ -106,7 +106,7 @@ func (s *Server) client(id string) (client, bool) {
 		return client{}, false
 	}
 
-	claims, err := verifyWith(s.clients, id)
+	claims, err := verifyWith(s.clients(), id)
 	if err != nil || claims["token_use"] != tokenUseClient {
 		return client{}, false
 	}

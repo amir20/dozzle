@@ -22,6 +22,8 @@ type simpleAuthContext struct {
 	keyedAt   time.Time
 	ttl       time.Duration
 	secret    []byte
+	// secretFrom is set by DeriveSecret.
+	secretFrom func(users map[string]*User) []byte
 	// UserDatabase.Find reloads users.yml in place, and the middleware now calls it
 	// on every request, so the reload has to be serialized.
 	mu sync.Mutex
@@ -39,6 +41,25 @@ func NewSimpleAuth(userDatabase UserDatabase, ttl time.Duration, secret []byte) 
 		ttl:          ttl,
 		secret:       secret,
 	}
+}
+
+// DeriveSecret takes the secret from the users, now and after every reload. Swarm
+// nodes need that: one that restarts after an edit to users.yml would otherwise
+// sign differently from those that only reloaded it.
+func (a *simpleAuthContext) DeriveSecret(from func(users map[string]*User) []byte) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.secretFrom = from
+	a.rekey()
+}
+
+// rekey runs with mu held.
+func (a *simpleAuthContext) rekey() {
+	if a.secretFrom != nil {
+		a.secret = a.secretFrom(a.UserDatabase.Users)
+	}
+	a.tokenAuth = deriveTokenAuth(a.UserDatabase, a.secret)
+	a.keyedAt = a.UserDatabase.LastRead
 }
 
 func deriveTokenAuth(userDatabase UserDatabase, secret []byte) *jwtauth.JWTAuth {
@@ -84,8 +105,7 @@ func (a *simpleAuthContext) signer() *jwtauth.JWTAuth {
 
 	// find can be the one that reloaded, so compare read times.
 	if !a.UserDatabase.LastRead.Equal(a.keyedAt) {
-		a.tokenAuth = deriveTokenAuth(a.UserDatabase, a.secret)
-		a.keyedAt = a.UserDatabase.LastRead
+		a.rekey()
 	}
 
 	return a.tokenAuth
@@ -294,5 +314,10 @@ func (a *simpleAuthContext) VerifyToken(token string) (map[string]any, error) {
 }
 
 func (a *simpleAuthContext) DerivedKey(purpose string) []byte {
+	a.signer() // picks up an edit to users.yml, which can change the secret
+
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
 	return deriveKey(a.secret, purpose)
 }

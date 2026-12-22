@@ -2,14 +2,17 @@ package cli
 
 import (
 	"context"
+	"crypto/sha256"
 	"embed"
 	"fmt"
 	"io/fs"
+	"maps"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -312,7 +315,7 @@ func oidcAuth(args Args) web.OAuthAuthorizer {
 		Scopes:       args.AuthOidcScopes,
 		LogoutURL:    args.AuthLogoutUrl,
 		DataDir:      dataDir,
-	}, args.Base, args.SessionTTL, auth.SessionSecret(dataDir))
+	}, args.Base, args.SessionTTL, sessionSecret(args, dataDir, nil))
 
 	log.Info().
 		Str("issuer", args.AuthOidcIssuer).
@@ -320,6 +323,36 @@ func oidcAuth(args Args) web.OAuthAuthorizer {
 		Msg("Using OpenID Connect authentication; users and roles come from the token")
 
 	return authorizer
+}
+
+// minSharedSecret is the shortest OAuth client secret sessions may be signed with.
+// Providers generate at least this much. A shorter one was probably typed by hand,
+// and anything signed with it lets an attacker test guesses offline.
+const minSharedSecret = 32
+
+// sessionSecret is what sessions are signed with. Swarm nodes each have their own
+// /data while the load balancer sends every request to any of them, so a random
+// secret per node would sign the user out on the next one. There it comes from
+// the private things every node is configured with: password hashes and OAuth
+// client secrets. All of them go in here, even though simple auth adds the hashes
+// itself, because other keys are derived from this alone. With nothing strong
+// enough it stays the random one.
+func sessionSecret(args Args, dir string, users map[string]*auth.User) []byte {
+	if args.Mode != "swarm" {
+		return auth.SessionSecret(dir)
+	}
+	private := []string{args.AuthGithubClientSecret, args.AuthOidcClientSecret}
+	strong := len(args.AuthGithubClientSecret) >= minSharedSecret || len(args.AuthOidcClientSecret) >= minSharedSecret
+	for _, name := range slices.Sorted(maps.Keys(users)) {
+		private = append(private, users[name].Password)
+		strong = strong || users[name].Password != ""
+	}
+	if !strong {
+		log.Warn().Int("minLength", minSharedSecret).Msg("Users may be signed out when another swarm node answers: sessions can only be shared with a password in users.yml or a long enough OAuth client secret")
+		return auth.SessionSecret(dir)
+	}
+	sum := sha256.Sum256(fmt.Appendf(nil, "dozzle swarm session %q", private))
+	return sum[:]
 }
 
 func fileExists(filename string) bool {
@@ -362,9 +395,14 @@ func createServer(args Args, content fs.FS, freshInstall bool, hostService web.H
 		log.Debug().Int("users", len(db.Users)).Msg("Loaded users")
 		simpleUsers = len(db.Users)
 		// Sits next to users.yml so it lands on the same volume operators already
-		// persist, and so a multi-replica setup sharing that volume signs with the
-		// same key.
-		simpleAuth := auth.NewSimpleAuth(db, args.SessionTTL, auth.SessionSecret(filepath.Dir(userFilePath)))
+		// persist. Swarm nodes don't use it, see sessionSecret.
+		secretFrom := func(users map[string]*auth.User) []byte {
+			return sessionSecret(args, filepath.Dir(userFilePath), users)
+		}
+		simpleAuth := auth.NewSimpleAuth(db, args.SessionTTL, secretFrom(db.Users))
+		if args.Mode == "swarm" {
+			simpleAuth.DeriveSecret(secretFrom)
+		}
 		authorizer = simpleAuth
 
 		if providers := oauthProviders(args); len(providers) > 0 {

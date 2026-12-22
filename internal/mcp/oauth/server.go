@@ -43,11 +43,6 @@ type Server struct {
 	tokens auth.TokenAuthorizer
 	// base is the router base, "" when Dozzle is mounted at /.
 	base string
-	// clients signs client ids. Registration is stateless: the client id is a
-	// signed copy of what the client registered, so nothing is stored and there
-	// is nothing to fill up. Its key depends only on the session secret, so a
-	// users.yml edit does not orphan every registered client.
-	clients *jwtauth.JWTAuth
 	// staticToken is --mcp-token, for headless clients such as an MCP gateway
 	// that cannot sign in through a browser. Empty when unset.
 	staticToken string
@@ -75,12 +70,20 @@ func New(tokens auth.TokenAuthorizer, base string) *Server {
 	}
 
 	return &Server{
-		tokens:  tokens,
-		base:    base,
-		clients: jwtauth.New("HS256", tokens.DerivedKey("mcp-oauth-clients"), nil),
-		codes:   make(map[string]pendingCode),
-		now:     time.Now,
+		tokens: tokens,
+		base:   base,
+		codes:  make(map[string]pendingCode),
+		now:    time.Now,
 	}
+}
+
+// clients signs client ids. Registration is stateless: the client id is a signed
+// copy of what the client registered, so nothing is stored and there is nothing
+// to fill up. Its key depends only on the session secret, so a users.yml edit
+// does not orphan every registered client. On swarm nodes that secret can change
+// while they run, so it is derived on every use.
+func (s *Server) clients() *jwtauth.JWTAuth {
+	return jwtauth.New("HS256", s.tokens.DerivedKey("mcp-oauth-clients"), nil)
 }
 
 // WithStaticToken makes the MCP endpoint also accept token as a Bearer token.
