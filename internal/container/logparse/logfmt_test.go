@@ -135,6 +135,24 @@ func TestParseLog(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name: "Key right after a closing quote keeps its first byte",
+			log:  `a="x"bc=1`,
+			want: container.Fields[string]{
+				{Key: "a", Value: "x"},
+				{Key: "bc", Value: "1"},
+			},
+			wantErr: false,
+		},
+		{
+			name: "Quoted value at the end of the line",
+			log:  `a=1 b="x y"`,
+			want: container.Fields[string]{
+				{Key: "a", Value: "1"},
+				{Key: "b", Value: "x y"},
+			},
+			wantErr: false,
+		},
+		{
 			name:    "Invalid log with unclosed quotes",
 			log:     "key1=\"value1 key2=value2",
 			want:    nil,
