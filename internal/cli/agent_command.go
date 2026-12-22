@@ -125,7 +125,7 @@ func (h *persistingNotificationHandler) persistCloudConfig(cc notification.Cloud
 		log.Error().Err(err).Msg("Could not create data directory for cloud config")
 		return
 	}
-	if err := utils.WriteFile("./data/cloud.yml", func(w io.Writer) error {
+	if err := utils.WriteSecretFile("./data/cloud.yml", func(w io.Writer) error {
 		return notification.WriteCloudConfig(w, cc)
 	}); err != nil {
 		log.Error().Err(err).Msg("Could not write cloud.yml on agent")

@@ -101,3 +101,24 @@ func TestWriteFile_RenderIsSerialized(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "new", string(data))
 }
+
+func TestWriteSecretFile_IsPrivate(t *testing.T) {
+	write := func(w io.Writer) error {
+		_, err := w.Write([]byte("key"))
+		return err
+	}
+	mode := func(path string) os.FileMode {
+		info, err := os.Stat(path)
+		require.NoError(t, err)
+		return info.Mode().Perm()
+	}
+
+	path := filepath.Join(t.TempDir(), "cloud.yml")
+	require.NoError(t, WriteSecretFile(path, write))
+	assert.Equal(t, os.FileMode(0o600), mode(path))
+
+	// Left world-readable by an older version. Group access was someone's choice.
+	require.NoError(t, os.Chmod(path, 0o644))
+	require.NoError(t, WriteSecretFile(path, write))
+	assert.Equal(t, os.FileMode(0o640), mode(path))
+}

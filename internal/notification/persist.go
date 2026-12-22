@@ -54,6 +54,8 @@ func (p *Persister) Load() {
 		p.mu.Unlock()
 		p.applyCloudDispatcher(&cc)
 		log.Debug().Str("path", p.CloudPath).Msg("Loaded cloud config")
+	} else if !errors.Is(err, os.ErrNotExist) {
+		log.Warn().Err(err).Msg("Could not open cloud config")
 	}
 }
 
@@ -91,7 +93,7 @@ func (p *Persister) SaveCloud() {
 		log.Error().Err(err).Msg("Could not create data directory")
 		return
 	}
-	if err := utils.WriteFile(p.CloudPath, func(w io.Writer) error {
+	if err := utils.WriteSecretFile(p.CloudPath, func(w io.Writer) error {
 		return WriteCloudConfig(w, *cc)
 	}); err != nil {
 		log.Error().Err(err).Msg("Could not write cloud config")
