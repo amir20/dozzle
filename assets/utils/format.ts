@@ -2,25 +2,34 @@ export function formatBytes(
   bytes: number,
   { decimals = 2, short = false }: { decimals?: number; short?: boolean } = { decimals: 2, short: false },
 ) {
-  if (bytes === 0) return short ? "0B" : "0 Bytes";
+  if (!Number.isFinite(bytes) || bytes === 0) return short ? "0B" : "0 Bytes";
   const k = 1024;
   const dm = decimals < 0 ? 0 : decimals;
   const sizes = ["Bytes", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-
-  const value = parseFloat((bytes / Math.pow(k, i)).toFixed(dm));
+  const sign = bytes < 0 ? "-" : "";
+  const abs = Math.abs(bytes);
+  // Clamp the index: an average under one byte, or a size past YB, would
+  // otherwise index outside the unit table and throw.
+  let i = Math.min(Math.max(Math.floor(Math.log(abs) / Math.log(k)), 0), sizes.length - 1);
+  let value = parseFloat((abs / Math.pow(k, i)).toFixed(dm));
+  // Rounding can push the value up to the next unit: 1048575 bytes is "1 MB",
+  // not "1024 KB". formatRate's fixed-width column relies on this too.
+  if (value >= k && i < sizes.length - 1) {
+    i++;
+    value = parseFloat((abs / Math.pow(k, i)).toFixed(dm));
+  }
   if (short) {
-    return value + sizes[i].charAt(0);
+    return sign + value + sizes[i].charAt(0);
   } else {
-    return value + " " + sizes[i];
+    return sign + value + " " + sizes[i];
   }
 }
 
 // Bytes per second, at three significant figures at most so a fixed-width column
 // can reserve the worst case ("1023K/s" is 7 characters).
 export function formatRate(bytes: number) {
-  // Below one byte the log would go negative and formatBytes would index past the
-  // start of its unit table. A cloud bucket's rate is an average, so it can be.
+  // A cloud bucket's rate is an average, so it can sit below one byte. That
+  // reads as no traffic in a rate column, whatever formatBytes would say.
   if (bytes < 1) return "0B/s";
   // Drop the decimal once the scaled value reaches three digits: "105K/s" reads
   // the same as "105.3K/s" at this size and costs two fewer characters.
