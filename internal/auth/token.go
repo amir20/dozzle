@@ -26,7 +26,9 @@ type TokenAuthorizer interface {
 	// returns nil when the claims no longer name one.
 	UserFromClaims(claims map[string]any) *User
 	// DerivedKey is a key for purpose that depends only on the persisted session
-	// secret, for things that must survive users.yml or issuer changes.
+	// secret, for things that must survive users.yml or issuer changes. On swarm
+	// nodes that secret comes from the password hashes, so there a password change
+	// does end them.
 	DerivedKey(purpose string) []byte
 }
 
