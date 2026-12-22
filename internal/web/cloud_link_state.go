@@ -19,8 +19,9 @@ const (
 // same browser started. The callback is a GET that a cross-site page can
 // navigate to with the session cookie attached, so the session alone does not
 // prove the person meant to link. A cross-site page can neither read nor set
-// this cookie. It lives in the browser because in swarm mode the callback can
-// reach a different node from the one that started the link.
+// this cookie; same-site pages are trusted, as with the OAuth state cookie. It
+// lives in the browser because in swarm mode the callback can reach a different
+// node from the one that started the link.
 func (h *handler) setCloudLinkCookie(w http.ResponseWriter, r *http.Request, state string, maxAge int) {
 	path := h.config.Base
 	if path == "" {
