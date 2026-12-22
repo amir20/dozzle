@@ -65,7 +65,11 @@
         <!-- Nothing matched locally. The cloud row below still gives the query
              somewhere to go, so this is a note and not a dead end. -->
         <div v-if="noLocalMatches" class="text-base-content/40 px-4 pt-3 pb-1 text-sm" data-testid="no-matches">
-          {{ $t("cloud-search.no-matches") }}
+          {{
+            scope === "ports" && trimmedQuery
+              ? $t("command-palette.no-port-match", { port: trimmedQuery })
+              : $t("cloud-search.no-matches")
+          }}
         </div>
 
         <template v-for="group in groups" :key="group.id">
@@ -172,8 +176,15 @@
                       {{ entry.item.state }}
                     </span>
                   </div>
+                  <span
+                    v-if="entry.item.port"
+                    class="text-base-content/60 shrink-0 font-mono text-xs"
+                    data-testid="port"
+                  >
+                    {{ entry.item.port }}
+                  </span>
                   <RelativeTime
-                    v-if="entry.item.type !== 'host'"
+                    v-else-if="entry.item.type !== 'host'"
                     :date="entry.item.removed ?? entry.item.created"
                     class="text-base-content/40 shrink-0 text-xs"
                   />
@@ -265,6 +276,9 @@
           </span>
           <span class="flex items-center gap-1">
             <KeyShortcut char="@" /> {{ $t("command-palette.prefix-hosts") }}
+          </span>
+          <span class="flex items-center gap-1">
+            <KeyShortcut char=":" /> {{ $t("command-palette.prefix-ports") }}
           </span>
           <span v-if="askAvailable" class="flex items-center gap-1">
             <KeyShortcut char="?" /> {{ $t("command-palette.prefix-ask") }}
@@ -407,14 +421,16 @@ ensureCloudStatus();
 // mounting that here ran a Cloud search on every keystroke and threw the hits away.
 const cloudSearchAvailable = computed(() => !!cloudConfig.value?.linked && !!cloudConfig.value?.streamLogs);
 
-// A leading character narrows the palette: > commands, @ hosts, ? the assistant.
+// A leading character narrows the palette: > commands, @ hosts, : ports, ? the assistant.
 // Not inside a container's actions, where everything typed filters the actions.
-type Scope = "all" | "commands" | "hosts" | "ask";
+type Scope = "all" | "commands" | "hosts" | "ports" | "ask";
 const PREFIXES: Record<string, Scope> = { ">": "commands", "@": "hosts", "?": "ask" };
 // A query reopened from /cloud/search is a log query, so its first character is
 // never a prefix until the user edits it.
 const scope = computed<Scope>(() => {
   if (drilled.value || (initialQuery && query.value === initialQuery)) return "all";
+  // Only digits after the colon, so a log query that starts with one still works.
+  if (/^:\s*\d*$/.test(query.value.trim())) return "ports";
   return PREFIXES[query.value.trimStart()[0] ?? ""] ?? "all";
 });
 // What is searched for, without the prefix.
@@ -446,6 +462,8 @@ type Item = {
   host?: string;
   icon?: string;
   type: "container" | "service" | "stack" | "host";
+  /** The published port a row stands for, as `8080 → 80/tcp`. */
+  port?: string;
   /** When it was removed: a row that opens its read-only page and nothing else. */
   removed?: Date;
 };
@@ -500,6 +518,29 @@ const hostItems = computed<Item[]>(() =>
     type: "host",
   })),
 );
+
+// One row per published port, so a container with several shows up under each. A typed
+// port is matched whole: `:80` asks whether 80 is taken, and 8080 is no answer to that.
+const portResults = computed<FuseResult<Item>[]>(() => {
+  if (scope.value !== "ports") return [];
+  return visibleContainers.value
+    .flatMap((container) => container.portBindings.map((binding) => ({ container, binding })))
+    .filter(({ binding }) => !trimmedQuery.value || binding.host === Number(trimmedQuery.value))
+    .sort((a, b) => a.binding.host - b.binding.host || a.container.name.localeCompare(b.container.name))
+    .map(({ container, binding }, refIndex) => ({
+      item: {
+        id: container.id,
+        created: container.created,
+        name: container.name,
+        state: container.state,
+        host: container.hostLabel,
+        icon: container.icon,
+        type: "container",
+        port: `${binding.host} → ${binding.container}/${binding.protocol}`,
+      },
+      refIndex,
+    }));
+});
 
 const { results: fuseResults } = useFuse(trimmedQuery, list, {
   fuseOptions: {
@@ -720,7 +761,9 @@ function drillOut() {
   // Back on the row the user drilled into, so → then ← is a no-op.
   nextTick(() => {
     input.value?.focus();
-    const index = flatEntries.value.findIndex((e) => e.kind === "container" && e.item.id === item?.id);
+    const index = flatEntries.value.findIndex(
+      (e) => e.kind === "container" && e.item.id === item?.id && e.item.port === item?.port,
+    );
     selectedIndex.value = Math.max(index, 0);
   });
 }
@@ -770,7 +813,7 @@ const containerEntry = (result: FuseResult<Item>): PendingEntry => ({
   kind: "container",
   result,
   item: result.item,
-  key: `${result.item.type}:${result.item.id}`,
+  key: `${result.item.type}:${result.item.id}:${result.item.port ?? ""}`,
 });
 
 // One flat, ordered list of everything selectable, sliced into labeled groups.
@@ -796,6 +839,11 @@ const groups = computed<Group[]>(() => {
 
   if (scope.value === "hosts") {
     push("hosts", t("command-palette.section-hosts"), hostFuseResults.value.map(containerEntry));
+    return result;
+  }
+
+  if (scope.value === "ports") {
+    push("ports", t("popup.ports"), portResults.value.map(containerEntry));
     return result;
   }
 
@@ -850,6 +898,7 @@ const selectedEntry = computed<Entry | undefined>(() => flatEntries.value[select
 const askAvailable = cloudLinked;
 const askVisible = computed(() => askAvailable.value && !!trimmedQuery.value);
 const noLocalMatches = computed(() => {
+  if (scope.value === "ports") return !portResults.value.length;
   if (!trimmedQuery.value) return false;
   if (drilled.value) return !actionFuseResults.value.length;
   if (scope.value === "ask") return !askVisible.value;
@@ -1028,8 +1077,8 @@ function mergeItem(item: Item) {
 function askAssistant() {
   const q = trimmedQuery.value;
   // The chord works from any row, so it checks what the Ask row's presence
-  // would: no Ask among a container's actions or in the > commands scope.
-  if (!q || !askAvailable.value || drilled.value || scope.value === "commands") return;
+  // would: no Ask among a container's actions or in the > commands and : ports scopes.
+  if (!q || !askAvailable.value || drilled.value || scope.value === "commands" || scope.value === "ports") return;
   openPane();
   ask(q, view.value);
   close();
@@ -1037,7 +1086,7 @@ function askAssistant() {
 
 function runLogSearch() {
   const q = trimmedQuery.value;
-  if (!q) return;
+  if (!q || scope.value === "ports") return;
   // Not linked (or not streaming) yet: send the user where they can turn it on
   // rather than silently doing nothing.
   if (!cloudSearchAvailable.value) {

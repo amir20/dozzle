@@ -524,6 +524,8 @@ command-palette:
   state-off: "बंद"
   prefix-commands: "कमांड"
   prefix-hosts: "होस्ट"
+  prefix-ports: "पोर्ट"
+  no-port-match: "कोई भी कंटेनर पोर्ट {port} पब्लिश नहीं करता"
   prefix-ask: "पूछें"
   actions-hint: "एक्शन"
   actions-placeholder: "एक्शन फ़िल्टर करें…"

@@ -536,6 +536,8 @@ command-palette:
   state-off: "خاموش"
   prefix-commands: "فرمان‌ها"
   prefix-hosts: "میزبان‌ها"
+  prefix-ports: "پورت‌ها"
+  no-port-match: "هیچ کانتینری پورت {port} را منتشر نمی‌کند"
   prefix-ask: "پرسش"
   actions-hint: "عملیات"
   actions-placeholder: "فیلتر عملیات…"

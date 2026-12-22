@@ -531,6 +531,8 @@ command-palette:
   state-off: "معطّل"
   prefix-commands: "أوامر"
   prefix-hosts: "مضيفون"
+  prefix-ports: "منافذ"
+  no-port-match: "لا توجد حاوية تنشر المنفذ {port}"
   prefix-ask: "اسأل"
   actions-hint: "إجراءات"
   actions-placeholder: "تصفية الإجراءات…"

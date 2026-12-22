@@ -1033,6 +1033,8 @@ command-palette:
   state-off: "Izklopljeno"
   prefix-commands: "ukazi"
   prefix-hosts: "gostitelji"
+  prefix-ports: "vrata"
+  no-port-match: "Noben vsebnik ne objavlja vrat {port}"
   prefix-ask: "vprašaj"
   actions-hint: "dejanja"
   actions-placeholder: "Filtriraj dejanja…"

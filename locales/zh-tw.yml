@@ -1030,6 +1030,8 @@ command-palette:
   state-off: "關"
   prefix-commands: "命令"
   prefix-hosts: "主機"
+  prefix-ports: "連接埠"
+  no-port-match: "沒有容器發布連接埠 {port}"
   prefix-ask: "提問"
   actions-hint: "操作"
   actions-placeholder: "篩選操作…"

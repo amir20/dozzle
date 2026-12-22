@@ -1028,6 +1028,8 @@ command-palette:
   state-off: "关"
   prefix-commands: "命令"
   prefix-hosts: "主机"
+  prefix-ports: "端口"
+  no-port-match: "没有容器发布端口 {port}"
   prefix-ask: "提问"
   actions-hint: "操作"
   actions-placeholder: "筛选操作…"

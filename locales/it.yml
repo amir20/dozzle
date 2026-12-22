@@ -1028,6 +1028,8 @@ command-palette:
   state-off: "Disattivo"
   prefix-commands: "comandi"
   prefix-hosts: "host"
+  prefix-ports: "porte"
+  no-port-match: "Nessun container pubblica la porta {port}"
   prefix-ask: "chiedi"
   actions-hint: "azioni"
   actions-placeholder: "Filtra azioni…"

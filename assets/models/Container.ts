@@ -239,7 +239,7 @@ export class Container {
   public readonly memoryLimit: number;
   public group?: string;
   public isNew: boolean;
-  public readonly ports: string[];
+  public ports: string[];
   // bytes in the writable layer; undefined until the server has measured it
   public sizeRw?: number;
   public volumes: VolumeUsage[];
@@ -404,22 +404,33 @@ export class Container {
   }
 
   /**
-   * Published tcp bindings, parsed out of Docker's `ip:host->container/proto` strings.
-   * Ports that are only exposed, never published, have no host side and are dropped.
+   * Published bindings of every protocol, parsed out of Docker's `ip:host->container/proto`
+   * strings. Ports that are only exposed, never published, have no host side and are dropped.
    */
-  get portMappings() {
-    const byHostPort = new Map<number, number>();
+  get portBindings() {
+    const byHostPort = new Map<string, { host: number; container: number; protocol: string }>();
 
     for (const binding of this.ports) {
-      if (!binding.endsWith("/tcp") || !binding.includes("->")) continue;
+      if (!binding.includes("->")) continue;
       const [from, to] = binding.split("->");
+      const [target, protocol = "tcp"] = to.split("/");
       const host = Number(from.split(":").pop());
-      const target = Number(to.replace("/tcp", ""));
+      const container = Number(target);
       if (!Number.isInteger(host) || host <= 0 || host > 65535) continue;
-      if (!byHostPort.has(host)) byHostPort.set(host, Number.isInteger(target) ? target : host);
+      const key = `${host}/${protocol}`;
+      if (!byHostPort.has(key)) {
+        byHostPort.set(key, { host, container: Number.isInteger(container) ? container : host, protocol });
+      }
     }
 
-    return [...byHostPort.entries()].sort(([a], [b]) => a - b).map(([host, container]) => ({ host, container }));
+    return [...byHostPort.values()].sort((a, b) => a.host - b.host);
+  }
+
+  /** The tcp bindings only: the ones a browser could open. */
+  get portMappings() {
+    return this.portBindings
+      .filter(({ protocol }) => protocol === "tcp")
+      .map(({ host, container }) => ({ host, container }));
   }
 
   /** Host ports this container publishes. Suggests a value when `dev.dozzle.url` is missing. */
@@ -576,6 +587,8 @@ export class Container {
     this.health = c.health;
     this.startedAt = new Date(c.startedAt);
     this.finishedAt = new Date(c.finishedAt);
+    // Every payload knows the ports and leaves the field out when there are none.
+    this.ports = c.ports ?? [];
     if (c.sizeRw !== undefined) this.sizeRw = c.sizeRw;
     if (whole) {
       if (c.mountStats) this.updateMountStats(c.mountStats);

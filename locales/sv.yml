@@ -524,6 +524,8 @@ command-palette:
   state-off: "Av"
   prefix-commands: "kommandon"
   prefix-hosts: "värdar"
+  prefix-ports: "portar"
+  no-port-match: "Ingen container publicerar port {port}"
   prefix-ask: "fråga"
   actions-hint: "åtgärder"
   actions-placeholder: "Filtrera åtgärder…"

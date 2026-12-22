@@ -53,7 +53,7 @@
     class="modal bg-base-300/50! items-start pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] backdrop-blur-md transition-none!"
     @close="closeSearch"
   >
-    <div class="modal-box max-w-3xl overflow-visible! bg-transparent pt-20 shadow-none">
+    <div class="modal-box max-w-3xl min-w-0 overflow-visible! bg-transparent pt-20 shadow-none">
       <FuzzySearchModal @close="closeSearch" v-if="open" />
     </div>
     <form method="dialog" class="modal-backdrop">

@@ -384,6 +384,17 @@ describe("Container.portMappings", () => {
   });
 });
 
+describe("Container.portBindings", () => {
+  test("keeps udp apart from tcp on the same host port", () => {
+    expect(
+      makeContainer({ ports: ["0.0.0.0:53->53/udp", ":::53->53/udp", "0.0.0.0:53->5353/tcp", "80/tcp"] }).portBindings,
+    ).toEqual([
+      { host: 53, container: 53, protocol: "udp" },
+      { host: 53, container: 5353, protocol: "tcp" },
+    ]);
+  });
+});
+
 describe("Container.traefikUrls", () => {
   test("empty without traefik labels", () => {
     expect(makeContainer().traefikUrls).toEqual([]);
@@ -676,6 +687,14 @@ describe("applyJSON", () => {
     expect(c.group).toBe("g");
     expect(c.sizeRw).toBe(42);
     expect(c.startedAt.toISOString()).toBe("2026-01-02T00:00:00.000Z");
+  });
+
+  test("takes the ports a container got when it started, and drops them again", () => {
+    const c = makeContainer();
+    c.applyJSON(json({ state: "running", ports: [":8080->80/tcp"] }));
+    expect(c.publishedPorts).toEqual([8080]);
+    c.applyJSON(json());
+    expect(c.publishedPorts).toEqual([]);
   });
 
   test("a re-list keeps volumes and mount stats it does not carry", () => {

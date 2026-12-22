@@ -1040,6 +1040,8 @@ command-palette:
   state-off: "Nonaktif"
   prefix-commands: "perintah"
   prefix-hosts: "host"
+  prefix-ports: "port"
+  no-port-match: "Tidak ada kontainer yang memublikasikan port {port}"
   prefix-ask: "tanya"
   actions-hint: "tindakan"
   actions-placeholder: "Filter tindakan…"

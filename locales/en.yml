@@ -536,6 +536,8 @@ command-palette:
   state-off: "Off"
   prefix-commands: "commands"
   prefix-hosts: "hosts"
+  prefix-ports: "ports"
+  no-port-match: "No container publishes port {port}"
   prefix-ask: "ask"
   actions-hint: "actions"
   actions-placeholder: "Filter actions…"

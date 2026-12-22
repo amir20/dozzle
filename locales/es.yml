@@ -528,6 +528,8 @@ command-palette:
   state-off: "Desactivado"
   prefix-commands: "comandos"
   prefix-hosts: "hosts"
+  prefix-ports: "puertos"
+  no-port-match: "Ningún contenedor publica el puerto {port}"
   prefix-ask: "preguntar"
   actions-hint: "acciones"
   actions-placeholder: "Filtrar acciones…"
