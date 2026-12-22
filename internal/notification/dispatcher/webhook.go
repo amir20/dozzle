@@ -212,6 +212,9 @@ func NewWebhookDispatcher(name, rawURL, templateStr string, headers map[string]s
 	}
 
 	if templateStr != "" {
+		if len(templateStr) > maxTemplateSource {
+			return nil, fmt.Errorf("template is larger than %d KB", maxTemplateSource>>10)
+		}
 		tmpl, err := template.New("webhook").Parse(templateStr)
 		if err != nil {
 			return nil, fmt.Errorf("failed to parse template: %w", err)

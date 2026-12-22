@@ -12,6 +12,8 @@ import (
 )
 
 const (
+	// maxTemplateSource bounds one action, which runs to its end before the next check.
+	maxTemplateSource = 64 << 10
 	// maxTemplateBytes leaves room for a log line at its own 1 MiB cap, escaped.
 	maxTemplateBytes = 8 << 20
 	maxTemplateSteps = 100_000

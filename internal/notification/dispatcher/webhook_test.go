@@ -313,6 +313,20 @@ func TestExecuteJSONTemplate_StopsRunawayTemplates(t *testing.T) {
 	}
 }
 
+// The deadline is only checked between actions, so the source cap is what bounds one.
+func TestTemplateSourceIsCapped(t *testing.T) {
+	head := `{{$x := printf "%8000000d" 1}}{{$y := printf "%8000000d" 2}}{{print`
+	compare := ` (eq $x $y)`
+	largest := head + strings.Repeat(compare, (maxTemplateSource-len(head)-2)/len(compare)) + `}}`
+
+	start := time.Now()
+	executeJSONTemplate(largest, map[string]any{})
+	assert.Less(t, time.Since(start), 15*time.Second)
+
+	_, err := NewWebhookDispatcher("test", "https://example.com", largest+strings.Repeat(" ", 100), nil)
+	require.ErrorContains(t, err, "larger than 64 KB")
+}
+
 // Markdown and mentions around a verb are not widths.
 func TestExecuteJSONTemplate_KeepsPrintfText(t *testing.T) {
 	for tmpl, want := range map[string]string{
