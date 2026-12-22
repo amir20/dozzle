@@ -1,5 +1,6 @@
 import type { Completion, CompletionContext, CompletionSource } from "@codemirror/autocomplete";
 import type { StringStream } from "@codemirror/language";
+import { quote } from "@/utils/sql";
 import { createEditorTheme, createHighlightStyle } from "./editorTheme";
 
 export interface SQLColumn {
@@ -77,7 +78,7 @@ const sqlFunctions: [string, string][] = [
 
 /** DuckDB only accepts a bare identifier for `foo`; `log.level` or `@timestamp` need quoting. */
 function quoteColumn(name: string): string {
-  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : `"${name}"`;
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : quote(name);
 }
 
 function createAutocomplete(getColumns: () => SQLColumn[]): CompletionSource {

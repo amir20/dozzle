@@ -20,7 +20,9 @@ export function safeRedirect(path: string | null | undefined, base: string, orig
 
   try {
     const url = new URL(`${base}${path}`, origin);
-    if (url.origin !== origin) return fallback;
+    // The origin check alone is not enough: "/x/..//evil.com" resolves on this origin
+    // to the path "//evil.com", which leaves it when navigated to.
+    if (url.origin !== origin || url.pathname.startsWith("//")) return fallback;
     return url.pathname + url.search + url.hash;
   } catch {
     return fallback;

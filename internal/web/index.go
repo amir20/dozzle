@@ -28,6 +28,12 @@ func (h *handler) index(w http.ResponseWriter, req *http.Request) {
 	if path := req.URL.Path; path != "" && path != "/" && h.serveAsset(w, req, path) {
 		return
 	}
+	// Never the page: it answers 200 with the signed-in user's config, and the service
+	// worker keeps whatever a hashed asset URL returns.
+	if strings.HasPrefix(req.URL.Path, "assets/") {
+		http.NotFound(w, req)
+		return
+	}
 	h.executeTemplate(w, req)
 }
 

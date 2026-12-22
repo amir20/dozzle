@@ -120,3 +120,13 @@ func TestServeAsset(t *testing.T) {
 		assert.False(t, h.serveAsset(httptest.NewRecorder(), req, req.URL.Path))
 	})
 }
+
+// The page answers 200 with the signed-in user's config, and the service worker keeps
+// whatever a hashed asset URL returns.
+func TestMissingAssetIsNotThePage(t *testing.T) {
+	h := assetHandler(t)
+	req := assetRequest("assets/gone-abc12345.js", "")
+	w := httptest.NewRecorder()
+	h.index(w, req)
+	require.Equal(t, http.StatusNotFound, w.Code)
+}

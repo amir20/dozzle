@@ -1,4 +1,4 @@
-const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
+export const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
 /**
  * The query SQL Analytics opens with when a numeric field is charted from LogDetails.
