@@ -236,8 +236,6 @@ type handler struct {
 	// hosts each user filter last saw a container on, see hostsWithContainers
 	filterHostsMu sync.Mutex
 	filterHosts   map[string]map[string]bool
-
-	cloudLinks cloudLinkStates
 }
 
 // Server is the HTTP server plus the usage beacon hooks main runs around it.

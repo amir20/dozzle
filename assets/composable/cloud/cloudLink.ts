@@ -1,7 +1,8 @@
 // Linking is a round trip through Dozzle Cloud that ends on /api/cloud/callback.
 // The callback is a plain GET a cross-site page could also navigate to, so it
-// only links when it carries back a one-time state this instance minted for the
-// same person. Every link button goes through here to fetch one first.
+// only links when it carries back the state this browser was given (the server
+// keeps it in a cookie, so any swarm node can finish). Every link button goes
+// through here to fetch one first.
 export async function startCloudLink(from: "cloud" | "notifications" | "setup") {
   trackUsage("cloud.connect");
   const res = await fetch(withBase("/api/cloud/link"), { method: "POST" });
