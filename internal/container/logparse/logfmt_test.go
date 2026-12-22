@@ -117,6 +117,24 @@ func TestParseLog(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name:    "Quote inside a bare value",
+			log:     `title=The"Matrix" year=1999`,
+			want:    nil,
+			wantErr: true,
+		},
+		{
+			name:    "Quoted part after bare text",
+			log:     `a=x"y" b=1`,
+			want:    nil,
+			wantErr: true,
+		},
+		{
+			name:    "Single quote inside a bare value",
+			log:     `a=x"y b=1`,
+			want:    nil,
+			wantErr: true,
+		},
+		{
 			name:    "Invalid log with unclosed quotes",
 			log:     "key1=\"value1 key2=value2",
 			want:    nil,

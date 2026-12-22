@@ -51,6 +51,10 @@ func ParseLogFmt(log string) (container.Fields[string], error) {
 				}
 			} else {
 				if char == '"' {
+					if i > start {
+						// A quote may only open a value, never sit inside a bare one.
+						return nil, errors.New("invalid format: unexpected quote in value")
+					}
 					inQuotes = true
 					start = i + 1
 				} else if char == ' ' || char == '\t' {
