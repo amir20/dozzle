@@ -29,6 +29,7 @@ func (h *handler) createToken(w http.ResponseWriter, r *http.Request) {
 // session is cleared, the issuer's end_session_endpoint under oidc.
 type LogoutRedirector interface {
 	LogoutRedirect(*http.Request) *auth.LogoutTarget
+	ForgetIDToken(http.ResponseWriter, *http.Request)
 }
 
 func (h *handler) deleteToken(w http.ResponseWriter, r *http.Request) {
@@ -37,6 +38,7 @@ func (h *handler) deleteToken(w http.ResponseWriter, r *http.Request) {
 	var target *auth.LogoutTarget
 	if redirector, ok := h.config.Authorization.Authorizer.(LogoutRedirector); ok {
 		target = redirector.LogoutRedirect(r)
+		redirector.ForgetIDToken(w, r)
 	}
 
 	auth.ClearSessionCookie(w, r)

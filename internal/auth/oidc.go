@@ -36,6 +36,9 @@ type OIDCConfig struct {
 	LogoutURL string
 	// DataDir is where each session's ID token is kept for logout.
 	DataDir string
+	// IDTokenCookie also keeps it in a cookie when it fits, for swarm nodes, which
+	// don't share DataDir.
+	IDTokenCookie bool
 }
 
 // oidcAuthContext is the oidc provider: the IdP proves who you are and also
@@ -86,6 +89,7 @@ func NewOIDCAuth(config OIDCConfig, base string, ttl time.Duration, secret []byt
 		logoutURL:     strings.TrimSpace(config.LogoutURL),
 	}
 	a.oauthFlow = newOAuthFlow(base, ttl, a.loginUser, provider)
+	a.idTokenCookie = config.IDTokenCookie
 
 	return a
 }

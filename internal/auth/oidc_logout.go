@@ -124,6 +124,36 @@ func (s idTokenStore) prune(user string) {
 	}
 }
 
+const idTokenCookieName = "dozzle_id_token"
+
+// setIDTokenCookie lets any swarm node log out without the issuer's confirmation.
+// The path keeps it off every request but logout. A token too large for a cookie
+// clears the one an earlier login left.
+func (f *oauthFlow) setIDTokenCookie(w http.ResponseWriter, r *http.Request, token string) {
+	cookie := &http.Cookie{
+		Name:     idTokenCookieName,
+		Value:    token,
+		HttpOnly: true,
+		Path:     f.base + "/api/token",
+		SameSite: http.SameSiteStrictMode,
+		Secure:   IsHTTPS(r),
+	}
+	if f.ttl > 0 {
+		cookie.Expires = time.Now().Add(f.ttl)
+	}
+	if token == "" || len(token) > maxSessionCookieBytes {
+		cookie.Value, cookie.MaxAge = "", -1
+	}
+	http.SetCookie(w, cookie)
+}
+
+// ForgetIDToken drops the cookie once LogoutRedirect has read it.
+func (a *oidcAuthContext) ForgetIDToken(w http.ResponseWriter, r *http.Request) {
+	if a.idTokenCookie {
+		a.setIDTokenCookie(w, r, "")
+	}
+}
+
 func newSessionID() (string, error) {
 	buf := make([]byte, 16)
 	if _, err := rand.Read(buf); err != nil {
@@ -175,6 +205,9 @@ func (a *oidcAuthContext) LogoutRedirect(r *http.Request) *LogoutTarget {
 		session, _ := claims["session"].(string)
 		if sub != "" && session != "" {
 			idToken = a.idTokens.take(profileKey(sub), session)
+			if cookie, err := r.Cookie(idTokenCookieName); idToken == "" && err == nil {
+				idToken = cookie.Value
+			}
 		}
 	}
 
