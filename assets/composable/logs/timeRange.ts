@@ -19,7 +19,9 @@ export const RELATIVE_SPANS = {
 
 export type RelativeSpan = keyof typeof RELATIVE_SPANS;
 
-const isRelative = (value: string): value is RelativeSpan => value in RELATIVE_SPANS;
+// hasOwn, not `in`: the value comes from the URL, and inherited keys like
+// "constructor" would otherwise pass and resolve to an Invalid Date.
+const isRelative = (value: string): value is RelativeSpan => Object.hasOwn(RELATIVE_SPANS, value);
 
 const validDate = (value: unknown) => {
   if (typeof value !== "string" || value === "") return undefined;
