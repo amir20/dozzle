@@ -49,21 +49,27 @@ func (s *Server) Token(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) exchangeCode(w http.ResponseWriter, r *http.Request, c client) {
-	code, ok := s.takeCode(r.PostForm.Get("code"))
-	if !ok || code.clientID != c.ID || code.redirectURI != r.PostForm.Get("redirect_uri") {
+	code, ok := s.takeCode(r.PostForm.Get("code"), c.ID, r.PostForm.Get("redirect_uri"))
+	if !ok {
 		writeError(w, http.StatusBadRequest, "invalid_grant", "the code is invalid, expired, or was issued to another client")
 		return
 	}
-	if !verifyPKCE(r.PostForm.Get("code_verifier"), code.challenge) {
+	if !verifyPKCE(r.PostForm.Get("code_verifier"), code.Challenge) {
 		writeError(w, http.StatusBadRequest, "invalid_grant", "code_verifier does not match the code_challenge")
 		return
 	}
-	if resource := r.PostForm.Get("resource"); resource != "" && resource != code.resource {
+	if resource := r.PostForm.Get("resource"); resource != "" && resource != code.Resource {
 		writeError(w, http.StatusBadRequest, "invalid_target", "")
 		return
 	}
 
-	s.issue(w, code.session, code.identity, c.ID, code.resource, s.now())
+	claims, err := s.tokens.VerifyToken(code.Session)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_grant", "the session was signed out, approve the client again")
+		return
+	}
+
+	s.issue(w, code.Session, identityClaims(claims), c.ID, code.Resource, s.now())
 }
 
 func (s *Server) refresh(w http.ResponseWriter, r *http.Request, c client) {

@@ -184,15 +184,12 @@ func (s *Server) Decide(w http.ResponseWriter, r *http.Request) {
 		session = jwtauth.TokenFromCookie(r)
 	}
 
-	code, err := s.saveCode(pendingCode{
-		identity:    identityClaims(claims),
-		session:     session,
-		clientID:    c.ID,
-		redirectURI: req.RedirectURI,
-		challenge:   req.CodeChallenge,
-		resource:    resource,
-		expires:     s.now().Add(codeTTL),
-	})
+	code, err := s.sealCode(pendingCode{
+		Session:   session,
+		Challenge: req.CodeChallenge,
+		Resource:  resource,
+		Expires:   s.now().Add(codeTTL),
+	}, c.ID, req.RedirectURI)
 	if err != nil {
 		log.Error().Err(err).Msg("Could not create an MCP authorization code")
 		http.Error(w, "could not create an authorization code", http.StatusInternalServerError)

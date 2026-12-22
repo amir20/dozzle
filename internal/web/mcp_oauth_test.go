@@ -249,6 +249,49 @@ func tokenPair(t *testing.T, apiBase string) (clientID string, tokens map[string
 	return clientID, tokens
 }
 
+// Behind a swarm's load balancer the client can reach another node than the one the
+// user approved it on. Two nodes share the session secret and nothing else.
+func Test_mcpOAuth_codeWorksOnAnotherNode(t *testing.T) {
+	approver, other := newMCPOAuthServer(t, "/"), newMCPOAuthServer(t, "/")
+	reg, err := http.Post(approver.URL+"/api/oauth/register", "application/json",
+		strings.NewReader(`{"client_name":"x","redirect_uris":["http://127.0.0.1:1/callback"]}`))
+	require.NoError(t, err)
+	var registered map[string]any
+	require.NoError(t, json.NewDecoder(reg.Body).Decode(&registered))
+	reg.Body.Close()
+
+	verifier := "a-verifier-that-is-long-enough-to-be-a-real-pkce-verifier-123"
+	form := url.Values{
+		"grant_type":    {"authorization_code"},
+		"client_id":     {registered["client_id"].(string)},
+		"redirect_uri":  {"http://127.0.0.1:1/callback"},
+		"code_verifier": {verifier},
+	}
+	q := approve(t, approver.URL, sessionToken(t, approver.URL), approver.URL+"/mcp/authorize?"+url.Values{
+		"response_type":         {"code"},
+		"client_id":             form["client_id"],
+		"redirect_uri":          form["redirect_uri"],
+		"code_challenge":        {pkceChallenge(verifier)},
+		"code_challenge_method": {"S256"},
+	}.Encode(), true)
+	exchange := func(change map[string]string) int {
+		sent := maps.Clone(form)
+		sent.Set("code", q.Get("code"))
+		for k, v := range change {
+			sent[k] = []string{v}
+		}
+		resp, err := http.PostForm(other.URL+"/api/oauth/token", sent)
+		require.NoError(t, err)
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+
+	assert.Equal(t, http.StatusBadRequest, exchange(map[string]string{"redirect_uri": "http://127.0.0.1:2/callback"}))
+	assert.Equal(t, http.StatusBadRequest, exchange(map[string]string{"code": q.Get("code")[:40] + "AAAA" + q.Get("code")[44:]}))
+	assert.Equal(t, http.StatusOK, exchange(nil))
+	assert.Equal(t, http.StatusBadRequest, exchange(nil), "single use on the node that took it")
+}
+
 func pkceChallenge(verifier string) string {
 	return oauth2.S256ChallengeFromVerifier(verifier)
 }
