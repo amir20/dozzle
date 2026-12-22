@@ -202,6 +202,14 @@ func (pm *PatternMatcher) markArray(data []any) bool {
 			if pm.markArray(value) {
 				found = true
 			}
+		case container.Fields[any]:
+			if pm.markMapAny(value) {
+				found = true
+			}
+		case container.Fields[string]:
+			if pm.markMapString(value) {
+				found = true
+			}
 		case map[string]any:
 			if pm.markMap(value) {
 				found = true
