@@ -12,8 +12,8 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// userRefSecretPath sits beside the other data files. It never leaves this
-// machine: it exists so Cloud can tell two local users apart without being told
+// userRefSecretPath sits beside the other data files. Only other
+// nodes of the same swarm get it: it exists so Cloud can tell two local users apart without being told
 // who either of them is.
 const userRefSecretPath = "./data/.user-ref-secret"
 
@@ -62,12 +62,14 @@ func loadUserRefSecret() []byte {
 // somebody's Dozzle, and a username is both identifying and unstable — proxy
 // auth renames happen. This is stable for as long as the secret file is, which
 // is exactly as long as the history should last.
-func userRef(username string) string {
+//
+// shared swaps the secret for the one all swarm nodes use, both in hex.
+func userRef(username string, shared func(own string) string) string {
 	if username == "" {
 		return ""
 	}
-	secret := loadUserRefSecret()
-	if len(secret) == 0 {
+	secret, err := hex.DecodeString(shared(hex.EncodeToString(loadUserRefSecret())))
+	if err != nil || len(secret) == 0 {
 		return ""
 	}
 	mac := hmac.New(sha256.New, secret)

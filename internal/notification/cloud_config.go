@@ -16,6 +16,9 @@ type CloudConfig struct {
 	// nil means default (enabled) — preserves behavior for configs written
 	// before this field existed.
 	StreamLogs *bool `yaml:"streamLogs,omitempty"`
+	// UserRefSecret is what every swarm node makes chat user references with, so a
+	// thread is found again from any of them. Never sent to Cloud.
+	UserRefSecret string `yaml:"userRefSecret,omitempty"`
 }
 
 // StreamLogsEnabled reports whether the bulk log stream to cloud should run.

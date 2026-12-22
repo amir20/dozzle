@@ -2868,7 +2868,10 @@ type UpdateCloudConfigRequest struct {
 	// When a person last changed this config, so swarm nodes can keep the newest
 	// copy: 0 for never, -1 from a server that is not part of a swarm, which is
 	// always obeyed. Unset from versions before this field.
-	Version       *int64 `protobuf:"varint,2,opt,name=version,proto3,oneof" json:"version,omitempty"`
+	Version *int64 `protobuf:"varint,2,opt,name=version,proto3,oneof" json:"version,omitempty"`
+	// What swarm nodes make the opaque reference to a chat user with. Only between
+	// nodes, Cloud must never get it.
+	UserRefSecret string `protobuf:"bytes,3,opt,name=userRefSecret,proto3" json:"userRefSecret,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2915,6 +2918,13 @@ func (x *UpdateCloudConfigRequest) GetVersion() int64 {
 		return *x.Version
 	}
 	return 0
+}
+
+func (x *UpdateCloudConfigRequest) GetUserRefSecret() string {
+	if x != nil {
+		return x.UserRefSecret
+	}
+	return ""
 }
 
 type UpdateCloudConfigResponse struct {
@@ -3381,10 +3391,11 @@ const file_rpc_proto_rawDesc = "" +
 	"\aversion\x18\x03 \x01(\x03H\x00R\aversion\x88\x01\x01B\n" +
 	"\n" +
 	"\b_version\"\"\n" +
-	" UpdateNotificationConfigResponse\"\x8a\x01\n" +
+	" UpdateNotificationConfigResponse\"\xb0\x01\n" +
 	"\x18UpdateCloudConfigRequest\x12C\n" +
 	"\vcloudConfig\x18\x01 \x01(\v2!.protobuf.NotificationCloudConfigR\vcloudConfig\x12\x1d\n" +
-	"\aversion\x18\x02 \x01(\x03H\x00R\aversion\x88\x01\x01B\n" +
+	"\aversion\x18\x02 \x01(\x03H\x00R\aversion\x88\x01\x01\x12$\n" +
+	"\ruserRefSecret\x18\x03 \x01(\tR\ruserRefSecretB\n" +
 	"\n" +
 	"\b_version\"\x1b\n" +
 	"\x19UpdateCloudConfigResponse\"\x1d\n" +

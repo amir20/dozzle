@@ -129,9 +129,13 @@ func (p *Persister) CloudConfig() *CloudConfig {
 }
 
 // SetCloudConfig stores the cloud config, updates the cloud dispatcher, and
-// persists the config to disk.
+// persists the config to disk. The secret for chat references outlives a new key,
+// or linking again would lose everyone's history.
 func (p *Persister) SetCloudConfig(cc *CloudConfig) {
 	p.mu.Lock()
+	if cc != nil && cc.UserRefSecret == "" && p.cloudConfig != nil {
+		cc.UserRefSecret = p.cloudConfig.UserRefSecret
+	}
 	p.cloudConfig = cc
 	p.mu.Unlock()
 	p.applyCloudDispatcher(cc)
@@ -148,6 +152,21 @@ func (p *Persister) SetCloudStreamLogs(enabled bool) {
 	}
 	v := enabled
 	p.cloudConfig.StreamLogs = &v
+	p.mu.Unlock()
+	p.SaveCloud()
+}
+
+// SetUserRefSecret stores the secret for chat references on the current cloud
+// config. No-op when no cloud config is set.
+func (p *Persister) SetUserRefSecret(secret string) {
+	p.mu.Lock()
+	if p.cloudConfig == nil || p.cloudConfig.UserRefSecret == secret {
+		p.mu.Unlock()
+		return
+	}
+	cc := *p.cloudConfig
+	cc.UserRefSecret = secret
+	p.cloudConfig = &cc
 	p.mu.Unlock()
 	p.SaveCloud()
 }

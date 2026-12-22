@@ -79,7 +79,7 @@ func (h *handler) cloudChat(w http.ResponseWriter, r *http.Request) {
 
 	var ref string
 	if user := auth.UserFromContext(r.Context()); user != nil {
-		ref = userRef(user.Username)
+		ref = userRef(user.Username, h.hostService.UserRefSecret)
 	}
 
 	flusher, ok := w.(http.Flusher)

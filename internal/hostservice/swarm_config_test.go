@@ -61,6 +61,9 @@ func (p *swarmPeerClient) UpdateCloudConfig(_ context.Context, cc *types.CloudCo
 			return err
 		}
 		h.SetCloudDispatcher(d)
+		if cc.UserRefSecret != "" {
+			h.SetUserRefSecret(cc.UserRefSecret)
+		}
 		h.SetCloudStreamLogs(cc.StreamLogs)
 		return nil
 	})
@@ -397,4 +400,33 @@ func TestSwarm_ReplayDoesNotUndoNewerConfig(t *testing.T) {
 	settle(t, a, b)
 	assert.Equal(t, "second", a.key())
 	assert.Equal(t, "second", b.key())
+}
+
+// A chat reference made on one node has to match on every other, or the thread is
+// only found again from the node it began on.
+func TestSwarm_ChatSecretIsShared(t *testing.T) {
+	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
+	assert.Equal(t, "aa", a.UserRefSecret("aa"), "not linked")
+	connect(a, b)
+	link(a, "first")
+	settle(t, a, b)
+
+	assert.Equal(t, "aa", a.UserRefSecret("aa"))
+	settle(t, a, b)
+	assert.Equal(t, "aa", b.UserRefSecret("bb"))
+	assert.Equal(t, "aa", startNode(t, b.dir).UserRefSecret("bb"), "after a restart")
+	b.SetCloudStreamLogs(false)
+	settle(t, a, b)
+
+	link(b, "second")
+	settle(t, a, b)
+	assert.Equal(t, "second", a.key())
+	assert.Equal(t, "aa", a.UserRefSecret("cc"), "after linking again")
+	assert.Equal(t, "aa", b.UserRefSecret("bb"))
+
+	server := startNode(t, t.TempDir())
+	server.persister.VersionsPath = ""
+	link(server, "server")
+	assert.Equal(t, "aa", server.UserRefSecret("aa"))
+	assert.Empty(t, server.CloudConfig().UserRefSecret, "outside a swarm it stays in its own file")
 }
