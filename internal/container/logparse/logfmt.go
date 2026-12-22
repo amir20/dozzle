@@ -29,11 +29,9 @@ func ParseLogFmt(log string) (container.Fields[string], error) {
 				if i > start {
 					return nil, errors.New("invalid format: unexpected space in key")
 				}
-				if i == start {
-					// Skip extra separators before a key so they do not
-					// end up as part of the key name.
-					start = i + 1
-				}
+				// Skip extra separators before a key so they do not
+				// end up as part of the key name.
+				start = i + 1
 			}
 
 		} else {
@@ -68,23 +66,16 @@ func ParseLogFmt(log string) (container.Fields[string], error) {
 		}
 	}
 
-	// Handle the last key-value pair if there is no trailing space
-	if !isKey && start < len(log) {
+	// The line ended inside a key or a value that no separator closed.
+	if isKey {
+		if start < len(log) {
+			return nil, errors.New("invalid format: unexpected key without value")
+		}
+	} else {
 		if inQuotes {
 			return nil, errors.New("invalid format: unclosed quotes")
 		}
-		value = log[start:]
-		result = append(result, container.Field[string]{Key: key, Value: value})
-	} else if isKey && start < len(log) {
-		return nil, errors.New("invalid format: unexpected key without value")
-	}
-
-	if !isKey {
-		if inQuotes {
-			return nil, errors.New("invalid format: unclosed quotes")
-		}
-		value = log[start:]
-		result = append(result, container.Field[string]{Key: key, Value: value})
+		result = append(result, container.Field[string]{Key: key, Value: log[start:]})
 	}
 
 	if len(result) == 0 {
