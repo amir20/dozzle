@@ -25,7 +25,11 @@ export function useProfileStorage<K extends keyof Profile>(
     },
   });
 
-  if (config.profile?.[key]) {
+  // Each swarm node saves the profile in its own /data, so the one that serves this
+  // page may hold an older copy than this browser.
+  const keepLocal = config.mode === "swarm" && localStorage.getItem(storageKey) !== null;
+
+  if (config.profile?.[key] && !keepLocal) {
     if (transformer) {
       storage.value = transformer.from(config.profile[key]);
     } else if (storage.value instanceof Set && config.profile[key] instanceof Array) {
