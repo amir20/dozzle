@@ -1,7 +1,7 @@
 ---
 title: FAQ
 description: Lösungen für häufige Dozzle-Probleme, etwa Aktualisieren, Sichern von /data, Logs, die hinter nginx oder Traefik nie laden, und doppelte Host-IDs.
-sourceHash: 2bfe62100d1d
+sourceHash: b710a7ec1baa
 ---
 
 # Häufig gestellte Fragen
@@ -112,6 +112,14 @@ http:
 Dozzle hat eine spezielle [Route](https://github.com/amir20/dozzle/blob/main/assets/pages/show.vue), mit der sich Container über den Namen suchen und anschließend dorthin weiterleiten lassen. Hast du zum Beispiel einen Container mit dem Namen `"foo.bar"` und der ID `abc123`, kannst du deine Benutzer auf `/show?name=foo.bar` schicken, was auf `/container/abc123` weiterleitet.
 
 Um mehrere Container in einer zusammengeführten Ansicht zu öffnen, trenne die Namen mit Kommas: `/show?name=foo,bar` leitet auf `/merged/<ids>` weiter. Haben mehrere Container denselben Namen, gewinnt der zuletzt gestartete. Mit `host=<host id>` werden nur Container auf diesem Host berücksichtigt, z. B. `/show?name=foo,bar&host=abc`, oder mit `hostname=<host name>` stattdessen nach dem [Namen, den Dozzle für den Host anzeigt](/de/guide/hostname), z. B. `/show?name=foo.bar&hostname=my-server`. Namen ohne Treffer werden übersprungen.
+
+## Wie führe ich Container in einem Stream zusammen, und wie mache ich das rückgängig?
+
+Öffne zuerst einen Container und füge dann weitere hinzu. Fahre mit der Maus über einen anderen Container in der Seitenleiste und klicke im Popup auf das Zusammenführen-Symbol, oder drücke <kbd>⌘K</kbd> (<kbd>Ctrl+K</kbd> unter Windows und Linux), wähle einen Container aus und drücke <kbd>⌘↵</kbd> (<kbd>Ctrl+Enter</kbd>). **Alles in einen Stream zusammenführen** neben einem Host oder einer Gruppe in der Seitenleiste öffnet alle zugehörigen Container auf einmal.
+
+Um einen Container wieder herauszunehmen, verwende dasselbe Symbol oder Tastenkürzel noch einmal: Es heißt jetzt **Aus dem Stream entfernen**. Bleibt nur ein Container übrig, bist du wieder auf dessen eigener Seite. Um die zusammengeführte Ansicht ganz zu verlassen, klicke in der Seitenleiste auf einen beliebigen Container.
+
+Eine zusammengeführte Ansicht ist nur eine Seitenadresse, zum Beispiel `/merged/<ids>`. Sie ändert nichts an den Containern und es wird nichts gespeichert, also gibt es auch keine Einstellung zum Ausschalten.
 
 ## Ich habe Dozzle installiert, aber der Speicherverbrauch wird nicht angezeigt!
 
