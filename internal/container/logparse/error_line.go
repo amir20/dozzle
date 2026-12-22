@@ -41,6 +41,7 @@ func mayBeError(line string) bool {
 		return true
 	}
 
+	sawBrace := false
 	for i := 0; i+2 < len(message); i++ {
 		// ORing in 0x20 lowercases ASCII letters and leaves every byte that could
 		// alias one of the letters below unchanged.
@@ -76,11 +77,16 @@ func mayBeError(line string) bool {
 			if message[i] == '[' && (message[i+1] == 'E' || message[i+1] == 'F') && message[i+2] == ']' {
 				return true
 			}
+			if message[i] == '{' {
+				sawBrace = true
+			}
 		}
 	}
 
-	// Numeric levels only mean anything inside JSON.
-	if strings.HasPrefix(message, "{") {
+	// Numeric levels only mean anything inside JSON. The object does not have
+	// to open the line: parsePrefixedJSON also reads one after a text prefix,
+	// and a plain object may carry leading whitespace.
+	if sawBrace {
 		return hasNumericErrorLevel(message) || strings.Contains(message, `"severityNumber"`)
 	}
 	return false
