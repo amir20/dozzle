@@ -458,6 +458,10 @@ func (m *MultiHostService) StartNotificationManager(ctx context.Context, imageCh
 	if imageChecks {
 		eventListener.CheckForUpdates(imageCheckInterval, func(ctx context.Context) []container.ImageUpdate {
 			containers, _ := m.ListAllContainers(labels)
+			// Every swarm node runs this check and sees every container.
+			if swarm, ok := m.manager.(*SwarmClientManager); ok {
+				containers = slices.DeleteFunc(containers, func(c container.Container) bool { return !swarm.checksHost(c.Host) })
+			}
 			return container.CheckImageUpdates(ctx, m, containers, true)
 		})
 	}
