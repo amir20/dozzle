@@ -397,7 +397,7 @@ func (w *WebhookDispatcher) scrub(msg string) string {
 // in string values, and marshals back to JSON. This ensures all values are properly
 // JSON-escaped regardless of their content (e.g., log messages containing quotes or braces).
 func executeJSONTemplate(templateText string, data any) ([]byte, error) {
-	limits := &templateLimits{bytes: maxTemplateBytes, steps: maxTemplateSteps}
+	limits := &templateLimits{bytes: maxTemplateBytes, steps: maxTemplateSteps, text: maxTemplateText}
 
 	var structure any
 	if err := json.Unmarshal([]byte(templateText), &structure); err != nil {

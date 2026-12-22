@@ -14,6 +14,9 @@ const (
 	// maxTemplateBytes leaves room for a log line at its own 1 MiB cap, escaped.
 	maxTemplateBytes = 8 << 20
 	maxTemplateSteps = 100_000
+	// maxTemplateText is for text the functions return, which a variable can hold on to
+	// without it ever being output.
+	maxTemplateText = 64 << 20
 )
 
 var errTemplateTooLarge = errors.New("template output is too large")
@@ -23,6 +26,7 @@ var errTemplateTooLarge = errors.New("template output is too large")
 type templateLimits struct {
 	bytes int
 	steps int
+	text  int
 }
 
 func (l *templateLimits) render(text string, data any) (string, error) {
@@ -40,6 +44,14 @@ func (l *templateLimits) render(text string, data any) (string, error) {
 		return "", fmt.Errorf("failed to execute template: %w", err)
 	}
 	return out.String(), nil
+}
+
+// charge adds text a function returned to the total for this payload.
+func (l *templateLimits) charge(s string) (string, error) {
+	if l.text -= len(s); l.text < 0 {
+		return "", errTemplateTooLarge
+	}
+	return s, nil
 }
 
 // funcs replaces the built-ins that return new text, so a value cannot be doubled
@@ -70,7 +82,7 @@ func (l *templateLimits) funcs() template.FuncMap {
 			if size > maxTemplateBytes {
 				return "", errTemplateTooLarge
 			}
-			return fmt.Sprintf(format, args...), nil
+			return l.charge(fmt.Sprintf(format, args...))
 		},
 	}
 	for name, fn := range map[string]func(...any) string{
@@ -82,7 +94,7 @@ func (l *templateLimits) funcs() template.FuncMap {
 			if textSize(args)*6 > maxTemplateBytes {
 				return "", errTemplateTooLarge
 			}
-			return fn(args...), nil
+			return l.charge(fn(args...))
 		}
 	}
 	return funcs

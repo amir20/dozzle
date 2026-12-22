@@ -299,6 +299,9 @@ func TestExecuteJSONTemplate_StopsRunawayTemplates(t *testing.T) {
 		"recursion":      `{{define "a"}}{{template "a"}}{{template "a"}}{{end}}{{template "a"}}`,
 		"doubled value":  `{{$x := "aaaaaaaa"}}` + double,
 		"padded value":   `{{$x := printf "%[1]1000000d%[1]1000000d%[1]1000000d%[1]1000000d%[1]1000000d%[1]1000000d%[1]1000000d%[1]1000000d%[1]1000000d" 1}}`,
+		"padded in loop": `{{$y := ""}}{{range 99999}}{{$y = printf "%1000000d" 1}}{{$y = printf "%1000000d" 1}}{{end}}`,
+		"kept values":    strings.Repeat(`{{$y := printf "%1000000d" 1}}`, 2000),
+		"escaped loop":   `{{$x := printf "%1000000d" 1}}{{range 99999}}{{$y := html $x}}{{end}}`,
 		"width argument": `{{printf "%*d" 1000000 1}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
