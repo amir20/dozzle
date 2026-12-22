@@ -1,7 +1,7 @@
 ---
 title: Preguntas frecuentes
 description: Soluciones a problemas comunes de Dozzle, como actualizar, hacer copia de /data, logs que nunca cargan detrás de nginx o Traefik e IDs de host duplicados.
-sourceHash: 2bfe62100d1d
+sourceHash: b710a7ec1baa
 ---
 
 # Preguntas frecuentes
@@ -112,6 +112,14 @@ http:
 Dozzle tiene una [ruta](https://github.com/amir20/dozzle/blob/main/assets/pages/show.vue) especial que sirve para buscar contenedores por nombre y redirigir a ese contenedor. Por ejemplo, si tienes un contenedor con nombre `"foo.bar"` e id `abc123`, puedes enviar a tus usuarios a `/show?name=foo.bar`, que redirigirá a `/container/abc123`.
 
 Para abrir varios contenedores en una vista combinada, separa los nombres con comas: `/show?name=foo,bar` redirige a `/merged/<ids>`. Si varios contenedores tienen el mismo nombre, se usa el que se inició más recientemente. Añade `host=<host id>` para buscar solo en ese host, por ejemplo `/show?name=foo,bar&host=abc`, o `hostname=<host name>` para buscar por el [nombre que Dozzle muestra para el host](/es/guide/hostname), por ejemplo `/show?name=foo.bar&hostname=my-server`. Los nombres sin coincidencias se omiten.
+
+## ¿Cómo combino contenedores en un solo flujo y cómo lo deshago?
+
+Abre primero un contenedor y luego añade otros. Pasa el cursor sobre otro contenedor en la barra lateral y haz clic en el icono de combinar de la ventana emergente, o pulsa <kbd>⌘K</kbd> (<kbd>Ctrl+K</kbd> en Windows y Linux), selecciona un contenedor y pulsa <kbd>⌘↵</kbd> (<kbd>Ctrl+Enter</kbd>). **Fusionar todo en un flujo**, junto a un host o un grupo en la barra lateral, abre todos sus contenedores a la vez.
+
+Para quitar un contenedor, usa de nuevo el mismo icono o atajo sobre él: ahora dice **Quitar del flujo**. Cuando queda un solo contenedor, vuelves a su propia página. Para salir por completo de la vista combinada, haz clic en cualquier contenedor de la barra lateral.
+
+Una vista combinada es solo una dirección de página, por ejemplo `/merged/<ids>`. No cambia nada en los contenedores ni se guarda nada, así que no hay ningún ajuste que desactivar.
 
 ## Instalé Dozzle, pero no aparece el consumo de memoria
 

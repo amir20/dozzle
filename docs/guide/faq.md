@@ -112,6 +112,14 @@ Dozzle has a special [route](https://github.com/amir20/dozzle/blob/main/assets/p
 
 To open several containers in one merged view, separate the names with commas: `/show?name=foo,bar` forwards to `/merged/<ids>`. When more than one container has the same name, the most recently started one wins. Add `host=<host id>` to only match containers on that host, e.g. `/show?name=foo,bar&host=abc`, or `hostname=<host name>` to match by the [name Dozzle shows for the host](/guide/hostname) instead, e.g. `/show?name=foo.bar&hostname=my-server`. Names that match nothing are skipped.
 
+## How do I merge containers into one stream, and how do I undo it?
+
+Open a container first, then add others to it. Hover another container in the sidebar and click the merge icon in the popup, or press <kbd>⌘K</kbd> (<kbd>Ctrl+K</kbd> on Windows and Linux), select a container and press <kbd>⌘↵</kbd> (<kbd>Ctrl+Enter</kbd>). **Merge all into one stream**, next to a host or group in the sidebar, opens all of its containers at once.
+
+To take a container out, use the same merge icon or shortcut on it again: it now reads **Remove from stream**. When one container is left, you are back on its own page. To leave the merged view altogether, click any container in the sidebar.
+
+A merged view is only a page address, such as `/merged/<ids>`. It changes nothing on the containers and nothing is saved, so there is no setting to turn off.
+
 ## I installed Dozzle but memory consumption doesn't show up!
 
 _This is an issue specific to ARM devices._

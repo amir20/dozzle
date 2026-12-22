@@ -1,7 +1,7 @@
 ---
 title: 常见问题
 description: Dozzle 常见问题的解决办法，例如升级、备份 /data、在 nginx 或 Traefik 后面日志一直加载不出来，以及重复的主机 ID。
-sourceHash: 2bfe62100d1d
+sourceHash: b710a7ec1baa
 ---
 
 # 常见问题
@@ -112,6 +112,14 @@ http:
 Dozzle 有一个专门的[路由](https://github.com/amir20/dozzle/blob/main/assets/pages/show.vue)，可以按名称搜索容器并跳转过去。例如，如果有个容器名为 `"foo.bar"`、id 为 `abc123`，你可以把用户导向 `/show?name=foo.bar`，它会转到 `/container/abc123`。
 
 要在一个合并视图中打开多个容器，用逗号分隔名称：`/show?name=foo,bar` 会转到 `/merged/<ids>`。如果多个容器同名，会选择最近启动的那个。加上 `host=<host id>` 可以只匹配该主机上的容器，例如 `/show?name=foo,bar&host=abc`；也可以用 `hostname=<host name>` 按 [Dozzle 显示的主机名称](/zh/guide/hostname)来匹配，例如 `/show?name=foo.bar&hostname=my-server`。没有匹配的名称会被跳过。
+
+## 怎么把多个容器合并到一个日志流，又怎么取消？
+
+先打开一个容器，再把其他容器加进来。把鼠标悬停在侧边栏的另一个容器上，点击弹出框里的合并图标；或者按 <kbd>⌘K</kbd>（Windows 和 Linux 上是 <kbd>Ctrl+K</kbd>），选中一个容器后按 <kbd>⌘↵</kbd>（<kbd>Ctrl+Enter</kbd>）。侧边栏中主机或分组旁边的**将所有内容合并到一个流中**会一次打开其中的所有容器。
+
+要移除某个容器，对它再用一次同一个合并图标或快捷键即可，此时它显示为**从日志流移除**。只剩一个容器时，会回到该容器自己的页面。要完全离开合并视图，点击侧边栏中的任意容器。
+
+合并视图只是一个页面地址，例如 `/merged/<ids>`。它不会改动容器，也不会保存任何内容，所以没有需要关闭的设置。
 
 ## 装好 Dozzle 但内存占用不显示！
 
