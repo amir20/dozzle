@@ -384,6 +384,17 @@ describe("Container.portMappings", () => {
   });
 });
 
+describe("Container.portBindings", () => {
+  test("keeps udp apart from tcp on the same host port", () => {
+    expect(
+      makeContainer({ ports: ["0.0.0.0:53->53/udp", ":::53->53/udp", "0.0.0.0:53->5353/tcp", "80/tcp"] }).portBindings,
+    ).toEqual([
+      { host: 53, container: 53, protocol: "udp" },
+      { host: 53, container: 5353, protocol: "tcp" },
+    ]);
+  });
+});
+
 describe("Container.traefikUrls", () => {
   test("empty without traefik labels", () => {
     expect(makeContainer().traefikUrls).toEqual([]);

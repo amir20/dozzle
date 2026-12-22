@@ -1030,6 +1030,8 @@ command-palette:
   state-off: "Wył."
   prefix-commands: "polecenia"
   prefix-hosts: "hosty"
+  prefix-ports: "porty"
+  no-port-match: "Żaden kontener nie publikuje portu {port}"
   prefix-ask: "zapytaj"
   actions-hint: "akcje"
   actions-placeholder: "Filtruj akcje…"

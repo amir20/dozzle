@@ -1028,6 +1028,8 @@ command-palette:
   state-off: "Fra"
   prefix-commands: "kommandoer"
   prefix-hosts: "værter"
+  prefix-ports: "porte"
+  no-port-match: "Ingen container publicerer port {port}"
   prefix-ask: "spørg"
   actions-hint: "handlinger"
   actions-placeholder: "Filtrer handlinger…"

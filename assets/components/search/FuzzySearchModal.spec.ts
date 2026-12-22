@@ -349,6 +349,32 @@ describe("<FuzzySearchModal />", () => {
     expect(useRouter().push).toHaveBeenCalledWith({ name: "/host/[id]", params: { id: "localhost" } });
   });
 
+  test(": lists published ports in order and :port matches the whole number", async () => {
+    const wrapper = createFuzzySearchModal([
+      containerFixture({ id: "p1", name: "web", host: "host", ports: ["0.0.0.0:8080->80/tcp", ":::8080->80/tcp"] }),
+      containerFixture({ id: "p2", name: "dns", host: "host", ports: ["0.0.0.0:53->53/udp", "0.0.0.0:9000->80/tcp"] }),
+    ]);
+    const rows = () => wrapper.findAll("[data-testid=port]").map((el) => el.text());
+
+    await wrapper.find("input").setValue(":");
+    expect(rows()).toEqual(["53 → 53/udp", "8080 → 80/tcp", "9000 → 80/tcp"]);
+
+    await wrapper.find("input").setValue(":80");
+    expect(rows()).toEqual([]);
+    expect(wrapper.find("[data-testid=no-matches]").text()).toBe("command-palette.no-port-match");
+
+    await wrapper.find("input").setValue(":8080");
+    expect(rows()).toEqual(["8080 → 80/tcp"]);
+    await wrapper.find("input").trigger("keydown.enter");
+    expect(useRouter().push).toHaveBeenCalledWith({ name: "/container/[id]", params: { id: "p1" } });
+  });
+
+  test("a colon followed by text is still a log query", async () => {
+    const wrapper = createFuzzySearchModal();
+    await wrapper.find("input").setValue(":error");
+    expect(wrapper.find("[data-group=logs]").exists()).toBe(true);
+  });
+
   test("toggles show their current value", async () => {
     compact.value = true;
     const wrapper = createFuzzySearchModal();

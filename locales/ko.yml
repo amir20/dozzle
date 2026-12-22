@@ -1030,6 +1030,8 @@ command-palette:
   state-off: "꺼짐"
   prefix-commands: "명령"
   prefix-hosts: "호스트"
+  prefix-ports: "포트"
+  no-port-match: "포트 {port}을(를) 게시하는 컨테이너가 없습니다"
   prefix-ask: "질문"
   actions-hint: "작업"
   actions-placeholder: "작업 필터…"

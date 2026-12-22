@@ -1031,6 +1031,8 @@ command-palette:
   state-off: "Kapalı"
   prefix-commands: "komutlar"
   prefix-hosts: "sunucular"
+  prefix-ports: "portlar"
+  no-port-match: "{port} portunu yayınlayan konteyner yok"
   prefix-ask: "sor"
   actions-hint: "eylemler"
   actions-placeholder: "Eylemleri filtrele…"

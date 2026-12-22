@@ -1028,6 +1028,8 @@ command-palette:
   state-off: "Aus"
   prefix-commands: "Befehle"
   prefix-hosts: "Hosts"
+  prefix-ports: "Ports"
+  no-port-match: "Kein Container veröffentlicht Port {port}"
   prefix-ask: "fragen"
   actions-hint: "Aktionen"
   actions-placeholder: "Aktionen filtern…"

@@ -1029,6 +1029,8 @@ command-palette:
   state-off: "Uit"
   prefix-commands: "opdrachten"
   prefix-hosts: "hosts"
+  prefix-ports: "poorten"
+  no-port-match: "Geen container publiceert poort {port}"
   prefix-ask: "vragen"
   actions-hint: "acties"
   actions-placeholder: "Acties filteren…"

@@ -529,6 +529,8 @@ command-palette:
   state-off: "オフ"
   prefix-commands: "コマンド"
   prefix-hosts: "ホスト"
+  prefix-ports: "ポート"
+  no-port-match: "ポート {port} を公開しているコンテナはありません"
   prefix-ask: "質問"
   actions-hint: "操作"
   actions-placeholder: "操作を絞り込み…"

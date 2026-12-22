@@ -1028,6 +1028,8 @@ command-palette:
   state-off: "Выкл"
   prefix-commands: "команды"
   prefix-hosts: "хосты"
+  prefix-ports: "порты"
+  no-port-match: "Ни один контейнер не публикует порт {port}"
   prefix-ask: "спросить"
   actions-hint: "действия"
   actions-placeholder: "Фильтр действий…"
