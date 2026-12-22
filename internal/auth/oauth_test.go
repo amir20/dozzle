@@ -354,7 +354,7 @@ func TestSafeRelativePath(t *testing.T) {
 		require.Equal(t, ok, SafeRelativePath(ok))
 	}
 
-	for _, bad := range []string{"", "//evil.com", `/\evil.com`, "https://evil.com", "container/abc", "javascript:alert(1)"} {
+	for _, bad := range []string{"", "//evil.com", `/\evil.com`, `/x/../\evil.com`, `/./\evil.com`, "https://evil.com", "container/abc", "javascript:alert(1)"} {
 		require.Empty(t, SafeRelativePath(bad), "%q must not be redirected to", bad)
 	}
 }

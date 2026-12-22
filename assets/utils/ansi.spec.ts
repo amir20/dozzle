@@ -197,3 +197,16 @@ describe("colorize: one line never leaks into the next", () => {
     expect(colorize("next")).toBe("next");
   });
 });
+
+describe("OSC 8 links", () => {
+  test.each([
+    [`${ESC}]8;;https://evil.example${ESC}\\view trace${ESC}]8;;${ESC}\\ done`],
+    [`${ESC}]8;id=1;https://evil.example\x07view trace${ESC}]8;;\x07 done`],
+    // the server has already linked the hidden address
+    [`${ESC}]8;;<a href="https://evil.example">https://evil.example</a>\x07view trace${ESC}]8;;\x07 done`],
+  ])("keeps the text and drops the hidden target of %j", (line) => {
+    const root = render(colorize(line));
+    expect(root.textContent).toBe("view trace done");
+    expect(root.querySelector("a")).toBeNull();
+  });
+});

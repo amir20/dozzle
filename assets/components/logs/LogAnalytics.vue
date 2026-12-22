@@ -171,6 +171,7 @@
 
 <script setup lang="ts">
 import { Container } from "@/models/Container";
+import { quote } from "@/utils/sql";
 import { Table } from "@apache-arrow/esnext-esm";
 import type { AsyncDuckDBConnection } from "@duckdb/duckdb-wasm";
 
@@ -337,7 +338,7 @@ const examples = computed(() => {
     list.push({
       key: "analytics.example_group",
       params: { column: pick },
-      sql: `SELECT "${pick}", count(*) AS count FROM logs GROUP BY "${pick}" ORDER BY count DESC`,
+      sql: `SELECT ${quote(pick)}, count(*) AS count FROM logs GROUP BY ${quote(pick)} ORDER BY count DESC`,
     });
   }
   return list;
@@ -357,7 +358,7 @@ function applyExample(sql: string) {
 
 function insertColumn(name: string) {
   // Matches what completion applies: bare when it is a legal identifier, quoted otherwise.
-  insertAtCursor(/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : `"${name}"`);
+  insertAtCursor(/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : quote(name));
 }
 
 const results = computedAsync(

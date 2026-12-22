@@ -23,6 +23,14 @@ describe("safeRedirect", () => {
     },
   );
 
+  test.each(["/x/..//evil.com/login", "/.//evil.com", "/%2e//evil.com", "/x/..\\/evil.com"])(
+    "rejects %j, which only becomes protocol-relative once resolved",
+    (hostile) => {
+      expect(safeRedirect(hostile, "", ORIGIN)).toBe("/");
+      expect(safeRedirect(`/..${hostile}`, "/dozzle", ORIGIN)).toBe("/dozzle/");
+    },
+  );
+
   test("falls back when empty", () => {
     expect(safeRedirect(null, "", ORIGIN)).toBe("/");
     expect(safeRedirect("", "", ORIGIN)).toBe("/");

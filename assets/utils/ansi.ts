@@ -16,4 +16,9 @@ const converter = (): AnsiUp => {
   return ansiUp;
 };
 
-export const colorize = (value: string): string => (value.includes("\x1b") ? converter().ansi_to_html(value) : value);
+// OSC 8 links let a log line show one address and open another, in place of Dozzle. Their
+// text stays; a URL written out in the line is already a link.
+const OSC8 = /\x1b\]8;[^\x07\x1b]*(?:\x07|\x1b\\)/g;
+
+export const colorize = (value: string): string =>
+  value.includes("\x1b") ? converter().ansi_to_html(value.replace(OSC8, "")) : value;

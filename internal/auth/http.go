@@ -58,7 +58,10 @@ func SafeRelativePath(raw string) string {
 		return ""
 	}
 
-	if strings.HasPrefix(raw, "//") || strings.HasPrefix(raw, `/\`) {
+	// A backslash anywhere, not only up front: http.Redirect cleans the path, which
+	// turns "/x/../\evil.com" into "/\evil.com".
+	path, _, _ := strings.Cut(raw, "?")
+	if strings.HasPrefix(raw, "//") || strings.Contains(path, `\`) {
 		return ""
 	}
 
