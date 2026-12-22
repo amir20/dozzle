@@ -13,7 +13,7 @@ func TestAgentApplyConfig(t *testing.T) {
 	h := &persistingNotificationHandler{}
 	applies := func(kind notification.ConfigKind, version *int64) bool {
 		applied := false
-		require.NoError(t, h.ApplyConfig(kind, version, false, func() error {
+		require.NoError(t, h.ApplyConfig(kind, version, nil, false, func() error {
 			applied = true
 			return nil
 		}))

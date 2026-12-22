@@ -36,6 +36,7 @@ type notificationConfig struct {
 	subscriptions []types.SubscriptionConfig
 	dispatchers   []types.DispatcherConfig
 	version       *int64
+	seen          map[string]int64
 }
 
 func NewService(client *Client) ClientService {
@@ -222,11 +223,11 @@ func (a *service) Exec(ctx context.Context, c container.Container, cmd []string,
 }
 
 // Held across store and send, so a resync can never send an older config after a newer one.
-func (a *service) UpdateNotificationConfig(ctx context.Context, subscriptions []types.SubscriptionConfig, dispatchers []types.DispatcherConfig, version *int64) error {
+func (a *service) UpdateNotificationConfig(ctx context.Context, subscriptions []types.SubscriptionConfig, dispatchers []types.DispatcherConfig, version *int64, seen map[string]int64) error {
 	a.configMu.Lock()
 	defer a.configMu.Unlock()
-	a.notif = &notificationConfig{subscriptions: subscriptions, dispatchers: dispatchers, version: version}
-	return a.client.UpdateNotificationConfig(ctx, subscriptions, dispatchers, version)
+	a.notif = &notificationConfig{subscriptions: subscriptions, dispatchers: dispatchers, version: version, seen: seen}
+	return a.client.UpdateNotificationConfig(ctx, subscriptions, dispatchers, version, seen)
 }
 
 func (a *service) UpdateCloudConfig(ctx context.Context, cloudConfig *types.CloudConfig, version *int64) error {
@@ -247,7 +248,7 @@ func (a *service) resyncConfig() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if a.notif != nil {
-		if err := a.client.UpdateNotificationConfig(ctx, a.notif.subscriptions, a.notif.dispatchers, a.notif.version); err != nil {
+		if err := a.client.UpdateNotificationConfig(ctx, a.notif.subscriptions, a.notif.dispatchers, a.notif.version, a.notif.seen); err != nil {
 			a.needsResync.Store(true)
 			log.Warn().Err(err).Str("endpoint", a.client.endpoint).Msg("could not resync notification config to agent")
 		}
