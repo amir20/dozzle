@@ -232,7 +232,7 @@ func sendLogs(stream pb.AgentService_StreamLogsClient, events chan<- *container.
 			return rpcErrToErr(err)
 		}
 
-		m, err := resp.Event.Message.UnmarshalNew()
+		m, err := resp.GetEvent().GetMessage().UnmarshalNew()
 		if err != nil {
 			log.Error().Err(err).Msg("agent client: failed to unmarshal message")
 			continue
@@ -333,6 +333,10 @@ func (c *Client) StreamStats(ctx context.Context, stats chan<- container.Contain
 			return rpcErrToErr(err)
 		}
 
+		if resp.Stat == nil {
+			continue
+		}
+
 		select {
 		case stats <- container.ContainerStat{
 			CPUPercent:     resp.Stat.CpuPercent,
@@ -366,6 +370,10 @@ func (c *Client) StreamEvents(ctx context.Context, events chan<- container.Conta
 			return rpcErrToErr(err)
 		}
 
+		if resp.Event == nil {
+			continue
+		}
+
 		evt := container.ContainerEvent{
 			ActorID:         resp.Event.ActorId,
 			Name:            resp.Event.Name,
@@ -397,6 +405,10 @@ func (c *Client) StreamNewContainers(ctx context.Context, containers chan<- cont
 			return rpcErrToErr(err)
 		}
 
+		if resp.Container == nil {
+			continue
+		}
+
 		select {
 		case containers <- containerFromProto(resp.Container):
 		case <-ctx.Done():
@@ -418,6 +430,10 @@ func (c *Client) FindContainer(ctx context.Context, containerID string, labels c
 	response, err := c.client.FindContainer(ctx, in)
 	if err != nil {
 		return container.Container{}, err
+	}
+
+	if response.Container == nil {
+		return container.Container{}, container.ErrContainerNotFound
 	}
 
 	return containerFromProto(response.Container), nil
@@ -448,6 +464,9 @@ func (c *Client) ListContainers(ctx context.Context, labels container.ContainerL
 
 func (c *Client) Host(ctx context.Context) (container.Host, error) {
 	info, err := c.client.HostInfo(ctx, &pb.HostInfoRequest{})
+	if err == nil && info.Host == nil {
+		err = errors.New("agent returned no host info")
+	}
 	if err != nil {
 		name := c.nameOverride
 		if name == "" {
