@@ -3,6 +3,7 @@ package logparse
 import (
 	"encoding/json"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/stretchr/testify/assert"
@@ -79,4 +80,17 @@ func Test_createEvent_prefixedJSON(t *testing.T) {
 	assert.Equal(t, container.LogTypeComplex, event.Type)
 	assert.JSONEq(t, `{"level":"info","msg":"finished call","server":"grpc","grpc.code":"OK"}`, event.RawMessage)
 	assert.Equal(t, "info", guessLogLevel(event))
+}
+
+// protobuf refuses invalid UTF-8, and one such line used to end the agent's and
+// Cloud's whole stream.
+func TestCreateEventReplacesInvalidUTF8(t *testing.T) {
+	for _, line := range []string{"bad \xff byte", "level=info msg=\"bad \xff\"", "{\"msg\":\"bad \xff\"}"} {
+		event := createEvent("2026-09-13T22:28:56.412Z "+line, container.STDOUT)
+		assert.True(t, utf8.ValidString(event.RawMessage), "%q", event.RawMessage)
+		if message, ok := event.Message.(string); ok {
+			assert.True(t, utf8.ValidString(message), "%q", message)
+		}
+	}
+	assert.Equal(t, "bad \uFFFD byte", createEvent("2026-09-13T22:28:56.412Z "+"bad \xff byte", container.STDOUT).Message)
 }

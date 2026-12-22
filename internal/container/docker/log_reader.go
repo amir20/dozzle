@@ -89,11 +89,8 @@ func (d *LogReader) readEvent() (string, StdType, error) {
 	var streamType StdType = stdout
 
 	if d.tty {
-		message, err := d.reader.ReadString('\n')
-		if err != nil {
-			return message, streamType, err
-		}
-		return message, streamType, nil
+		message, err := container.ReadLogLine(d.reader)
+		return message, streamType, err
 	} else {
 		n, err := io.ReadFull(d.reader, header)
 		if err != nil {

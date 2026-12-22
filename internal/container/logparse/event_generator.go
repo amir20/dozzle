@@ -328,6 +328,9 @@ func (g *EventGenerator) peek() *container.LogEvent {
 func createEvent(message string, streamType container.StdType) *container.LogEvent {
 	h := fnv.New32a()
 	h.Write([]byte(message))
+	// The agent and Cloud streams are protobuf, which refuses invalid UTF-8 and ends
+	// the whole stream over it. After the hash, so ids stay what they were.
+	message = strings.ToValidUTF8(message, "\uFFFD")
 	logEvent := &container.LogEvent{Id: h.Sum32(), Message: message, Stream: streamType.String(), Type: container.LogTypeSingle}
 	if index := strings.IndexByte(message, ' '); index != -1 {
 		if timestamp, err := time.Parse(time.RFC3339Nano, message[:index]); err == nil {

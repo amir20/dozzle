@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"io"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -105,4 +106,36 @@ func TestRead_continuedFrames(t *testing.T) {
 	message, _, err := reader.Read()
 	require.NoError(t, err)
 	assert.Equal(t, "2024-01-01T00:00:00.000000000Z part one and part two\n", message)
+}
+
+type endless struct{ left int }
+
+func (e *endless) Read(p []byte) (int, error) {
+	if e.left <= 0 {
+		return 0, io.EOF
+	}
+	n := min(len(p), e.left)
+	for i := range n {
+		p[i] = 'x'
+	}
+	e.left -= n
+	return n, nil
+}
+
+// A TTY progress bar never prints a newline. Only the capped line may stay in memory.
+func TestRead_ttyWithoutNewlineIsBounded(t *testing.T) {
+	reader := NewLogReader(io.MultiReader(&endless{left: 64 << 20}, strings.NewReader("\nnext\n")), true)
+
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	message, _, err := reader.Read()
+	runtime.ReadMemStats(&after)
+
+	require.NoError(t, err)
+	assert.True(t, strings.HasSuffix(message, container.LogTruncationSuffix+"\n"))
+	assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(16<<20))
+
+	message, _, err = reader.Read()
+	require.NoError(t, err)
+	assert.Equal(t, "next\n", message)
 }
