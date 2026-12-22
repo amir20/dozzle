@@ -9,6 +9,8 @@ import (
 )
 
 func (h *handler) createToken(w http.ResponseWriter, r *http.Request) {
+	// Anyone can reach this, and a multipart body past 32MB spills to disk.
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 	user := r.PostFormValue("username")
 	pass := r.PostFormValue("password")
 

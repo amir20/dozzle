@@ -304,7 +304,7 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 	if err != nil {
 		log.Fatal().Err(err).Msg("Could not open index.html")
 	}
-	bytes, err := io.ReadAll(file)
+	page, err := io.ReadAll(file)
 	if err != nil {
 		log.Fatal().Err(err).Msg("Could not read index.html")
 	}
@@ -318,15 +318,23 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 			}
 			return template.JS(p)
 		},
-	}).Parse(string(bytes))
+	}).Parse(string(page))
 	if err != nil {
 		log.Fatal().Err(err).Msg("Could not parse index.html")
 	}
 
+	// Rendered into memory first: a write fails whenever the browser goes away
+	// mid-page, and that must not look like a broken template.
+	var buf bytes.Buffer
+	if err := tmpl.Execute(&buf, data); err != nil {
+		log.Error().Err(err).Msg("Could not execute index.html")
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	err = tmpl.Execute(w, data)
-	if err != nil {
-		log.Fatal().Err(err).Msg("Could not execute index.html")
+	if _, err := buf.WriteTo(w); err != nil {
+		log.Debug().Err(err).Msg("Could not write index.html")
 	}
 }
 

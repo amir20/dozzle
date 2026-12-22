@@ -25,7 +25,7 @@ func (h *handler) updateProfile(w http.ResponseWriter, r *http.Request) {
 		username = user.Username
 	}
 
-	if err := profile.UpdateFromReader(username, r.Body); err != nil {
+	if err := profile.UpdateFromReader(username, http.MaxBytesReader(w, r.Body, 1<<20)); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		log.Error().Err(err).Msg("Failed to update profile")
 		return

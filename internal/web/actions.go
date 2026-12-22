@@ -221,7 +221,7 @@ func (h *handler) scaleService(w http.ResponseWriter, r *http.Request) {
 	}
 	// At least one: a service scaled to zero has no tasks left, so it drops out
 	// of Dozzle along with the control that would scale it back up.
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Replicas == nil || *body.Replicas < 1 {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&body); err != nil || body.Replicas == nil || *body.Replicas < 1 {
 		http.Error(w, "replicas must be a number of at least 1", http.StatusBadRequest)
 		return
 	}
@@ -288,7 +288,7 @@ func (h *handler) pruneHost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var opts container.PruneOptions
-	if err := json.NewDecoder(r.Body).Decode(&opts); err != nil || !opts.Any() {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&opts); err != nil || !opts.Any() {
 		http.Error(w, "pick at least one of images, volumes, containers or buildCache", http.StatusBadRequest)
 		return
 	}

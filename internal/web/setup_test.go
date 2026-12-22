@@ -490,3 +490,13 @@ func TestSetup_RefusesNonJSONBodies(t *testing.T) {
 	rr := doSetup(h, "PATCH", "/api/setup/config", `{"enableShell":true}`, "Content-Type", "application/json; charset=utf-8")
 	assert.Equal(t, http.StatusNoContent, rr.Code)
 }
+
+// bcrypt refuses more than 72 bytes, and hashing one used to exit the process.
+func TestSetup_RefusesAPasswordBcryptCannotHash(t *testing.T) {
+	dir, _ := setupTestEnv(t, true)
+	h := setupNoneHandler(time.Now(), SetupConfig{})
+
+	rr := doSetup(h, "POST", "/api/setup/account", `{"username":"amir","password":"`+strings.Repeat("p", 73)+`"}`)
+	assert.Equal(t, http.StatusBadRequest, rr.Code)
+	assert.NoFileExists(t, filepath.Join(dir, "users.yml"))
+}

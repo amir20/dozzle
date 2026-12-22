@@ -99,6 +99,13 @@ func safePath(username string) (string, error) {
 }
 
 func UpdateFromReader(username string, reader io.Reader) error {
+	// Read before locking: a client that sends its body slowly would otherwise
+	// hold up every other user's save.
+	body, err := io.ReadAll(reader)
+	if err != nil {
+		return err
+	}
+
 	mux.Lock()
 	defer mux.Unlock()
 	existingProfile, err := Load(username)
@@ -106,7 +113,7 @@ func UpdateFromReader(username string, reader io.Reader) error {
 		log.Error().Err(err).Msg("Unable to load profile. Overwriting it.")
 	}
 
-	if err := json.NewDecoder(reader).Decode(&existingProfile); err != nil {
+	if err := json.Unmarshal(body, &existingProfile); err != nil {
 		return err
 	}
 
