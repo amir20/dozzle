@@ -16,9 +16,12 @@ import (
 
 type simpleAuthContext struct {
 	UserDatabase UserDatabase
-	tokenAuth    *jwtauth.JWTAuth
-	ttl          time.Duration
-	secret       []byte
+	// tokenAuth is derived from the users as read at keyedAt. Read it through
+	// signer, which derives it again once users.yml has been reloaded.
+	tokenAuth *jwtauth.JWTAuth
+	keyedAt   time.Time
+	ttl       time.Duration
+	secret    []byte
 	// UserDatabase.Find reloads users.yml in place, and the middleware now calls it
 	// on every request, so the reload has to be serialized.
 	mu sync.Mutex
@@ -29,6 +32,16 @@ var ErrInvalidCredentials = errors.New("invalid credentials")
 // NewSimpleAuth builds the simple auth context. secret is the persisted random
 // key from SessionSecret; it is what the signing key's entropy comes from.
 func NewSimpleAuth(userDatabase UserDatabase, ttl time.Duration, secret []byte) *simpleAuthContext {
+	return &simpleAuthContext{
+		UserDatabase: userDatabase,
+		tokenAuth:    deriveTokenAuth(userDatabase, secret),
+		keyedAt:      userDatabase.LastRead,
+		ttl:          ttl,
+		secret:       secret,
+	}
+}
+
+func deriveTokenAuth(userDatabase UserDatabase, secret []byte) *jwtauth.JWTAuth {
 	// The users are hashed on top of the secret rather than instead of it. On
 	// their own they are not secret at all: an OAuth-only account has no password
 	// hash, leaving a digest over a role name, an email and a GitHub login that
@@ -52,14 +65,30 @@ func NewSimpleAuth(userDatabase UserDatabase, ttl time.Duration, secret []byte) 
 		h.Write([]byte(user.Github))
 	}
 
-	tokenAuth := jwtauth.New("HS256", h.Sum(nil), nil)
+	return jwtauth.New("HS256", h.Sum(nil), nil)
+}
 
-	return &simpleAuthContext{
-		UserDatabase: userDatabase,
-		tokenAuth:    tokenAuth,
-		ttl:          ttl,
-		secret:       secret,
+// signer returns the key for users.yml as it is on disk now, so changing a
+// password or a linked account ends the sessions minted before the edit.
+//
+// Whoever checks a credential and then signs a session for it takes the signer
+// before the check and signs with that one. Taking it after would let an edit
+// that lands in between turn the old credential into a session on the new key.
+func (a *simpleAuthContext) signer() *jwtauth.JWTAuth {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	// A failed read keeps the old key. Nobody gets in on it: find reads the same
+	// file, logs the error and resolves to no user.
+	_ = a.UserDatabase.readFileIfChanged()
+
+	// find can be the one that reloaded, so compare read times.
+	if !a.UserDatabase.LastRead.Equal(a.keyedAt) {
+		a.tokenAuth = deriveTokenAuth(a.UserDatabase, a.secret)
+		a.keyedAt = a.UserDatabase.LastRead
 	}
+
+	return a.tokenAuth
 }
 
 // find returns the user by value. UserDatabase.Find hands back a pointer into
@@ -120,6 +149,7 @@ func (a *simpleAuthContext) findByEmail(email string) (User, bool) {
 const dummyPasswordHash = "$2a$11$KYMFjH5/kiNkxNwfqKnp6u/HiKd9VUfdklRWK2d0LleFkJVId0B8S"
 
 func (a *simpleAuthContext) CreateToken(username, password string) (string, error) {
+	signer := a.signer()
 	user, ok := a.find(username)
 	// An account linked only to an OAuth provider carries no hash to compare,
 	// and CompareHashAndPassword would log a bogus "invalid hash length" for
@@ -133,13 +163,13 @@ func (a *simpleAuthContext) CreateToken(username, password string) (string, erro
 		return "", ErrInvalidCredentials
 	}
 
-	return a.issueToken(user)
+	return a.issueToken(signer, user)
 }
 
 // issueToken mints the session JWT. Password login and the OAuth callback both
 // land here, so a session is indistinguishable however the user proved who they
 // are, and everything downstream of the token stays untouched.
-func (a *simpleAuthContext) issueToken(user User) (string, error) {
+func (a *simpleAuthContext) issueToken(signer *jwtauth.JWTAuth, user User) (string, error) {
 	// Identity only. Everything else about the user is read from users.yml per
 	// request, so anything baked in here would just be a copy that goes stale.
 	claims := map[string]any{"username": user.Username}
@@ -149,7 +179,7 @@ func (a *simpleAuthContext) issueToken(user User) (string, error) {
 		jwtauth.SetExpiryIn(claims, a.ttl)
 	}
 
-	_, tokenString, err := a.tokenAuth.Encode(claims)
+	_, tokenString, err := signer.Encode(claims)
 	if err != nil {
 		return "", err
 	}
@@ -164,7 +194,11 @@ func (a *simpleAuthContext) TTL() time.Duration {
 }
 
 func (a *simpleAuthContext) AuthMiddleware(next http.Handler) http.Handler {
-	return jwtauth.Verifier(a.tokenAuth)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		signer := a.signer()
+		token, err := jwtauth.VerifyRequest(signer, r, jwtauth.TokenFromHeader, jwtauth.TokenFromCookie)
+		r = r.WithContext(jwtauth.NewContext(r.Context(), token, err))
+
 		// The roles claim is a bitmask frozen at login, so it goes stale the moment
 		// the set of roles grows: a session minted before the cloud role existed
 		// carries a mask without that bit and quietly loses the feature until the
@@ -172,12 +206,12 @@ func (a *simpleAuthContext) AuthMiddleware(next http.Handler) http.Handler {
 		// users.yml. Resolve both from the database per request and let the token
 		// prove only who the user is.
 		if user := a.userFromToken(r.Context()); user != nil {
-			a.slideSession(w, r, *user)
+			a.slideSession(w, r, signer, *user)
 			r = r.WithContext(WithUser(r.Context(), *user))
 		}
 
 		next.ServeHTTP(w, r)
-	}))
+	})
 }
 
 // slideSession re-issues the session once it is more than halfway through its
@@ -192,7 +226,7 @@ func (a *simpleAuthContext) AuthMiddleware(next http.Handler) http.Handler {
 // Set-Cookie on every SSE response and every poll for no gain, while half a TTL
 // is already a longer gap between visits than a session worth keeping alive
 // would ever have.
-func (a *simpleAuthContext) slideSession(w http.ResponseWriter, r *http.Request, user User) {
+func (a *simpleAuthContext) slideSession(w http.ResponseWriter, r *http.Request, signer *jwtauth.JWTAuth, user User) {
 	// ttl 0 is --auth-ttl=session: no exp claim to move, and the cookie already
 	// lives exactly as long as the browser says it does.
 	if a.ttl <= 0 {
@@ -209,7 +243,7 @@ func (a *simpleAuthContext) slideSession(w http.ResponseWriter, r *http.Request,
 		return
 	}
 
-	fresh, err := a.issueToken(user)
+	fresh, err := a.issueToken(signer, user)
 	if err != nil {
 		// The session the caller already holds is still valid, so this is not
 		// worth failing the request over; it just expires on the old schedule.
@@ -251,12 +285,12 @@ func (a *simpleAuthContext) UserFromClaims(claims map[string]any) *User {
 }
 
 func (a *simpleAuthContext) SignToken(claims map[string]any) (string, error) {
-	_, token, err := a.tokenAuth.Encode(claims)
+	_, token, err := a.signer().Encode(claims)
 	return token, err
 }
 
 func (a *simpleAuthContext) VerifyToken(token string) (map[string]any, error) {
-	return verifyClaims(a.tokenAuth, token)
+	return verifyClaims(a.signer(), token)
 }
 
 func (a *simpleAuthContext) DerivedKey(purpose string) []byte {
