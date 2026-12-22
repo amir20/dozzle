@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-chi/jwtauth/v5"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/crypto/bcrypt"
 )
 
 // testSecret stands in for the persisted secret from SessionSecret. It is fixed
@@ -358,4 +359,57 @@ func TestSimpleAuthDoesNotSlideAnExpiredSession(t *testing.T) {
 	res := serveWithAuthResponse(t, a, tokenExpiringIn(t, a, -time.Minute))
 
 	require.Nil(t, sessionCookie(res))
+}
+
+// Changing a credential in users.yml has to end the sessions minted under the
+// old one while Dozzle keeps running, not at the next restart. MCP tokens are
+// signed with the same key and go with them.
+func TestUsersReloadRevokesSessions(t *testing.T) {
+	hash := func(password string) string {
+		h, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
+		require.NoError(t, err)
+		return string(h)
+	}
+	oldHash, newHash := hash("old"), hash("new")
+	file := func(name, password, github string) []byte {
+		return []byte("users:\n  alice:\n    name: " + name + "\n    password: \"" + password + "\"\n    github: " + github + "\n")
+	}
+
+	for name, tt := range map[string]struct {
+		edited  []byte
+		revoked bool
+	}{
+		"password": {file("Alice", newHash, "alice-gh"), true},
+		"github":   {file("Alice", oldHash, "renamed-gh"), true},
+		"name":     {file("Alicia", oldHash, "alice-gh"), false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "users.yml")
+			require.NoError(t, os.WriteFile(path, file("Alice", oldHash, "alice-gh"), 0o600))
+			db, err := ReadUsersFromFile(path)
+			require.NoError(t, err)
+
+			a := NewSimpleAuth(db, 0, testSecret)
+			session, err := a.CreateToken("alice", "old")
+			require.NoError(t, err)
+			mcp, err := a.SignToken(map[string]any{"username": "alice", TokenUseClaim: "mcp"})
+			require.NoError(t, err)
+			require.NotNil(t, serveWithAuth(t, a, session))
+
+			// The reload compares mtime with the last read, so the edit has to look newer.
+			require.NoError(t, os.WriteFile(path, tt.edited, 0o600))
+			later := time.Now().Add(time.Minute)
+			require.NoError(t, os.Chtimes(path, later, later))
+
+			user := serveWithAuth(t, a, session)
+			_, mcpErr := a.VerifyToken(mcp)
+			if tt.revoked {
+				require.Nil(t, user, "the old session must not survive the edit")
+				require.Error(t, mcpErr, "the old MCP token must not survive the edit")
+			} else {
+				require.NotNil(t, user, "an edit that changes no credential keeps the session")
+				require.NoError(t, mcpErr)
+			}
+		})
+	}
 }

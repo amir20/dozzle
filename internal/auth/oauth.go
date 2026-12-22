@@ -122,6 +122,7 @@ func (a *oauthAuthContext) byVerifiedEmail(email string) (User, bool) {
 // loginUser is the simple-auth half of the flow: users.yml is the allowlist. No
 // match means no login, and no account is ever created here.
 func (a *oauthAuthContext) loginUser(provider IdentityProvider, identity externalIdentity) (string, bool) {
+	signer := a.signer()
 	user, ok := provider.match(a, identity)
 	if !ok {
 		log.Warn().
@@ -131,7 +132,7 @@ func (a *oauthAuthContext) loginUser(provider IdentityProvider, identity externa
 		return "", false
 	}
 
-	jwt, err := a.issueToken(user)
+	jwt, err := a.issueToken(signer, user)
 	if err != nil {
 		log.Error().Err(err).Msg("Could not create token after OAuth login")
 		return "", false
