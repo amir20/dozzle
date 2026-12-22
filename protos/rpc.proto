@@ -313,12 +313,20 @@ message ContainerAttachResponse {
 message UpdateNotificationConfigRequest {
   repeated NotificationSubscription subscriptions = 1;
   repeated NotificationDispatcher dispatchers = 2;
+  // When a person last changed this config, so swarm nodes can keep the newest
+  // copy: 0 for never, -1 from a server that is not part of a swarm, which is
+  // always obeyed. Unset from versions before this field.
+  optional int64 version = 3;
 }
 
 message UpdateNotificationConfigResponse {}
 
 message UpdateCloudConfigRequest {
   NotificationCloudConfig cloudConfig = 1;
+  // When a person last changed this config, so swarm nodes can keep the newest
+  // copy: 0 for never, -1 from a server that is not part of a swarm, which is
+  // always obeyed. Unset from versions before this field.
+  optional int64 version = 2;
 }
 
 message UpdateCloudConfigResponse {}

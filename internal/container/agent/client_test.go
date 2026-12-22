@@ -16,6 +16,7 @@ import (
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/container/agent/pb"
 	"github.com/amir20/dozzle/internal/imagecheck"
+	"github.com/amir20/dozzle/internal/notification"
 	"github.com/amir20/dozzle/internal/notification/dispatcher"
 	"github.com/amir20/dozzle/internal/utils"
 	"github.com/amir20/dozzle/types"
@@ -45,7 +46,10 @@ func (m *mockNotificationHandler) HandleNotificationConfig(subscriptions []types
 
 func (m *mockNotificationHandler) SetCloudDispatcher(d dispatcher.Dispatcher) {}
 func (m *mockNotificationHandler) SetCloudStreamLogs(enabled *bool)           {}
-func (m *mockNotificationHandler) ClearCloudDispatcher()                      {}
+func (m *mockNotificationHandler) ApplyConfig(_ notification.ConfigKind, _ *int64, _ bool, apply func() error) error {
+	return apply()
+}
+func (m *mockNotificationHandler) ClearCloudDispatcher() {}
 
 func (m *mockNotificationHandler) GetNotificationStats() []types.SubscriptionStats {
 	return nil

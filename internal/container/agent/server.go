@@ -14,6 +14,7 @@ import (
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/container/agent/pb"
 	"github.com/amir20/dozzle/internal/imagecheck"
+	"github.com/amir20/dozzle/internal/notification"
 	"github.com/amir20/dozzle/internal/notification/dispatcher"
 	"github.com/amir20/dozzle/types"
 	"github.com/rs/zerolog/log"
@@ -36,6 +37,9 @@ type NotificationConfigHandler interface {
 	SetCloudStreamLogs(enabled *bool)
 	ClearCloudDispatcher()
 	GetNotificationStats() []types.SubscriptionStats
+	// ApplyConfig runs apply unless what this process holds should stay. version
+	// is as in the request, and empty says the sender has nothing configured.
+	ApplyConfig(kind notification.ConfigKind, version *int64, empty bool, apply func() error) error
 }
 
 // ClientService is the interface for container operations used by the agent server
@@ -748,17 +752,30 @@ func (s *server) UpdateNotificationConfig(ctx context.Context, req *pb.UpdateNot
 	}
 
 	// Call the handler (handler is responsible for persisting if needed)
-	if err := s.notificationConfigHandler.HandleNotificationConfig(subscriptions, dispatchers); err != nil {
+	empty := len(subscriptions) == 0 && len(dispatchers) == 0
+	if err := s.notificationConfigHandler.ApplyConfig(notification.RulesConfig, req.Version, empty, func() error {
+		if err := s.notificationConfigHandler.HandleNotificationConfig(subscriptions, dispatchers); err != nil {
+			return err
+		}
+		log.Info().Int("subscriptions", len(subscriptions)).Int("dispatchers", len(dispatchers)).Msg("Updated notification config from main server")
+		return nil
+	}); err != nil {
 		log.Error().Err(err).Msg("Failed to handle notification config")
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 
-	log.Info().Int("subscriptions", len(subscriptions)).Int("dispatchers", len(dispatchers)).Msg("Updated notification config from main server")
 	return &pb.UpdateNotificationConfigResponse{}, nil
 }
 
 func (s *server) UpdateCloudConfig(ctx context.Context, req *pb.UpdateCloudConfigRequest) (*pb.UpdateCloudConfigResponse, error) {
-	if cc := req.CloudConfig; cc != nil && cc.ApiKey != "" {
+	cc := req.CloudConfig
+	empty := cc == nil || cc.ApiKey == ""
+	err := s.notificationConfigHandler.ApplyConfig(notification.CloudLinkConfig, req.Version, empty, func() error {
+		if empty {
+			s.notificationConfigHandler.ClearCloudDispatcher()
+			log.Info().Msg("Cleared cloud config from main server")
+			return nil
+		}
 		var expiresAt *time.Time
 		if cc.ExpiresAt != nil {
 			t := cc.ExpiresAt.AsTime()
@@ -766,17 +783,18 @@ func (s *server) UpdateCloudConfig(ctx context.Context, req *pb.UpdateCloudConfi
 		}
 		d, err := dispatcher.NewCloudDispatcher("Dozzle Cloud", cc.ApiKey, cc.Prefix, expiresAt)
 		if err != nil {
-			log.Error().Err(err).Msg("Failed to create cloud dispatcher from broadcast config")
-			return nil, status.Error(codes.Internal, err.Error())
+			return err
 		}
 		s.notificationConfigHandler.SetCloudDispatcher(d)
 		// After SetCloudDispatcher, which rebuilds the stored config from the
 		// dispatcher and so cannot carry this itself.
 		s.notificationConfigHandler.SetCloudStreamLogs(cc.StreamLogs)
 		log.Info().Msg("Updated cloud config from main server")
-	} else {
-		s.notificationConfigHandler.ClearCloudDispatcher()
-		log.Info().Msg("Cleared cloud config from main server")
+		return nil
+	})
+	if err != nil {
+		log.Error().Err(err).Msg("Failed to apply cloud config from broadcast")
+		return nil, status.Error(codes.Internal, err.Error())
 	}
 	return &pb.UpdateCloudConfigResponse{}, nil
 }

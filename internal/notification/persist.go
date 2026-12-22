@@ -25,27 +25,44 @@ type Persister struct {
 	Manager          *Manager
 	NotificationPath string
 	CloudPath        string
+	// VersionsPath turns on ConfigVersions. Set in swarm mode only.
+	VersionsPath string
 
 	mu          sync.RWMutex
 	cloudConfig *CloudConfig
+	versions    ConfigVersions
+	// savedVersions is what the files on disk hold, behind versions after a failed save.
+	savedVersions ConfigVersions
+	// Per ConfigKind.
+	saveFailed, loadFailed [2]bool
+	// applyMu makes a change and its version one step, whether it was made here or
+	// came from a peer.
+	applyMu sync.Mutex
 }
 
 // Load reads notification and cloud configs from disk and applies them to the
 // manager. Missing files are ignored; parse errors are logged and skipped.
 func (p *Persister) Load() {
+	defer p.loadVersions()
+
 	if file, err := os.Open(p.NotificationPath); err == nil {
 		defer file.Close()
 		if err := p.Manager.LoadConfig(file); err != nil {
+			p.loadFailed[RulesConfig] = true
 			log.Warn().Err(err).Msg("Could not load notification config")
 		} else {
 			log.Debug().Str("path", p.NotificationPath).Msg("Loaded notification config")
 		}
+	} else if !os.IsNotExist(err) {
+		p.loadFailed[RulesConfig] = true
+		log.Warn().Err(err).Msg("Could not open notification config")
 	}
 
 	if file, err := os.Open(p.CloudPath); err == nil {
 		defer file.Close()
 		cc, err := LoadCloudConfig(file)
 		if err != nil {
+			p.loadFailed[CloudLinkConfig] = true
 			log.Warn().Err(err).Msg("Could not load cloud config")
 			return
 		}
@@ -55,6 +72,7 @@ func (p *Persister) Load() {
 		p.applyCloudDispatcher(&cc)
 		log.Debug().Str("path", p.CloudPath).Msg("Loaded cloud config")
 	} else if !errors.Is(err, os.ErrNotExist) {
+		p.loadFailed[CloudLinkConfig] = true
 		log.Warn().Err(err).Msg("Could not open cloud config")
 	}
 }
@@ -64,8 +82,9 @@ func (p *Persister) Load() {
 var ErrSave = errors.New("could not save notification config")
 
 // SaveNotifications writes the manager's current notification config to disk.
-func (p *Persister) SaveNotifications() error {
+func (p *Persister) SaveNotifications() (err error) {
 	start := time.Now()
+	defer func() { p.noteSave(RulesConfig, err) }()
 	defer func() { log.Debug().Dur("took", time.Since(start)).Msg("Wrote notification config") }()
 
 	if err := ensureDir(p.NotificationPath); err != nil {
@@ -89,11 +108,13 @@ func (p *Persister) SaveCloud() {
 		return
 	}
 
-	if err := ensureDir(p.CloudPath); err != nil {
+	var err error
+	defer func() { p.noteSave(CloudLinkConfig, err) }()
+	if err = ensureDir(p.CloudPath); err != nil {
 		log.Error().Err(err).Msg("Could not create data directory")
 		return
 	}
-	if err := utils.WriteSecretFile(p.CloudPath, func(w io.Writer) error {
+	if err = utils.WriteSecretFile(p.CloudPath, func(w io.Writer) error {
 		return WriteCloudConfig(w, *cc)
 	}); err != nil {
 		log.Error().Err(err).Msg("Could not write cloud config")
@@ -138,9 +159,14 @@ func (p *Persister) RemoveCloudConfig() {
 	p.cloudConfig = nil
 	p.mu.Unlock()
 	p.Manager.ClearCloudDispatcher()
-	if err := os.Remove(p.CloudPath); err != nil && !os.IsNotExist(err) {
+	err := os.Remove(p.CloudPath)
+	if os.IsNotExist(err) {
+		err = nil
+	}
+	if err != nil {
 		log.Error().Err(err).Msg("Could not remove cloud config file")
 	}
+	p.noteSave(CloudLinkConfig, err)
 }
 
 func (p *Persister) applyCloudDispatcher(cc *CloudConfig) {

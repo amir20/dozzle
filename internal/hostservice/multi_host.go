@@ -56,12 +56,15 @@ type MultiHostService struct {
 	// listed an agent before it was removed cannot land after its config was
 	// cleared and hand the removed agent the rules and cloud key back.
 	configMu sync.Mutex
+	// pushConfig asks for this node's config to be sent to every node again.
+	pushConfig chan struct{}
 }
 
 func NewMultiHostService(manager ClientManager, timeout time.Duration) *MultiHostService {
 	m := &MultiHostService{
-		manager: manager,
-		timeout: timeout,
+		manager:    manager,
+		timeout:    timeout,
+		pushConfig: make(chan struct{}, 1),
 	}
 	m.agents, _ = manager.(agentAdder)
 
@@ -363,10 +366,10 @@ func (m *MultiHostService) clearAgentConfig(endpoint string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), min(m.timeout, 3*time.Second))
 	defer cancel()
-	if err := updater.UpdateNotificationConfig(ctx, nil, nil); err != nil {
+	if err := updater.UpdateNotificationConfig(ctx, nil, nil, m.persister.Version(notification.RulesConfig)); err != nil {
 		log.Debug().Err(err).Str("endpoint", endpoint).Msg("could not clear notification config on removed agent")
 	}
-	if err := updater.UpdateCloudConfig(ctx, nil); err != nil {
+	if err := updater.UpdateCloudConfig(ctx, nil, m.persister.Version(notification.CloudLinkConfig)); err != nil {
 		log.Debug().Err(err).Str("endpoint", endpoint).Msg("could not clear cloud config on removed agent")
 	}
 }
@@ -461,6 +464,11 @@ func (m *MultiHostService) StartNotificationManager(ctx context.Context, imageCh
 		NotificationPath: notification.DefaultNotificationConfigPath,
 		CloudPath:        notification.DefaultCloudConfigPath,
 	}
+	// Every swarm node pushes its config to the others, so they need to know
+	// whose is newest.
+	if _, ok := m.manager.(*SwarmClientManager); ok {
+		m.persister.VersionsPath = notification.DefaultVersionsPath
+	}
 
 	// Migrate old config format before loading (splits cloud into cloud.yml)
 	migration.MigrateCloudConfig(m.persister.NotificationPath, m.persister.CloudPath)
@@ -484,6 +492,11 @@ func (m *MultiHostService) StartNotificationManager(ctx context.Context, imageCh
 			select {
 			case <-ctx.Done():
 				return
+			case <-m.pushConfig:
+				// A node that just joined can reach us before we have looked it up.
+				m.manager.RetryAndList()
+				m.broadcastNotificationConfig()
+				m.broadcastCloudConfig()
 			case host := <-hostCh:
 				if host.Available {
 					log.Debug().Str("host", host.Name).Msg("New host available, broadcasting config")
@@ -497,11 +510,28 @@ func (m *MultiHostService) StartNotificationManager(ctx context.Context, imageCh
 	return nil
 }
 
-// saveNotificationConfig broadcasts even when the save fails, so agents match what this server now runs.
-func (m *MultiHostService) saveNotificationConfig() error {
-	err := m.persister.SaveNotifications()
-	m.broadcastNotificationConfig()
+// changeNotificationConfig broadcasts even when the save fails, so agents match what this server now runs.
+func (m *MultiHostService) changeNotificationConfig(change func() error) error {
+	changed := false
+	err := m.persister.Change(notification.RulesConfig, func() (bool, error) {
+		if err := change(); err != nil {
+			return false, err
+		}
+		changed = true
+		return true, m.persister.SaveNotifications()
+	})
+	if changed {
+		m.broadcastNotificationConfig()
+	}
 	return err
+}
+
+func (m *MultiHostService) changeCloudConfig(change func()) {
+	_ = m.persister.Change(notification.CloudLinkConfig, func() (bool, error) {
+		change()
+		return true, nil
+	})
+	m.broadcastCloudConfig()
 }
 
 // CloudConfig returns the current cloud config, or nil if not set.
@@ -517,8 +547,7 @@ func (m *MultiHostService) CloudConfig() *notification.CloudConfig {
 
 // SetCloudConfig sets the cloud config, creates the cloud dispatcher, and persists to disk.
 func (m *MultiHostService) SetCloudConfig(cc *notification.CloudConfig) {
-	m.persister.SetCloudConfig(cc)
-	m.broadcastCloudConfig()
+	m.changeCloudConfig(func() { m.persister.SetCloudConfig(cc) })
 }
 
 // SetCloudStreamLogs updates the bulk-log-streaming privacy flag on the cloud
@@ -528,8 +557,7 @@ func (m *MultiHostService) SetCloudConfig(cc *notification.CloudConfig) {
 // has to reach them: without the broadcast a user who turned streaming off saw
 // it stop on the hub while every agent kept sending.
 func (m *MultiHostService) SetCloudStreamLogs(enabled bool) {
-	m.persister.SetCloudStreamLogs(enabled)
-	m.broadcastCloudConfig()
+	m.changeCloudConfig(func() { m.persister.SetCloudStreamLogs(enabled) })
 }
 
 // ResetCloudDispatcherBreaker clears the cloud dispatcher's auth circuit breaker
@@ -541,14 +569,13 @@ func (m *MultiHostService) ResetCloudDispatcherBreaker() {
 // RemoveCloudConfig clears the cloud config, removes the cloud dispatcher, deletes the file,
 // and broadcasts the change to all agents so they stop sending to cloud.
 func (m *MultiHostService) RemoveCloudConfig() {
-	m.persister.RemoveCloudConfig()
-	m.broadcastCloudConfig()
+	m.changeCloudConfig(m.persister.RemoveCloudConfig)
 }
 
 // NotificationConfigUpdater is an interface for clients that support notification config updates
 type NotificationConfigUpdater interface {
-	UpdateNotificationConfig(ctx context.Context, subscriptions []types.SubscriptionConfig, dispatchers []types.DispatcherConfig) error
-	UpdateCloudConfig(ctx context.Context, cloudConfig *types.CloudConfig) error
+	UpdateNotificationConfig(ctx context.Context, subscriptions []types.SubscriptionConfig, dispatchers []types.DispatcherConfig, version *int64) error
+	UpdateCloudConfig(ctx context.Context, cloudConfig *types.CloudConfig, version *int64) error
 }
 
 // broadcastNotificationConfig sends current notification config to all agent clients
@@ -557,6 +584,9 @@ func (m *MultiHostService) broadcastNotificationConfig() {
 	// Held across read and send, so an older snapshot can never go out last.
 	m.configMu.Lock()
 	defer m.configMu.Unlock()
+	// Read before the config: a change in between then sends the new config under
+	// the old version, which peers skip, and never the old one under the new.
+	version := m.persister.Version(notification.RulesConfig)
 	notifSubs := m.notificationManager.Subscriptions()
 	notifDispatchers := m.notificationManager.Dispatchers()
 
@@ -599,7 +629,7 @@ func (m *MultiHostService) broadcastNotificationConfig() {
 			wg.Go(func() {
 				ctx, cancel := context.WithTimeout(context.Background(), m.timeout)
 				defer cancel()
-				if err := updater.UpdateNotificationConfig(ctx, subscriptions, dispatchers); err != nil {
+				if err := updater.UpdateNotificationConfig(ctx, subscriptions, dispatchers, version); err != nil {
 					log.Error().Err(err).Msg("Failed to broadcast notification config to agent")
 				}
 			})
@@ -613,6 +643,7 @@ func (m *MultiHostService) broadcastNotificationConfig() {
 func (m *MultiHostService) broadcastCloudConfig() {
 	m.configMu.Lock()
 	defer m.configMu.Unlock()
+	version := m.persister.Version(notification.CloudLinkConfig)
 	ncc := m.persister.CloudConfig()
 
 	var cc *types.CloudConfig
@@ -633,7 +664,7 @@ func (m *MultiHostService) broadcastCloudConfig() {
 			wg.Go(func() {
 				ctx, cancel := context.WithTimeout(context.Background(), m.timeout)
 				defer cancel()
-				if err := updater.UpdateCloudConfig(ctx, cc); err != nil {
+				if err := updater.UpdateCloudConfig(ctx, cc, version); err != nil {
 					log.Error().Err(err).Msg("Failed to broadcast cloud config to agent")
 				}
 			})
@@ -668,6 +699,12 @@ func (m *MultiHostService) SwarmNotificationHandler() *swarmNotificationHandler 
 		Manager:   m.notificationManager,
 		persister: m.persister,
 		notify:    m.cloudNotify,
+		push: func() {
+			select {
+			case m.pushConfig <- struct{}{}:
+			default:
+			}
+		},
 	}
 }
 
@@ -675,6 +712,20 @@ type swarmNotificationHandler struct {
 	*notification.Manager
 	persister *notification.Persister
 	notify    func()
+	push      func()
+}
+
+// ApplyConfig keeps the newest config of the two. Either way this node then
+// sends out its own: to correct a peer that is behind, such as one that just
+// joined, or, after taking a newer one, so the older config it last sent is not
+// what an agent gets replayed when it reconnects. Peers already on the same
+// version do nothing, which ends the exchange.
+func (h *swarmNotificationHandler) ApplyConfig(kind notification.ConfigKind, version *int64, empty bool, apply func() error) error {
+	applied, stale, err := h.persister.ApplyNewer(kind, version, empty, apply)
+	if applied || stale {
+		h.push()
+	}
+	return err
 }
 
 func (h *swarmNotificationHandler) HandleNotificationConfig(subscriptions []types.SubscriptionConfig, dispatchers []types.DispatcherConfig) error {
@@ -721,13 +772,18 @@ func (h *swarmNotificationHandler) ClearCloudDispatcher() {
 
 // AddSubscription adds a subscription to local manager and broadcasts to agents
 func (m *MultiHostService) AddSubscription(sub *notification.Subscription) error {
-	if err := m.notificationManager.AddSubscription(sub); err != nil {
-		return err
-	}
-	// Undo an add that never reached disk: a retried Save would otherwise leave
-	// one live duplicate rule per attempt. Agents never saw it, so no broadcast.
-	if err := m.persister.SaveNotifications(); err != nil {
-		m.notificationManager.RemoveSubscription(sub.ID)
+	if err := m.persister.Change(notification.RulesConfig, func() (bool, error) {
+		if err := m.notificationManager.AddSubscription(sub); err != nil {
+			return false, err
+		}
+		// Undo an add that never reached disk: a retried Save would otherwise leave
+		// one live duplicate rule per attempt. Agents never saw it, so no broadcast.
+		if err := m.persister.SaveNotifications(); err != nil {
+			m.notificationManager.RemoveSubscription(sub.ID)
+			return false, err
+		}
+		return true, nil
+	}); err != nil {
 		return err
 	}
 	m.broadcastNotificationConfig()
@@ -736,16 +792,24 @@ func (m *MultiHostService) AddSubscription(sub *notification.Subscription) error
 
 // RemoveSubscription removes a subscription from local manager and broadcasts to agents
 func (m *MultiHostService) RemoveSubscription(id int) error {
-	m.notificationManager.RemoveSubscription(id)
-	return m.saveNotificationConfig()
+	return m.changeNotificationConfig(func() error {
+		m.notificationManager.RemoveSubscription(id)
+		return nil
+	})
 }
 
 // AddDispatcher adds a dispatcher and returns its auto-generated ID
 func (m *MultiHostService) AddDispatcher(d dispatcher.Dispatcher) (int, error) {
-	id := m.notificationManager.AddDispatcher(d)
-	// Same as AddSubscription: a retry must not leave duplicates behind.
-	if err := m.persister.SaveNotifications(); err != nil {
-		m.notificationManager.RemoveDispatcher(id)
+	var id int
+	if err := m.persister.Change(notification.RulesConfig, func() (bool, error) {
+		id = m.notificationManager.AddDispatcher(d)
+		// Same as AddSubscription: a retry must not leave duplicates behind.
+		if err := m.persister.SaveNotifications(); err != nil {
+			m.notificationManager.RemoveDispatcher(id)
+			return false, err
+		}
+		return true, nil
+	}); err != nil {
 		return 0, err
 	}
 	m.broadcastNotificationConfig()
@@ -754,30 +818,28 @@ func (m *MultiHostService) AddDispatcher(d dispatcher.Dispatcher) (int, error) {
 
 // UpdateDispatcher updates a dispatcher by ID
 func (m *MultiHostService) UpdateDispatcher(id int, d dispatcher.Dispatcher) error {
-	m.notificationManager.UpdateDispatcher(id, d)
-	return m.saveNotificationConfig()
+	return m.changeNotificationConfig(func() error {
+		m.notificationManager.UpdateDispatcher(id, d)
+		return nil
+	})
 }
 
 // RemoveDispatcher removes a dispatcher by ID
 func (m *MultiHostService) RemoveDispatcher(id int) error {
-	m.notificationManager.RemoveDispatcher(id)
-	return m.saveNotificationConfig()
+	return m.changeNotificationConfig(func() error {
+		m.notificationManager.RemoveDispatcher(id)
+		return nil
+	})
 }
 
 // ReplaceSubscription replaces a subscription with new data
 func (m *MultiHostService) ReplaceSubscription(sub *notification.Subscription) error {
-	if err := m.notificationManager.ReplaceSubscription(sub); err != nil {
-		return err
-	}
-	return m.saveNotificationConfig()
+	return m.changeNotificationConfig(func() error { return m.notificationManager.ReplaceSubscription(sub) })
 }
 
 // UpdateSubscription updates a subscription with the provided fields
 func (m *MultiHostService) UpdateSubscription(id int, updates map[string]any) error {
-	if err := m.notificationManager.UpdateSubscription(id, updates); err != nil {
-		return err
-	}
-	return m.saveNotificationConfig()
+	return m.changeNotificationConfig(func() error { return m.notificationManager.UpdateSubscription(id, updates) })
 }
 
 // Subscriptions returns all subscriptions
