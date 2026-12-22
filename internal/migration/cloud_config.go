@@ -95,13 +95,13 @@ func MigrateCloudConfig(notificationsPath, cloudPath string) {
 	config.Dispatchers = remaining
 
 	// Write cloud.yml
-	if err := writeYAML(cloudPath, cloud); err != nil {
+	if err := writeYAML(cloudPath, cloud, utils.WriteSecretFile); err != nil {
 		log.Error().Err(err).Msg("Could not write cloud.yml")
 		return
 	}
 
 	// Rewrite notifications.yml
-	if err := writeYAML(notificationsPath, config); err != nil {
+	if err := writeYAML(notificationsPath, config, utils.WriteFile); err != nil {
 		log.Error().Err(err).Msg("Could not rewrite notifications.yml")
 		return
 	}
@@ -109,8 +109,8 @@ func MigrateCloudConfig(notificationsPath, cloudPath string) {
 	log.Info().Msg("Migration complete: created cloud.yml and updated notifications.yml")
 }
 
-func writeYAML(path string, v any) error {
-	return utils.WriteFile(path, func(w io.Writer) error {
+func writeYAML(path string, v any, writeFile func(string, func(io.Writer) error) error) error {
+	return writeFile(path, func(w io.Writer) error {
 		data, err := yaml.Marshal(v)
 		if err != nil {
 			return err

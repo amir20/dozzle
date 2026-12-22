@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -125,7 +126,7 @@ func (h *persistingNotificationHandler) persistCloudConfig(cc notification.Cloud
 		log.Error().Err(err).Msg("Could not create data directory for cloud config")
 		return
 	}
-	if err := utils.WriteFile("./data/cloud.yml", func(w io.Writer) error {
+	if err := utils.WriteSecretFile("./data/cloud.yml", func(w io.Writer) error {
 		return notification.WriteCloudConfig(w, cc)
 	}); err != nil {
 		log.Error().Err(err).Msg("Could not write cloud.yml on agent")
@@ -223,6 +224,8 @@ func (a *AgentCmd) Run(args Args, embeddedCerts embed.FS) error {
 				log.Info().Msg("Loaded cloud config from disk")
 			}
 		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		log.Warn().Err(err).Msg("Could not open cloud config on agent")
 	}
 
 	// Create a single-host MultiHostService so the cloud client has a

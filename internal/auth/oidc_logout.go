@@ -72,15 +72,7 @@ func (s idTokenStore) save(user, session, token string) error {
 		return err
 	}
 
-	// WriteFile goes through os.Create, which keeps an existing file's mode, so
-	// creating it first is what keeps someone's ID token from other local users.
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE, 0o600)
-	if err != nil {
-		return err
-	}
-	f.Close()
-
-	return utils.WriteFile(path, func(w io.Writer) error {
+	return utils.WriteSecretFile(path, func(w io.Writer) error {
 		_, err := io.WriteString(w, token)
 		return err
 	})
