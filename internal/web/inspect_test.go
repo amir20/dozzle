@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func doInspect(t *testing.T, enableShell bool) *httptest.ResponseRecorder {
+func doInspect(t *testing.T, enableShell bool, host string) *httptest.ResponseRecorder {
 	t.Helper()
 
 	m := new(MockedClient)
@@ -36,13 +36,15 @@ func doInspect(t *testing.T, enableShell bool) *httptest.ResponseRecorder {
 	req, err := http.NewRequest("GET", "/api/hosts/localhost/containers/123/inspect", nil)
 	require.NoError(t, err)
 
+	req.Host = host
+
 	rr := httptest.NewRecorder()
 	handler.ServeHTTP(rr, req)
 	return rr
 }
 
 func Test_handler_inspectContainer_reveals_env_with_shell(t *testing.T) {
-	rr := doInspect(t, true)
+	rr := doInspect(t, true, "localhost")
 
 	assert.Equal(t, http.StatusOK, rr.Code)
 	assert.JSONEq(t, `{
@@ -59,12 +61,21 @@ func Test_handler_inspectContainer_reveals_env_with_shell(t *testing.T) {
 // Without shell there is no other way to read the environment, so the values
 // never leave the server.
 func Test_handler_inspectContainer_hides_env_values_without_shell(t *testing.T) {
-	rr := doInspect(t, false)
+	rr := doInspect(t, false, "localhost")
 
 	assert.Equal(t, http.StatusOK, rr.Code)
 	assert.NotContains(t, rr.Body.String(), "hunter2")
 	assert.Contains(t, rr.Body.String(), `"envRevealed":false`)
 	assert.Contains(t, rr.Body.String(), `"key":"DB_PASS"`)
+}
+
+// Without login the shell refuses a public name, which is what a page using DNS
+// rebinding is loaded from. The values follow it.
+func Test_handler_inspectContainer_hides_env_values_on_a_public_host(t *testing.T) {
+	rr := doInspect(t, true, "evil.example.com")
+
+	assert.Equal(t, http.StatusOK, rr.Code)
+	assert.NotContains(t, rr.Body.String(), "hunter2")
 }
 
 func (m *MockedClient) InspectNetwork(ctx context.Context, name string) (container.Network, error) {

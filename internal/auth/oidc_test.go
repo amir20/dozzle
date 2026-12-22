@@ -264,6 +264,23 @@ func TestOIDCAuthRejectsAnInvalidFilter(t *testing.T) {
 	requireRejected(t, signIn(t, a))
 }
 
+// A filter that is not text names no container. Reading it as "no filter" would show
+// the user everything.
+func TestOIDCAuthRejectsAFilterThatIsNotText(t *testing.T) {
+	for _, filter := range []any{123, true, []any{123}, []any{"name=web", 123}} {
+		claims := keycloakClaims("shell")
+		claims["dozzle_filters"] = filter
+		a := oidcUserAuth(t, oidcUserServer{idToken: claims}, OIDCConfig{})
+		requireRejected(t, signIn(t, a))
+	}
+
+	// Some providers send an unset attribute as null.
+	claims := keycloakClaims("shell")
+	claims["dozzle_filters"] = nil
+	a := oidcUserAuth(t, oidcUserServer{idToken: claims}, OIDCConfig{})
+	require.NotNil(t, userFor(t, a, signIn(t, a)))
+}
+
 // Zitadel encodes project roles as an object keyed by role name.
 func TestOIDCAuthAcceptsObjectShapedRoles(t *testing.T) {
 	a := oidcUserAuth(t, oidcUserServer{idToken: map[string]any{
