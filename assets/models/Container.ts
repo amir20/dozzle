@@ -239,7 +239,7 @@ export class Container {
   public readonly memoryLimit: number;
   public group?: string;
   public isNew: boolean;
-  public readonly ports: string[];
+  public ports: string[];
   // bytes in the writable layer; undefined until the server has measured it
   public sizeRw?: number;
   public volumes: VolumeUsage[];
@@ -587,6 +587,8 @@ export class Container {
     this.health = c.health;
     this.startedAt = new Date(c.startedAt);
     this.finishedAt = new Date(c.finishedAt);
+    // Every payload knows the ports and leaves the field out when there are none.
+    this.ports = c.ports ?? [];
     if (c.sizeRw !== undefined) this.sizeRw = c.sizeRw;
     if (whole) {
       if (c.mountStats) this.updateMountStats(c.mountStats);

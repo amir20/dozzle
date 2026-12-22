@@ -1077,8 +1077,8 @@ function mergeItem(item: Item) {
 function askAssistant() {
   const q = trimmedQuery.value;
   // The chord works from any row, so it checks what the Ask row's presence
-  // would: no Ask among a container's actions or in the > commands scope.
-  if (!q || !askAvailable.value || drilled.value || scope.value === "commands") return;
+  // would: no Ask among a container's actions or in the > commands and : ports scopes.
+  if (!q || !askAvailable.value || drilled.value || scope.value === "commands" || scope.value === "ports") return;
   openPane();
   ask(q, view.value);
   close();
@@ -1086,7 +1086,7 @@ function askAssistant() {
 
 function runLogSearch() {
   const q = trimmedQuery.value;
-  if (!q) return;
+  if (!q || scope.value === "ports") return;
   // Not linked (or not streaming) yet: send the user where they can turn it on
   // rather than silently doing nothing.
   if (!cloudSearchAvailable.value) {

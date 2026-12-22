@@ -689,6 +689,14 @@ describe("applyJSON", () => {
     expect(c.startedAt.toISOString()).toBe("2026-01-02T00:00:00.000Z");
   });
 
+  test("takes the ports a container got when it started, and drops them again", () => {
+    const c = makeContainer();
+    c.applyJSON(json({ state: "running", ports: [":8080->80/tcp"] }));
+    expect(c.publishedPorts).toEqual([8080]);
+    c.applyJSON(json());
+    expect(c.publishedPorts).toEqual([]);
+  });
+
   test("a re-list keeps volumes and mount stats it does not carry", () => {
     const c = containerFixture({ volumes: [volume], mountStats: {} });
     c.applyJSON(json({ mountStats: { "/data": {} as never } }));
