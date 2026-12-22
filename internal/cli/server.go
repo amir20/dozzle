@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"crypto/hkdf"
 	"crypto/sha256"
 	"embed"
 	"fmt"
@@ -351,8 +352,11 @@ func sessionSecret(args Args, dir string, users map[string]*auth.User) []byte {
 		log.Warn().Int("minLength", minSharedSecret).Msg("Users may be signed out when another swarm node answers: sessions can only be shared with a password in users.yml or a long enough OAuth client secret")
 		return auth.SessionSecret(dir)
 	}
-	sum := sha256.Sum256(fmt.Appendf(nil, "dozzle swarm session %q", private))
-	return sum[:]
+	key, err := hkdf.Key(sha256.New, fmt.Appendf(nil, "%q", private), nil, "dozzle swarm session", sha256.Size)
+	if err != nil {
+		log.Fatal().Err(err).Msg("Could not derive the session secret")
+	}
+	return key
 }
 
 func fileExists(filename string) bool {
