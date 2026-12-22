@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"sync"
 	"sync/atomic"
 	"syscall"
 
@@ -46,6 +47,11 @@ type persistingNotificationHandler struct {
 	configPath  string
 	cloudConfig atomic.Pointer[notification.CloudConfig]
 	onCloudSet  func()
+
+	applyMu sync.Mutex
+	// swarmVersion is, per notification.ConfigKind, the version of the config in
+	// use when a swarm node sent it, else 0.
+	swarmVersion [2]int64
 }
 
 // CloudConfig returns the agent's currently active cloud config, or nil if
@@ -60,6 +66,28 @@ func (h *persistingNotificationHandler) setCloudConfig(cc *notification.CloudCon
 
 func (h *persistingNotificationHandler) GetNotificationStats() []types.SubscriptionStats {
 	return h.manager.GetNotificationStats()
+}
+
+// ApplyConfig takes what the hub sends, except a config older than one a swarm
+// node sent since this agent started: that comes from a node of the swarm that
+// just joined or was away. What the agent held before it started says nothing,
+// since it can have been moved to another hub.
+func (h *persistingNotificationHandler) ApplyConfig(kind notification.ConfigKind, version *int64, _ bool, apply func() error) error {
+	h.applyMu.Lock()
+	defer h.applyMu.Unlock()
+	incoming := int64(0)
+	if version != nil && *version >= 0 {
+		if *version < h.swarmVersion[kind] {
+			log.Info().Msg("Ignored an older config from a swarm node; if this agent moved to another swarm, restart it")
+			return nil
+		}
+		incoming = *version
+	}
+	if err := apply(); err != nil {
+		return err
+	}
+	h.swarmVersion[kind] = incoming
+	return nil
 }
 
 func (h *persistingNotificationHandler) HandleNotificationConfig(subscriptions []types.SubscriptionConfig, dispatchers []types.DispatcherConfig) error {

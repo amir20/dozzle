@@ -278,12 +278,12 @@ type configService struct {
 	cloudCleared        bool
 }
 
-func (s *configService) UpdateNotificationConfig(_ context.Context, subs []types.SubscriptionConfig, dispatchers []types.DispatcherConfig) error {
+func (s *configService) UpdateNotificationConfig(_ context.Context, subs []types.SubscriptionConfig, dispatchers []types.DispatcherConfig, _ *int64) error {
 	s.notificationCleared = len(subs) == 0 && len(dispatchers) == 0
 	return nil
 }
 
-func (s *configService) UpdateCloudConfig(_ context.Context, cc *types.CloudConfig) error {
+func (s *configService) UpdateCloudConfig(_ context.Context, cc *types.CloudConfig, _ *int64) error {
 	s.cloudCleared = cc == nil
 	return nil
 }

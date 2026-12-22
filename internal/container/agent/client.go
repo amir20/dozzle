@@ -901,7 +901,7 @@ func (c *Client) closed() bool {
 	return c.conn.GetState() == connectivity.Shutdown
 }
 
-func (c *Client) UpdateNotificationConfig(ctx context.Context, subscriptions []types.SubscriptionConfig, dispatchers []types.DispatcherConfig) error {
+func (c *Client) UpdateNotificationConfig(ctx context.Context, subscriptions []types.SubscriptionConfig, dispatchers []types.DispatcherConfig, version *int64) error {
 	pbSubs := make([]*pb.NotificationSubscription, len(subscriptions))
 	for i, sub := range subscriptions {
 		pbSubs[i] = &pb.NotificationSubscription{
@@ -934,12 +934,13 @@ func (c *Client) UpdateNotificationConfig(ctx context.Context, subscriptions []t
 	_, err := c.client.UpdateNotificationConfig(ctx, &pb.UpdateNotificationConfigRequest{
 		Subscriptions: pbSubs,
 		Dispatchers:   pbDispatchers,
+		Version:       version,
 	})
 	return err
 }
 
-func (c *Client) UpdateCloudConfig(ctx context.Context, cloudConfig *types.CloudConfig) error {
-	req := &pb.UpdateCloudConfigRequest{}
+func (c *Client) UpdateCloudConfig(ctx context.Context, cloudConfig *types.CloudConfig, version *int64) error {
+	req := &pb.UpdateCloudConfigRequest{Version: version}
 	if cloudConfig != nil {
 		req.CloudConfig = &pb.NotificationCloudConfig{
 			ApiKey:     cloudConfig.APIKey,

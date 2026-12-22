@@ -2767,6 +2767,10 @@ type UpdateNotificationConfigRequest struct {
 	state         protoimpl.MessageState      `protogen:"open.v1"`
 	Subscriptions []*NotificationSubscription `protobuf:"bytes,1,rep,name=subscriptions,proto3" json:"subscriptions,omitempty"`
 	Dispatchers   []*NotificationDispatcher   `protobuf:"bytes,2,rep,name=dispatchers,proto3" json:"dispatchers,omitempty"`
+	// When a person last changed this config, so swarm nodes can keep the newest
+	// copy: 0 for never, -1 from a server that is not part of a swarm, which is
+	// always obeyed. Unset from versions before this field.
+	Version       *int64 `protobuf:"varint,3,opt,name=version,proto3,oneof" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2815,6 +2819,13 @@ func (x *UpdateNotificationConfigRequest) GetDispatchers() []*NotificationDispat
 	return nil
 }
 
+func (x *UpdateNotificationConfigRequest) GetVersion() int64 {
+	if x != nil && x.Version != nil {
+		return *x.Version
+	}
+	return 0
+}
+
 type UpdateNotificationConfigResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -2852,8 +2863,12 @@ func (*UpdateNotificationConfigResponse) Descriptor() ([]byte, []int) {
 }
 
 type UpdateCloudConfigRequest struct {
-	state         protoimpl.MessageState   `protogen:"open.v1"`
-	CloudConfig   *NotificationCloudConfig `protobuf:"bytes,1,opt,name=cloudConfig,proto3" json:"cloudConfig,omitempty"`
+	state       protoimpl.MessageState   `protogen:"open.v1"`
+	CloudConfig *NotificationCloudConfig `protobuf:"bytes,1,opt,name=cloudConfig,proto3" json:"cloudConfig,omitempty"`
+	// When a person last changed this config, so swarm nodes can keep the newest
+	// copy: 0 for never, -1 from a server that is not part of a swarm, which is
+	// always obeyed. Unset from versions before this field.
+	Version       *int64 `protobuf:"varint,2,opt,name=version,proto3,oneof" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2893,6 +2908,13 @@ func (x *UpdateCloudConfigRequest) GetCloudConfig() *NotificationCloudConfig {
 		return x.CloudConfig
 	}
 	return nil
+}
+
+func (x *UpdateCloudConfigRequest) GetVersion() int64 {
+	if x != nil && x.Version != nil {
+		return *x.Version
+	}
+	return 0
 }
 
 type UpdateCloudConfigResponse struct {
@@ -3352,13 +3374,19 @@ const file_rpc_proto_rawDesc = "" +
 	"\x06resize\x18\x03 \x01(\v2\x17.protobuf.ResizePayloadH\x00R\x06resizeB\t\n" +
 	"\apayload\"1\n" +
 	"\x17ContainerAttachResponse\x12\x16\n" +
-	"\x06stdout\x18\x01 \x01(\fR\x06stdout\"\xaf\x01\n" +
+	"\x06stdout\x18\x01 \x01(\fR\x06stdout\"\xda\x01\n" +
 	"\x1fUpdateNotificationConfigRequest\x12H\n" +
 	"\rsubscriptions\x18\x01 \x03(\v2\".protobuf.NotificationSubscriptionR\rsubscriptions\x12B\n" +
-	"\vdispatchers\x18\x02 \x03(\v2 .protobuf.NotificationDispatcherR\vdispatchers\"\"\n" +
-	" UpdateNotificationConfigResponse\"_\n" +
+	"\vdispatchers\x18\x02 \x03(\v2 .protobuf.NotificationDispatcherR\vdispatchers\x12\x1d\n" +
+	"\aversion\x18\x03 \x01(\x03H\x00R\aversion\x88\x01\x01B\n" +
+	"\n" +
+	"\b_version\"\"\n" +
+	" UpdateNotificationConfigResponse\"\x8a\x01\n" +
 	"\x18UpdateCloudConfigRequest\x12C\n" +
-	"\vcloudConfig\x18\x01 \x01(\v2!.protobuf.NotificationCloudConfigR\vcloudConfig\"\x1b\n" +
+	"\vcloudConfig\x18\x01 \x01(\v2!.protobuf.NotificationCloudConfigR\vcloudConfig\x12\x1d\n" +
+	"\aversion\x18\x02 \x01(\x03H\x00R\aversion\x88\x01\x01B\n" +
+	"\n" +
+	"\b_version\"\x1b\n" +
 	"\x19UpdateCloudConfigResponse\"\x1d\n" +
 	"\x1bGetNotificationStatsRequest\"]\n" +
 	"\x1cGetNotificationStatsResponse\x12=\n" +
@@ -3603,6 +3631,8 @@ func file_rpc_proto_init() {
 		(*ContainerAttachRequest_Stdin)(nil),
 		(*ContainerAttachRequest_Resize)(nil),
 	}
+	file_rpc_proto_msgTypes[49].OneofWrappers = []any{}
+	file_rpc_proto_msgTypes[51].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
