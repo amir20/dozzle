@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -295,6 +297,57 @@ func Test_mcpOAuth_refresh(t *testing.T) {
 	})
 	require.NoError(t, err)
 	resp.Body.Close()
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+}
+
+// A code approved before a password change must not be exchanged for tokens that
+// outlive it.
+func Test_mcpOAuth_usersReloadRevokesPendingCode(t *testing.T) {
+	users := func(password string) []byte {
+		return []byte("users:\n  amir:\n    password: \"" + password + "\"\n")
+	}
+	path := filepath.Join(t.TempDir(), "users.yml")
+	require.NoError(t, os.WriteFile(path, users("$2a$04$gma4F9WIu3g1ILzyj5Xvv.3sBkbmX20wDHNE.1oNw0mJvB9G.Vb0C"), 0o600))
+	db, err := auth.ReadUsersFromFile(path)
+	require.NoError(t, err)
+
+	server := httptest.NewServer(createHandler(nil, nil, Config{
+		Base:          "/",
+		EnableMCP:     true,
+		Authorization: Authorization{Provider: SIMPLE, Authorizer: auth.NewSimpleAuth(db, time.Hour, testSecret)},
+	}))
+	defer server.Close()
+
+	reg, err := http.Post(server.URL+"/api/oauth/register", "application/json",
+		strings.NewReader(`{"client_name":"x","redirect_uris":["http://127.0.0.1:1/callback"]}`))
+	require.NoError(t, err)
+	var registered map[string]any
+	require.NoError(t, json.NewDecoder(reg.Body).Decode(&registered))
+	reg.Body.Close()
+	clientID := registered["client_id"].(string)
+
+	verifier := "a-verifier-that-is-long-enough-to-be-a-real-pkce-verifier-123"
+	q := approve(t, server.URL, sessionToken(t, server.URL), server.URL+"/mcp/authorize?"+url.Values{
+		"response_type":         {"code"},
+		"client_id":             {clientID},
+		"redirect_uri":          {"http://127.0.0.1:1/callback"},
+		"code_challenge":        {pkceChallenge(verifier)},
+		"code_challenge_method": {"S256"},
+	}.Encode(), true)
+
+	require.NoError(t, os.WriteFile(path, users("$2a$04$"+strings.Repeat("a", 53)), 0o600))
+	later := time.Now().Add(time.Minute)
+	require.NoError(t, os.Chtimes(path, later, later))
+
+	resp, err := http.PostForm(server.URL+"/api/oauth/token", url.Values{
+		"grant_type":    {"authorization_code"},
+		"code":          {q.Get("code")},
+		"client_id":     {clientID},
+		"redirect_uri":  {"http://127.0.0.1:1/callback"},
+		"code_verifier": {verifier},
+	})
+	require.NoError(t, err)
+	defer resp.Body.Close()
 	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 }
 

@@ -59,7 +59,9 @@ type Server struct {
 }
 
 type pendingCode struct {
-	identity    map[string]any
+	identity map[string]any
+	// session is the session JWT the user approved with. See issue.
+	session     string
 	clientID    string
 	redirectURI string
 	challenge   string

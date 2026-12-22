@@ -63,11 +63,12 @@ func (s *Server) exchangeCode(w http.ResponseWriter, r *http.Request, c client) 
 		return
 	}
 
-	s.issue(w, code.identity, c.ID, code.resource, s.now())
+	s.issue(w, code.session, code.identity, c.ID, code.resource, s.now())
 }
 
 func (s *Server) refresh(w http.ResponseWriter, r *http.Request, c client) {
-	claims, err := s.tokens.VerifyToken(r.PostForm.Get("refresh_token"))
+	token := r.PostForm.Get("refresh_token")
+	claims, err := s.tokens.VerifyToken(token)
 	if err != nil || claims["token_use"] != tokenUseRefresh || claims["client_id"] != c.ID {
 		writeError(w, http.StatusBadRequest, "invalid_grant", "the refresh token is invalid or expired")
 		return
@@ -89,13 +90,14 @@ func (s *Server) refresh(w http.ResponseWriter, r *http.Request, c client) {
 		return
 	}
 
-	s.issue(w, identityClaims(claims), c.ID, audience[0], authTime)
+	s.issue(w, token, identityClaims(claims), c.ID, audience[0], authTime)
 }
 
 // issue mints a new access and refresh token pair. authTime is when the user
 // approved the client, carried across refreshes so the refresh token's absolute
-// lifetime never moves.
-func (s *Server) issue(w http.ResponseWriter, identity map[string]any, clientID, resource string, authTime time.Time) {
+// lifetime never moves. grant is the token the pair is issued on the strength of:
+// the session that approved the client, or the refresh token being used.
+func (s *Server) issue(w http.ResponseWriter, grant string, identity map[string]any, clientID, resource string, authTime time.Time) {
 	// A user removed from users.yml since, or a session that no longer names
 	// anyone, gets nothing.
 	if s.tokens.UserFromClaims(identity) == nil {
@@ -136,6 +138,13 @@ func (s *Server) issue(w http.ResponseWriter, identity map[string]any, clientID,
 	if err != nil {
 		log.Error().Err(err).Msg("Could not sign an MCP refresh token")
 		writeError(w, http.StatusInternalServerError, "server_error", "")
+		return
+	}
+
+	// Checked after signing: if users.yml was edited since the grant was made, the
+	// pair above may be on the new key, and a revoked grant must not get one.
+	if _, err := s.tokens.VerifyToken(grant); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_grant", "the session was signed out, approve the client again")
 		return
 	}
 

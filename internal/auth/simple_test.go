@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -412,4 +413,35 @@ func TestUsersReloadRevokesSessions(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Requests keep arriving while users.yml is rewritten, so run under -race.
+func TestUsersReloadIsSafeUnderConcurrentRequests(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "users.yml")
+	write := func(github string) {
+		require.NoError(t, os.WriteFile(path, []byte("users:\n  alice:\n    github: "+github+"\n"), 0o600))
+	}
+	write("before")
+	db, err := ReadUsersFromFile(path)
+	require.NoError(t, err)
+	a := NewSimpleAuth(db, time.Hour, testSecret)
+	old, err := a.SignToken(map[string]any{"username": "alice"})
+	require.NoError(t, err)
+
+	write("after")
+	later := time.Now().Add(time.Minute)
+	require.NoError(t, os.Chtimes(path, later, later))
+
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			for range 20 {
+				a.find("alice")
+				if _, err := a.VerifyToken(old); err == nil {
+					t.Error("the old token verified after the edit")
+				}
+			}
+		})
+	}
+	wg.Wait()
 }

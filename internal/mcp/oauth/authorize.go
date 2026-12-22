@@ -178,8 +178,15 @@ func (s *Server) Decide(w http.ResponseWriter, r *http.Request) {
 		resource = s.resource(r)
 	}
 
+	// Same order as the session middleware, so this is the token it accepted.
+	session := jwtauth.TokenFromHeader(r)
+	if session == "" {
+		session = jwtauth.TokenFromCookie(r)
+	}
+
 	code, err := s.saveCode(pendingCode{
 		identity:    identityClaims(claims),
+		session:     session,
 		clientID:    c.ID,
 		redirectURI: req.RedirectURI,
 		challenge:   req.CodeChallenge,
