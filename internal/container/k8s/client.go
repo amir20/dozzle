@@ -1061,6 +1061,8 @@ func (k *Client) ContainerAttach(ctx context.Context, id string) (*container.Exe
 	}
 
 	go func() {
+		// Ends the reader's copy, which otherwise waits forever once the stream is over.
+		defer stdoutWriter.Close()
 		err := exec.StreamWithContext(ctx, remotecommand.StreamOptions{
 			Stdin:             stdinReader,
 			Stdout:            stdoutWriter,
@@ -1139,6 +1141,8 @@ func (k *Client) ContainerExec(ctx context.Context, id string, cmd []string) (*c
 	}
 
 	go func() {
+		// Ends the reader's copy, which otherwise waits forever once the stream is over.
+		defer stdoutWriter.Close()
 		err := exec.StreamWithContext(ctx, remotecommand.StreamOptions{
 			Stdin:             stdinReader,
 			Stdout:            stdoutWriter,
