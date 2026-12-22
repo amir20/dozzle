@@ -8,11 +8,13 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/amir20/dozzle/internal/auth"
+	"github.com/amir20/dozzle/internal/notification/dispatcher"
 	"github.com/amir20/dozzle/internal/profile"
 	"github.com/rs/zerolog/log"
 )
@@ -77,11 +79,20 @@ func refuseNonPublicAddress(network, address string, _ syscall.RawConn) error {
 	if err != nil {
 		return err
 	}
-	ip = ip.Unmap()
-	if !ip.IsGlobalUnicast() || ip.IsPrivate() || cgnat.Contains(ip) {
+	// NAT64, 6to4 and the like count as global unicast but can route to the IPv4
+	// address they carry, so that address has to be public too.
+	if isNonPublic(ip) || slices.ContainsFunc(dispatcher.EmbeddedIPv4(ip.AsSlice()), func(v4 net.IP) bool {
+		embedded, ok := netip.AddrFromSlice(v4)
+		return !ok || isNonPublic(embedded)
+	}) {
 		return errPrivateAddress
 	}
 	return nil
+}
+
+func isNonPublic(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	return !ip.IsGlobalUnicast() || ip.IsPrivate() || cgnat.Contains(ip)
 }
 
 func (h *handler) avatar(w http.ResponseWriter, r *http.Request) {

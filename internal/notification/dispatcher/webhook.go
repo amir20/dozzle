@@ -40,7 +40,7 @@ func isBlockedIP(ip net.IP) bool {
 	// IPv4-translated) embed an arbitrary IPv4 address that none of the checks
 	// above look at. Unwrap and re-check the embedded address so 2002:7f00:1::1
 	// is treated as 127.0.0.1.
-	return slices.ContainsFunc(embeddedIPv4(ip), isBlockedBaseIP)
+	return slices.ContainsFunc(EmbeddedIPv4(ip), isBlockedBaseIP)
 }
 
 func isBlockedBaseIP(ip net.IP) bool {
@@ -64,10 +64,10 @@ func isBlockedBaseIP(ip net.IP) bool {
 	return false
 }
 
-// embeddedIPv4 returns the IPv4 addresses carried inside an IPv6 transition
+// EmbeddedIPv4 returns the IPv4 addresses carried inside an IPv6 transition
 // address, or nil when the address carries none. Teredo yields two: the relay
 // server and the (obfuscated) client; an ISATAP interface ID adds one more.
-func embeddedIPv4(ip net.IP) []net.IP {
+func EmbeddedIPv4(ip net.IP) []net.IP {
 	if ip.To4() != nil {
 		return nil
 	}

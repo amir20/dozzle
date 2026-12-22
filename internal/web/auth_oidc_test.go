@@ -184,3 +184,28 @@ func Test_picture_client_refuses_private_addresses(t *testing.T) {
 	}
 	assert.NoError(t, refuseNonPublicAddress("tcp", "140.82.112.3:443", nil))
 }
+
+// IPv6 transition addresses are global unicast, but the network can deliver them
+// to the IPv4 address they carry.
+func Test_picture_client_checks_embedded_ipv4(t *testing.T) {
+	for name, addr := range map[string]string{
+		"nat64":            "[64:ff9b::a00:5]:443",
+		"nat64 cgnat":      "[64:ff9b::6440:1]:443",
+		"nat64 link-local": "[64:ff9b::a9fe:a9fe]:443",
+		"nat64 local-use":  "[64:ff9b:1::808:808]:443",
+		"6to4":             "[2002:a00:5::1]:443",
+		"6to4 loopback":    "[2002:7f00:1::1]:443",
+		"teredo client":    "[2001:0:808:808::f5ff:fffa]:443",
+		"isatap":           "[2606:4700::5efe:a00:5]:443",
+		"ipv4-compatible":  "[::a00:5]:443",
+		"ipv4-translated":  "[::ffff:0:a00:5]:443",
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.ErrorIs(t, refuseNonPublicAddress("tcp", addr, nil), errPrivateAddress)
+		})
+	}
+
+	// DNS64 networks reach every public IPv4 host this way.
+	assert.NoError(t, refuseNonPublicAddress("tcp", "[64:ff9b::8c52:7003]:443", nil))
+	assert.NoError(t, refuseNonPublicAddress("tcp", "[2606:4700::1111]:443", nil))
+}
