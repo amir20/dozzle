@@ -58,6 +58,8 @@ type MultiHostService struct {
 	configMu sync.Mutex
 	// pushConfig asks for this node's config to be sent to every node again.
 	pushConfig chan struct{}
+	// findNodes asks for a look at which swarm nodes there are now.
+	findNodes chan struct{}
 }
 
 func NewMultiHostService(manager ClientManager, timeout time.Duration) *MultiHostService {
@@ -65,6 +67,7 @@ func NewMultiHostService(manager ClientManager, timeout time.Duration) *MultiHos
 		manager:    manager,
 		timeout:    timeout,
 		pushConfig: make(chan struct{}, 1),
+		findNodes:  make(chan struct{}, 1),
 	}
 	m.agents, _ = manager.(agentAdder)
 
@@ -487,11 +490,32 @@ func (m *MultiHostService) StartNotificationManager(ctx context.Context, imageCh
 	// Re-broadcast when new agents connect so they receive the current config
 	hostCh := make(chan container.Host, 1)
 	m.manager.Subscribe(ctx, hostCh)
+	// Swarm nodes only find each other when asked to. Without this a node nobody
+	// opens the UI on is left out of every change, and a new one never gets the
+	// config at all. A node found here arrives on hostCh.
+	var tick, ask <-chan time.Time
+	askUntil := time.Now().Add(time.Minute)
+	if _, ok := m.manager.(*SwarmClientManager); ok {
+		tick = time.Tick(findNodesInterval)
+		ask = time.Tick(askInterval)
+		m.findNodesNow()
+	}
 	go func() {
 		for {
 			select {
 			case <-ctx.Done():
 				return
+			case <-tick:
+				m.manager.RetryAndList()
+			case <-ask:
+				if time.Now().After(askUntil) || (*m.persister.Version(notification.RulesConfig) != 0 && *m.persister.Version(notification.CloudLinkConfig) != 0) {
+					ask = nil
+					continue
+				}
+				m.broadcastNotificationConfig()
+				m.broadcastCloudConfig()
+			case <-m.findNodes:
+				m.manager.RetryAndList()
 			case <-m.pushConfig:
 				// A node that just joined can reach us before we have looked it up.
 				m.manager.RetryAndList()
@@ -500,6 +524,9 @@ func (m *MultiHostService) StartNotificationManager(ctx context.Context, imageCh
 			case host := <-hostCh:
 				if host.Available {
 					log.Debug().Str("host", host.Name).Msg("New host available, broadcasting config")
+					// Nodes found together arrive one by one, and each broadcast goes to all
+					// of them.
+					drainHosts(ctx, hostCh, hostSettle)
 					m.broadcastNotificationConfig()
 					m.broadcastCloudConfig()
 				}
@@ -508,6 +535,55 @@ func (m *MultiHostService) StartNotificationManager(ctx context.Context, imageCh
 	}()
 
 	return nil
+}
+
+// findNodesInterval is how long a swarm node can miss one that joined. Each round
+// is one DNS lookup, plus a dial to any node not known yet. A var so tests need
+// not wait.
+var findNodesInterval = time.Minute
+
+// askInterval is how often a node without a config asks the others for theirs in
+// its first minute. They can miss the first time: with a healthcheck, a task is
+// only in tasks.<service> once it is healthy, and until then they can't answer. A
+// change made here meanwhile would replace the config of the whole swarm.
+var askInterval = 5 * time.Second
+
+// hostSettle is how long to wait for the rest of the nodes found together.
+const hostSettle = 100 * time.Millisecond
+
+func drainHosts(ctx context.Context, hosts <-chan container.Host, wait time.Duration) {
+	settled := time.After(wait)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-settled:
+			return
+		case <-hosts:
+		}
+	}
+}
+
+// configTargets is who gets a config of this version. Version 0 is one nobody ever
+// set on this node. Other nodes answer it with theirs, which is how a new node gets
+// the config, but those not updated yet would take it as a removal and drop theirs.
+func (m *MultiHostService) configTargets(version *int64) []container.ClientService {
+	if swarm, ok := m.manager.(*SwarmClientManager); ok && *version == 0 {
+		return swarm.listWithVersions()
+	}
+	return m.manager.List()
+}
+
+// findNodesNow also runs after each change, so it reaches nodes this one has not
+// met since it started. Outside a swarm agents are redialed on their own.
+func (m *MultiHostService) findNodesNow() {
+	if _, ok := m.manager.(*SwarmClientManager); !ok {
+		return
+	}
+	select {
+	case m.findNodes <- struct{}{}:
+	default:
+	}
 }
 
 // changeNotificationConfig broadcasts even when the save fails, so agents match what this server now runs.
@@ -522,6 +598,7 @@ func (m *MultiHostService) changeNotificationConfig(change func() error) error {
 	})
 	if changed {
 		m.broadcastNotificationConfig()
+		m.findNodesNow()
 	}
 	return err
 }
@@ -532,6 +609,7 @@ func (m *MultiHostService) changeCloudConfig(change func()) {
 		return true, nil
 	})
 	m.broadcastCloudConfig()
+	m.findNodesNow()
 }
 
 // CloudConfig returns the current cloud config, or nil if not set.
@@ -624,7 +702,7 @@ func (m *MultiHostService) broadcastNotificationConfig() {
 	}
 
 	var wg sync.WaitGroup
-	for _, client := range m.manager.List() {
+	for _, client := range m.configTargets(version) {
 		if updater, ok := client.(NotificationConfigUpdater); ok {
 			wg.Go(func() {
 				ctx, cancel := context.WithTimeout(context.Background(), m.timeout)
@@ -658,7 +736,7 @@ func (m *MultiHostService) broadcastCloudConfig() {
 
 	var count int
 	var wg sync.WaitGroup
-	for _, client := range m.manager.List() {
+	for _, client := range m.configTargets(version) {
 		if updater, ok := client.(NotificationConfigUpdater); ok {
 			count++
 			wg.Go(func() {
@@ -787,6 +865,7 @@ func (m *MultiHostService) AddSubscription(sub *notification.Subscription) error
 		return err
 	}
 	m.broadcastNotificationConfig()
+	m.findNodesNow()
 	return nil
 }
 
@@ -813,6 +892,7 @@ func (m *MultiHostService) AddDispatcher(d dispatcher.Dispatcher) (int, error) {
 		return 0, err
 	}
 	m.broadcastNotificationConfig()
+	m.findNodesNow()
 	return id, nil
 }
 

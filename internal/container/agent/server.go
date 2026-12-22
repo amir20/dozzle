@@ -331,6 +331,7 @@ func (s *server) HostInfo(ctx context.Context, in *pb.HostInfoRequest) (*pb.Host
 		DockerVersion:   host.DockerVersion,
 		Runtime:         host.Runtime,
 		AgentVersion:    s.version,
+		ConfigVersions:  true,
 		ActionsDisabled: s.restrictions.DisableActions,
 		ShellDisabled:   s.restrictions.DisableShell,
 	}

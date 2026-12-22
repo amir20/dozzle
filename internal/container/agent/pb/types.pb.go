@@ -1149,8 +1149,11 @@ type Host struct {
 	// allowing both.
 	ActionsDisabled bool `protobuf:"varint,23,opt,name=actionsDisabled,proto3" json:"actionsDisabled,omitempty"`
 	ShellDisabled   bool `protobuf:"varint,24,opt,name=shellDisabled,proto3" json:"shellDisabled,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Set by a Dozzle that reads the version on a config update. An older one
+	// leaves it unset, and takes an empty config as a removal.
+	ConfigVersions bool `protobuf:"varint,25,opt,name=configVersions,proto3" json:"configVersions,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Host) Reset() {
@@ -1347,6 +1350,13 @@ func (x *Host) GetActionsDisabled() bool {
 func (x *Host) GetShellDisabled() bool {
 	if x != nil {
 		return x.ShellDisabled
+	}
+	return false
+}
+
+func (x *Host) GetConfigVersions() bool {
+	if x != nil {
+		return x.ConfigVersions
 	}
 	return false
 }
@@ -1957,7 +1967,7 @@ const file_types_proto_rawDesc = "" +
 	"\tcontainer\x18\x06 \x01(\v2\x13.protobuf.ContainerR\tcontainer\x1aB\n" +
 	"\x14ActorAttributesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xba\x06\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xe2\x06\n" +
 	"\x04Host\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -1983,7 +1993,8 @@ const file_types_proto_rawDesc = "" +
 	"\x05disks\x18\x15 \x03(\v2\x0e.protobuf.DiskR\x05disks\x127\n" +
 	"\vreclaimable\x18\x16 \x01(\v2\x15.protobuf.ReclaimableR\vreclaimable\x12(\n" +
 	"\x0factionsDisabled\x18\x17 \x01(\bR\x0factionsDisabled\x12$\n" +
-	"\rshellDisabled\x18\x18 \x01(\bR\rshellDisabled\x1a9\n" +
+	"\rshellDisabled\x18\x18 \x01(\bR\rshellDisabled\x12&\n" +
+	"\x0econfigVersions\x18\x19 \x01(\bR\x0econfigVersions\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xf1\x01\n" +

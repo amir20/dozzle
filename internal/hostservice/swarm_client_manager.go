@@ -40,6 +40,8 @@ type SwarmClientManager struct {
 type swarmPeer struct {
 	endpoint string
 	closer   io.Closer
+	// configVersions is Host.ConfigVersions, as of when the node was found.
+	configVersions bool
 }
 
 func localIPs() []string {
@@ -213,7 +215,7 @@ func (m *SwarmClientManager) RetryAndList() ([]container.ClientService, []error)
 		}
 
 		m.clients[r.host.ID] = r.service
-		m.peers[r.host.ID] = swarmPeer{endpoint: endpoints[i], closer: r.closer}
+		m.peers[r.host.ID] = swarmPeer{endpoint: endpoints[i], closer: r.closer, configVersions: r.host.ConfigVersions}
 		log.Info().Str("endpoint", endpoints[i]).Str("id", r.host.ID).Str("name", r.host.Name).Msg("added new swarm agent")
 		added = append(added, r.host)
 	}
@@ -245,6 +247,20 @@ func (m *SwarmClientManager) List() []container.ClientService {
 	clients := slices.AppendSeq(make([]container.ClientService, 0, len(m.clients)), maps.Values(m.clients))
 
 	return append(agents, clients...)
+}
+
+// listWithVersions is List without the nodes that don't read config versions yet.
+func (m *SwarmClientManager) listWithVersions() []container.ClientService {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	clients := m.agentManager.List()
+	for id, peer := range m.peers {
+		if peer.configVersions {
+			clients = append(clients, m.clients[id])
+		}
+	}
+	return clients
 }
 
 func (m *SwarmClientManager) Find(id string) (container.ClientService, bool) {
