@@ -1,7 +1,7 @@
 ---
 title: 远程主机配置
 description: 通过 TLS 或 Docker Socket Proxy 将 Dozzle 连接到远程 Docker 主机并为每台主机添加标签，不过现在更推荐使用代理。
-sourceHash: db7e4da08042
+sourceHash: da8411961af5
 ---
 
 # 远程主机配置
@@ -84,12 +84,12 @@ services:
 
 ## 为主机添加标签
 
-`--remote-host` 支持在连接字符串后面用 `|` 追加主机标签。例如 `--remote-host tcp://123.1.1.1:2375|foobar.com` 会在界面中使用 foobar.com 作为标签。下面是使用 CLI 或 compose 的完整示例：
+`--remote-host` 支持在连接字符串后面用 `|` 追加主机标签。例如 `--remote-host "tcp://123.1.1.1:2375|foobar.com"` 会在界面中使用 foobar.com 作为标签。下面是使用 CLI 或 compose 的完整示例：
 
 ::: code-group
 
 ```sh
-docker run --volume=/var/run/docker.sock:/var/run/docker.sock -p 8080:8080 amir20/dozzle --remote-host tcp://123.1.1.1:2375|foobar.com
+docker run --volume=/var/run/docker.sock:/var/run/docker.sock -p 8080:8080 amir20/dozzle --remote-host "tcp://123.1.1.1:2375|foobar.com"
 ```
 
 ```yaml [docker-compose.yml]
