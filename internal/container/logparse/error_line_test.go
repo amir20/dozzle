@@ -55,6 +55,8 @@ var errorLineCorpus = []string{
 	"2026-10-08 19:37:00.681 UTC [61] PANIC:  could not write to file",
 	`{"level" : 50,"msg":"spaced colon pino"}`,
 	"{\"level\":\t50,\"msg\":\"tab pino\"}",
+	"worker\tjob done\t{\"level\":50}",
+	" {\"level\":50,\"msg\":\"leading space pino\"}",
 	// Not errors.
 	"INFO: all good",
 	"WARN: careful",
@@ -63,6 +65,7 @@ var errorLineCorpus = []string{
 	"GET /v1/orders 200 18ms",
 	`{"level":30,"msg":"pino info"}`,
 	`{"level":40,"msg":"pino warn"}`,
+	"worker\tjob done\t{\"level\":30}",
 	`{"message":"slow","level":300,"level_name":"WARNING"}`,
 	`{"severityNumber":9,"body":"otel info"}`,
 	"level=info msg=logfmt",
