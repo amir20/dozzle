@@ -481,8 +481,15 @@ export class Container {
       const { rule, entrypoints, tls } = routers.get(name)!;
       if (!rule) continue;
       const secure = tls || /(^|,)\s*(websecure|https)\s*(,|$)/i.test(entrypoints ?? "");
-      const path = rule.match(/\bPath(?:Prefix)?\(`([^`]+)`\)/)?.[1] ?? "";
-      for (const [, hosts] of rule.matchAll(/\bHost\(([^)]*)\)/g)) {
+      // A negated matcher names what the router refuses, so it never forms the
+      // suggested address: `!Host(...)` is an excluded host and `!PathPrefix(...)`
+      // is a path that does not reach this container.
+      const negated = (index: number) => rule.slice(0, index).trimEnd().endsWith("!");
+      const pathMatch = [...rule.matchAll(/\bPath(?:Prefix)?\(`([^`]+)`\)/g)].find((m) => !negated(m.index));
+      const path = pathMatch?.[1] ?? "";
+      for (const match of rule.matchAll(/\bHost\(([^)]*)\)/g)) {
+        if (negated(match.index)) continue;
+        const hosts = match[1];
         for (const [, host] of hosts.matchAll(/`([^`]+)`/g)) {
           urls.add(`${secure ? "https" : "http"}://${host}${path === "/" ? "" : path}`);
         }
