@@ -138,8 +138,11 @@ func TestStreamLogsReopensAfterAKubeletError(t *testing.T) {
 	t.Cleanup(func() { reopenWait = 3 * time.Second })
 
 	var opens atomic.Int32
+	var retried atomic.Int64 // when the last empty reopen came
+	start := time.Now()
 	service := newTestService(t, runningPod("web", nil), func(w http.ResponseWriter, r *http.Request) {
 		if opens.Add(1) <= 5 {
+			retried.Store(int64(time.Since(start)))
 			io.WriteString(w, "2026-01-01T00:00:00.1Z one\nfailed to create fsnotify watcher: too many open files\n")
 			return
 		}
@@ -166,6 +169,7 @@ func TestStreamLogsReopensAfterAKubeletError(t *testing.T) {
 		}
 		return len(got) > 0 && strings.Contains(got[len(got)-1], "two")
 	}, 5*time.Second, time.Millisecond)
+	assert.Greater(t, time.Duration(retried.Load()), 140*time.Millisecond, "waits 10, 20, 40 and 80ms")
 	// The first line with the error grouped under it, then the new line.
 	assert.Len(t, got, 2, "%q", got)
 }
