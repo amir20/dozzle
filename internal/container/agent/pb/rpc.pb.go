@@ -1316,10 +1316,12 @@ func (*ScaleServiceResponse) Descriptor() ([]byte, []int) {
 }
 
 // UpdateServiceRequest starts a swarm service's tasks again, on what its image tag
-// is now. Any host but a manager of that swarm answers FAILED_PRECONDITION.
+// is now. Any host but a manager of that swarm answers FAILED_PRECONDITION,
+// and INVALID_ARGUMENT means its stack file pins it. check only asks if it could.
 type UpdateServiceRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Check         bool                   `protobuf:"varint,2,opt,name=check,proto3" json:"check,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1359,6 +1361,13 @@ func (x *UpdateServiceRequest) GetId() string {
 		return x.Id
 	}
 	return ""
+}
+
+func (x *UpdateServiceRequest) GetCheck() bool {
+	if x != nil {
+		return x.Check
+	}
+	return false
 }
 
 type UpdateServiceResponse struct {
@@ -3362,9 +3371,10 @@ const file_rpc_proto_rawDesc = "" +
 	"\x13ScaleServiceRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\breplicas\x18\x02 \x01(\x04R\breplicas\"\x16\n" +
-	"\x14ScaleServiceResponse\"&\n" +
+	"\x14ScaleServiceResponse\"<\n" +
 	"\x14UpdateServiceRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\x17\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05check\x18\x02 \x01(\bR\x05check\"\x17\n" +
 	"\x15UpdateServiceResponse\"+\n" +
 	"\x15InspectNetworkRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\xf4\x01\n" +

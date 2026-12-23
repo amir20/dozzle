@@ -426,15 +426,17 @@ func (s *server) ScaleService(ctx context.Context, req *pb.ScaleServiceRequest) 
 }
 
 func (s *server) UpdateService(ctx context.Context, req *pb.UpdateServiceRequest) (_ *pb.UpdateServiceResponse, err error) {
-	defer func() { audit(ctx, "update service", req.Id, err) }()
-	if s.restrictions.DisableActions {
+	if !req.Check {
+		defer func() { audit(ctx, "update service", req.Id, err) }()
+	}
+	if s.restrictions.DisableActions && !req.Check {
 		return nil, errActionsDisabled
 	}
 	updater, ok := s.service.(container.ServiceUpdater)
 	if !ok {
 		return nil, status.Error(codes.FailedPrecondition, container.ErrNotSwarmManager.Error())
 	}
-	if err := updater.UpdateService(ctx, req.Id); err != nil {
+	if err := updater.UpdateService(ctx, req.Id, req.Check); err != nil {
 		return nil, updateError(err)
 	}
 	return &pb.UpdateServiceResponse{}, nil
@@ -444,6 +446,9 @@ func (s *server) UpdateService(ctx context.Context, req *pb.UpdateServiceRequest
 func updateError(err error) error {
 	if errors.Is(err, container.ErrNotSwarmManager) {
 		return status.Error(codes.FailedPrecondition, err.Error())
+	}
+	if errors.Is(err, container.ErrServicePinned) {
+		return status.Error(codes.InvalidArgument, err.Error())
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		// As a plain timeout it would read as a host that did not answer, and another

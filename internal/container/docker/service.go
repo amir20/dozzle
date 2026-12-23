@@ -305,7 +305,7 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, pr
 	if serviceName != "" {
 		progress(container.UpdateProgress{Status: container.UpdateRecreating})
 		serviceID := c.Labels[container.SwarmServiceIDLabel]
-		err := d.client.UpdateService(ctx, serviceID)
+		err := d.client.UpdateService(ctx, serviceID, false)
 		// Not reported as failed: ContainerService asks a manager next.
 		if errors.Is(err, container.ErrNotSwarmManager) {
 			return false, err
@@ -534,8 +534,8 @@ func (d *Service) ScaleService(ctx context.Context, id string, replicas uint64) 
 	return scaler.ScaleService(ctx, id, replicas)
 }
 
-func (d *Service) UpdateService(ctx context.Context, id string) error {
-	return d.client.UpdateService(ctx, id)
+func (d *Service) UpdateService(ctx context.Context, id string, check bool) error {
+	return d.client.UpdateService(ctx, id, check)
 }
 
 func (d *Service) InspectNetwork(ctx context.Context, name string) (container.Network, error) {

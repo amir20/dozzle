@@ -52,16 +52,16 @@ const stackImageLabel = "com.docker.stack.image"
 // UpdateService rolls a service onto the image its tag names now, the same as
 // `docker service update --image`. Asked again, by another node or because an answer
 // got lost, it finds the service on that image already and leaves it alone.
-func (d *Client) UpdateService(ctx context.Context, id string) error {
-	err := d.updateService(ctx, id)
+func (d *Client) UpdateService(ctx context.Context, id string, check bool) error {
+	err := d.updateService(ctx, id, check)
 	if err != nil && strings.Contains(err.Error(), "update out of sequence") {
 		// Someone changed the service in between, maybe to this same image.
-		err = d.updateService(ctx, id)
+		err = d.updateService(ctx, id, check)
 	}
 	return err
 }
 
-func (d *Client) updateService(ctx context.Context, id string) error {
+func (d *Client) updateService(ctx context.Context, id string, check bool) error {
 	svc, err := d.inspectService(ctx, id)
 	if err != nil {
 		return err
@@ -71,17 +71,26 @@ func (d *Client) updateService(ctx context.Context, id string) error {
 		return fmt.Errorf("service %s has no container spec", svc.Spec.Name)
 	}
 	if strings.Contains(svc.Spec.Labels[stackImageLabel], "@") {
-		return fmt.Errorf("the stack file pins service %s to a digest, change it there", svc.Spec.Name)
+		return container.ErrServicePinned
+	}
+	if check {
+		return nil
 	}
 
 	ref := swap.TaskImageRef(spec.Image)
+	if !strings.Contains(ref, "@") && !swap.HasTag(ref) {
+		// With only a digest it would read as pinned by hand from then on.
+		ref += ":latest"
+	}
 	auth := imagecheck.PullAuth(ref)
 	image, err := d.cli.DistributionInspect(ctx, ref, client.DistributionInspectOptions{EncodedRegistryAuth: auth})
 	if err != nil {
 		// Such as an image only loaded on the nodes. Each resolves the tag itself.
 		log.Warn().Err(err).Str("image", ref).Msg("could not resolve the image of a swarm service")
-	} else if latest := ref + "@" + image.Descriptor.Digest.String(); !strings.Contains(ref, "@") {
-		if spec.Image == latest {
+	} else if !strings.Contains(ref, "@") {
+		latest := ref + "@" + image.Descriptor.Digest.String()
+		// A rollout that failed is paused with some tasks on the old image: start it again.
+		if spec.Image == latest && (svc.UpdateStatus == nil || svc.UpdateStatus.State != swarm.UpdateStatePaused) {
 			log.Info().Str("service", svc.Spec.Name).Str("image", latest).Msg("swarm service is on this image already")
 			return nil
 		}

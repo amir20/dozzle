@@ -157,9 +157,11 @@ message ScaleServiceRequest {
 message ScaleServiceResponse {}
 
 // UpdateServiceRequest starts a swarm service's tasks again, on what its image tag
-// is now. Any host but a manager of that swarm answers FAILED_PRECONDITION.
+// is now. Any host but a manager of that swarm answers FAILED_PRECONDITION,
+// and INVALID_ARGUMENT means its stack file pins it. check only asks if it could.
 message UpdateServiceRequest {
   string id = 1;
+  bool check = 2;
 }
 
 message UpdateServiceResponse {}

@@ -851,7 +851,7 @@ func TestScaleServiceOverAgent(t *testing.T) {
 	assert.Empty(t, restricted.recorded())
 }
 
-func (s *scalingService) UpdateService(_ context.Context, id string) error {
+func (s *scalingService) UpdateService(_ context.Context, id string, _ bool) error {
 	s.record("update service " + id)
 	return s.err
 }
@@ -863,23 +863,27 @@ func (s *scalingService) UpdateContainer(_ context.Context, _ container.Containe
 
 func TestUpdateServiceOverAgent(t *testing.T) {
 	manager := &scalingService{fakeService: &fakeService{}}
-	require.NoError(t, newTestAgent(t, manager, &recordingHandler{}).UpdateService(t.Context(), "svc1"))
+	require.NoError(t, newTestAgent(t, manager, &recordingHandler{}).UpdateService(t.Context(), "svc1", false))
 	assert.Equal(t, []string{"update service svc1"}, manager.recorded())
 
 	worker := newTestAgent(t, &scalingService{fakeService: &fakeService{}, err: container.ErrNotSwarmManager}, &recordingHandler{})
-	assert.ErrorIs(t, worker.UpdateService(t.Context(), "svc1"), container.ErrNotSwarmManager)
+	assert.ErrorIs(t, worker.UpdateService(t.Context(), "svc1", false), container.ErrNotSwarmManager)
 	_, err := worker.UpdateContainer(t.Context(), "abc", make(chan container.UpdateProgress, 1))
 	assert.ErrorIs(t, err, container.ErrNotSwarmManager, "so the hub asks a manager")
 
 	slow := newTestAgent(t, &scalingService{fakeService: &fakeService{}, err: fmt.Errorf("update: %w", context.DeadlineExceeded)}, &recordingHandler{})
-	err = slow.UpdateService(t.Context(), "svc1")
+	err = slow.UpdateService(t.Context(), "svc1", false)
 	assert.Error(t, err)
 	assert.NotErrorIs(t, err, container.ErrNotSwarmManager, "a manager that was slow may still do it, so no other is asked")
 
 	restricted := &scalingService{fakeService: &fakeService{}}
-	err = newRestrictedTestAgent(t, restricted, &recordingHandler{}, Restrictions{DisableActions: true}).UpdateService(t.Context(), "svc1")
+	err = newRestrictedTestAgent(t, restricted, &recordingHandler{}, Restrictions{DisableActions: true}).UpdateService(t.Context(), "svc1", false)
 	assert.ErrorIs(t, err, container.ErrNotSwarmManager)
 	assert.Empty(t, restricted.recorded())
+
+	pinned := &scalingService{fakeService: &fakeService{}, err: container.ErrServicePinned}
+	err = newRestrictedTestAgent(t, pinned, &recordingHandler{}, Restrictions{DisableActions: true}).UpdateService(t.Context(), "svc1", true)
+	assert.ErrorIs(t, err, container.ErrServicePinned, "a check is no action")
 }
 
 // A node whose agent is down must read as "ask the next host", or one dead

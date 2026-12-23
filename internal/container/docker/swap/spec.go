@@ -50,10 +50,16 @@ func ImageRef(cfg *dcontainer.Config) string {
 // look pinned. A digest without a tag was written by hand and stays.
 func TaskImageRef(ref string) string {
 	name, _, found := strings.Cut(ref, "@")
-	if !found || strings.LastIndex(name, ":") <= strings.LastIndex(name, "/") {
+	if !found || !HasTag(name) {
 		return ref
 	}
 	return name
+}
+
+// HasTag reports whether name, without a digest, names a tag. The colon of a registry
+// port comes before a slash.
+func HasTag(name string) bool {
+	return strings.LastIndex(name, ":") > strings.LastIndex(name, "/")
 }
 
 // OldName is the name the outgoing container is renamed to while its

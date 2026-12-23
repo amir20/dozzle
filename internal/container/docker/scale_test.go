@@ -107,7 +107,7 @@ func TestUpdateService(t *testing.T) {
 		svc.Spec.TaskTemplate.ContainerSpec.Image = image
 		proxy := &mockedProxy{}
 		proxy.On("ServiceInspect", "svc1").Return(svc, nil)
-		proxy.On("DistributionInspect", "nginx:1").Return(resolved)
+		proxy.On("DistributionInspect", mock.Anything).Return(resolved)
 		return proxy
 	}
 	for name, test := range map[string]struct {
@@ -117,12 +117,13 @@ func TestUpdateService(t *testing.T) {
 	}{
 		"deployed with a tag":            {"nginx:1", nil, "nginx:1@sha256:new"},
 		"resolved by swarm":              {"nginx:1@sha256:old", nil, "nginx:1@sha256:new"},
+		"no tag":                         {"nginx", nil, "nginx:latest@sha256:new"},
 		"registry unknown to the engine": {"nginx:1@sha256:old", errors.New("boom"), "nginx:1"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			proxy := inspected(test.image, test.resolved)
 			proxy.On("ServiceUpdate", "svc1", mock.Anything).Return(nil)
-			require.NoError(t, managerClient(proxy).UpdateService(t.Context(), "svc1"))
+			require.NoError(t, managerClient(proxy).UpdateService(t.Context(), "svc1", false))
 			options := proxy.Calls[2].Arguments.Get(1).(client.ServiceUpdateOptions)
 			assert.Equal(t, uint64(42), options.Version.Index)
 			assert.Equal(t, uint64(1), options.Spec.TaskTemplate.ForceUpdate)
@@ -132,7 +133,7 @@ func TestUpdateService(t *testing.T) {
 
 	t.Run("asked twice", func(t *testing.T) {
 		proxy := inspected("nginx:1@sha256:new", nil)
-		require.NoError(t, managerClient(proxy).UpdateService(t.Context(), "svc1"))
+		require.NoError(t, managerClient(proxy).UpdateService(t.Context(), "svc1", false))
 		proxy.AssertNotCalled(t, "ServiceUpdate", mock.Anything, mock.Anything)
 	})
 
@@ -144,7 +145,7 @@ func TestUpdateService(t *testing.T) {
 		proxy.On("ServiceInspect", "svc1").Return(after, nil).Once()
 		proxy.On("DistributionInspect", "nginx:1").Return(nil)
 		proxy.On("ServiceUpdate", "svc1", mock.Anything).Return(errors.New("rpc error: code = Unknown desc = update out of sequence")).Once()
-		require.NoError(t, managerClient(proxy).UpdateService(t.Context(), "svc1"))
+		require.NoError(t, managerClient(proxy).UpdateService(t.Context(), "svc1", false))
 		proxy.AssertExpectations(t)
 	})
 
@@ -153,10 +154,25 @@ func TestUpdateService(t *testing.T) {
 		svc.Spec.Labels[stackImageLabel] = "nginx:1@sha256:old"
 		proxy := &mockedProxy{}
 		proxy.On("ServiceInspect", "svc1").Return(svc, nil)
-		assert.ErrorContains(t, managerClient(proxy).UpdateService(t.Context(), "svc1"), "pins service shop_web to a digest")
+		assert.ErrorIs(t, managerClient(proxy).UpdateService(t.Context(), "svc1", true), container.ErrServicePinned)
+		assert.ErrorIs(t, managerClient(proxy).UpdateService(t.Context(), "svc1", false), container.ErrServicePinned)
+	})
+
+	t.Run("paused rollout", func(t *testing.T) {
+		svc := replicatedService(2)
+		svc.Spec.TaskTemplate.ContainerSpec.Image = "nginx:1@sha256:new"
+		svc.UpdateStatus = &swarm.UpdateStatus{State: swarm.UpdateStatePaused}
+		proxy := &mockedProxy{}
+		proxy.On("ServiceInspect", "svc1").Return(svc, nil)
+		proxy.On("DistributionInspect", "nginx:1").Return(nil)
+		proxy.On("ServiceUpdate", "svc1", mock.Anything).Return(nil)
+		require.NoError(t, managerClient(proxy).UpdateService(t.Context(), "svc1", true))
+		proxy.AssertNotCalled(t, "ServiceUpdate", mock.Anything, mock.Anything)
+		require.NoError(t, managerClient(proxy).UpdateService(t.Context(), "svc1", false))
+		proxy.AssertNumberOfCalls(t, "ServiceUpdate", 1)
 	})
 
 	worker := &mockedProxy{}
 	worker.On("ServiceInspect", "svc1").Return(swarm.Service{}, cerrdefs.ErrUnavailable)
-	assert.ErrorIs(t, managerClient(worker).UpdateService(t.Context(), "svc1"), container.ErrNotSwarmManager)
+	assert.ErrorIs(t, managerClient(worker).UpdateService(t.Context(), "svc1", false), container.ErrNotSwarmManager)
 }
