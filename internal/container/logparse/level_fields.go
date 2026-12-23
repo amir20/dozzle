@@ -48,6 +48,9 @@ func guessLogLevel(logEvent *container.LogEvent) string {
 				}
 			}
 		}
+		if isInfoCLEF(value) {
+			return "info"
+		}
 		return mongoLevel(value)
 
 	case container.Fields[string]:
@@ -190,6 +193,20 @@ func mongoLevel(fields container.Fields[any]) string {
 		}
 	}
 	return level
+}
+
+// isInfoCLEF reports whether fields are a line in Serilog's compact format (CLEF)
+// that leaves out the level, which it does for Information:
+//
+//	{"@t":"2026-12-23T04:10:00.5612345Z","@mt":"Now listening on: {address}","address":"http://[::]:8080"}
+//
+// See https://github.com/serilog/serilog-formatting-compact#reified-properties
+func isInfoCLEF(fields container.Fields[any]) bool {
+	_, hasLevel := fields.Get("@l")
+	_, hasTime := fields.Get("@t")
+	_, hasTemplate := fields.Get("@mt")
+	_, hasMessage := fields.Get("@m")
+	return !hasLevel && hasTime && (hasTemplate || hasMessage)
 }
 
 // trimSlogOffset drops the offset Go's slog writes for a level between its
