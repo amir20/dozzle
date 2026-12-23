@@ -136,3 +136,20 @@ func TestMultiHostService_ScaleServiceFollowsActionLabels(t *testing.T) {
 	assert.NoError(t, service.ScaleService(context.Background(), "shop_api", 3, nil, nil), "no action_filters reaches every visible service")
 	assert.Equal(t, []string{"svc-a=2", "svc-b=3"}, manager.scaled)
 }
+
+func (s *scalerService) UpdateService(_ context.Context, id string) error {
+	s.scaled = append(s.scaled, "update "+id)
+	return s.err
+}
+
+func TestMultiHostService_UpdateServiceFindsAManager(t *testing.T) {
+	manager := &scalerService{}
+	service := NewMultiHostService(managerWith(map[string]container.ClientService{
+		"worker":  &scalerService{err: container.ErrNotSwarmManager},
+		"manager": manager,
+		"plain":   &containersService{},
+	}), time.Second)
+
+	assert.NoError(t, service.UpdateService(t.Context(), "svc-a"))
+	assert.Equal(t, []string{"update svc-a"}, manager.scaled)
+}

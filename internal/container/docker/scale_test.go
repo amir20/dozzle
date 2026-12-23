@@ -93,3 +93,18 @@ func TestScaleService_otherInspectErrorIsReturned(t *testing.T) {
 	assert.ErrorContains(t, err, "boom")
 	assert.NotErrorIs(t, err, container.ErrNotSwarmManager)
 }
+
+func TestUpdateService(t *testing.T) {
+	proxy := &mockedProxy{}
+	proxy.On("ServiceInspect", "svc1").Return(replicatedService(2), nil)
+	proxy.On("ServiceUpdate", "svc1", mock.Anything).Return(nil)
+	require.NoError(t, managerClient(proxy).UpdateService(t.Context(), "svc1"))
+	options := proxy.Calls[1].Arguments.Get(1).(client.ServiceUpdateOptions)
+	assert.Equal(t, uint64(42), options.Version.Index)
+	assert.Equal(t, uint64(1), options.Spec.TaskTemplate.ForceUpdate)
+	assert.Equal(t, "nginx:1", options.Spec.TaskTemplate.ContainerSpec.Image)
+
+	worker := &mockedProxy{}
+	worker.On("ServiceInspect", "svc1").Return(swarm.Service{}, cerrdefs.ErrUnavailable)
+	assert.ErrorIs(t, managerClient(worker).UpdateService(t.Context(), "svc1"), container.ErrNotSwarmManager)
+}

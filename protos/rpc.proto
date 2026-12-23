@@ -33,6 +33,7 @@ service AgentService {
   rpc InspectNetwork(InspectNetworkRequest) returns (InspectNetworkResponse) {}
   rpc InspectVolume(InspectVolumeRequest) returns (InspectVolumeResponse) {}
   rpc ScaleService(ScaleServiceRequest) returns (ScaleServiceResponse) {}
+  rpc UpdateService(UpdateServiceRequest) returns (UpdateServiceResponse) {}
 }
 
 message ListContainersRequest {
@@ -154,6 +155,14 @@ message ScaleServiceRequest {
 }
 
 message ScaleServiceResponse {}
+
+// UpdateServiceRequest starts a swarm service's tasks again, on what its image tag
+// is now. Any host but a manager of that swarm answers FAILED_PRECONDITION.
+message UpdateServiceRequest {
+  string id = 1;
+}
+
+message UpdateServiceResponse {}
 
 message InspectNetworkRequest {
   string name = 1;

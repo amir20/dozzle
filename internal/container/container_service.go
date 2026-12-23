@@ -3,6 +3,7 @@ package container
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"slices"
 	"time"
@@ -14,6 +15,9 @@ import (
 type ContainerService struct {
 	clientService ClientService
 	Container     Container
+	// Services updates a swarm service when the container's own host is a worker,
+	// which can't. May be nil.
+	Services ServiceUpdater
 }
 
 func NewContainerService(clientService ClientService, container Container) *ContainerService {
@@ -101,9 +105,41 @@ func (c *ContainerService) Update(ctx context.Context, source string, progressCh
 	var updated bool
 	var err error
 	c.recorded(ctx, source, progressCh, func(ch chan<- UpdateProgress) {
-		updated, err = c.clientService.UpdateContainer(ctx, c.Container, ch)
+		defer close(ch)
+		host := make(chan UpdateProgress)
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			for p := range host {
+				ch <- p
+			}
+		}()
+		updated, err = c.clientService.UpdateContainer(ctx, c.Container, host)
+		<-done
+		if errors.Is(err, ErrNotSwarmManager) {
+			updated, err = c.updateOnAManager(ctx, ch)
+		}
 	})
 	return updated, err
+}
+
+// updateOnAManager finishes the update of a swarm task on a worker. The worker has
+// pulled the image and found it newer.
+func (c *ContainerService) updateOnAManager(ctx context.Context, progress chan<- UpdateProgress) (bool, error) {
+	// Like a swap under way, this outlives the request that started it.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
+	defer cancel()
+	err := ErrNotSwarmManager
+	if c.Services != nil {
+		err = c.Services.UpdateService(ctx, c.Container.Labels[SwarmServiceIDLabel])
+	}
+	if err != nil {
+		err = fmt.Errorf("service update failed: %w", err)
+		progress <- UpdateProgress{Status: UpdateError, Error: err.Error()}
+		return false, err
+	}
+	progress <- UpdateProgress{Status: UpdateDone}
+	return true, nil
 }
 
 // Rollback swaps the container back to the image it ran before its last

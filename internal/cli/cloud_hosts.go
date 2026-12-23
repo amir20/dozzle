@@ -175,7 +175,10 @@ func (l *cloudHostService) FindContainer(host string, id string, labels containe
 		if err != nil {
 			return nil, err
 		}
-		return container.NewContainerService(s, cont), nil
+		service := container.NewContainerService(s, cont)
+		// A swarm worker needs the other nodes to update a service.
+		service.Services, _ = l.hs.(container.ServiceUpdater)
+		return service, nil
 	}
 	return nil, fmt.Errorf("host %s is not served by this Dozzle instance", host)
 }

@@ -39,13 +39,28 @@ func (m *MultiHostService) ScaleService(ctx context.Context, name string, replic
 		return ErrServiceNotFound
 	}
 
-	clients := append(m.manager.LocalClientServices(), m.manager.List()...)
 	for _, id := range ids {
-		if err := scaleOnAManager(ctx, clients, id, replicas); err != nil {
+		if err := m.onAManager(func(client container.ClientService) error {
+			if scaler, ok := client.(container.ServiceScaler); ok {
+				return scaler.ScaleService(ctx, id, replicas)
+			}
+			return container.ErrNotSwarmManager
+		}); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// UpdateService asks hosts in the same order as ScaleService. The caller has
+// checked that the user may update one of the service's tasks.
+func (m *MultiHostService) UpdateService(ctx context.Context, id string) error {
+	return m.onAManager(func(client container.ClientService) error {
+		if updater, ok := client.(container.ServiceUpdater); ok {
+			return updater.UpdateService(ctx, id)
+		}
+		return container.ErrNotSwarmManager
+	})
 }
 
 // withinActionLabels keeps the containers that match a user's action_filters,
@@ -59,19 +74,15 @@ func withinActionLabels(containers []container.Container, actionLabels container
 	})
 }
 
-func scaleOnAManager(ctx context.Context, clients []container.ClientService, id string, replicas uint64) error {
+// onAManager calls ask for each host until one does not answer ErrNotSwarmManager.
+func (m *MultiHostService) onAManager(ask func(container.ClientService) error) error {
 	tried := make(map[container.ClientService]bool)
-	for _, client := range clients {
+	for _, client := range append(m.manager.LocalClientServices(), m.manager.List()...) {
 		if tried[client] {
 			continue
 		}
 		tried[client] = true
-
-		scaler, ok := client.(container.ServiceScaler)
-		if !ok {
-			continue
-		}
-		if err := scaler.ScaleService(ctx, id, replicas); !errors.Is(err, container.ErrNotSwarmManager) {
+		if err := ask(client); !errors.Is(err, container.ErrNotSwarmManager) {
 			return err
 		}
 	}

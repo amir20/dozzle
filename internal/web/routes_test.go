@@ -87,8 +87,8 @@ func (m *MockedClient) NetworkDependents(ctx context.Context, id string, name st
 	return ids, args.Error(1)
 }
 
-func (m *MockedClient) ServiceUpdate(ctx context.Context, serviceID string, imageName string) error {
-	args := m.Called(ctx, serviceID, imageName)
+func (m *MockedClient) UpdateService(ctx context.Context, serviceID string) error {
+	args := m.Called(ctx, serviceID)
 	return args.Error(0)
 }
 
