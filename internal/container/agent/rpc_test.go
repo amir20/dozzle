@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"strconv"
@@ -869,6 +870,11 @@ func TestUpdateServiceOverAgent(t *testing.T) {
 	assert.ErrorIs(t, worker.UpdateService(t.Context(), "svc1"), container.ErrNotSwarmManager)
 	_, err := worker.UpdateContainer(t.Context(), "abc", make(chan container.UpdateProgress, 1))
 	assert.ErrorIs(t, err, container.ErrNotSwarmManager, "so the hub asks a manager")
+
+	slow := newTestAgent(t, &scalingService{fakeService: &fakeService{}, err: fmt.Errorf("update: %w", context.DeadlineExceeded)}, &recordingHandler{})
+	err = slow.UpdateService(t.Context(), "svc1")
+	assert.Error(t, err)
+	assert.NotErrorIs(t, err, container.ErrNotSwarmManager, "a manager that was slow may still do it, so no other is asked")
 
 	restricted := &scalingService{fakeService: &fakeService{}}
 	err = newRestrictedTestAgent(t, restricted, &recordingHandler{}, Restrictions{DisableActions: true}).UpdateService(t.Context(), "svc1")

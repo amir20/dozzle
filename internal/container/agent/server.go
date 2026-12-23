@@ -445,6 +445,11 @@ func updateError(err error) error {
 	if errors.Is(err, container.ErrNotSwarmManager) {
 		return status.Error(codes.FailedPrecondition, err.Error())
 	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		// As a plain timeout it would read as a host that did not answer, and another
+		// manager would be asked to roll the service again.
+		return status.Error(codes.Internal, err.Error())
+	}
 	return err
 }
 
