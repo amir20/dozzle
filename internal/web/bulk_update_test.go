@@ -322,6 +322,27 @@ func TestUpdatable(t *testing.T) {
 	assert.False(t, container.Updatable(container.Container{State: "exited", Labels: swarm}), "an exited swarm task was already replaced")
 }
 
+// The job a request reports on can be over, and the next one started, before the
+// request gets to read it.
+func TestBulkUpdater_FollowsItsOwnJob(t *testing.T) {
+	u := &bulkUpdater{watchers: make(map[chan struct{}]struct{})}
+	service := func(name string) []*container.ContainerService {
+		return []*container.ContainerService{container.NewContainerService(&recordingClientService{}, container.Container{ID: name, Name: name, Host: "nas", State: "running"})}
+	}
+	mine, err := u.start(service("mine"), "manual", "", "amy", nil)
+	require.NoError(t, err)
+	waitDone(t, mine.done)
+	other, err := u.Start(service("other"), "manual", "", "bob", nil)
+	require.NoError(t, err)
+	waitDone(t, other)
+
+	job, running := u.follow(mine)
+	assert.False(t, running)
+	assert.NotNil(t, job.FinishedAt)
+	require.Len(t, job.Items, 1)
+	assert.Equal(t, "mine", job.Items[0].Name)
+}
+
 // In a swarm the caller's stream can be on another node, so the request that starts
 // the updates has to report on them itself, up to the end.
 func TestStartBulkUpdate_ReportsOnTheRequest(t *testing.T) {

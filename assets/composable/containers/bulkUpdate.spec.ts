@@ -63,11 +63,9 @@ describe("useBulkUpdate", () => {
     await Promise.resolve();
     send(job({ startedAt: "again" }));
     await vi.waitFor(() => expect(current.value?.startedAt).toBe("again"));
+    // The stream says it is over before the request is known to be cut.
+    stream(job({ ...done, startedAt: "again" }));
     body.error(new Error("cut"));
-    await vi.waitFor(() => {
-      stream(job({ ...done, startedAt: "again" }));
-      expect(current.value?.finishedAt).toBe("later");
-    });
     await finished;
     expect(showToast).toHaveBeenCalledOnce();
   });

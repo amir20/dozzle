@@ -37,15 +37,17 @@ let holds = 0;
 // Set while a job this tab started reports on its own request. In a swarm the stream
 // can be from another node, which knows nothing of it.
 let own = false;
+// The stream's last job, for when that request is cut.
+let streamed: BulkUpdateJob | null = null;
 
 function hold() {
   holds++;
   if (!source) {
     source = new EventSource(withBase("/api/updates/stream"));
     source.addEventListener("bulk-update", (e) => {
-      if (own) return;
       const next = JSON.parse((e as MessageEvent).data) as BulkUpdateJob;
-      job.value = next.items ? next : null;
+      streamed = next.items ? next : null;
+      if (!own) job.value = streamed;
     });
   }
 
@@ -98,6 +100,7 @@ export function useBulkUpdate() {
         showToast({ type: "error", title: t("error.update-failed"), message: t("error.something-went-wrong") });
         return;
       }
+      if (streamed?.startedAt === startedAt) job.value = streamed;
     } finally {
       own = false;
     }
