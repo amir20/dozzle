@@ -15,7 +15,7 @@ import (
 const cloudDispatcherID = 0
 
 // errNotificationsNotConfigured is returned when notification tools are
-// invoked in a mode without a notification manager (e.g. k8s).
+// invoked in a process without a notification manager.
 var errNotificationsNotConfigured = errors.New("notifications are not configured on this host")
 
 func executeListNotifications(deps ToolDeps) (*pb.CallToolResponse, error) {

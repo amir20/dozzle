@@ -159,6 +159,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 
 	cloudClient := cloud.NewClient(apiKeyFunc, instanceID, args.Version(), cloud.ToolDeps{
 		EnableActions:       args.EnableActions,
+		RestartOnly:         args.Mode == "k8s",
 		ImageCheckMode:      imagecheck.Mode(args.ImageCheckMode),
 		HostService:         cloudHostService,
 		Principal:           cloud.APIKeyPrincipal(args.Filter),

@@ -210,6 +210,11 @@ func matchesID(id, ref string) bool {
 	if lid == lref {
 		return true
 	}
+	// A Kubernetes id (namespace:pod:container) is never shortened, and pod:redis is a
+	// prefix of pod:redis-exporter.
+	if strings.Contains(id, ":") {
+		return false
+	}
 	// Treat ref as a prefix only when it is reasonably id-shaped to avoid a
 	// short generic string accidentally prefix-matching an id.
 	if len(lref) >= 12 && strings.HasPrefix(lid, lref) {
@@ -386,7 +391,7 @@ func describeState(c container.Container) string {
 // shortID trims a full docker id to its conventional 12-character form for
 // display in errors.
 func shortID(id string) string {
-	if len(id) > 12 {
+	if len(id) > 12 && !strings.Contains(id, ":") {
 		return id[:12]
 	}
 	return id

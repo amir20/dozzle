@@ -25,7 +25,7 @@ type StatSample struct {
 
 // StatsStreamHostService is the subset of the host service the stats streamer
 // needs. It is type-asserted at connect time; when the running host service
-// doesn't satisfy it (k8s) the streamer is skipped, exactly as
+// doesn't satisfy it the streamer is skipped, exactly as
 // LogStreamHostService is today.
 type StatsStreamHostService interface {
 	ToolHostService
