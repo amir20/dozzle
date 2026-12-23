@@ -353,3 +353,34 @@ func TestUpdateContainerMultiNetworkRollbackOnConnectFailure(t *testing.T) {
 	assert.True(t, run.last.Result.RolledBack)
 	assert.Equal(t, appID[:12], run.last.Result.NewID)
 }
+
+// pullHook calls during while an update pulls.
+type pullHook struct {
+	*updateClient
+	during func()
+}
+
+func (p *pullHook) ImagePull(ctx context.Context, ref string) (io.ReadCloser, error) {
+	p.during()
+	return p.updateClient.ImagePull(ctx, ref)
+}
+
+// Two people can update one container at once, in a swarm from two nodes. The second
+// swap would find the first one's half-made replacement.
+func TestUpdateContainerRunsOnceAtATime(t *testing.T) {
+	c := container.Container{ID: appID, Name: "app"}
+	hook := &pullHook{updateClient: newUpdateClient(t, appInspect(nil))}
+	svc := &Service{client: hook}
+	hook.during = func() {
+		_, err := svc.UpdateContainer(t.Context(), c, make(chan container.UpdateProgress, 10))
+		assert.ErrorIs(t, err, errSwapping)
+		assert.ErrorIs(t, svc.RollbackContainer(t.Context(), c, container.RollbackOptions{}, make(chan container.UpdateProgress, 10)), errSwapping)
+	}
+	updated, err := svc.UpdateContainer(t.Context(), c, make(chan container.UpdateProgress, 100))
+	require.NoError(t, err)
+	assert.True(t, updated)
+
+	hook.during = func() {}
+	_, err = svc.UpdateContainer(t.Context(), c, make(chan container.UpdateProgress, 100))
+	assert.NotErrorIs(t, err, errSwapping, "the next one can start once it is done")
+}

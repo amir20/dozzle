@@ -75,7 +75,12 @@ type Service struct {
 	store      *container.Store
 	checker    *imagecheck.Checker
 	histograms *histogram.Counter
+	// swapping has the containers being updated or rolled back. Two people can start one
+	// at once, in a swarm from two nodes, but it always runs here, on the container's host.
+	swapping sync.Map
 }
+
+var errSwapping = errors.New("this container is already being updated")
 
 func NewService(client UpdateClient, labels container.ContainerLabels) *Service {
 	statsCollector := NewStatsCollector(client, labels)
@@ -258,6 +263,11 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, pr
 		progress(container.UpdateProgress{Status: container.UpdateError, Error: err.Error()})
 		return false, err
 	}
+
+	if _, busy := d.swapping.LoadOrStore(c.ID, true); busy {
+		return fail(errSwapping)
+	}
+	defer d.swapping.Delete(c.ID)
 
 	// 1. Inspect container to get full config
 	inspectResp, err := d.client.ContainerInspect(ctx, c.ID)
