@@ -36,7 +36,7 @@
     "@codemirror/lang-json": "^6.0.2",
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.44.3",
+    "@codemirror/view": "^6.44.4",
     "@duckdb/duckdb-wasm": "1.33.1-dev57.0",
     "@iconify-json/carbon": "^1.2.30",
     "@iconify-json/ic": "^1.2.4",
@@ -100,7 +100,7 @@
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "simple-git-hooks": "^2.14.0",
-    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.0",
+    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.1",
     "vitepress-plugin-llms": "^1.15.0",
     "vitest": "^5.1.2",
     "vue-component-type-helpers": "3.4.4",
@@ -112,7 +112,7 @@
     "pre-commit": "bunx --bun lint-staged --allow-empty"
   },
   "overrides": {
-    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.0"
+    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.1"
   },
   "trustedDependencies": [
     "esbuild",
