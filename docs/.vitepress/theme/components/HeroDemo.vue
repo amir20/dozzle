@@ -362,6 +362,10 @@ const alt = "The Dozzle interface streaming container logs in real time";
 
 <template>
   <div class="hero-frame">
+    <div class="browser-bar" aria-hidden="true">
+      <span class="lights"><i /><i /><i /></span>
+      <span class="address">dozzle.lan</span>
+    </div>
     <div class="hero-demo" role="img" :aria-label="alt">
       <div class="sidebar" aria-hidden="true">
         <div class="brand">
@@ -545,6 +549,10 @@ const alt = "The Dozzle interface streaming container logs in real time";
 
 <style scoped>
 .hero-frame {
+  /* Decorative: the mock should not behave like selectable page text. */
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
   /* Inline-size containment means the width can't come from the contents, so
      the frame has to be sized by its parent. */
   width: 100%;
@@ -557,6 +565,52 @@ const alt = "The Dozzle interface streaming container logs in real time";
 
 .dark .hero-frame {
   border-color: oklch(22% 0 0);
+}
+
+.browser-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: max(24px, 3cqw);
+  padding: 0 max(8px, 1.1cqw);
+  border-bottom: 1px solid oklch(90% 0 0);
+  background: oklch(95% 0 0);
+  color: oklch(45% 0 0);
+}
+
+.dark .browser-bar {
+  border-color: oklch(33% 0 0);
+  background: oklch(28% 0 0);
+  color: oklch(72% 0 0);
+}
+
+.lights {
+  display: flex;
+  gap: max(5px, 0.6cqw);
+}
+
+.lights i {
+  width: max(7px, 0.9cqw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+
+.lights i:nth-child(2) {
+  background: #febc2e;
+}
+
+.lights i:nth-child(3) {
+  background: #28c840;
+}
+
+.address {
+  width: 34cqw;
+  border-radius: 0.375rem;
+  background: rgb(127 127 127 / 0.15);
+  font-size: max(9px, 0.95cqw);
+  line-height: 1.8;
+  text-align: center;
 }
 
 /* The daisyUI palette Dozzle itself ships, so the mock matches the real app. */
@@ -580,10 +634,6 @@ const alt = "The Dozzle interface streaming container logs in real time";
 
   display: flex;
   aspect-ratio: 1280 / 760;
-  /* Decorative: the mock should not behave like selectable page text. */
-  user-select: none;
-  -webkit-user-select: none;
-  pointer-events: none;
   background: var(--page);
   color: var(--content);
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
