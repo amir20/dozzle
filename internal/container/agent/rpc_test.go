@@ -805,7 +805,7 @@ func TestHealthLogOverAgent(t *testing.T) {
 
 	require.NoError(t, err)
 	start := time.Date(2026, 11, 2, 10, 0, 0, 0, time.UTC)
-	// invalid UTF-8 would fail the proto marshal, so the agent seen it
+	// invalid UTF-8 would fail the proto marshal, so the agent replaces it
 	assert.Equal(t, []container.HealthProbe{{Start: start, End: start.Add(time.Second), ExitCode: 1, Output: "bad � byte"}}, probes)
 }
 

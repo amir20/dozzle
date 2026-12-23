@@ -663,11 +663,12 @@ func (m *MultiHostService) broadcastNotificationConfig() {
 	// Held across read and send, so an older snapshot can never go out last.
 	m.configMu.Lock()
 	defer m.configMu.Unlock()
-	// Read before the config: a change in between then sends the new config under
-	// the old version, which peers skip, and never the old one under the new.
-	version, seen := m.persister.RulesVersion()
-	notifSubs := m.notificationManager.Subscriptions()
-	notifDispatchers := m.notificationManager.Dispatchers()
+	var notifSubs []*notification.Subscription
+	var notifDispatchers []notification.DispatcherConfig
+	version, seen := m.persister.ReadRules(func() {
+		notifSubs = m.notificationManager.Subscriptions()
+		notifDispatchers = m.notificationManager.Dispatchers()
+	})
 
 	subscriptions := make([]types.SubscriptionConfig, len(notifSubs))
 	for i, sub := range notifSubs {
@@ -851,25 +852,25 @@ func (h *swarmNotificationHandler) ClearCloudDispatcher() {
 
 // AddSubscription adds a subscription to local manager and broadcasts to agents
 func (m *MultiHostService) AddSubscription(sub *notification.Subscription) error {
-	var target *notification.DispatcherConfig
+	var target notification.DispatcherConfig
 	first := true
 	if err := m.persister.Add(func() (bool, error) {
 		if first {
-			target = m.dispatcherConfig(func(d notification.DispatcherConfig) bool { return d.ID == sub.DispatcherID })
+			target.ID = sub.DispatcherID
+			for _, d := range m.notificationManager.Dispatchers() {
+				if d.ID == sub.DispatcherID {
+					target = d
+				}
+			}
 			first = false
 		} else {
 			// The caller still reads the first one.
 			sub = sub.CopyRule()
-			// The other node can have given the id to a destination of its own.
-			if target != nil && target.Type != "cloud" {
-				same := m.dispatcherConfig(func(d notification.DispatcherConfig) bool {
-					return d.Name == target.Name && d.Type == target.Type && d.URL == target.URL
-				})
-				if same == nil {
-					return false, fmt.Errorf("the destination of rule %q is gone", sub.Name)
-				}
-				sub.DispatcherID = same.ID
+			id, ok := m.findDestination(target)
+			if !ok {
+				return false, fmt.Errorf("the destination of rule %q is gone", sub.Name)
 			}
+			sub.DispatcherID = id
 		}
 		if err := m.notificationManager.AddSubscription(sub); err != nil {
 			return false, err
@@ -889,12 +890,26 @@ func (m *MultiHostService) AddSubscription(sub *notification.Subscription) error
 	return nil
 }
 
-func (m *MultiHostService) dispatcherConfig(match func(notification.DispatcherConfig) bool) *notification.DispatcherConfig {
-	all := m.notificationManager.Dispatchers()
-	if i := slices.IndexFunc(all, match); i >= 0 {
-		return &all[i]
+// findDestination is the id a destination has now. Another node can have given its
+// id to one of its own, or changed it in the meantime.
+func (m *MultiHostService) findDestination(was notification.DispatcherConfig) (int, bool) {
+	// Cloud, or one that was already missing when the rule was made.
+	if was.ID == 0 || was.Type == "" {
+		return was.ID, true
 	}
-	return nil
+	all := m.notificationManager.Dispatchers()
+	i := slices.IndexFunc(all, func(d notification.DispatcherConfig) bool {
+		return d.ID == was.ID && d.Type == was.Type && (d.Name == was.Name || d.URL == was.URL)
+	})
+	if i < 0 {
+		i = slices.IndexFunc(all, func(d notification.DispatcherConfig) bool {
+			return d.Type == was.Type && d.Name == was.Name && d.URL == was.URL
+		})
+	}
+	if i < 0 {
+		return 0, false
+	}
+	return all[i].ID, true
 }
 
 // RemoveSubscription removes a subscription from local manager and broadcasts to agents

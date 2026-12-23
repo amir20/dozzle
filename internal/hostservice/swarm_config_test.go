@@ -455,27 +455,60 @@ func TestSwarm_RulesAddedAtOnceAreAllKept(t *testing.T) {
 	}
 }
 
-// The same with the nodes connected, so configs cross on their way.
+// The same with the nodes connected and answering each other meanwhile, so rules are
+// added while configs are read, sent and taken.
 func TestSwarm_RulesAddedWhileConnectedAreAllKept(t *testing.T) {
-	nodes := []*swarmNode{startNode(t, t.TempDir()), startNode(t, t.TempDir()), startNode(t, t.TempDir())}
-	connect(nodes...)
-	var want []string
 	for round := range 10 {
-		var wg sync.WaitGroup
+		nodes := []*swarmNode{startNode(t, t.TempDir()), startNode(t, t.TempDir()), startNode(t, t.TempDir())}
+		connect(nodes...)
+		stop := make(chan struct{})
+		var answering, adding sync.WaitGroup
+		var want []string
 		for i, n := range nodes {
-			name := fmt.Sprintf("%d-%d", round, i)
-			want = append(want, name)
-			wg.Go(func() {
-				assert.NoError(t, n.AddSubscription(&notification.Subscription{Name: name, ContainerExpression: "true", LogExpression: "true"}))
+			answering.Go(func() {
+				for {
+					select {
+					case <-stop:
+						return
+					case <-n.pushConfig:
+						n.broadcastNotificationConfig()
+					}
+				}
+			})
+			for j := range 3 {
+				want = append(want, fmt.Sprintf("%d-%d", i, j))
+			}
+			adding.Go(func() {
+				for j := range 3 {
+					assert.NoError(t, n.AddSubscription(&notification.Subscription{Name: fmt.Sprintf("%d-%d", i, j), ContainerExpression: "true", LogExpression: "true"}))
+				}
 			})
 		}
-		wg.Wait()
+		adding.Wait()
+		close(stop)
+		answering.Wait()
 		settle(t, nodes...)
-		slices.Sort(want)
 		for _, n := range nodes {
 			require.Equal(t, want, ruleNames(n), "round %d", round)
 		}
 	}
+}
+
+// A rule added between reading the version and the rules would go out under a version
+// that says it is not there, and be added twice.
+func TestSwarm_RulesHoldStillWhileRead(t *testing.T) {
+	n := startNode(t, t.TempDir())
+	added := make(chan struct{})
+	n.persister.ReadRules(func() {
+		go func() {
+			defer close(added)
+			assert.NoError(t, n.AddSubscription(&notification.Subscription{Name: "rule", ContainerExpression: "true", LogExpression: "true"}))
+		}()
+		time.Sleep(50 * time.Millisecond)
+		assert.Empty(t, n.Subscriptions())
+	})
+	<-added
+	assert.Len(t, n.Subscriptions(), 1)
 }
 
 // Adding again must not bring back a rule that was deleted, or touch what the other
@@ -528,10 +561,43 @@ func TestSwarm_AddingAgainStaysOutOfTheWay(t *testing.T) {
 		require.Equal(t, []string{"a", "b"}, ruleNames(a))
 		for _, n := range []*swarmNode{a, b} {
 			for _, s := range n.Subscriptions() {
-				d := n.dispatcherConfig(func(d notification.DispatcherConfig) bool { return d.ID == s.DispatcherID })
-				require.NotNil(t, d)
-				assert.Equal(t, s.Name, d.Name)
+				for _, d := range n.Dispatchers() {
+					if d.ID == s.DispatcherID {
+						assert.Equal(t, s.Name, d.Name)
+					}
+				}
 			}
 		}
 	})
+}
+
+func webhook(t *testing.T, name, url string, headers map[string]string) dispatcher.Dispatcher {
+	t.Helper()
+	d, err := dispatcher.NewWebhookDispatcher(name, url, "", headers)
+	require.NoError(t, err)
+	return d
+}
+
+// The id is what a rule names, so it is only looked up again when another
+// destination took it.
+func TestSwarm_RuleAddedAgainKeepsAChangedDestination(t *testing.T) {
+	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
+	connect(a, b)
+	for _, token := range []string{"one", "two"} {
+		_, err := a.AddDispatcher(webhook(t, "same", "http://same", map[string]string{"token": token}))
+		require.NoError(t, err)
+	}
+	settle(t, a, b)
+
+	connect(a)
+	connect(b)
+	add(t, a, "rule", 2)
+	require.NoError(t, b.UpdateDispatcher(2, webhook(t, "renamed", "http://same", nil)))
+	connect(a, b)
+	b.announce()
+	settle(t, a, b)
+	for _, n := range []*swarmNode{a, b} {
+		require.Len(t, n.Subscriptions(), 1)
+		assert.Equal(t, 2, n.Subscriptions()[0].DispatcherID)
+	}
 }

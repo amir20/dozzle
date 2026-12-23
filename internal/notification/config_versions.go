@@ -89,15 +89,24 @@ func (p *Persister) Version(kind ConfigKind) *int64 {
 	return &v
 }
 
-// RulesVersion is Version for the rules, with their ConfigVersion.Seen.
-func (p *Persister) RulesVersion() (version *int64, seen map[string]int64) {
-	if p == nil || p.VersionsPath == "" {
+// ReadRules runs read with the rules held still, and returns their version and
+// ConfigVersion.Seen. A peer adds its own rules on top of what it is sent, so the
+// three have to be of the same moment.
+func (p *Persister) ReadRules(read func()) (version *int64, seen map[string]int64) {
+	if p == nil {
+		read()
 		return p.Version(RulesConfig), nil
 	}
+	p.applyMu.Lock()
+	defer p.applyMu.Unlock()
+	read()
+	return p.Version(RulesConfig), p.seen()
+}
+
+func (p *Persister) seen() map[string]int64 {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
-	v := p.versions.Rules.Version
-	return &v, p.versions.Rules.Seen
+	return p.versions.Rules.Seen
 }
 
 func (p *Persister) held(kind ConfigKind) int64 {
@@ -130,11 +139,13 @@ func (p *Persister) Change(kind ConfigKind, change func() (bool, error)) error {
 // addition is an add to the rules and the version it was first made in.
 type addition struct {
 	version int64
+	at      time.Time
 	add     func() (bool, error)
 }
 
-// maxAdditions bounds what a node remembers of the rules added on it.
-const maxAdditions = 100
+// keepAdditions is how long nodes have to hear of each other's rules. Much later, a
+// rule missing from a peer's config is one somebody deleted.
+const keepAdditions = 10 * time.Minute
 
 // Add is Change for a new rule or destination. add runs again when another node
 // changed the rules at the same time, see ApplyNewer.
@@ -143,19 +154,20 @@ func (p *Persister) Add(add func() (bool, error)) error {
 	defer p.applyMu.Unlock()
 	changed, err := add()
 	if changed && p.VersionsPath != "" {
-		p.added = append(p.added, addition{p.setOwnVersion(), add})
-		if len(p.added) > maxAdditions {
-			p.added = slices.Clone(p.added[1:])
-		}
+		p.forgetOldAdditions()
+		p.added = append(p.added, addition{p.setOwnVersion(), time.Now(), add})
 	}
 	return err
+}
+
+func (p *Persister) forgetOldAdditions() {
+	p.added = slices.DeleteFunc(p.added, func(a addition) bool { return time.Since(a.at) > keepAdditions })
 }
 
 // setOwnVersion marks the rules as changed here, on top of what they had seen.
 func (p *Persister) setOwnVersion() int64 {
 	version := p.next(RulesConfig)
-	_, seen := p.RulesVersion()
-	p.setVersion(RulesConfig, version, p.withOwn(seen, version))
+	p.setVersion(RulesConfig, version, p.withOwn(p.seen(), version))
 	return version
 }
 
@@ -225,6 +237,7 @@ func (p *Persister) addAgain(seen map[string]int64) {
 	if len(seen) == 0 {
 		return
 	}
+	p.forgetOldAdditions()
 	last := int64(0)
 	for _, a := range p.added {
 		if a.version <= seen[p.NodeID] {
