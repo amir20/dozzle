@@ -73,6 +73,18 @@ func swarmOf(peers map[string]*keyService, agents map[string]container.ClientSer
 	}, time.Second)
 }
 
+// The page came from a node that knows this one.
+func TestSwarm_FindsANodeItHasNotMetYet(t *testing.T) {
+	peer := &keyService{host: container.Host{ID: "two"}}
+	m := swarmOf(map[string]*keyService{"10.0.0.2:7007": peer}, nil, func() []net.IP { return []net.IP{net.IPv4(10, 0, 0, 2)} })
+
+	found, ok := m.manager.Find("two")
+	assert.True(t, ok)
+	assert.Same(t, peer, found)
+	_, ok = m.manager.Find("gone")
+	assert.False(t, ok)
+}
+
 // Nothing lists containers here, as when nobody opens the UI on this node.
 func TestSwarm_ChangesReachNodesWithoutAVisit(t *testing.T) {
 	t.Chdir(t.TempDir())
