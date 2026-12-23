@@ -19,6 +19,8 @@ import (
 	"github.com/amir20/dozzle/internal/notification/dispatcher"
 	"github.com/amir20/dozzle/types"
 	"github.com/rs/zerolog/log"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type HostUnavailableError struct {
@@ -80,9 +82,21 @@ func (m *MultiHostService) FindContainer(host string, id string, labels containe
 	if !ok {
 		return nil, fmt.Errorf("host %s not found", host)
 	}
-	ctx, cancel := m.hostContext()
-	defer cancel()
-	c, err := client.FindContainer(ctx, id, labels)
+	find := func() (container.Container, error) {
+		ctx, cancel := m.hostContext()
+		defer cancel()
+		return client.FindContainer(ctx, id, labels)
+	}
+	c, err := find()
+	if _, swarm := m.manager.(*SwarmClientManager); swarm && (status.Code(err) == codes.Unavailable || status.Code(err) == codes.DeadlineExceeded) {
+		// A node whose Dozzle restarted has a new address, which is only looked up now
+		// and then.
+		m.manager.RetryAndList()
+		if moved, ok := m.manager.Find(host); ok && moved != client {
+			client = moved
+			c, err = find()
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
