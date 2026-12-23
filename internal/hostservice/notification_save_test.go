@@ -42,6 +42,26 @@ func TestMultiHostService_SubscriptionEditsReturnSaveError(t *testing.T) {
 	assert.ErrorIs(t, m.ReplaceSubscription(replaced), notification.ErrSave)
 }
 
+// A failed save leaves the item in the file only, so deleting it again has to save too, or
+// it is back after a restart.
+func TestMultiHostService_RetriedDeleteSavesAgain(t *testing.T) {
+	m := unsavableService(t)
+	sub := &notification.Subscription{Name: "rule", ContainerExpression: "true", LogExpression: "true"}
+	require.NoError(t, m.notificationManager.AddSubscription(sub))
+	d, err := dispatcher.NewWebhookDispatcher("hook", "https://example.com/hook", "", nil)
+	require.NoError(t, err)
+	id := m.notificationManager.AddDispatcher(d)
+
+	for range 2 {
+		assert.ErrorIs(t, m.RemoveSubscription(sub.ID), notification.ErrSave)
+		assert.ErrorIs(t, m.RemoveDispatcher(id), notification.ErrSave)
+	}
+
+	m.persister.NotificationPath = filepath.Join(t.TempDir(), "notifications.yml")
+	assert.NoError(t, m.RemoveSubscription(sub.ID))
+	assert.FileExists(t, m.persister.NotificationPath)
+}
+
 // unsavableService puts a file where the data directory should be, so every save fails.
 func unsavableService(t *testing.T) *MultiHostService {
 	ctx := t.Context()

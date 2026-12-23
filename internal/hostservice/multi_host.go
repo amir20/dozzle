@@ -943,13 +943,19 @@ func (m *MultiHostService) hasSubscription(id int) bool {
 }
 
 func (m *MultiHostService) hasDispatcher(id int) bool {
-	return slices.ContainsFunc(m.notificationManager.Dispatchers(), func(d notification.DispatcherConfig) bool { return d.ID == id })
+	return slices.ContainsFunc(m.notificationManager.Dispatchers(), func(d notification.DispatcherConfig) bool { return d.ID == id && d.Type != "cloud" })
+}
+
+// saveUnchanged is a delete of an id that is gone already: maybe an earlier try removed it
+// and then failed to save.
+func (m *MultiHostService) saveUnchanged() error {
+	return m.persister.Change(notification.RulesConfig, func() (bool, error) { return false, m.persister.SaveNotifications() })
 }
 
 // RemoveSubscription removes a subscription from local manager and broadcasts to agents
 func (m *MultiHostService) RemoveSubscription(id int) error {
 	if !m.hasSubscription(id) {
-		return nil
+		return m.saveUnchanged()
 	}
 	return m.changeNotificationConfig(func() error {
 		m.notificationManager.RemoveSubscription(id)
@@ -998,7 +1004,7 @@ func (m *MultiHostService) UpdateDispatcher(id int, d dispatcher.Dispatcher) err
 // RemoveDispatcher removes a dispatcher by ID
 func (m *MultiHostService) RemoveDispatcher(id int) error {
 	if !m.hasDispatcher(id) {
-		return nil
+		return m.saveUnchanged()
 	}
 	return m.changeNotificationConfig(func() error {
 		m.notificationManager.RemoveDispatcher(id)

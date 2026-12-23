@@ -210,6 +210,10 @@ func TestSwarm_ChangeOnNodeWithoutRulesKeepsThem(t *testing.T) {
 			return n.ReplaceSubscription(&notification.Subscription{ID: rule, Name: "edited", ContainerExpression: "true", LogExpression: "true"})
 		}, true},
 		{"delete destination", func(n *swarmNode, _, destination int) error { return n.RemoveDispatcher(destination) }, false},
+		{"delete cloud destination", func(n *swarmNode, _, _ int) error {
+			link(n, "key")
+			return n.RemoveDispatcher(0)
+		}, false},
 		{"update destination", func(n *swarmNode, _, destination int) error { return n.UpdateDispatcher(destination, webhook) }, true},
 	}
 	for _, tt := range tests {
@@ -228,7 +232,7 @@ func TestSwarm_ChangeOnNodeWithoutRulesKeepsThem(t *testing.T) {
 
 			for name, n := range map[string]*swarmNode{"a": a, "b": b} {
 				assert.Len(t, n.Subscriptions(), 2, name)
-				assert.Len(t, n.Dispatchers(), 1, name)
+				assert.True(t, n.hasDispatcher(destination), name)
 			}
 		})
 	}
