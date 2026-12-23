@@ -19,6 +19,17 @@ describe("flattenJSON", () => {
     expect(flattenJSON({})).toEqual({});
   });
 
+  test("keeps a field named __proto__ instead of setting the prototype", () => {
+    const flat = flattenJSON(JSON.parse('{"msg":"hi","__proto__":123}'));
+    expect(Object.keys(flat)).toEqual(["msg", "__proto__"]);
+    expect(flat["__proto__"]).toBe(123);
+    expect(Object.getPrototypeOf(flat)).toBe(Object.prototype);
+
+    const empty = flattenJSON(JSON.parse('{"__proto__":{}}'));
+    expect(Object.keys(empty)).toEqual(["__proto__"]);
+    expect(Object.getPrototypeOf(empty)).toBe(Object.prototype);
+  });
+
   test("keeps empty nested objects as values", () => {
     expect(flattenJSON({ msg: "hi", context: {} })).toEqual({ msg: "hi", context: {} });
     expect(flattenJSON({ a: { b: {} }, c: 1 })).toEqual({ "a.b": {}, c: 1 });

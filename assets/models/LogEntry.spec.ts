@@ -107,6 +107,22 @@ describe("ComplexLogEntry filtering", () => {
     expect(entry.message).toEqual({ c: 2 });
   });
 
+  test("an enabled __proto__ field survives filtering", () => {
+    const visibleKeys = ref(new Map<string[], boolean>([[["__proto__"], true]]));
+    const entry = new ComplexLogEntry(
+      JSON.parse('{"__proto__":123,"c":2}'),
+      "c",
+      1,
+      new Date(),
+      "info",
+      "stdout",
+      "raw",
+      visibleKeys,
+    );
+    expect(Object.keys(entry.message)).toEqual(["__proto__", "c"]);
+    expect(entry.message["__proto__"]).toBe(123);
+  });
+
   test("enabled keys are ordered before remaining keys", () => {
     const visibleKeys = ref(new Map<string[], boolean>([[["a", "b"], true]]));
     const entry = new ComplexLogEntry(message, "c", 1, new Date(), "info", "stdout", "raw", visibleKeys);

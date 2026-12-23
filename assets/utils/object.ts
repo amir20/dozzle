@@ -10,7 +10,10 @@ export function flattenJSON(obj: Record<string, any>, path: string[] = []) {
   const map = flattenJSONToMap(obj);
   const result = {} as Record<string, any>;
   for (const [key, value] of map) {
-    result[key.join(".")] = value;
+    // defineProperty, not assignment: a log field named "__proto__" would hit
+    // the prototype setter, so the field vanished from the line, and an object
+    // value replaced the result's prototype instead.
+    Object.defineProperty(result, key.join("."), { value, enumerable: true, writable: true, configurable: true });
   }
   return result;
 }

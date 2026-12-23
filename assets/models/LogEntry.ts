@@ -174,7 +174,13 @@ export class ComplexLogEntry extends LogEntry<JSONObject> {
               delete flatJSON[key];
               continue;
             }
-            filteredJSON[key] = flatJSON[key];
+            // Same "__proto__" guard as flattenJSON: assignment would drop the field.
+            Object.defineProperty(filteredJSON, key, {
+              value: flatJSON[key],
+              enumerable: true,
+              writable: true,
+              configurable: true,
+            });
             delete flatJSON[key];
           }
           return { ...filteredJSON, ...flatJSON };
