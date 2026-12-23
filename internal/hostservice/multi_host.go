@@ -661,6 +661,26 @@ type NotificationConfigUpdater interface {
 	UpdateCloudConfig(ctx context.Context, cloudConfig *types.CloudConfig, version *int64) error
 }
 
+// sendConfig sends a config to everyone who gets this version, and returns how many that was.
+func (m *MultiHostService) sendConfig(version *int64, send func(context.Context, NotificationConfigUpdater) error) int {
+	count := 0
+	var wg sync.WaitGroup
+	for _, client := range m.configTargets(version) {
+		if updater, ok := client.(NotificationConfigUpdater); ok {
+			count++
+			wg.Go(func() {
+				ctx, cancel := context.WithTimeout(context.Background(), m.timeout)
+				defer cancel()
+				if err := send(ctx, updater); err != nil {
+					log.Error().Err(err).Msg("Failed to broadcast config to agent")
+				}
+			})
+		}
+	}
+	wg.Wait()
+	return count
+}
+
 // broadcastNotificationConfig sends current notification config to all agent clients
 func (m *MultiHostService) broadcastNotificationConfig() {
 	start := time.Now()
@@ -707,19 +727,9 @@ func (m *MultiHostService) broadcastNotificationConfig() {
 		})
 	}
 
-	var wg sync.WaitGroup
-	for _, client := range m.configTargets(version) {
-		if updater, ok := client.(NotificationConfigUpdater); ok {
-			wg.Go(func() {
-				ctx, cancel := context.WithTimeout(context.Background(), m.timeout)
-				defer cancel()
-				if err := updater.UpdateNotificationConfig(ctx, subscriptions, dispatchers, version, seen); err != nil {
-					log.Error().Err(err).Msg("Failed to broadcast notification config to agent")
-				}
-			})
-		}
-	}
-	wg.Wait()
+	m.sendConfig(version, func(ctx context.Context, updater NotificationConfigUpdater) error {
+		return updater.UpdateNotificationConfig(ctx, subscriptions, dispatchers, version, seen)
+	})
 	log.Debug().Dur("took", time.Since(start)).Msg("Broadcast notification config to agents")
 }
 
@@ -740,28 +750,10 @@ func (m *MultiHostService) broadcastCloudConfig() {
 		}
 	}
 
-	var count int
-	var wg sync.WaitGroup
-	for _, client := range m.configTargets(version) {
-		if updater, ok := client.(NotificationConfigUpdater); ok {
-			count++
-			wg.Go(func() {
-				ctx, cancel := context.WithTimeout(context.Background(), m.timeout)
-				defer cancel()
-				if err := updater.UpdateCloudConfig(ctx, cc, version); err != nil {
-					log.Error().Err(err).Msg("Failed to broadcast cloud config to agent")
-				}
-			})
-		}
-	}
-	wg.Wait()
+	count := m.sendConfig(version, func(ctx context.Context, updater NotificationConfigUpdater) error {
+		return updater.UpdateCloudConfig(ctx, cc, version)
+	})
 	log.Debug().Int("agents", count).Bool("hasCloud", cc != nil).Msg("Broadcasted cloud config")
-}
-
-// NotificationHandler returns the notification manager as an agent.NotificationConfigHandler.
-// This is used in swarm mode to pass the handler to the local agent server.
-func (m *MultiHostService) NotificationHandler() *notification.Manager {
-	return m.notificationManager
 }
 
 // SetCloudNotifyFunc registers a callback the agent server invokes after a
