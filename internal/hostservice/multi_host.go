@@ -570,11 +570,12 @@ func drainHosts(ctx context.Context, hosts <-chan container.Host, wait time.Dura
 	}
 }
 
-// configTargets is who gets a config of this version. Version 0 is one nobody ever
-// set on this node. Other nodes answer it with theirs, which is how a new node gets
-// the config, but those not updated yet would take it as a removal and drop theirs.
+// configTargets is who gets a config of this version. One nobody changed since
+// versions exist can be older than what the others have, or be none at all. Other
+// nodes then answer with theirs, which is also how a new node gets the config, but
+// those not updated yet would take it over what they have.
 func (m *MultiHostService) configTargets(version *int64) []container.ClientService {
-	if swarm, ok := m.manager.(*SwarmClientManager); ok && *version == 0 {
+	if swarm, ok := m.manager.(*SwarmClientManager); ok && notification.Unversioned(*version) {
 		return swarm.listWithVersions()
 	}
 	return m.manager.List()

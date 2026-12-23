@@ -48,6 +48,12 @@ func unversioned(path string) int64 {
 	return max(info.ModTime().Unix(), 1)*1000 + int64(checksum(path)%1000)
 }
 
+// Unversioned reports whether nobody changed the config of this version since versions
+// exist. There may be newer ones, which nodes not updated yet can't tell.
+func Unversioned(version int64) bool {
+	return version >= 0 && version <= maxUnversioned
+}
+
 // checksum is 0 for a file that is not there.
 func checksum(path string) uint32 {
 	content, _ := os.ReadFile(path)

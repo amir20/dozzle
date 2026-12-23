@@ -148,7 +148,7 @@ func TestSwarm_NodesFoundTogetherGetOneBroadcast(t *testing.T) {
 	for i := range 30 {
 		ip := net.IPv4(10, 0, 0, byte(i+2))
 		ips = append(ips, ip)
-		peers[ip.String()+":7007"] = &keyService{host: container.Host{ID: ip.String()}}
+		peers[ip.String()+":7007"] = &keyService{host: container.Host{ID: ip.String(), ConfigVersions: true}}
 	}
 	require.NoError(t, os.MkdirAll("data", 0o755))
 	require.NoError(t, os.WriteFile(notification.DefaultCloudConfigPath, []byte("apiKey: key\n"), 0o600))
@@ -165,4 +165,26 @@ func TestSwarm_NodesFoundTogetherGetOneBroadcast(t *testing.T) {
 	time.Sleep(3 * hostSettle)
 	// A slow machine may split them once or twice, never into one round per node.
 	assert.LessOrEqual(t, total(), 90)
+}
+
+// The first node updated in a swarm can hold the oldest config, and the others take
+// whatever they are sent until they are updated too.
+func TestSwarm_OldConfigIsNotSentToNodesWithoutVersions(t *testing.T) {
+	t.Chdir(t.TempDir())
+	require.NoError(t, os.MkdirAll("data", 0o755))
+	require.NoError(t, os.WriteFile(notification.DefaultCloudConfigPath, []byte("apiKey: old\n"), 0o600))
+	node := func(id string, versions bool) *keyService {
+		return &keyService{key: "newest", host: container.Host{ID: id, ConfigVersions: versions}}
+	}
+	behind, updated := node("behind", false), node("updated", true)
+	m := swarmOf(map[string]*keyService{"10.0.0.2:7007": behind, "10.0.0.3:7007": updated}, nil, func() []net.IP {
+		return []net.IP{net.IPv4(10, 0, 0, 2), net.IPv4(10, 0, 0, 3)}
+	})
+	require.NoError(t, m.StartNotificationManager(t.Context(), false, 0, nil))
+
+	require.Eventually(t, func() bool { return updated.pushed() > 0 }, 5*time.Second, 5*time.Millisecond)
+	assert.Zero(t, behind.pushed())
+
+	m.SetCloudConfig(&notification.CloudConfig{APIKey: "changed"})
+	assert.Equal(t, "changed", behind.got(), "a change made now is newer than anything it has")
 }
