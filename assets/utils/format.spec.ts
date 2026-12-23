@@ -59,8 +59,16 @@ describe("stripVersion", () => {
     expect(stripVersion("nginx")).toBe("nginx");
   });
 
-  test("splits on first colon", () => {
-    expect(stripVersion("registry:5000/img:tag")).toBe("registry");
+  test("keeps a registry port and drops only the tag", () => {
+    expect(stripVersion("registry:5000/img:tag")).toBe("registry:5000/img");
+    expect(stripVersion("registry:5000/team/img")).toBe("registry:5000/team/img");
+    expect(stripVersion("ghcr.io/amir20/dozzle:v11")).toBe("ghcr.io/amir20/dozzle");
+  });
+
+  test("drops a digest, with or without a tag", () => {
+    const digest = "sha256:" + "a".repeat(64);
+    expect(stripVersion(`nginx@${digest}`)).toBe("nginx");
+    expect(stripVersion(`registry:5000/img:tag@${digest}`)).toBe("registry:5000/img");
   });
 });
 
