@@ -46,7 +46,7 @@ func (m *mockNotificationHandler) HandleNotificationConfig(subscriptions []types
 
 func (m *mockNotificationHandler) SetCloudDispatcher(d dispatcher.Dispatcher) {}
 func (m *mockNotificationHandler) SetCloudStreamLogs(enabled *bool)           {}
-func (m *mockNotificationHandler) ApplyConfig(_ notification.ConfigKind, _ *int64, _ bool, apply func() error) error {
+func (m *mockNotificationHandler) ApplyConfig(_ notification.ConfigKind, _ *int64, _ map[string]int64, _ bool, apply func() error) error {
 	return apply()
 }
 func (m *mockNotificationHandler) ClearCloudDispatcher() {}

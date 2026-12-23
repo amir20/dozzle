@@ -317,6 +317,9 @@ message UpdateNotificationConfigRequest {
   // copy: 0 for never, -1 from a server that is not part of a swarm, which is
   // always obeyed. Unset from versions before this field.
   optional int64 version = 3;
+  // The last change of each swarm node that is in this config, by host id. A node
+  // that added a rule after its own entry knows the rule is missing here.
+  map<string, int64> seen = 4;
 }
 
 message UpdateNotificationConfigResponse {}

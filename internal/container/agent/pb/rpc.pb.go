@@ -2770,7 +2770,10 @@ type UpdateNotificationConfigRequest struct {
 	// When a person last changed this config, so swarm nodes can keep the newest
 	// copy: 0 for never, -1 from a server that is not part of a swarm, which is
 	// always obeyed. Unset from versions before this field.
-	Version       *int64 `protobuf:"varint,3,opt,name=version,proto3,oneof" json:"version,omitempty"`
+	Version *int64 `protobuf:"varint,3,opt,name=version,proto3,oneof" json:"version,omitempty"`
+	// The last change of each swarm node that is in this config, by host id. A node
+	// that added a rule after its own entry knows the rule is missing here.
+	Seen          map[string]int64 `protobuf:"bytes,4,rep,name=seen,proto3" json:"seen,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2824,6 +2827,13 @@ func (x *UpdateNotificationConfigRequest) GetVersion() int64 {
 		return *x.Version
 	}
 	return 0
+}
+
+func (x *UpdateNotificationConfigRequest) GetSeen() map[string]int64 {
+	if x != nil {
+		return x.Seen
+	}
+	return nil
 }
 
 type UpdateNotificationConfigResponse struct {
@@ -3384,11 +3394,15 @@ const file_rpc_proto_rawDesc = "" +
 	"\x06resize\x18\x03 \x01(\v2\x17.protobuf.ResizePayloadH\x00R\x06resizeB\t\n" +
 	"\apayload\"1\n" +
 	"\x17ContainerAttachResponse\x12\x16\n" +
-	"\x06stdout\x18\x01 \x01(\fR\x06stdout\"\xda\x01\n" +
+	"\x06stdout\x18\x01 \x01(\fR\x06stdout\"\xdc\x02\n" +
 	"\x1fUpdateNotificationConfigRequest\x12H\n" +
 	"\rsubscriptions\x18\x01 \x03(\v2\".protobuf.NotificationSubscriptionR\rsubscriptions\x12B\n" +
 	"\vdispatchers\x18\x02 \x03(\v2 .protobuf.NotificationDispatcherR\vdispatchers\x12\x1d\n" +
-	"\aversion\x18\x03 \x01(\x03H\x00R\aversion\x88\x01\x01B\n" +
+	"\aversion\x18\x03 \x01(\x03H\x00R\aversion\x88\x01\x01\x12G\n" +
+	"\x04seen\x18\x04 \x03(\v23.protobuf.UpdateNotificationConfigRequest.SeenEntryR\x04seen\x1a7\n" +
+	"\tSeenEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x01B\n" +
 	"\n" +
 	"\b_version\"\"\n" +
 	" UpdateNotificationConfigResponse\"\xb0\x01\n" +
@@ -3453,7 +3467,7 @@ func file_rpc_proto_rawDescGZIP() []byte {
 	return file_rpc_proto_rawDescData
 }
 
-var file_rpc_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
+var file_rpc_proto_msgTypes = make([]protoimpl.MessageInfo, 62)
 var file_rpc_proto_goTypes = []any{
 	(*ListContainersRequest)(nil),            // 0: protobuf.ListContainersRequest
 	(*RepeatedString)(nil),                   // 1: protobuf.RepeatedString
@@ -3516,116 +3530,118 @@ var file_rpc_proto_goTypes = []any{
 	nil,                                      // 58: protobuf.FindContainerRequest.FilterEntry
 	nil,                                      // 59: protobuf.InspectVolumeResponse.OptionsEntry
 	nil,                                      // 60: protobuf.InspectVolumeResponse.LabelsEntry
-	(*Container)(nil),                        // 61: protobuf.Container
-	(*timestamppb.Timestamp)(nil),            // 62: google.protobuf.Timestamp
-	(*LogEvent)(nil),                         // 63: protobuf.LogEvent
-	(*ContainerEvent)(nil),                   // 64: protobuf.ContainerEvent
-	(*ContainerStat)(nil),                    // 65: protobuf.ContainerStat
-	(*Host)(nil),                             // 66: protobuf.Host
-	(ContainerAction)(0),                     // 67: protobuf.ContainerAction
-	(*NotificationSubscription)(nil),         // 68: protobuf.NotificationSubscription
-	(*NotificationDispatcher)(nil),           // 69: protobuf.NotificationDispatcher
-	(*NotificationCloudConfig)(nil),          // 70: protobuf.NotificationCloudConfig
-	(*NotificationSubscriptionStats)(nil),    // 71: protobuf.NotificationSubscriptionStats
+	nil,                                      // 61: protobuf.UpdateNotificationConfigRequest.SeenEntry
+	(*Container)(nil),                        // 62: protobuf.Container
+	(*timestamppb.Timestamp)(nil),            // 63: google.protobuf.Timestamp
+	(*LogEvent)(nil),                         // 64: protobuf.LogEvent
+	(*ContainerEvent)(nil),                   // 65: protobuf.ContainerEvent
+	(*ContainerStat)(nil),                    // 66: protobuf.ContainerStat
+	(*Host)(nil),                             // 67: protobuf.Host
+	(ContainerAction)(0),                     // 68: protobuf.ContainerAction
+	(*NotificationSubscription)(nil),         // 69: protobuf.NotificationSubscription
+	(*NotificationDispatcher)(nil),           // 70: protobuf.NotificationDispatcher
+	(*NotificationCloudConfig)(nil),          // 71: protobuf.NotificationCloudConfig
+	(*NotificationSubscriptionStats)(nil),    // 72: protobuf.NotificationSubscriptionStats
 }
 var file_rpc_proto_depIdxs = []int32{
 	57, // 0: protobuf.ListContainersRequest.filter:type_name -> protobuf.ListContainersRequest.FilterEntry
-	61, // 1: protobuf.ListContainersResponse.containers:type_name -> protobuf.Container
+	62, // 1: protobuf.ListContainersResponse.containers:type_name -> protobuf.Container
 	58, // 2: protobuf.FindContainerRequest.filter:type_name -> protobuf.FindContainerRequest.FilterEntry
-	61, // 3: protobuf.FindContainerResponse.container:type_name -> protobuf.Container
-	62, // 4: protobuf.StreamLogsRequest.since:type_name -> google.protobuf.Timestamp
-	63, // 5: protobuf.StreamLogsResponse.event:type_name -> protobuf.LogEvent
-	62, // 6: protobuf.LogsBetweenDatesRequest.since:type_name -> google.protobuf.Timestamp
-	62, // 7: protobuf.LogsBetweenDatesRequest.until:type_name -> google.protobuf.Timestamp
-	62, // 8: protobuf.StreamRawBytesRequest.since:type_name -> google.protobuf.Timestamp
-	62, // 9: protobuf.StreamRawBytesRequest.until:type_name -> google.protobuf.Timestamp
-	64, // 10: protobuf.StreamEventsResponse.event:type_name -> protobuf.ContainerEvent
-	65, // 11: protobuf.StreamStatsResponse.stat:type_name -> protobuf.ContainerStat
-	66, // 12: protobuf.HostInfoResponse.host:type_name -> protobuf.Host
-	61, // 13: protobuf.StreamContainerStartedResponse.container:type_name -> protobuf.Container
-	67, // 14: protobuf.ContainerActionRequest.action:type_name -> protobuf.ContainerAction
-	62, // 15: protobuf.HealthProbe.start:type_name -> google.protobuf.Timestamp
-	62, // 16: protobuf.HealthProbe.end:type_name -> google.protobuf.Timestamp
+	62, // 3: protobuf.FindContainerResponse.container:type_name -> protobuf.Container
+	63, // 4: protobuf.StreamLogsRequest.since:type_name -> google.protobuf.Timestamp
+	64, // 5: protobuf.StreamLogsResponse.event:type_name -> protobuf.LogEvent
+	63, // 6: protobuf.LogsBetweenDatesRequest.since:type_name -> google.protobuf.Timestamp
+	63, // 7: protobuf.LogsBetweenDatesRequest.until:type_name -> google.protobuf.Timestamp
+	63, // 8: protobuf.StreamRawBytesRequest.since:type_name -> google.protobuf.Timestamp
+	63, // 9: protobuf.StreamRawBytesRequest.until:type_name -> google.protobuf.Timestamp
+	65, // 10: protobuf.StreamEventsResponse.event:type_name -> protobuf.ContainerEvent
+	66, // 11: protobuf.StreamStatsResponse.stat:type_name -> protobuf.ContainerStat
+	67, // 12: protobuf.HostInfoResponse.host:type_name -> protobuf.Host
+	62, // 13: protobuf.StreamContainerStartedResponse.container:type_name -> protobuf.Container
+	68, // 14: protobuf.ContainerActionRequest.action:type_name -> protobuf.ContainerAction
+	63, // 15: protobuf.HealthProbe.start:type_name -> google.protobuf.Timestamp
+	63, // 16: protobuf.HealthProbe.end:type_name -> google.protobuf.Timestamp
 	23, // 17: protobuf.HealthLogResponse.probes:type_name -> protobuf.HealthProbe
 	29, // 18: protobuf.InspectNetworkResponse.subnets:type_name -> protobuf.NetworkSubnet
 	30, // 19: protobuf.InspectNetworkResponse.containers:type_name -> protobuf.NetworkEndpoint
 	59, // 20: protobuf.InspectVolumeResponse.options:type_name -> protobuf.InspectVolumeResponse.OptionsEntry
 	60, // 21: protobuf.InspectVolumeResponse.labels:type_name -> protobuf.InspectVolumeResponse.LabelsEntry
 	33, // 22: protobuf.InspectVolumeResponse.containers:type_name -> protobuf.VolumeUser
-	62, // 23: protobuf.InspectVolumeResponse.created:type_name -> google.protobuf.Timestamp
+	63, // 23: protobuf.InspectVolumeResponse.created:type_name -> google.protobuf.Timestamp
 	36, // 24: protobuf.ListReclaimableResponse.images:type_name -> protobuf.ReclaimableImage
 	37, // 25: protobuf.ListReclaimableResponse.volumes:type_name -> protobuf.ReclaimableVolume
-	62, // 26: protobuf.ReclaimableVolume.created:type_name -> google.protobuf.Timestamp
+	63, // 26: protobuf.ReclaimableVolume.created:type_name -> google.protobuf.Timestamp
 	41, // 27: protobuf.UpdateContainerProgress.result:type_name -> protobuf.UpdateResult
-	62, // 28: protobuf.UpdateResult.oldStartedAt:type_name -> google.protobuf.Timestamp
+	63, // 28: protobuf.UpdateResult.oldStartedAt:type_name -> google.protobuf.Timestamp
 	45, // 29: protobuf.ContainerExecRequest.resize:type_name -> protobuf.ResizePayload
 	45, // 30: protobuf.ContainerAttachRequest.resize:type_name -> protobuf.ResizePayload
-	68, // 31: protobuf.UpdateNotificationConfigRequest.subscriptions:type_name -> protobuf.NotificationSubscription
-	69, // 32: protobuf.UpdateNotificationConfigRequest.dispatchers:type_name -> protobuf.NotificationDispatcher
-	70, // 33: protobuf.UpdateCloudConfigRequest.cloudConfig:type_name -> protobuf.NotificationCloudConfig
-	71, // 34: protobuf.GetNotificationStatsResponse.stats:type_name -> protobuf.NotificationSubscriptionStats
-	62, // 35: protobuf.LogHistogramRequest.from:type_name -> google.protobuf.Timestamp
-	62, // 36: protobuf.LogHistogramRequest.to:type_name -> google.protobuf.Timestamp
-	62, // 37: protobuf.LogHistogramResponse.scannedFrom:type_name -> google.protobuf.Timestamp
-	62, // 38: protobuf.LogHistogramResponse.before:type_name -> google.protobuf.Timestamp
-	62, // 39: protobuf.LogHistogramResponse.after:type_name -> google.protobuf.Timestamp
-	1,  // 40: protobuf.ListContainersRequest.FilterEntry.value:type_name -> protobuf.RepeatedString
-	1,  // 41: protobuf.FindContainerRequest.FilterEntry.value:type_name -> protobuf.RepeatedString
-	0,  // 42: protobuf.AgentService.ListContainers:input_type -> protobuf.ListContainersRequest
-	3,  // 43: protobuf.AgentService.FindContainer:input_type -> protobuf.FindContainerRequest
-	5,  // 44: protobuf.AgentService.StreamLogs:input_type -> protobuf.StreamLogsRequest
-	7,  // 45: protobuf.AgentService.LogsBetweenDates:input_type -> protobuf.LogsBetweenDatesRequest
-	8,  // 46: protobuf.AgentService.StreamRawBytes:input_type -> protobuf.StreamRawBytesRequest
-	10, // 47: protobuf.AgentService.StreamEvents:input_type -> protobuf.StreamEventsRequest
-	12, // 48: protobuf.AgentService.StreamStats:input_type -> protobuf.StreamStatsRequest
-	16, // 49: protobuf.AgentService.StreamContainerStarted:input_type -> protobuf.StreamContainerStartedRequest
-	14, // 50: protobuf.AgentService.HostInfo:input_type -> protobuf.HostInfoRequest
-	18, // 51: protobuf.AgentService.ContainerAction:input_type -> protobuf.ContainerActionRequest
-	38, // 52: protobuf.AgentService.UpdateContainer:input_type -> protobuf.UpdateContainerRequest
-	39, // 53: protobuf.AgentService.RollbackContainer:input_type -> protobuf.RollbackContainerRequest
-	42, // 54: protobuf.AgentService.CheckImageUpdate:input_type -> protobuf.CheckImageUpdateRequest
-	44, // 55: protobuf.AgentService.ContainerExec:input_type -> protobuf.ContainerExecRequest
-	47, // 56: protobuf.AgentService.ContainerAttach:input_type -> protobuf.ContainerAttachRequest
-	49, // 57: protobuf.AgentService.UpdateNotificationConfig:input_type -> protobuf.UpdateNotificationConfigRequest
-	51, // 58: protobuf.AgentService.UpdateCloudConfig:input_type -> protobuf.UpdateCloudConfigRequest
-	53, // 59: protobuf.AgentService.GetNotificationStats:input_type -> protobuf.GetNotificationStatsRequest
-	55, // 60: protobuf.AgentService.LogHistogram:input_type -> protobuf.LogHistogramRequest
-	20, // 61: protobuf.AgentService.PruneHost:input_type -> protobuf.PruneHostRequest
-	34, // 62: protobuf.AgentService.ListReclaimable:input_type -> protobuf.ListReclaimableRequest
-	22, // 63: protobuf.AgentService.HealthLog:input_type -> protobuf.HealthLogRequest
-	27, // 64: protobuf.AgentService.InspectNetwork:input_type -> protobuf.InspectNetworkRequest
-	31, // 65: protobuf.AgentService.InspectVolume:input_type -> protobuf.InspectVolumeRequest
-	25, // 66: protobuf.AgentService.ScaleService:input_type -> protobuf.ScaleServiceRequest
-	2,  // 67: protobuf.AgentService.ListContainers:output_type -> protobuf.ListContainersResponse
-	4,  // 68: protobuf.AgentService.FindContainer:output_type -> protobuf.FindContainerResponse
-	6,  // 69: protobuf.AgentService.StreamLogs:output_type -> protobuf.StreamLogsResponse
-	6,  // 70: protobuf.AgentService.LogsBetweenDates:output_type -> protobuf.StreamLogsResponse
-	9,  // 71: protobuf.AgentService.StreamRawBytes:output_type -> protobuf.StreamRawBytesResponse
-	11, // 72: protobuf.AgentService.StreamEvents:output_type -> protobuf.StreamEventsResponse
-	13, // 73: protobuf.AgentService.StreamStats:output_type -> protobuf.StreamStatsResponse
-	17, // 74: protobuf.AgentService.StreamContainerStarted:output_type -> protobuf.StreamContainerStartedResponse
-	15, // 75: protobuf.AgentService.HostInfo:output_type -> protobuf.HostInfoResponse
-	19, // 76: protobuf.AgentService.ContainerAction:output_type -> protobuf.ContainerActionResponse
-	40, // 77: protobuf.AgentService.UpdateContainer:output_type -> protobuf.UpdateContainerProgress
-	40, // 78: protobuf.AgentService.RollbackContainer:output_type -> protobuf.UpdateContainerProgress
-	43, // 79: protobuf.AgentService.CheckImageUpdate:output_type -> protobuf.CheckImageUpdateResponse
-	46, // 80: protobuf.AgentService.ContainerExec:output_type -> protobuf.ContainerExecResponse
-	48, // 81: protobuf.AgentService.ContainerAttach:output_type -> protobuf.ContainerAttachResponse
-	50, // 82: protobuf.AgentService.UpdateNotificationConfig:output_type -> protobuf.UpdateNotificationConfigResponse
-	52, // 83: protobuf.AgentService.UpdateCloudConfig:output_type -> protobuf.UpdateCloudConfigResponse
-	54, // 84: protobuf.AgentService.GetNotificationStats:output_type -> protobuf.GetNotificationStatsResponse
-	56, // 85: protobuf.AgentService.LogHistogram:output_type -> protobuf.LogHistogramResponse
-	21, // 86: protobuf.AgentService.PruneHost:output_type -> protobuf.PruneHostResponse
-	35, // 87: protobuf.AgentService.ListReclaimable:output_type -> protobuf.ListReclaimableResponse
-	24, // 88: protobuf.AgentService.HealthLog:output_type -> protobuf.HealthLogResponse
-	28, // 89: protobuf.AgentService.InspectNetwork:output_type -> protobuf.InspectNetworkResponse
-	32, // 90: protobuf.AgentService.InspectVolume:output_type -> protobuf.InspectVolumeResponse
-	26, // 91: protobuf.AgentService.ScaleService:output_type -> protobuf.ScaleServiceResponse
-	67, // [67:92] is the sub-list for method output_type
-	42, // [42:67] is the sub-list for method input_type
-	42, // [42:42] is the sub-list for extension type_name
-	42, // [42:42] is the sub-list for extension extendee
-	0,  // [0:42] is the sub-list for field type_name
+	69, // 31: protobuf.UpdateNotificationConfigRequest.subscriptions:type_name -> protobuf.NotificationSubscription
+	70, // 32: protobuf.UpdateNotificationConfigRequest.dispatchers:type_name -> protobuf.NotificationDispatcher
+	61, // 33: protobuf.UpdateNotificationConfigRequest.seen:type_name -> protobuf.UpdateNotificationConfigRequest.SeenEntry
+	71, // 34: protobuf.UpdateCloudConfigRequest.cloudConfig:type_name -> protobuf.NotificationCloudConfig
+	72, // 35: protobuf.GetNotificationStatsResponse.stats:type_name -> protobuf.NotificationSubscriptionStats
+	63, // 36: protobuf.LogHistogramRequest.from:type_name -> google.protobuf.Timestamp
+	63, // 37: protobuf.LogHistogramRequest.to:type_name -> google.protobuf.Timestamp
+	63, // 38: protobuf.LogHistogramResponse.scannedFrom:type_name -> google.protobuf.Timestamp
+	63, // 39: protobuf.LogHistogramResponse.before:type_name -> google.protobuf.Timestamp
+	63, // 40: protobuf.LogHistogramResponse.after:type_name -> google.protobuf.Timestamp
+	1,  // 41: protobuf.ListContainersRequest.FilterEntry.value:type_name -> protobuf.RepeatedString
+	1,  // 42: protobuf.FindContainerRequest.FilterEntry.value:type_name -> protobuf.RepeatedString
+	0,  // 43: protobuf.AgentService.ListContainers:input_type -> protobuf.ListContainersRequest
+	3,  // 44: protobuf.AgentService.FindContainer:input_type -> protobuf.FindContainerRequest
+	5,  // 45: protobuf.AgentService.StreamLogs:input_type -> protobuf.StreamLogsRequest
+	7,  // 46: protobuf.AgentService.LogsBetweenDates:input_type -> protobuf.LogsBetweenDatesRequest
+	8,  // 47: protobuf.AgentService.StreamRawBytes:input_type -> protobuf.StreamRawBytesRequest
+	10, // 48: protobuf.AgentService.StreamEvents:input_type -> protobuf.StreamEventsRequest
+	12, // 49: protobuf.AgentService.StreamStats:input_type -> protobuf.StreamStatsRequest
+	16, // 50: protobuf.AgentService.StreamContainerStarted:input_type -> protobuf.StreamContainerStartedRequest
+	14, // 51: protobuf.AgentService.HostInfo:input_type -> protobuf.HostInfoRequest
+	18, // 52: protobuf.AgentService.ContainerAction:input_type -> protobuf.ContainerActionRequest
+	38, // 53: protobuf.AgentService.UpdateContainer:input_type -> protobuf.UpdateContainerRequest
+	39, // 54: protobuf.AgentService.RollbackContainer:input_type -> protobuf.RollbackContainerRequest
+	42, // 55: protobuf.AgentService.CheckImageUpdate:input_type -> protobuf.CheckImageUpdateRequest
+	44, // 56: protobuf.AgentService.ContainerExec:input_type -> protobuf.ContainerExecRequest
+	47, // 57: protobuf.AgentService.ContainerAttach:input_type -> protobuf.ContainerAttachRequest
+	49, // 58: protobuf.AgentService.UpdateNotificationConfig:input_type -> protobuf.UpdateNotificationConfigRequest
+	51, // 59: protobuf.AgentService.UpdateCloudConfig:input_type -> protobuf.UpdateCloudConfigRequest
+	53, // 60: protobuf.AgentService.GetNotificationStats:input_type -> protobuf.GetNotificationStatsRequest
+	55, // 61: protobuf.AgentService.LogHistogram:input_type -> protobuf.LogHistogramRequest
+	20, // 62: protobuf.AgentService.PruneHost:input_type -> protobuf.PruneHostRequest
+	34, // 63: protobuf.AgentService.ListReclaimable:input_type -> protobuf.ListReclaimableRequest
+	22, // 64: protobuf.AgentService.HealthLog:input_type -> protobuf.HealthLogRequest
+	27, // 65: protobuf.AgentService.InspectNetwork:input_type -> protobuf.InspectNetworkRequest
+	31, // 66: protobuf.AgentService.InspectVolume:input_type -> protobuf.InspectVolumeRequest
+	25, // 67: protobuf.AgentService.ScaleService:input_type -> protobuf.ScaleServiceRequest
+	2,  // 68: protobuf.AgentService.ListContainers:output_type -> protobuf.ListContainersResponse
+	4,  // 69: protobuf.AgentService.FindContainer:output_type -> protobuf.FindContainerResponse
+	6,  // 70: protobuf.AgentService.StreamLogs:output_type -> protobuf.StreamLogsResponse
+	6,  // 71: protobuf.AgentService.LogsBetweenDates:output_type -> protobuf.StreamLogsResponse
+	9,  // 72: protobuf.AgentService.StreamRawBytes:output_type -> protobuf.StreamRawBytesResponse
+	11, // 73: protobuf.AgentService.StreamEvents:output_type -> protobuf.StreamEventsResponse
+	13, // 74: protobuf.AgentService.StreamStats:output_type -> protobuf.StreamStatsResponse
+	17, // 75: protobuf.AgentService.StreamContainerStarted:output_type -> protobuf.StreamContainerStartedResponse
+	15, // 76: protobuf.AgentService.HostInfo:output_type -> protobuf.HostInfoResponse
+	19, // 77: protobuf.AgentService.ContainerAction:output_type -> protobuf.ContainerActionResponse
+	40, // 78: protobuf.AgentService.UpdateContainer:output_type -> protobuf.UpdateContainerProgress
+	40, // 79: protobuf.AgentService.RollbackContainer:output_type -> protobuf.UpdateContainerProgress
+	43, // 80: protobuf.AgentService.CheckImageUpdate:output_type -> protobuf.CheckImageUpdateResponse
+	46, // 81: protobuf.AgentService.ContainerExec:output_type -> protobuf.ContainerExecResponse
+	48, // 82: protobuf.AgentService.ContainerAttach:output_type -> protobuf.ContainerAttachResponse
+	50, // 83: protobuf.AgentService.UpdateNotificationConfig:output_type -> protobuf.UpdateNotificationConfigResponse
+	52, // 84: protobuf.AgentService.UpdateCloudConfig:output_type -> protobuf.UpdateCloudConfigResponse
+	54, // 85: protobuf.AgentService.GetNotificationStats:output_type -> protobuf.GetNotificationStatsResponse
+	56, // 86: protobuf.AgentService.LogHistogram:output_type -> protobuf.LogHistogramResponse
+	21, // 87: protobuf.AgentService.PruneHost:output_type -> protobuf.PruneHostResponse
+	35, // 88: protobuf.AgentService.ListReclaimable:output_type -> protobuf.ListReclaimableResponse
+	24, // 89: protobuf.AgentService.HealthLog:output_type -> protobuf.HealthLogResponse
+	28, // 90: protobuf.AgentService.InspectNetwork:output_type -> protobuf.InspectNetworkResponse
+	32, // 91: protobuf.AgentService.InspectVolume:output_type -> protobuf.InspectVolumeResponse
+	26, // 92: protobuf.AgentService.ScaleService:output_type -> protobuf.ScaleServiceResponse
+	68, // [68:93] is the sub-list for method output_type
+	43, // [43:68] is the sub-list for method input_type
+	43, // [43:43] is the sub-list for extension type_name
+	43, // [43:43] is the sub-list for extension extendee
+	0,  // [0:43] is the sub-list for field type_name
 }
 
 func init() { file_rpc_proto_init() }
@@ -3650,7 +3666,7 @@ func file_rpc_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_rpc_proto_rawDesc), len(file_rpc_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   61,
+			NumMessages:   62,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

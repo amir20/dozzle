@@ -129,7 +129,7 @@ func (r *restartingAgent) UpdateCloudConfig(context.Context, *pb.UpdateCloudConf
 func TestReconnectResendsPushedConfig(t *testing.T) {
 	svc, agent := restartingService(t, false)
 
-	assert.NoError(t, svc.UpdateNotificationConfig(t.Context(), []types.SubscriptionConfig{{ID: 1}}, nil, nil))
+	assert.NoError(t, svc.UpdateNotificationConfig(t.Context(), []types.SubscriptionConfig{{ID: 1}}, nil, nil, nil))
 	assert.NoError(t, svc.UpdateCloudConfig(t.Context(), nil, nil))
 	svc.SubscribeEvents(t.Context(), make(chan container.ContainerEvent))
 
@@ -142,7 +142,7 @@ func TestReconnectResendsPushedConfig(t *testing.T) {
 func TestNewSubscriberDoesNotResendConfig(t *testing.T) {
 	svc, agent := restartingService(t, true)
 
-	assert.NoError(t, svc.UpdateNotificationConfig(t.Context(), []types.SubscriptionConfig{{ID: 1}}, nil, nil))
+	assert.NoError(t, svc.UpdateNotificationConfig(t.Context(), []types.SubscriptionConfig{{ID: 1}}, nil, nil, nil))
 	for range 3 {
 		svc.SubscribeEvents(t.Context(), make(chan container.ContainerEvent))
 	}
