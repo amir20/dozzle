@@ -850,6 +850,32 @@ func TestScaleServiceOverAgent(t *testing.T) {
 	assert.Empty(t, restricted.recorded())
 }
 
+func (s *scalingService) UpdateService(_ context.Context, id string) error {
+	s.record("update service " + id)
+	return s.err
+}
+
+func (s *scalingService) UpdateContainer(_ context.Context, _ container.Container, progressCh chan<- container.UpdateProgress) (bool, error) {
+	close(progressCh)
+	return false, s.err
+}
+
+func TestUpdateServiceOverAgent(t *testing.T) {
+	manager := &scalingService{fakeService: &fakeService{}}
+	require.NoError(t, newTestAgent(t, manager, &recordingHandler{}).UpdateService(t.Context(), "svc1"))
+	assert.Equal(t, []string{"update service svc1"}, manager.recorded())
+
+	worker := newTestAgent(t, &scalingService{fakeService: &fakeService{}, err: container.ErrNotSwarmManager}, &recordingHandler{})
+	assert.ErrorIs(t, worker.UpdateService(t.Context(), "svc1"), container.ErrNotSwarmManager)
+	_, err := worker.UpdateContainer(t.Context(), "abc", make(chan container.UpdateProgress, 1))
+	assert.ErrorIs(t, err, container.ErrNotSwarmManager, "so the hub asks a manager")
+
+	restricted := &scalingService{fakeService: &fakeService{}}
+	err = newRestrictedTestAgent(t, restricted, &recordingHandler{}, Restrictions{DisableActions: true}).UpdateService(t.Context(), "svc1")
+	assert.ErrorIs(t, err, container.ErrNotSwarmManager)
+	assert.Empty(t, restricted.recorded())
+}
+
 // A node whose agent is down must read as "ask the next host", or one dead
 // worker ends the search for a manager depending on map order.
 func TestScaleServiceUnreachableAgent(t *testing.T) {

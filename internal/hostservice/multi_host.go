@@ -87,7 +87,9 @@ func (m *MultiHostService) FindContainer(host string, id string, labels containe
 		return nil, err
 	}
 
-	return container.NewContainerService(client, c), nil
+	service := container.NewContainerService(client, c)
+	service.Services = m
+	return service, nil
 }
 
 // ErrHostNotFound is a host id no client answers to.

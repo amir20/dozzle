@@ -34,7 +34,7 @@ type UpdateClient interface {
 	ContainerRemove(ctx context.Context, containerID string) error
 	ContainerCreate(ctx context.Context, inspectResp docker_types.InspectResponse, name string) (string, error)
 	NetworkDependents(ctx context.Context, id string, name string) ([]string, error)
-	ServiceUpdate(ctx context.Context, serviceID string, image string) error
+	container.ServiceUpdater
 	ContainerLogsTail(ctx context.Context, id string, lines int) (io.ReadCloser, error)
 	// SwapAPI is the engine client UpdateContainer swaps containers, and
 	// cleans up images, with.
@@ -305,7 +305,12 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, pr
 	if serviceName != "" {
 		progress(container.UpdateProgress{Status: container.UpdateRecreating})
 		serviceID := c.Labels[container.SwarmServiceIDLabel]
-		if err := d.client.ServiceUpdate(ctx, serviceID, imageName); err != nil {
+		err := d.client.UpdateService(ctx, serviceID)
+		// Not reported as failed: ContainerService asks a manager next.
+		if errors.Is(err, container.ErrNotSwarmManager) {
+			return false, err
+		}
+		if err != nil {
 			return fail(fmt.Errorf("service update failed: %w", err))
 		}
 		progress(container.UpdateProgress{Status: container.UpdateDone})
@@ -527,6 +532,10 @@ func (d *Service) ScaleService(ctx context.Context, id string, replicas uint64) 
 		return container.ErrNotSwarmManager
 	}
 	return scaler.ScaleService(ctx, id, replicas)
+}
+
+func (d *Service) UpdateService(ctx context.Context, id string) error {
+	return d.client.UpdateService(ctx, id)
 }
 
 func (d *Service) InspectNetwork(ctx context.Context, name string) (container.Network, error) {

@@ -44,6 +44,7 @@ const (
 	AgentService_InspectNetwork_FullMethodName           = "/protobuf.AgentService/InspectNetwork"
 	AgentService_InspectVolume_FullMethodName            = "/protobuf.AgentService/InspectVolume"
 	AgentService_ScaleService_FullMethodName             = "/protobuf.AgentService/ScaleService"
+	AgentService_UpdateService_FullMethodName            = "/protobuf.AgentService/UpdateService"
 )
 
 // AgentServiceClient is the client API for AgentService service.
@@ -75,6 +76,7 @@ type AgentServiceClient interface {
 	InspectNetwork(ctx context.Context, in *InspectNetworkRequest, opts ...grpc.CallOption) (*InspectNetworkResponse, error)
 	InspectVolume(ctx context.Context, in *InspectVolumeRequest, opts ...grpc.CallOption) (*InspectVolumeResponse, error)
 	ScaleService(ctx context.Context, in *ScaleServiceRequest, opts ...grpc.CallOption) (*ScaleServiceResponse, error)
+	UpdateService(ctx context.Context, in *UpdateServiceRequest, opts ...grpc.CallOption) (*UpdateServiceResponse, error)
 }
 
 type agentServiceClient struct {
@@ -413,6 +415,16 @@ func (c *agentServiceClient) ScaleService(ctx context.Context, in *ScaleServiceR
 	return out, nil
 }
 
+func (c *agentServiceClient) UpdateService(ctx context.Context, in *UpdateServiceRequest, opts ...grpc.CallOption) (*UpdateServiceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateServiceResponse)
+	err := c.cc.Invoke(ctx, AgentService_UpdateService_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AgentServiceServer is the server API for AgentService service.
 // All implementations must embed UnimplementedAgentServiceServer
 // for forward compatibility.
@@ -442,6 +454,7 @@ type AgentServiceServer interface {
 	InspectNetwork(context.Context, *InspectNetworkRequest) (*InspectNetworkResponse, error)
 	InspectVolume(context.Context, *InspectVolumeRequest) (*InspectVolumeResponse, error)
 	ScaleService(context.Context, *ScaleServiceRequest) (*ScaleServiceResponse, error)
+	UpdateService(context.Context, *UpdateServiceRequest) (*UpdateServiceResponse, error)
 	mustEmbedUnimplementedAgentServiceServer()
 }
 
@@ -526,6 +539,9 @@ func (UnimplementedAgentServiceServer) InspectVolume(context.Context, *InspectVo
 }
 func (UnimplementedAgentServiceServer) ScaleService(context.Context, *ScaleServiceRequest) (*ScaleServiceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ScaleService not implemented")
+}
+func (UnimplementedAgentServiceServer) UpdateService(context.Context, *UpdateServiceRequest) (*UpdateServiceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateService not implemented")
 }
 func (UnimplementedAgentServiceServer) mustEmbedUnimplementedAgentServiceServer() {}
 func (UnimplementedAgentServiceServer) testEmbeddedByValue()                      {}
@@ -920,6 +936,24 @@ func _AgentService_ScaleService_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AgentService_UpdateService_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateServiceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentServiceServer).UpdateService(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentService_UpdateService_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentServiceServer).UpdateService(ctx, req.(*UpdateServiceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AgentService_ServiceDesc is the grpc.ServiceDesc for AgentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -986,6 +1020,10 @@ var AgentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ScaleService",
 			Handler:    _AgentService_ScaleService_Handler,
+		},
+		{
+			MethodName: "UpdateService",
+			Handler:    _AgentService_UpdateService_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

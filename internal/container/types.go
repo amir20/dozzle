@@ -452,7 +452,7 @@ var (
 	ErrDigestMismatch = errors.New("container no longer runs the expected image")
 	// ErrNotSwarmManager means this host cannot change the swarm service: it is
 	// a worker, outside any swarm, or a manager of another swarm. Only a
-	// manager of the service's own swarm can scale it.
+	// manager of the service's own swarm can scale or update it.
 	ErrNotSwarmManager = errors.New("no swarm manager is reachable")
 	// ErrServiceNotReplicated refuses to scale a global service, which runs
 	// one task per node and has no replica count.

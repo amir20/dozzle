@@ -425,6 +425,29 @@ func (s *server) ScaleService(ctx context.Context, req *pb.ScaleServiceRequest) 
 	return &pb.ScaleServiceResponse{}, nil
 }
 
+func (s *server) UpdateService(ctx context.Context, req *pb.UpdateServiceRequest) (_ *pb.UpdateServiceResponse, err error) {
+	defer func() { audit(ctx, "update service", req.Id, err) }()
+	if s.restrictions.DisableActions {
+		return nil, errActionsDisabled
+	}
+	updater, ok := s.service.(container.ServiceUpdater)
+	if !ok {
+		return nil, status.Error(codes.FailedPrecondition, container.ErrNotSwarmManager.Error())
+	}
+	if err := updater.UpdateService(ctx, req.Id); err != nil {
+		return nil, updateError(err)
+	}
+	return &pb.UpdateServiceResponse{}, nil
+}
+
+// updateError has the client tell a host that is no swarm manager from a failure.
+func updateError(err error) error {
+	if errors.Is(err, container.ErrNotSwarmManager) {
+		return status.Error(codes.FailedPrecondition, err.Error())
+	}
+	return err
+}
+
 func (s *server) InspectNetwork(ctx context.Context, req *pb.InspectNetworkRequest) (*pb.InspectNetworkResponse, error) {
 	inspector, ok := s.service.(container.HostResourceInspector)
 	if !ok {
@@ -580,7 +603,7 @@ func sendUpdateProgress(progressCh <-chan container.UpdateProgress, errCh <-chan
 		}
 	}
 
-	return <-errCh
+	return updateError(<-errCh)
 }
 
 func (s *server) CheckImageUpdate(ctx context.Context, req *pb.CheckImageUpdateRequest) (*pb.CheckImageUpdateResponse, error) {
