@@ -37,6 +37,11 @@ func Test_parsePrefixedJSON(t *testing.T) {
 			want:    `{"msg":"request done","status":200}`,
 		},
 		{
+			name:    "alert before the object is a message",
+			message: "Alert {\"rule\": \"cpu\"}",
+			want:    `{"msg":"Alert","rule":"cpu"}`,
+		},
+		{
 			name:    "space separated prefix still yields a level",
 			message: "INFO request done {\"status\": 200}",
 			want:    `{"level":"info","msg":"INFO request done","status":200}`,

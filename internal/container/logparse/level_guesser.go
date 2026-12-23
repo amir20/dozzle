@@ -23,7 +23,7 @@ var logLevels = [][]string{
 	{"info", "inf", "information", "notice", "note"},
 	{"debug", "dbg", "dbug"},
 	{"trace", "trce", "verbose", "ver", "vbs", "tracedebug", "heavydebug"},
-	{"fatal", "sev", "severe", "crit", "critical"},
+	{"fatal", "sev", "severe", "crit", "critical", "emerg"},
 }
 
 // aliasToCanonical maps every alias to its canonical level name.
@@ -34,6 +34,16 @@ var aliasToCanonical = map[string]string{}
 // "PANIC" is Postgres's worst level, but a Go "recovered from panic: ... error:"
 // is an error, not two levels.
 var upperOnlyLevels = map[string]string{"LOG": "info", "PANIC": "fatal"}
+
+// taggedOnlyLevels are the syslog severities above critical that are also
+// everyday words. They only count as a level field ("severity":"ALERT") or as a
+// bracketed tag (nginx "[alert] 1#1: ...").
+var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal"}
+
+// taggedOnlyBracket matches a taggedOnlyLevels word in brackets. "[alert]" can
+// also name a component, so it is read only when nothing else on the line looks
+// like a level: "[INFO] [alert] rule evaluated" is info.
+var taggedOnlyBracket = regexp.MustCompile(`(?i)\[ ?(` + strings.Join(slices.Sorted(maps.Keys(taggedOnlyLevels)), "|") + `) ?\]`)
 
 // levelMatcher extracts a canonical log level from a line. re must expose a
 // single capture group holding the level alias, or a single-letter code when
@@ -57,8 +67,8 @@ type levelMatcher struct {
 // so a real level prefix at the front of the line always beats a level word
 // buried in the message body. Within a tier, two different levels mean the line
 // is ambiguous and we return "unknown" rather than guess. Level severity is
-// deliberately never a tie-breaker. If no tier matches, midLineMatchers get the
-// last word.
+// deliberately never a tie-breaker. If no tier matches, midLineMatchers are
+// tried, then taggedOnlyBracket.
 var levelTiers [][]levelMatcher
 
 // midLineMatchers find a level word somewhere inside the line:
@@ -393,6 +403,11 @@ func guessFromString(value string) string {
 			level, first = found, at
 		}
 	}
+	if first < 0 {
+		if match := taggedOnlyBracket.FindStringSubmatch(value); match != nil {
+			return taggedOnlyLevels[strings.ToLower(match[1])]
+		}
+	}
 	return level
 }
 
@@ -417,6 +432,9 @@ func normalizeLogLevel(level string) string {
 	// A level field cannot be prose, so the upper-case-only words count in any
 	// case here: zerolog and logrus both have a "panic" level.
 	if canonical, ok := upperOnlyLevels[strings.ToUpper(level)]; ok {
+		return canonical
+	}
+	if canonical, ok := taggedOnlyLevels[level]; ok {
 		return canonical
 	}
 	if _, ok := SupportedLogLevels[level]; ok {

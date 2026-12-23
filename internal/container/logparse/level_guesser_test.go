@@ -368,6 +368,27 @@ func TestGuessLogLevel(t *testing.T) {
 		{"http: recovered from panic: runtime error: invalid memory address", "error"},
 		// MariaDB notes.
 		{"2026-10-12 10:00:00 0 [Note] mariadbd: ready for connections.", "info"},
+		// nginx: emerg and alert are its two worst levels.
+		{"nginx: [emerg] host not found in upstream \"app\" in /etc/nginx/conf.d/default.conf:3", "fatal"},
+		{"2026/12/23 06:00:00 [emerg] 1#1: bind() to 0.0.0.0:80 failed (98: Address already in use)", "fatal"},
+		{"2026/12/23 06:00:00 [alert] 1#1: worker process 7 exited on signal 11", "fatal"},
+		{"2026/12/23 06:00:00 [crit] 7#7: *1 connect() to unix:/run/app.sock failed", "fatal"},
+		{"[EMERGENCY] shutting down", "fatal"},
+		{container.Fields[string]{
+			{Key: "level", Value: "emerg"},
+		}, "fatal"},
+		{container.Fields[any]{
+			{Key: "severity", Value: "ALERT"},
+		}, "fatal"},
+		{container.Fields[any]{
+			{Key: "severity", Value: "EMERGENCY"},
+		}, "fatal"},
+		// "alert" and "emergency" are everyday words, and [alert] can be a component.
+		{"[INFO] [alert] rule evaluated", "info"},
+		{"12:00:00 INFO [alert] rule evaluated", "info"},
+		{"Alert: disk usage is back to normal", "unknown"},
+		{"sending alert: disk usage", "unknown"},
+		{"Emergency contact updated", "unknown"},
 		// Negative tests: ordinary prose containing level words or 'fail' prefix.
 		{"ordinary prose containing notice", "unknown"},
 		{"ordinary prose containing critical", "unknown"},
