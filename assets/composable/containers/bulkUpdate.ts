@@ -104,7 +104,7 @@ export function useBulkUpdate() {
     if (!startedAt) return release();
 
     // Already true, unless the connection was lost before the end.
-    await until(() => job.value?.startedAt === startedAt && !!job.value.finishedAt).toBe(true, {
+    await until(() => job.value?.startedAt === startedAt && !!job.value?.finishedAt).toBe(true, {
       // A Dozzle that went away mid-job comes back with no job at all.
       timeout: 30 * 60_000,
     });

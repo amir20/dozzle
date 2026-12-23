@@ -68,8 +68,8 @@ export async function readUpdateProgress<T = UpdateProgress>(response: Response,
       }
     }
   } finally {
-    // Rejects on a connection that was cut, which the read has thrown already.
-    reader.cancel().catch(() => {});
+    // Rejects when the connection was cut, so it has to be waited for.
+    await reader.cancel();
   }
 }
 
