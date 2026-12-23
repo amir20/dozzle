@@ -57,6 +57,8 @@ var errorLineCorpus = []string{
 	"{\"level\":\t50,\"msg\":\"tab pino\"}",
 	"worker\tjob done\t{\"level\":50}",
 	" {\"level\":50,\"msg\":\"leading space pino\"}",
+	`{"t":{"$date":"2026-12-23T04:10:00.561+00:00"},"s":"E",  "c":"STORAGE",  "id":22435,   "ctx":"thread1","msg":"WiredTiger message"}`,
+	`{"t":{"$date":"2026-12-23T04:10:00.561+00:00"},"s":"F",  "c":"CONTROL",  "id":20573,   "ctx":"initandlisten","msg":"Wrong mongod version"}`,
 	// Not errors.
 	"INFO: all good",
 	"WARN: careful",
@@ -68,6 +70,7 @@ var errorLineCorpus = []string{
 	"worker\tjob done\t{\"level\":30}",
 	`{"message":"slow","level":300,"level_name":"WARNING"}`,
 	`{"severityNumber":9,"body":"otel info"}`,
+	`{"t":{"$date":"2026-12-23T04:10:00.561+00:00"},"s":"I",  "c":"NETWORK",  "id":22943,   "ctx":"listener","msg":"Connection accepted"}`,
 	"level=info msg=logfmt",
 	"",
 }

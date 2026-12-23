@@ -59,6 +59,35 @@ func TestGuessPinoLogLevel(t *testing.T) {
 	}
 }
 
+func TestGuessMongoLogLevel(t *testing.T) {
+	// Lines in the format mongod and mongos write to stdout since 4.4.
+	line := func(severity string) string {
+		return `{"t":{"$date":"2026-12-23T04:10:00.561+00:00"},"s":"` + severity + `","c":"NETWORK","id":22943,"ctx":"listener","svc":"R","msg":"Connection accepted"}`
+	}
+	tests := []struct {
+		input    string
+		expected string
+	}{
+		{line("F"), "fatal"},
+		{line("E"), "error"},
+		{line("W"), "warn"},
+		{line("I"), "info"},
+		{line("D1"), "debug"},
+		{line("D5"), "debug"},
+		{line("X"), "unknown"},
+		// "s" alone is too short to mean a severity in other JSON logs.
+		{`{"s":"E","msg":"not MongoDB"}`, "unknown"},
+	}
+	for _, test := range tests {
+		t.Run(test.input, func(t *testing.T) {
+			event := createEvent("2026-12-23T04:10:00Z "+test.input, container.STDOUT)
+			if actual := guessLogLevel(event); actual != test.expected {
+				t.Errorf("Expected %s, got %s", test.expected, actual)
+			}
+		})
+	}
+}
+
 func TestGuessOtelLogLevel(t *testing.T) {
 	tests := []struct {
 		input    string
