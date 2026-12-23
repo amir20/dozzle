@@ -135,6 +135,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 
 		go StartEvent(args, "k8s", localClient, "")
 		hostService = clusterService
+		notificationService = clusterService
 	}
 
 	// The sidebar and a removed container's page name what was removed lately.
@@ -163,7 +164,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 		Principal:           cloud.APIKeyPrincipal(args.Filter),
 		NotificationService: notificationService,
 		ConfigHostService:   newConfigHostService(args.Mode, hostService),
-		StreamHostService:   newStreamHostService(hostService),
+		StreamHostService:   newStreamHostService(args.Mode, hostService),
 	})
 	cloudClient.SetDeployment(args.Mode, swarmClusterID)
 	cloudClient.SetStreamLogsFunc(func() bool {
