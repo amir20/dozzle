@@ -36,7 +36,7 @@
         <template v-if="host.available">
           <span>{{ $t("label.container", hostContainers.length) }}</span>
           <span class="text-base-content/25">·</span>
-          <span>{{ runtimeLabel }} {{ host.dockerVersion }}</span>
+          <span>{{ runtimeVersion }}</span>
         </template>
         <span v-else>{{ $t("label.host-unreachable") }}</span>
         <span
@@ -214,6 +214,12 @@ const hostContainers = computed(() =>
 );
 
 const runtimeLabel = computed(() => (props.host.runtime === "podman" ? "Podman" : "Docker"));
+// A Kubernetes node reports its runtime and version together, as containerd://2.3.4.
+const runtimeVersion = computed(() =>
+  props.host.type === "k8s"
+    ? props.host.dockerVersion.replace("://", " ")
+    : `${runtimeLabel.value} ${props.host.dockerVersion}`,
+);
 
 const agentTooltip = computed(() =>
   props.host.type === "agent" && props.host.agentVersion
