@@ -238,6 +238,26 @@ func TestSwarm_ChangeOnNodeWithoutRulesKeepsThem(t *testing.T) {
 	}
 }
 
+// The delete saves an empty file, which must not pass for one edited by hand.
+func TestSwarm_DeleteOnNodeThatLostItsRulesThenRestart(t *testing.T) {
+	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
+	connect(a, b)
+	addRule(t, a)
+	settle(t, a, b)
+	rule := b.Subscriptions()[0].ID
+
+	require.NoError(t, os.Remove(filepath.Join(b.dir, "notifications.yml")))
+	b = startNode(t, b.dir)
+	require.NoError(t, b.RemoveSubscription(rule))
+
+	b = startNode(t, b.dir)
+	connect(a, b)
+	b.announce()
+	settle(t, a, b)
+	assert.Len(t, a.Subscriptions(), 1)
+	assert.Len(t, b.Subscriptions(), 1)
+}
+
 // Files written before versions existed beat a node with nothing, and the first
 // change after the upgrade beats both.
 func TestSwarm_ConfigFromBeforeVersions(t *testing.T) {

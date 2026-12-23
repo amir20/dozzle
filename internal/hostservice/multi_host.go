@@ -992,10 +992,10 @@ func (m *MultiHostService) AddDispatcher(d dispatcher.Dispatcher) (int, error) {
 
 // UpdateDispatcher updates a dispatcher by ID
 func (m *MultiHostService) UpdateDispatcher(id int, d dispatcher.Dispatcher) error {
-	if !m.hasDispatcher(id) {
-		return errors.New("dispatcher not found")
-	}
 	return m.changeNotificationConfig(func() error {
+		if !m.hasDispatcher(id) {
+			return errors.New("dispatcher not found")
+		}
 		m.notificationManager.UpdateDispatcher(id, d)
 		return nil
 	})
@@ -1014,10 +1014,12 @@ func (m *MultiHostService) RemoveDispatcher(id int) error {
 
 // ReplaceSubscription replaces a subscription with new data
 func (m *MultiHostService) ReplaceSubscription(sub *notification.Subscription) error {
-	if !m.hasSubscription(sub.ID) {
-		return errors.New("subscription not found")
-	}
-	return m.changeNotificationConfig(func() error { return m.notificationManager.ReplaceSubscription(sub) })
+	return m.changeNotificationConfig(func() error {
+		if !m.hasSubscription(sub.ID) {
+			return errors.New("subscription not found")
+		}
+		return m.notificationManager.ReplaceSubscription(sub)
+	})
 }
 
 // UpdateSubscription updates a subscription with the provided fields
