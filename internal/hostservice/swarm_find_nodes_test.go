@@ -16,6 +16,8 @@ import (
 	"github.com/puzpuzpuz/xsync/v4"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // keyService records the last cloud key another node pushed to it.
@@ -199,4 +201,32 @@ func TestSwarm_OldConfigIsNotSentToNodesWithoutVersions(t *testing.T) {
 
 	m.SetCloudConfig(&notification.CloudConfig{APIKey: "changed"})
 	assert.Equal(t, "changed", behind.got(), "a change made now is newer than anything it has")
+}
+
+type restartedNode struct {
+	stubService
+	err error
+}
+
+func (r *restartedNode) FindContainer(context.Context, string, container.ContainerLabels) (container.Container, error) {
+	return container.Container{ID: "abc"}, r.err
+}
+
+func TestSwarm_FindsANodeThatRestarted(t *testing.T) {
+	services := map[string]*restartedNode{
+		"10.0.0.2:7007": {stubService: stubService{host: container.Host{ID: "two"}}, err: status.Error(codes.Unavailable, "i/o timeout")},
+		"10.0.0.3:7007": {stubService: stubService{host: container.Host{ID: "two"}}},
+	}
+	ip := net.IPv4(10, 0, 0, 2)
+	m := swarmOf(nil, nil, func() []net.IP { return []net.IP{ip} })
+	m.manager.(*SwarmClientManager).dial = func(endpoint string, _ tls.Certificate) (container.ClientService, io.Closer, error) {
+		return services[endpoint], &closeCounter{}, nil
+	}
+	_, err := m.FindContainer("two", "abc", nil)
+	assert.Equal(t, codes.Unavailable, status.Code(err), "it is down, and nowhere else")
+
+	ip = net.IPv4(10, 0, 0, 3)
+	found, err := m.FindContainer("two", "abc", nil)
+	require.NoError(t, err)
+	assert.Equal(t, "abc", found.Container.ID)
 }
