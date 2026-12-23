@@ -285,7 +285,19 @@ func (m *SwarmClientManager) checksHost(host string) bool {
 	return true
 }
 
+// Find looks for the nodes again when it does not know one. The load balancer can send
+// a page to a node that knows it and the page's next request to one that has not
+// found it yet, such as in the first minute after a deploy.
 func (m *SwarmClientManager) Find(id string) (container.ClientService, bool) {
+	client, ok := m.find(id)
+	if !ok {
+		m.RetryAndList()
+		client, ok = m.find(id)
+	}
+	return client, ok
+}
+
+func (m *SwarmClientManager) find(id string) (container.ClientService, bool) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
