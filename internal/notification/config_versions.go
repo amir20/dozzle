@@ -3,7 +3,9 @@ package notification
 import (
 	"hash/crc32"
 	"io"
+	"maps"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/amir20/dozzle/internal/utils"
@@ -65,6 +67,9 @@ type ConfigVersion struct {
 	// Sum is the config file as Dozzle last wrote it. A file that differs at
 	// startup was edited by hand, which is a change like any other.
 	Sum uint32 `yaml:"sum"`
+	// Seen is the last change of each node that is in the rules. Not kept for the
+	// Cloud link, where the newest one simply wins.
+	Seen map[string]int64 `yaml:"seen,omitempty"`
 }
 
 func (v *ConfigVersions) of(kind ConfigKind) *ConfigVersion {
@@ -84,6 +89,26 @@ func (p *Persister) Version(kind ConfigKind) *int64 {
 	return &v
 }
 
+// ReadRules runs read with the rules held still, and returns their version and
+// ConfigVersion.Seen. A peer adds its own rules on top of what it is sent, so the
+// three have to be of the same moment.
+func (p *Persister) ReadRules(read func()) (version *int64, seen map[string]int64) {
+	if p == nil {
+		read()
+		return p.Version(RulesConfig), nil
+	}
+	p.applyMu.Lock()
+	defer p.applyMu.Unlock()
+	read()
+	return p.Version(RulesConfig), p.seen()
+}
+
+func (p *Persister) seen() map[string]int64 {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return p.versions.Rules.Seen
+}
+
 func (p *Persister) held(kind ConfigKind) int64 {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
@@ -99,9 +124,60 @@ func (p *Persister) Change(kind ConfigKind, change func() (bool, error)) error {
 	defer p.applyMu.Unlock()
 	changed, err := change()
 	if changed && p.VersionsPath != "" {
-		p.setVersion(kind, p.next(kind))
+		if kind == RulesConfig {
+			// An edit or a delete can be of something added just before, and names it by
+			// an id that another node can have given to its own.
+			p.added = nil
+			p.setOwnVersion()
+			return err
+		}
+		p.setVersion(kind, p.next(kind), nil)
 	}
 	return err
+}
+
+// addition is an add to the rules and the version it was first made in.
+type addition struct {
+	version int64
+	at      time.Time
+	add     func() (bool, error)
+}
+
+// keepAdditions is how long nodes have to hear of each other's rules. Much later, a
+// rule missing from a peer's config is one somebody deleted.
+const keepAdditions = 10 * time.Minute
+
+// Add is Change for a new rule or destination. add runs again when another node
+// changed the rules at the same time, see ApplyNewer.
+func (p *Persister) Add(add func() (bool, error)) error {
+	p.applyMu.Lock()
+	defer p.applyMu.Unlock()
+	changed, err := add()
+	if changed && p.VersionsPath != "" {
+		p.forgetOldAdditions()
+		p.added = append(p.added, addition{p.setOwnVersion(), time.Now(), add})
+	}
+	return err
+}
+
+func (p *Persister) forgetOldAdditions() {
+	p.added = slices.DeleteFunc(p.added, func(a addition) bool { return time.Since(a.at) > keepAdditions })
+}
+
+// setOwnVersion marks the rules as changed here, on top of what they had seen.
+func (p *Persister) setOwnVersion() int64 {
+	version := p.next(RulesConfig)
+	p.setVersion(RulesConfig, version, p.withOwn(p.seen(), version))
+	return version
+}
+
+func (p *Persister) withOwn(seen map[string]int64, version int64) map[string]int64 {
+	own := maps.Clone(seen)
+	if own == nil {
+		own = map[string]int64{}
+	}
+	own[p.NodeID] = version
+	return own
 }
 
 // next is now, or past what is held when this clock is behind the node that made
@@ -113,7 +189,11 @@ func (p *Persister) next(kind ConfigKind) int64 {
 // ApplyNewer runs apply when a peer's config is newer than what is held.
 // applied reports that the other nodes should hear of it, stale that the peer
 // holds an older config than this node.
-func (p *Persister) ApplyNewer(kind ConfigKind, version *int64, empty bool, apply func() error) (applied, stale bool, err error) {
+//
+// seen comes with rules only, see ConfigVersion. Rules added here after the entry
+// of this node are missing from the peer's, so they are added again: two people
+// adding a rule on two nodes at once keep both.
+func (p *Persister) ApplyNewer(kind ConfigKind, version *int64, seen map[string]int64, empty bool, apply func() error) (applied, stale bool, err error) {
 	p.applyMu.Lock()
 	defer p.applyMu.Unlock()
 	held := p.held(kind)
@@ -135,14 +215,45 @@ func (p *Persister) ApplyNewer(kind ConfigKind, version *int64, empty bool, appl
 	}
 	switch {
 	case version == nil:
-		p.setVersion(kind, unversioned(p.path(kind)))
+		p.setVersion(kind, unversioned(p.path(kind)), nil)
 	case *version == alwaysObey:
-		p.setVersion(kind, held)
+		p.setVersion(kind, held, nil)
 		return false, false, nil
 	default:
-		p.setVersion(kind, *version)
+		p.setVersion(kind, *version, seen)
+		if kind == RulesConfig {
+			p.addAgain(seen)
+		}
 	}
 	return true, false, nil
+}
+
+// addAgain runs with applyMu held, after a peer's rules took over. An addition keeps
+// its first version: other nodes can hold copies with and without it, and that is
+// how it is told which are which. It is remembered after a peer has it too, since
+// the next copy can come from one that has not.
+func (p *Persister) addAgain(seen map[string]int64) {
+	// A peer from before Seen existed does not say what is missing.
+	if len(seen) == 0 {
+		return
+	}
+	p.forgetOldAdditions()
+	last := int64(0)
+	for _, a := range p.added {
+		if a.version <= seen[p.NodeID] {
+			continue
+		}
+		changed, err := a.add()
+		if err != nil {
+			log.Warn().Err(err).Msg("Could not add a rule again after another node changed the rules at the same time")
+		}
+		if changed {
+			last = a.version
+		}
+	}
+	if last > 0 {
+		p.setVersion(RulesConfig, p.next(RulesConfig), p.withOwn(seen, last))
+	}
 }
 
 func (p *Persister) path(kind ConfigKind) string {
@@ -155,8 +266,8 @@ func (p *Persister) path(kind ConfigKind) string {
 // setVersion runs after the config was saved. When that failed, only memory gets
 // the new version: the old file must come back after a restart as the old
 // version, so a peer's copy replaces it.
-func (p *Persister) setVersion(kind ConfigKind, version int64) {
-	v := ConfigVersion{Version: version, Sum: checksum(p.path(kind))}
+func (p *Persister) setVersion(kind ConfigKind, version int64, seen map[string]int64) {
+	v := ConfigVersion{Version: version, Sum: checksum(p.path(kind)), Seen: seen}
 	p.mu.Lock()
 	*p.versions.of(kind) = v
 	saved := !p.saveFailed[kind]

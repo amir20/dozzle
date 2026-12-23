@@ -26,7 +26,7 @@ type keyService struct {
 	pushes int
 }
 
-func (s *keyService) UpdateNotificationConfig(context.Context, []types.SubscriptionConfig, []types.DispatcherConfig, *int64) error {
+func (s *keyService) UpdateNotificationConfig(context.Context, []types.SubscriptionConfig, []types.DispatcherConfig, *int64, map[string]int64) error {
 	return nil
 }
 

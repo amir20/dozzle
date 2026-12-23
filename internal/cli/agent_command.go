@@ -72,7 +72,7 @@ func (h *persistingNotificationHandler) GetNotificationStats() []types.Subscript
 // node sent since this agent started: that comes from a node of the swarm that
 // just joined or was away. What the agent held before it started says nothing,
 // since it can have been moved to another hub.
-func (h *persistingNotificationHandler) ApplyConfig(kind notification.ConfigKind, version *int64, _ bool, apply func() error) error {
+func (h *persistingNotificationHandler) ApplyConfig(kind notification.ConfigKind, version *int64, _ map[string]int64, _ bool, apply func() error) error {
 	h.applyMu.Lock()
 	defer h.applyMu.Unlock()
 	incoming := int64(0)

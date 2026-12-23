@@ -39,7 +39,7 @@ type NotificationConfigHandler interface {
 	GetNotificationStats() []types.SubscriptionStats
 	// ApplyConfig runs apply unless what this process holds should stay. version
 	// is as in the request, and empty says the sender has nothing configured.
-	ApplyConfig(kind notification.ConfigKind, version *int64, empty bool, apply func() error) error
+	ApplyConfig(kind notification.ConfigKind, version *int64, seen map[string]int64, empty bool, apply func() error) error
 }
 
 // ClientService is the interface for container operations used by the agent server
@@ -754,7 +754,7 @@ func (s *server) UpdateNotificationConfig(ctx context.Context, req *pb.UpdateNot
 
 	// Call the handler (handler is responsible for persisting if needed)
 	empty := len(subscriptions) == 0 && len(dispatchers) == 0
-	if err := s.notificationConfigHandler.ApplyConfig(notification.RulesConfig, req.Version, empty, func() error {
+	if err := s.notificationConfigHandler.ApplyConfig(notification.RulesConfig, req.Version, req.Seen, empty, func() error {
 		if err := s.notificationConfigHandler.HandleNotificationConfig(subscriptions, dispatchers); err != nil {
 			return err
 		}
@@ -771,7 +771,7 @@ func (s *server) UpdateNotificationConfig(ctx context.Context, req *pb.UpdateNot
 func (s *server) UpdateCloudConfig(ctx context.Context, req *pb.UpdateCloudConfigRequest) (*pb.UpdateCloudConfigResponse, error) {
 	cc := req.CloudConfig
 	empty := cc == nil || cc.ApiKey == ""
-	err := s.notificationConfigHandler.ApplyConfig(notification.CloudLinkConfig, req.Version, empty, func() error {
+	err := s.notificationConfigHandler.ApplyConfig(notification.CloudLinkConfig, req.Version, nil, empty, func() error {
 		if empty {
 			s.notificationConfigHandler.ClearCloudDispatcher()
 			log.Info().Msg("Cleared cloud config from main server")
