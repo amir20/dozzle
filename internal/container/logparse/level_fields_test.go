@@ -88,6 +88,31 @@ func TestGuessMongoLogLevel(t *testing.T) {
 	}
 }
 
+func TestGuessCLEFLogLevel(t *testing.T) {
+	// CompactJsonFormatter writes @mt, RenderedCompactJsonFormatter writes @m.
+	tests := []struct {
+		input    string
+		expected string
+	}{
+		{`{"@t":"2026-12-23T04:10:00.5612345Z","@mt":"Now listening on: {address}","address":"http://[::]:8080"}`, "info"},
+		{`{"@t":"2026-12-23T04:10:00.5612345Z","@m":"Application started","@i":"dcaefe54"}`, "info"},
+		{`{"@t":"2026-12-23T04:10:00.5612345Z","@mt":"Request failed","@l":"Error"}`, "error"},
+		{`{"@t":"2026-12-23T04:10:00.5612345Z","@mt":"Cache miss","@l":"Debug"}`, "debug"},
+		// An unknown level is not the same as no level.
+		{`{"@t":"2026-12-23T04:10:00.5612345Z","@mt":"Custom","@l":"Audit"}`, "unknown"},
+		{`{"@t":"2026-12-23T04:10:00.5612345Z","@l":30,"@mt":"Custom"}`, "unknown"},
+		{`{"@t":"2026-12-23T04:10:00.5612345Z","msg":"not CLEF"}`, "unknown"},
+	}
+	for _, test := range tests {
+		t.Run(test.input, func(t *testing.T) {
+			event := createEvent("2026-12-23T04:10:01Z "+test.input, container.STDOUT)
+			if actual := guessLogLevel(event); actual != test.expected {
+				t.Errorf("Expected %s, got %s", test.expected, actual)
+			}
+		})
+	}
+}
+
 func TestGuessOtelLogLevel(t *testing.T) {
 	tests := []struct {
 		input    string
