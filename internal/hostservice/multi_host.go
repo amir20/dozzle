@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"sync"
@@ -873,29 +874,35 @@ func (h *swarmNotificationHandler) ClearCloudDispatcher() {
 	h.notify()
 }
 
+// newID is an id no other swarm node gives out at the same time. Counting up from
+// the highest one, two nodes gave the same id to two different things. The limit
+// leaves room to go on counting when /data later moves to a server without swarm.
+func newID() int {
+	return rand.IntN(1<<30) + 1
+}
+
+func (m *MultiHostService) inSwarm() bool {
+	return m.persister.VersionsPath != ""
+}
+
 // AddSubscription adds a subscription to local manager and broadcasts to agents
 func (m *MultiHostService) AddSubscription(sub *notification.Subscription) error {
-	var target notification.DispatcherConfig
+	put := m.notificationManager.AddSubscription
+	if m.inSwarm() {
+		sub.ID = newID()
+		put = m.notificationManager.ReplaceSubscription
+	}
 	first := true
 	if err := m.persister.Add(func() (bool, error) {
-		if first {
-			target.ID = sub.DispatcherID
-			for _, d := range m.notificationManager.Dispatchers() {
-				if d.ID == sub.DispatcherID {
-					target = d
-				}
-			}
-			first = false
-		} else {
+		if !first {
 			// The caller still reads the first one.
 			sub = sub.CopyRule()
-			id, ok := m.findDestination(target)
-			if !ok {
+			if !m.hasDestination(sub.DispatcherID) {
 				return false, fmt.Errorf("the destination of rule %q is gone", sub.Name)
 			}
-			sub.DispatcherID = id
 		}
-		if err := m.notificationManager.AddSubscription(sub); err != nil {
+		first = false
+		if err := put(sub); err != nil {
 			return false, err
 		}
 		// Undo an add that never reached disk: a retried Save would otherwise leave
@@ -913,27 +920,9 @@ func (m *MultiHostService) AddSubscription(sub *notification.Subscription) error
 	return nil
 }
 
-// findDestination is the id a destination has now. Another node can have given its
-// id to one of its own, or changed it in the meantime.
-func (m *MultiHostService) findDestination(was notification.DispatcherConfig) (int, bool) {
-	// Cloud, or one that was already missing when the rule was made.
-	if was.ID == 0 || was.Type == "" {
-		return was.ID, true
-	}
-	all := m.notificationManager.Dispatchers()
-	// The name comes last: two people can both call theirs Slack.
-	for _, same := range []func(d notification.DispatcherConfig) bool{
-		func(d notification.DispatcherConfig) bool { return d.ID == was.ID && d.URL == was.URL },
-		func(d notification.DispatcherConfig) bool { return d.Name == was.Name && d.URL == was.URL },
-		func(d notification.DispatcherConfig) bool { return d.ID == was.ID && d.Name == was.Name },
-	} {
-		for _, d := range all {
-			if d.Type == was.Type && same(d) {
-				return d.ID, true
-			}
-		}
-	}
-	return 0, false
+// hasDestination is also true for 0, which is Cloud.
+func (m *MultiHostService) hasDestination(id int) bool {
+	return id == 0 || slices.ContainsFunc(m.notificationManager.Dispatchers(), func(d notification.DispatcherConfig) bool { return d.ID == id })
 }
 
 // RemoveSubscription removes a subscription from local manager and broadcasts to agents
@@ -946,17 +935,18 @@ func (m *MultiHostService) RemoveSubscription(id int) error {
 
 // AddDispatcher adds a dispatcher and returns its auto-generated ID
 func (m *MultiHostService) AddDispatcher(d dispatcher.Dispatcher) (int, error) {
-	first := 0
+	id := newID()
 	if err := m.persister.Add(func() (bool, error) {
-		id := m.notificationManager.AddDispatcher(d)
+		// Only in a swarm can this run again, after the caller has the id.
+		if m.inSwarm() {
+			m.notificationManager.UpdateDispatcher(id, d)
+		} else {
+			id = m.notificationManager.AddDispatcher(d)
+		}
 		// Same as AddSubscription: a retry must not leave duplicates behind.
 		if err := m.persister.SaveNotifications(); err != nil {
 			m.notificationManager.RemoveDispatcher(id)
 			return false, err
-		}
-		// This can run again while the caller reads the first id.
-		if first == 0 {
-			first = id
 		}
 		return true, nil
 	}); err != nil {
@@ -964,7 +954,7 @@ func (m *MultiHostService) AddDispatcher(d dispatcher.Dispatcher) (int, error) {
 	}
 	m.broadcastNotificationConfig()
 	m.findNodesNow()
-	return first, nil
+	return id, nil
 }
 
 // UpdateDispatcher updates a dispatcher by ID
