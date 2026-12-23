@@ -1,7 +1,7 @@
 ---
 title: Kubernetes 支持
 description: 在 Kubernetes 中运行 Dozzle 查看 Pod 日志，包括 RBAC、Metrics API 和 kubelet 统计数据的配置，以及 Pod 重启、命名空间和过滤器。
-sourceHash: 3f1371db4450
+sourceHash: fc5eee4b43b9
 ---
 
 # Kubernetes 支持
@@ -57,6 +57,10 @@ rules:
   - apiGroups: [""]
     resources: ["pods", "pods/log", "nodes"]
     verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    resourceNames: ["kube-system"]
+    verbs: ["get"]
   - apiGroups: ["apps"]
     resources: ["deployments", "replicasets", "daemonsets", "statefulsets"]
     verbs: ["get"]

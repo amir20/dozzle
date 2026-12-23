@@ -1,7 +1,7 @@
 ---
 title: Compatibilidad con Kubernetes
 description: Ejecuta Dozzle en Kubernetes para ver los logs de tus pods, con la configuración de RBAC, Metrics API y kubelet para estadísticas, reinicios, namespaces y filtros.
-sourceHash: 3f1371db4450
+sourceHash: fc5eee4b43b9
 ---
 
 # Compatibilidad con Kubernetes
@@ -57,6 +57,10 @@ rules:
   - apiGroups: [""]
     resources: ["pods", "pods/log", "nodes"]
     verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    resourceNames: ["kube-system"]
+    verbs: ["get"]
   - apiGroups: ["apps"]
     resources: ["deployments", "replicasets", "daemonsets", "statefulsets"]
     verbs: ["get"]

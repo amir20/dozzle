@@ -1,7 +1,7 @@
 ---
 title: Kubernetes-Unterstützung
 description: Betreibe Dozzle in Kubernetes, um Pod-Logs zu lesen, mit RBAC, Metrics API und Kubelet für Statistiken sowie Pod-Neustarts, Namespaces und Filtern.
-sourceHash: 3f1371db4450
+sourceHash: fc5eee4b43b9
 ---
 
 # Kubernetes-Unterstützung
@@ -57,6 +57,10 @@ rules:
   - apiGroups: [""]
     resources: ["pods", "pods/log", "nodes"]
     verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    resourceNames: ["kube-system"]
+    verbs: ["get"]
   - apiGroups: ["apps"]
     resources: ["deployments", "replicasets", "daemonsets", "statefulsets"]
     verbs: ["get"]

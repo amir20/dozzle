@@ -29,6 +29,9 @@ func newTestCollector() *StatsCollector {
 		client:         &Client{Clientset: k8sfake.NewSimpleClientset()},
 		subscribers:    xsync.NewMap[context.Context, chan<- container.ContainerStat](),
 		metricsFailing: xsync.NewMap[string, bool](),
+		containers: func(context.Context, container.ContainerLabels) ([]container.Container, error) {
+			return nil, nil
+		},
 	}
 }
 
@@ -105,15 +108,9 @@ func TestStatsCollectorPollsEveryNamespace(t *testing.T) {
 		metrics, err := metricsclient.NewForConfig(&rest.Config{Host: "http://metrics.test", Transport: transport})
 		require.NoError(t, err)
 		collector := newTestCollector()
-		collector.client.Clientset = k8sfake.NewSimpleClientset(
-			&corev1.Pod{
-				Name: "pod-a", Namespace: "a",
-				Spec: corev1.PodSpec{Containers: []corev1.Container{{
-					Name:      "app",
-					Resources: corev1.ResourceRequirements{Limits: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("4Mi")}},
-				}}},
-			},
-		)
+		collector.containers = func(context.Context, container.ContainerLabels) ([]container.Container, error) {
+			return []container.Container{{ID: "a:pod-a:app", MemoryLimit: 4 << 20}}, nil
+		}
 		collector.client.namespace = []string{"a", "denied", "b", "c"}
 		collector.metrics = metrics
 
@@ -173,7 +170,11 @@ func TestMemoryLimitsFallBackToNodeCapacity(t *testing.T) {
 		Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "app"}}},
 	}}
 
-	limits := memoryLimits(pods, map[string]float64{"node-1": 8 << 30})
+	var containers []container.Container
+	for i := range pods {
+		containers = append(containers, new(Client).podToContainers(t.Context(), &pods[i])...)
+	}
+	limits := memoryLimits(containers, map[string]float64{"node-1": 8 << 30})
 
 	assert.Equal(t, map[string]float64{
 		"default:web:limited": 256 << 20,

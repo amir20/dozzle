@@ -118,6 +118,11 @@ func NewClient(namespace []string, filter container.ContainerLabels, hostIDs con
 	}
 	node := nodes.Items[0]
 
+	id, err := clusterID(context.Background(), clientset, node)
+	if err != nil {
+		return nil, err
+	}
+
 	kubelet, err := newKubeletHTTPClient(config)
 	if err != nil {
 		return nil, err
@@ -132,11 +137,26 @@ func NewClient(namespace []string, filter container.ContainerLabels, hostIDs con
 		labelSelector: podLabelSelector(filter),
 		config:        config,
 		host: container.Host{
-			ID:   hostIDs.Resolve(container.EngineIdentity{Runtime: "k8s", EngineID: node.Status.NodeInfo.MachineID}),
+			ID:   hostIDs.Resolve(container.EngineIdentity{Runtime: "k8s", EngineID: id}),
 			Name: node.Name,
 		},
 		ownerCache: make(map[string]ownerLookupResult),
 	}, nil
+}
+
+// clusterID is what this Dozzle calls itself: kube-system's UID, which lives as long as
+// the cluster. A node's machine ID changes when that node is replaced, so it is only
+// used where the role may not read namespaces.
+func clusterID(ctx context.Context, clientset kubernetes.Interface, node corev1.Node) (string, error) {
+	ns, err := clientset.CoreV1().Namespaces().Get(ctx, metav1.NamespaceSystem, metav1.GetOptions{})
+	if apierrors.IsForbidden(err) || apierrors.IsNotFound(err) {
+		log.Debug().Err(err).Msg("could not read the kube-system namespace, using a node's machine ID as the cluster's")
+		return node.Status.NodeInfo.MachineID, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return string(ns.UID), nil
 }
 
 type k8sOwner struct {
@@ -579,20 +599,6 @@ func isValidK8sLabelKey(key string) bool {
 	return len(name) <= 63 && k8sLabelNamePattern.MatchString(name)
 }
 
-func matchesContainerLabels(labels map[string]string, filters container.ContainerLabels) bool {
-	for key, values := range filters {
-		value, ok := labels[key]
-		if !ok {
-			return false
-		}
-		matched := slices.Contains(values, value)
-		if !matched {
-			return false
-		}
-	}
-	return true
-}
-
 // podLabelSelector turns the pod-label entries of a filter into a label selector.
 // Metadata entries (namespace, owner) are not pod labels and are matched after listing.
 func podLabelSelector(labels container.ContainerLabels) string {
@@ -636,7 +642,7 @@ func (k *Client) ListContainers(ctx context.Context, labels container.ContainerL
 			var containers []container.Container
 			for _, pod := range pods.Items {
 				for _, c := range k.podToContainers(ctx, &pod) {
-					if metadataLabels.Exists() && !matchesContainerLabels(c.Labels, metadataLabels) {
+					if metadataLabels.Exists() && !container.MatchesLabels(c.Labels, metadataLabels) {
 						continue
 					}
 					containers = append(containers, c)
