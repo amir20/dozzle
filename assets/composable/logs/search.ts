@@ -19,9 +19,18 @@ function toggleInverse() {
   inverseFilter.value = !inverseFilter.value;
 }
 
+// Escapes and character classes, where `(?=` and the like are literal text.
+const LITERALS = /\\[1-7][0-7]|\\[^1-9k]|\[\^?(?:\\.|[^\]\\])*\]/g;
+const LOOKAROUND_OR_BACKREFERENCE = /\(\?<?[=!]|\\[1-9k]/;
+const INLINE_FLAGS = /\(\?(?:[imsU]+(?:-[imsU]+)?|-[imsU]+)([:)])/g;
+
+// The server compiles the pattern with Go's regexp (RE2). It has no lookaround or
+// backreferences, and it takes inline flags like `(?i)` that RegExp cannot parse.
+// shortcut: other RE2 differences are not caught, extend this if users hit one.
 function parses(query: string) {
+  if (LOOKAROUND_OR_BACKREFERENCE.test(query.replace(LITERALS, ""))) return false;
   try {
-    new RegExp(query);
+    new RegExp(query.replace(INLINE_FLAGS, (_, end) => (end === ":" ? "(?:" : "")));
     return true;
   } catch {
     return false;

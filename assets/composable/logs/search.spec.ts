@@ -19,6 +19,43 @@ describe("useSearchFilter", () => {
     expect(isValidQuery.value).toBe(false);
   });
 
+  // The server compiles the pattern with Go's regexp (RE2), which has no lookaround
+  // or backreferences: those parse in the browser but come back as a 400 that tears
+  // the stream down, so they must read as invalid here instead.
+  test("patterns RE2 cannot compile are invalid even though JavaScript accepts them", () => {
+    const { searchQueryFilter, isValidQuery } = useSearchFilter();
+    for (const pattern of [
+      "(?=error)foo",
+      "(?!error)foo",
+      "(?<=level=)error",
+      "(?<!level=)error",
+      "(error|warn) \\1",
+      "(?<level>error) \\k<level>",
+      "(?z)error",
+    ]) {
+      searchQueryFilter.value = pattern;
+      expect(isValidQuery.value, pattern).toBe(false);
+    }
+  });
+
+  // The other direction: inline flags are RE2 syntax the server runs happily, so the
+  // box must not reject them just because JavaScript cannot parse them.
+  test("RE2 syntax the server accepts is valid even though JavaScript cannot parse it", () => {
+    const { searchQueryFilter, isValidQuery } = useSearchFilter();
+    for (const pattern of ["(?i)error", "(?s)error.*timeout", "(?-i)Error", "(?<level>error)", "(?i-m:error)"]) {
+      searchQueryFilter.value = pattern;
+      expect(isValidQuery.value, pattern).toBe(true);
+    }
+  });
+
+  test("lookaround spelled literally is still a valid search", () => {
+    const { searchQueryFilter, isValidQuery } = useSearchFilter();
+    for (const pattern of ["[(?=]", "\\(\\?=error\\)", "\\(?=", "\\\\1", "\\101", "[\\d]"]) {
+      searchQueryFilter.value = pattern;
+      expect(isValidQuery.value, pattern).toBe(true);
+    }
+  });
+
   test("a half-typed pattern never reaches the stream", async () => {
     const { searchQueryFilter, showSearch, appliedSearchFilter, isSearching } = useSearchFilter();
     showSearch.value = true;
