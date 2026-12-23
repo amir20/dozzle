@@ -596,110 +596,21 @@ func (d *Service) SubscribeContainersStarted(ctx context.Context, containers cha
 }
 
 func (d *Service) Attach(ctx context.Context, c container.Container, events container.ExecEventReader, stdout io.Writer) error {
-	cancelCtx, cancel := context.WithCancel(ctx)
-	session, err := d.client.ContainerAttach(cancelCtx, c.ID)
-	if err != nil {
-		cancel()
-		return err
+	copyOutput := container.CopyRaw(stdout)
+	if !c.Tty {
+		copyOutput = func(r io.Reader) error {
+			_, err := stdcopy.StdCopy(stdout, stdout, r)
+			return err
+		}
 	}
-
-	var wg sync.WaitGroup
-
-	wg.Go(func() {
-	loop:
-		for {
-			event, err := events.ReadEvent()
-			if err != nil {
-				if err != io.EOF {
-					log.Error().Err(err).Msg("error while reading event")
-				}
-				break
-			}
-
-			switch event.Type {
-			case "userinput":
-				if _, err := session.Writer.Write([]byte(event.Data)); err != nil {
-					log.Error().Err(err).Msg("error while writing to container")
-					break loop
-				}
-			case "resize":
-				if err := session.Resize(event.Width, event.Height); err != nil {
-					log.Error().Err(err).Msg("error while resizing terminal")
-				}
-			default:
-				log.Warn().Str("type", event.Type).Msg("unknown event type")
-			}
-		}
-		cancel()
-		session.Writer.Close()
-	})
-
-	wg.Go(func() {
-		if c.Tty {
-			if _, err := io.Copy(stdout, session.Reader); err != nil {
-				log.Error().Err(err).Msg("error while writing to ws")
-			}
-		} else {
-			if _, err := stdcopy.StdCopy(stdout, stdout, session.Reader); err != nil {
-				log.Error().Err(err).Msg("error while writing to ws")
-			}
-		}
-		cancel()
-	})
-
-	wg.Wait()
-
-	return nil
+	return container.RunSession(ctx, func(ctx context.Context) (*container.ExecSession, error) {
+		return d.client.ContainerAttach(ctx, c.ID)
+	}, events, copyOutput)
 }
 
 func (d *Service) Exec(ctx context.Context, c container.Container, cmd []string, events container.ExecEventReader, stdout io.Writer) error {
-	cancelCtx, cancel := context.WithCancel(ctx)
-	session, err := d.client.ContainerExec(cancelCtx, c.ID, cmd)
-	if err != nil {
-		cancel()
-		return err
-	}
-
-	var wg sync.WaitGroup
-
-	wg.Go(func() {
-	loop:
-		for {
-			event, err := events.ReadEvent()
-			if err != nil {
-				if err != io.EOF {
-					log.Error().Err(err).Msg("error while reading event")
-				}
-				break
-			}
-
-			switch event.Type {
-			case "userinput":
-				if _, err := session.Writer.Write([]byte(event.Data)); err != nil {
-					log.Error().Err(err).Msg("error while writing to container")
-					break loop
-				}
-			case "resize":
-				if err := session.Resize(event.Width, event.Height); err != nil {
-					log.Error().Err(err).Msg("error while resizing terminal")
-				}
-			default:
-				log.Warn().Str("type", event.Type).Msg("unknown event type")
-			}
-		}
-		cancel()
-		session.Writer.Close()
-	})
-
-	wg.Go(func() {
-		// TTY mode outputs raw bytes without Docker's multiplexing headers.
-		if _, err := io.Copy(stdout, session.Reader); err != nil {
-			log.Error().Err(err).Msg("error while writing to ws")
-		}
-		cancel()
-	})
-
-	wg.Wait()
-
-	return nil
+	// TTY mode outputs raw bytes without Docker's multiplexing headers.
+	return container.RunSession(ctx, func(ctx context.Context) (*container.ExecSession, error) {
+		return d.client.ContainerExec(ctx, c.ID, cmd)
+	}, events, container.CopyRaw(stdout))
 }
