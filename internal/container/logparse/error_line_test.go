@@ -92,11 +92,28 @@ var errorLineCorpus = []string{
 func TestIsErrorLineAgreesWithGuess(t *testing.T) {
 	for _, message := range errorLineCorpus {
 		t.Run(message, func(t *testing.T) {
-			line := ts + message
-			level := guessLogLevel(createEvent(line, container.STDOUT))
-			want := level == "error" || level == "fatal"
-			assert.Equal(t, want, IsErrorLine(line, container.STDOUT), "guessed level %q", level)
+			assertErrorLineAgrees(t, ts+message)
 		})
+	}
+}
+
+// assertErrorLineAgrees fails when mayBeError rules out a line the guesser reads as an error.
+func assertErrorLineAgrees(t *testing.T, line string) {
+	t.Helper()
+	level := guessLogLevel(createEvent(line, container.STDOUT))
+	want := level == "error" || level == "fatal"
+	assert.Equal(t, want, IsErrorLine(line, container.STDOUT), "guessed level %q", level)
+}
+
+// A level word added to the guesser but not to mayBeError would be missing from
+// the histogram's error count.
+func TestMayBeErrorKnowsEveryAlias(t *testing.T) {
+	for _, words := range []map[string]string{aliasToCanonical, upperOnlyLevels, taggedOnlyLevels} {
+		for word, level := range words {
+			if level == "error" || level == "fatal" {
+				assert.True(t, mayBeError(ts+"["+word+"] x"), word)
+			}
+		}
 	}
 }
 

@@ -2,7 +2,6 @@ package logparse
 
 import (
 	"context"
-	"fmt"
 	"hash/fnv"
 	"math"
 	"strings"
@@ -27,8 +26,6 @@ type EventGenerator struct {
 	startedAt   time.Time
 	ctx         context.Context
 }
-
-var ErrBadHeader = fmt.Errorf("dozzle/docker: unable to read header")
 
 type LogReader interface {
 	Read() (string, container.StdType, error)
@@ -222,6 +219,15 @@ loop:
 			continue
 		}
 
+		// A line without a level cannot start a group, so don't hold it for the peek timeout.
+		if len(pendingGroup) == 0 && !current.HasLevel() {
+			current.Type = container.LogTypeSingle
+			if !g.emit(current) {
+				break loop
+			}
+			continue
+		}
+
 		// Simple log - peek ahead to decide grouping
 		next := g.peek()
 
@@ -285,6 +291,8 @@ func canContinueGroup(prev, next *container.LogEvent, groupLevel string) bool {
 
 func (g *EventGenerator) consumeReader() {
 	defer g.wg.Done()
+	// On every return, a cancelled context included: processBuffer waits on it.
+	defer close(g.buffer)
 
 	for {
 		message, streamType, readerError := g.reader.Read()
@@ -303,11 +311,8 @@ func (g *EventGenerator) consumeReader() {
 		}
 
 		if readerError != nil {
-			if readerError != ErrBadHeader {
-				g.Errors <- readerError
-				close(g.buffer)
-				return
-			}
+			g.Errors <- readerError
+			return
 		}
 	}
 }

@@ -153,22 +153,8 @@ func (d *Service) LogHistogram(ctx context.Context, c container.Container, from 
 		if err != nil {
 			return nil, nil, err
 		}
-		return skipBadHeaders{NewLogReader(reader, c.Tty)}, reader, nil
+		return NewLogReader(reader, c.Tty), reader, nil
 	})
-}
-
-// skipBadHeaders reads past a frame whose header is malformed, as the event
-// generator does, instead of ending the count there.
-type skipBadHeaders struct{ *LogReader }
-
-func (r skipBadHeaders) Read() (string, container.StdType, error) {
-	for {
-		line, std, err := r.LogReader.Read()
-		if err == ErrBadHeader {
-			continue
-		}
-		return line, std, err
-	}
 }
 
 func (d *Service) StreamLogs(ctx context.Context, c container.Container, from time.Time, stdTypes container.StdType, events chan<- *container.LogEvent) error {

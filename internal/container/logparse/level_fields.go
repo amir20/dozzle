@@ -1,0 +1,219 @@
+package logparse
+
+import (
+	"math"
+	"strconv"
+	"strings"
+
+	"github.com/amir20/dozzle/internal/container"
+
+	"github.com/rs/zerolog/log"
+)
+
+func guessLogLevel(logEvent *container.LogEvent) string {
+	switch value := logEvent.Message.(type) {
+	case string:
+		return guessFromString(value)
+
+	case container.Fields[any]:
+		if value == nil {
+			return "unknown"
+		}
+		for _, key := range levelKeys {
+			v, ok := value.Get(key)
+			if !ok {
+				continue
+			}
+			switch key {
+			case "severityText":
+				// severityText is free-form, so a value we cannot map falls
+				// through to severityNumber instead of ending the search.
+				if s, ok := v.(string); ok {
+					if level := otelSeverityText(s); level != "unknown" {
+						return level
+					}
+				}
+			case "severityNumber":
+				if level := otelSeverityNumber(v); level != "" {
+					return level
+				}
+			default:
+				if s, ok := v.(string); ok {
+					return normalizeLogLevel(s)
+				}
+				if n, ok := v.(float64); ok && key == "level" {
+					if level, ok := numericLevels[n]; ok {
+						return level
+					}
+				}
+			}
+		}
+		return mongoLevel(value)
+
+	case container.Fields[string]:
+		if value == nil {
+			return "unknown"
+		}
+		for _, key := range levelKeys {
+			v, ok := value.Get(key)
+			if !ok {
+				continue
+			}
+			switch key {
+			case "severityText":
+				if level := otelSeverityText(v); level != "unknown" {
+					return level
+				}
+			case "severityNumber":
+				if level := otelSeverityNumber(v); level != "" {
+					return level
+				}
+			default:
+				return normalizeLogLevel(v)
+			}
+		}
+
+	default:
+		log.Debug().Type("type", value).Msg("unknown logEvent type")
+	}
+
+	return "unknown"
+}
+
+// levelKeys are the JSON and logfmt keys that hold a level, in priority order.
+// severityText/severityNumber are the OpenTelemetry Log Data Model fields.
+var levelKeys = []string{
+	"@l", "level", "log.level", "severity", "severityText", "severityNumber",
+	"lvl",       // log15, zap configs
+	"levelname", // Python's logging
+	"Level",     // Serilog's JsonFormatter
+	"LogLevel",  // .NET's JSON console
+	"log_level", "loglevel",
+}
+
+// Numeric "level" values: Pino's defaults (10-60) and Monolog's RFC 5424
+// levels (100-600). The ranges do not overlap. JSON numbers decode to float64.
+var numericLevels = map[float64]string{
+	10:  "trace",
+	20:  "debug",
+	30:  "info",
+	40:  "warn",
+	50:  "error",
+	60:  "fatal",
+	100: "debug",
+	200: "info",
+	250: "info",  // notice
+	300: "warn",  // warning
+	400: "error", // error
+	500: "fatal", // critical
+	550: "fatal", // alert
+	600: "fatal", // emergency
+}
+
+// otelSeverityLevel maps an OpenTelemetry severityNumber to a canonical level.
+// Ranges per https://opentelemetry.io/docs/specs/otel/logs/data-model/#field-severitynumber
+func otelSeverityLevel(n float64) string {
+	if n != math.Trunc(n) {
+		return ""
+	}
+	switch {
+	case n >= 1 && n <= 4:
+		return "trace"
+	case n >= 5 && n <= 8:
+		return "debug"
+	case n >= 9 && n <= 12:
+		return "info"
+	case n >= 13 && n <= 16:
+		return "warn"
+	case n >= 17 && n <= 20:
+		return "error"
+	case n >= 21 && n <= 24:
+		return "fatal"
+	}
+	return ""
+}
+
+// otelSeverityNumber reads an OTel severityNumber, which arrives as a JSON
+// number from JSON logs and as a string from logfmt-style maps (some JSON
+// emitters quote it too). Returns "" when it is not a usable severity.
+func otelSeverityNumber(v any) string {
+	switch n := v.(type) {
+	case float64:
+		return otelSeverityLevel(n)
+	case string:
+		if i, err := strconv.Atoi(strings.TrimSpace(n)); err == nil {
+			return otelSeverityLevel(float64(i))
+		}
+	}
+	return ""
+}
+
+// otelSeverityText normalizes an OTel severityText. On top of the usual aliases
+// it understands the spec's own short names for sub-levels, which append 1-4 to
+// the base name: TRACE2, INFO3, WARN4. Returns "unknown" for anything else so
+// the caller can fall back to severityNumber.
+func otelSeverityText(s string) string {
+	if level := normalizeLogLevel(s); level != "unknown" {
+		return level
+	}
+	s = container.StripANSI(s)
+	if n := len(s); n > 1 && s[n-1] >= '1' && s[n-1] <= '4' {
+		return normalizeLogLevel(s[:n-1])
+	}
+	return "unknown"
+}
+
+// mongoSeverities maps the severity codes of MongoDB's structured logs (4.4 and
+// later), where the level sits in a one-letter key:
+//
+//	{"t":{"$date":"..."},"s":"I","c":"NETWORK","id":22943,"ctx":"listener","msg":"..."}
+//
+// See https://www.mongodb.com/docs/manual/reference/log-messages/#severity
+var mongoSeverities = map[string]string{
+	"F": "fatal", "E": "error", "W": "warn", "I": "info",
+	"D1": "debug", "D2": "debug", "D3": "debug", "D4": "debug", "D5": "debug",
+}
+
+// mongoLevel returns the level of a MongoDB log line, or "unknown". The key "s"
+// means other things elsewhere, so the component and context keys that MongoDB
+// always writes next to it are required too.
+func mongoLevel(fields container.Fields[any]) string {
+	severity, _ := fields.Get("s")
+	s, _ := severity.(string)
+	level, ok := mongoSeverities[s]
+	if !ok {
+		return "unknown"
+	}
+	for _, key := range []string{"c", "ctx"} {
+		if v, _ := fields.Get(key); v == nil {
+			return "unknown"
+		}
+	}
+	return level
+}
+
+func normalizeLogLevel(level string) string {
+	level = container.StripANSI(level)
+	level = strings.ToLower(level)
+	// Go's slog writes a level between its named ones as an offset: "DEBUG-4", "INFO+2".
+	if i := strings.IndexAny(level, "+-"); i > 0 {
+		if _, err := strconv.Atoi(level[i:]); err == nil {
+			level = level[:i]
+		}
+	}
+	if canonical, ok := aliasToCanonical[level]; ok {
+		return canonical
+	}
+	// A level field cannot be prose, so the upper-case-only words count in any
+	// case here: zerolog and logrus both have a "panic" level.
+	if canonical, ok := upperOnlyLevels[strings.ToUpper(level)]; ok {
+		return canonical
+	}
+	if canonical, ok := taggedOnlyLevels[level]; ok {
+		return canonical
+	}
+	if _, ok := SupportedLogLevels[level]; ok {
+		return level
+	}
+	return "unknown"
+}

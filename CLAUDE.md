@@ -225,7 +225,8 @@ The Go backend is organized into these key packages:
     (bounded delivery to subscribers)
   - `collector_lifecycle.go`: the lazy start/idle-stop reference count both stats collectors use
   - `logparse/`: the log pipeline both platforms feed (`event_generator.go` grouping and JSON
-    detection, `level_guesser.go`, `logfmt.go`, `timestamp_prefix.go`)
+    detection, `level_guesser.go` for plain text levels, `level_fields.go` for JSON and logfmt
+    levels, `logfmt.go`, `timestamp_prefix.go`). Use the `log-parsing` skill when changing it.
   - One folder per platform, each holding that platform end to end:
     - `docker/`: `client.go`, `log_reader.go`, `stats_collector.go`, and `service.go` (`docker.Service`)
     - `k8s/`: `client.go`, `log_reader.go`, `stats_collector.go`, and `service.go` (`k8s.Service`)
