@@ -495,6 +495,16 @@ describe("Container.traefikUrls", () => {
     ).toEqual([]);
   });
 
+  test("skips negated host and path matchers", () => {
+    const labels = {
+      "traefik.http.routers.g.rule": "Host(`example.com`) && !Host(`internal.example.com`) && !PathPrefix(`/admin`)",
+    };
+    expect(makeContainer({ labels }).traefikUrls).toEqual(["http://example.com"]);
+    expect(
+      makeContainer({ labels: { "traefik.http.routers.g.rule": "!Host(`internal.example.com`)" } }).traefikUrls,
+    ).toEqual([]);
+  });
+
   test("respects traefik.enable=false", () => {
     const labels = {
       "traefik.enable": "false",
