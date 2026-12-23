@@ -263,6 +263,28 @@ func (m *SwarmClientManager) listWithVersions() []container.ClientService {
 	return clients
 }
 
+// checksHost reports whether this node is the one that checks a host for image
+// updates: each node its own, and the node with the lowest id the agents, which
+// all of them are connected to.
+func (m *SwarmClientManager) checksHost(host string) bool {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	self := m.localClient.Host().ID
+	if host == self {
+		return true
+	}
+	if _, ok := m.clients[host]; ok {
+		return false
+	}
+	for id := range m.clients {
+		if id < self {
+			return false
+		}
+	}
+	return true
+}
+
 func (m *SwarmClientManager) Find(id string) (container.ClientService, bool) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
