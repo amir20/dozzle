@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
+	"github.com/amir20/dozzle/internal/container/docker/swap"
 	"github.com/moby/moby/api/types/image"
 	"github.com/moby/moby/api/types/swarm"
 	"github.com/stretchr/testify/assert"
@@ -38,9 +39,10 @@ func swarmFake() *fakeDocker {
 }
 
 func TestTaskImageRef(t *testing.T) {
-	assert.Equal(t, "amir20/dozzle:main", taskImageRef("amir20/dozzle:main@sha256:abc"))
-	assert.Equal(t, "amir20/dozzle:main", taskImageRef("amir20/dozzle:main"))
-	assert.Equal(t, "localhost:5000/dozzle:latest", taskImageRef("localhost:5000/dozzle:latest@sha256:abc"))
+	assert.Equal(t, "amir20/dozzle:main", swap.TaskImageRef("amir20/dozzle:main@sha256:abc"))
+	assert.Equal(t, "amir20/dozzle:main", swap.TaskImageRef("amir20/dozzle:main"))
+	assert.Equal(t, "localhost:5000/dozzle:latest", swap.TaskImageRef("localhost:5000/dozzle:latest@sha256:abc"))
+	assert.Equal(t, "localhost:5000/dozzle@sha256:abc", swap.TaskImageRef("localhost:5000/dozzle@sha256:abc"), "nobody named a tag to follow")
 }
 
 func TestSwarmPrimary(t *testing.T) {

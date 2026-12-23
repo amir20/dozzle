@@ -3,9 +3,11 @@ package docker
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
+	"github.com/amir20/dozzle/internal/container/docker/swap"
 	"github.com/amir20/dozzle/internal/imagecheck"
 	cerrdefs "github.com/containerd/errdefs"
 	"github.com/moby/moby/api/types/swarm"
@@ -44,26 +46,54 @@ func (d *Client) ScaleService(ctx context.Context, id string, replicas uint64) e
 	return nil
 }
 
-// UpdateService starts a service's tasks again on the image in its spec, which each
-// node pulls first.
+// stackImageLabel is what the stack file says, before swarm resolves the tag.
+const stackImageLabel = "com.docker.stack.image"
+
+// UpdateService rolls a service onto the image its tag names now, the same as
+// `docker service update --image`. Asked again, by another node or because an answer
+// got lost, it finds the service on that image already and leaves it alone.
 func (d *Client) UpdateService(ctx context.Context, id string) error {
+	err := d.updateService(ctx, id)
+	if err != nil && strings.Contains(err.Error(), "update out of sequence") {
+		// Someone changed the service in between, maybe to this same image.
+		err = d.updateService(ctx, id)
+	}
+	return err
+}
+
+func (d *Client) updateService(ctx context.Context, id string) error {
 	svc, err := d.inspectService(ctx, id)
 	if err != nil {
 		return err
 	}
-	if svc.Spec.TaskTemplate.ContainerSpec == nil {
+	spec := svc.Spec.TaskTemplate.ContainerSpec
+	if spec == nil {
 		return fmt.Errorf("service %s has no container spec", svc.Spec.Name)
 	}
+	if strings.Contains(svc.Spec.Labels[stackImageLabel], "@") {
+		return fmt.Errorf("the stack file pins service %s to a digest, change it there", svc.Spec.Name)
+	}
 
+	ref := swap.TaskImageRef(spec.Image)
+	auth := imagecheck.PullAuth(ref)
+	image, err := d.cli.DistributionInspect(ctx, ref, client.DistributionInspectOptions{EncodedRegistryAuth: auth})
+	if err != nil {
+		// Such as an image only loaded on the nodes. Each resolves the tag itself.
+		log.Warn().Err(err).Str("image", ref).Msg("could not resolve the image of a swarm service")
+	} else if latest := ref + "@" + image.Descriptor.Digest.String(); !strings.Contains(ref, "@") {
+		if spec.Image == latest {
+			log.Info().Str("service", svc.Spec.Name).Str("image", latest).Msg("swarm service is on this image already")
+			return nil
+		}
+		ref = latest
+	}
+
+	spec.Image = ref
 	svc.Spec.TaskTemplate.ForceUpdate++
 	// Detached for the same reason as a scale.
 	updateCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), scaleTimeout)
 	defer cancel()
-	_, err = d.cli.ServiceUpdate(updateCtx, svc.ID, client.ServiceUpdateOptions{
-		Version:             svc.Version,
-		Spec:                svc.Spec,
-		EncodedRegistryAuth: imagecheck.PullAuth(svc.Spec.TaskTemplate.ContainerSpec.Image),
-	})
+	_, err = d.cli.ServiceUpdate(updateCtx, svc.ID, client.ServiceUpdateOptions{Version: svc.Version, Spec: svc.Spec, EncodedRegistryAuth: auth})
 	return err
 }
 

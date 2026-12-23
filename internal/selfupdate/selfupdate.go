@@ -76,7 +76,7 @@ func support(ctx context.Context, cli dockerAPI, selfID string) (bool, string, s
 		return false, ReasonNoContainer, ""
 	}
 	self := result.Container
-	image := SelfRef(self.Config)
+	image := swap.ImageRef(self.Config)
 	if SwarmTask(self.Config.Labels) && !swarmManager(ctx, cli, self.Config.Labels[container.SwarmServiceIDLabel]) {
 		return false, ReasonSwarmWorker, image
 	}
@@ -133,7 +133,7 @@ func start(ctx context.Context, cli dockerAPI, selfID string, progress func(cont
 	}
 	swarmTask := SwarmTask(self.Config.Labels)
 
-	ref := SelfRef(self.Config)
+	ref := swap.ImageRef(self.Config)
 	if swap.IsImageID(ref) {
 		// Created from an image id: there is no tag to pull.
 		progress(container.UpdateProgress{Status: container.UpdateUpToDate})
