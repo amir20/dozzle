@@ -874,11 +874,11 @@ func (h *swarmNotificationHandler) ClearCloudDispatcher() {
 	h.notify()
 }
 
-// newID is an id no other swarm node gives out at the same time. Counting up from
-// the highest one, two nodes gave the same id to two different things. The limit
-// leaves room to go on counting when /data later moves to a server without swarm.
-func newID() int {
-	return rand.IntN(1<<30) + 1
+// newID is an id after the last one, which keeps lists in the order things were added.
+// The gap is random: two swarm nodes that add something at once must not give two
+// different things the same id.
+func newID(last int) int {
+	return last + 1 + rand.IntN(1<<16)
 }
 
 func (m *MultiHostService) inSwarm() bool {
@@ -889,7 +889,6 @@ func (m *MultiHostService) inSwarm() bool {
 func (m *MultiHostService) AddSubscription(sub *notification.Subscription) error {
 	put := m.notificationManager.AddSubscription
 	if m.inSwarm() {
-		sub.ID = newID()
 		put = m.notificationManager.ReplaceSubscription
 	}
 	first := true
@@ -900,6 +899,13 @@ func (m *MultiHostService) AddSubscription(sub *notification.Subscription) error
 			if !m.hasDestination(sub.DispatcherID) {
 				return false, fmt.Errorf("the destination of rule %q is gone", sub.Name)
 			}
+		}
+		if first && m.inSwarm() {
+			sub.ID = 0
+			if all := m.notificationManager.Subscriptions(); len(all) > 0 {
+				sub.ID = all[len(all)-1].ID
+			}
+			sub.ID = newID(sub.ID)
 		}
 		first = false
 		if err := put(sub); err != nil {
@@ -935,10 +941,16 @@ func (m *MultiHostService) RemoveSubscription(id int) error {
 
 // AddDispatcher adds a dispatcher and returns its auto-generated ID
 func (m *MultiHostService) AddDispatcher(d dispatcher.Dispatcher) (int, error) {
-	id := newID()
+	id := 0
 	if err := m.persister.Add(func() (bool, error) {
 		// Only in a swarm can this run again, after the caller has the id.
 		if m.inSwarm() {
+			if id == 0 {
+				if all := m.notificationManager.Dispatchers(); len(all) > 0 {
+					id = all[len(all)-1].ID
+				}
+				id = newID(id)
+			}
 			m.notificationManager.UpdateDispatcher(id, d)
 		} else {
 			id = m.notificationManager.AddDispatcher(d)
