@@ -354,11 +354,25 @@ func TestUpdateContainerMultiNetworkRollbackOnConnectFailure(t *testing.T) {
 	assert.Equal(t, appID[:12], run.last.Result.NewID)
 }
 
-// pullHook calls during while an update pulls.
+// pullHook calls during while an update pulls, and started once the replacement runs.
 type pullHook struct {
 	*updateClient
-	during func()
+	during  func()
+	started func(id string)
 }
+
+type startHook struct {
+	swap.API
+	started func(id string)
+}
+
+func (s startHook) ContainerStart(ctx context.Context, id string, opts client.ContainerStartOptions) (client.ContainerStartResult, error) {
+	result, err := s.API.ContainerStart(ctx, id, opts)
+	s.started(id)
+	return result, err
+}
+
+func (p *pullHook) SwapAPI() swap.API { return startHook{p.updateClient.SwapAPI(), p.started} }
 
 func (p *pullHook) ImagePull(ctx context.Context, ref string) (io.ReadCloser, error) {
 	p.during()
@@ -377,9 +391,16 @@ func TestUpdateContainerRunsOnceAtATime(t *testing.T) {
 		assert.ErrorIs(t, err, errSwapping)
 		assert.ErrorIs(t, svc.RollbackContainer(t.Context(), c, container.RollbackOptions{}, make(chan container.UpdateProgress, 10)), errSwapping)
 	}
+	replacements := 0
+	hook.started = func(id string) {
+		replacements++
+		err := svc.RollbackContainer(t.Context(), container.Container{ID: id, Name: "app"}, container.RollbackOptions{}, make(chan container.UpdateProgress, 10))
+		assert.ErrorIs(t, err, errSwapping, "the replacement is still being checked")
+	}
 	updated, err := svc.UpdateContainer(t.Context(), c, make(chan container.UpdateProgress, 100))
 	require.NoError(t, err)
 	assert.True(t, updated)
+	assert.Equal(t, 1, replacements)
 
 	hook.during = func() {}
 	_, err = svc.UpdateContainer(t.Context(), c, make(chan container.UpdateProgress, 100))
