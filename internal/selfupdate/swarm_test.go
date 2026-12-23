@@ -60,7 +60,7 @@ func TestSwarmReason(t *testing.T) {
 	f.service.Spec.Labels = map[string]string{swap.StackImageLabel: "amir20/dozzle:latest"}
 	assert.Empty(t, swarmReason(t.Context(), f, serviceID))
 	f.service.Spec.Labels[swap.StackImageLabel] = "amir20/dozzle:latest@sha256:abc"
-	assert.Equal(t, ReasonPinnedTag, swarmReason(t.Context(), f, serviceID))
+	assert.Equal(t, ReasonPinnedStack, swarmReason(t.Context(), f, serviceID))
 
 	f.service = nil
 	assert.Equal(t, ReasonSwarmWorker, swarmReason(t.Context(), f, serviceID))

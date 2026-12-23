@@ -215,7 +215,7 @@ func TestCheckSelfUpdate_PinnedInTheStackFile(t *testing.T) {
 	selfUpdateInspect = func(context.Context, HostService, string) (selfImage, error) {
 		return selfImage{Ref: "amir20/dozzle:latest", Swarm: true, ServiceID: "svc"}, nil
 	}
-	selfUpdateSwarmReason = func(context.Context, string) string { return autoUpdatePinnedTag }
+	selfUpdateSwarmReason = func(context.Context, string) string { return autoUpdatePinnedStack }
 	calls := stubSelfUpdateCheck(t, imagecheck.Result{Status: imagecheck.StatusUpdateAvailable})
 
 	h := selfCheckHandler(imagecheck.ModeAutomatic)

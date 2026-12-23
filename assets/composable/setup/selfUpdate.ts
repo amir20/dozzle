@@ -18,7 +18,8 @@ export function canSelfUpdate(status: SetupStatus): boolean {
     status.enableActions &&
     reason !== "not-server" &&
     reason !== "no-container" &&
-    reason !== "swarm-worker"
+    reason !== "swarm-worker" &&
+    reason !== "pinned-stack"
   );
 }
 

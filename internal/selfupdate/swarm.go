@@ -25,6 +25,8 @@ const (
 	// ReasonSwarmWorker means Dozzle is a swarm task on a worker node. Only a
 	// manager can update a service, and a worker's engine refuses the call.
 	ReasonSwarmWorker = "swarm-worker"
+	// ReasonPinnedStack means the stack file names a digest, see swap.StackPinned.
+	ReasonPinnedStack = "pinned-stack"
 )
 
 // recentServiceUpdate is how long after a service was last updated another
@@ -123,7 +125,7 @@ func swarmReason(ctx context.Context, cli dockerAPI, serviceID string) string {
 		return ReasonSwarmWorker
 	}
 	if swap.StackPinned(result.Service.Spec.Labels) {
-		return ReasonPinnedTag
+		return ReasonPinnedStack
 	}
 	return ""
 }

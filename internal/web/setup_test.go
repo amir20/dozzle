@@ -396,8 +396,8 @@ func TestSetup_AutoUpdateStatus(t *testing.T) {
 	assert.True(t, swarmState.AutoUpdate.Supported, "a swarm task on a manager updates through the service")
 	selfUpdateSwarmReason = func(context.Context, string) string { return autoUpdateSwarmWorker }
 	assert.Equal(t, "swarm-worker", getSetupState(t, createHandler(nil, nil, on)).AutoUpdate.Reason)
-	selfUpdateSwarmReason = func(context.Context, string) string { return autoUpdatePinnedTag }
-	assert.Equal(t, "pinned-tag", getSetupState(t, createHandler(nil, nil, on)).AutoUpdate.Reason)
+	selfUpdateSwarmReason = func(context.Context, string) string { return autoUpdatePinnedStack }
+	assert.Equal(t, "pinned-stack", getSetupState(t, createHandler(nil, nil, on)).AutoUpdate.Reason)
 	selfUpdateSwarmReason = func(context.Context, string) string { return "" }
 
 	selfUpdateInspect = func(context.Context, HostService, string) (selfImage, error) {

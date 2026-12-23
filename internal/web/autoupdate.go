@@ -30,6 +30,7 @@ const (
 	autoUpdateNoContainer = selfupdate.ReasonNoContainer
 	autoUpdatePinnedTag   = selfupdate.ReasonPinnedTag
 	autoUpdateSwarmWorker = selfupdate.ReasonSwarmWorker
+	autoUpdatePinnedStack = selfupdate.ReasonPinnedStack
 	autoUpdateActionsOff  = "actions-off"
 )
 
@@ -178,12 +179,14 @@ func checkAutoUpdateSupport(ctx context.Context, cfg *Config, hostService HostSe
 		swarmReason = selfUpdateSwarmReason(ctx, self.ServiceID)
 	}
 	s := autoUpdateSupport{Image: self.Ref, self: self, selfID: id}
-	s.pinned = swarmReason == autoUpdatePinnedTag || pinnedReference(self.Ref)
+	s.pinned = swarmReason == autoUpdatePinnedStack || pinnedReference(self.Ref)
 	switch {
 	case swarmReason == autoUpdateSwarmWorker:
 		s.Reason = swarmReason
 	case !cfg.EnableActions:
 		s.Reason = autoUpdateActionsOff
+	case swarmReason == autoUpdatePinnedStack:
+		s.Reason = swarmReason
 	case s.pinned:
 		s.Reason = autoUpdatePinnedTag
 	default:
