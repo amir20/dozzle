@@ -626,7 +626,6 @@ func TestSwarm_AddingAgainStaysOutOfTheWay(t *testing.T) {
 			require.NoError(t, err)
 			id, err := n.node.AddDispatcher(d)
 			require.NoError(t, err)
-			require.Equal(t, 1, id)
 			add(t, n.node, n.name, id)
 		}
 		join()
@@ -650,27 +649,27 @@ func webhook(t *testing.T, name, url string, headers map[string]string) dispatch
 	return d
 }
 
-// The id is what a rule names, so it is only looked up again when another
-// destination took it.
 func TestSwarm_RuleAddedAgainKeepsAChangedDestination(t *testing.T) {
 	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
 	connect(a, b)
+	var id int
 	for _, token := range []string{"one", "two"} {
-		_, err := a.AddDispatcher(webhook(t, "same", "http://same", map[string]string{"token": token}))
+		var err error
+		id, err = a.AddDispatcher(webhook(t, "same", "http://same", map[string]string{"token": token}))
 		require.NoError(t, err)
 	}
 	settle(t, a, b)
 
 	connect(a)
 	connect(b)
-	add(t, a, "rule", 2)
-	require.NoError(t, b.UpdateDispatcher(2, webhook(t, "renamed", "http://same", nil)))
+	add(t, a, "rule", id)
+	require.NoError(t, b.UpdateDispatcher(id, webhook(t, "renamed", "http://same", nil)))
 	connect(a, b)
 	b.announce()
 	settle(t, a, b)
 	for _, n := range []*swarmNode{a, b} {
 		require.Len(t, n.Subscriptions(), 1)
-		assert.Equal(t, 2, n.Subscriptions()[0].DispatcherID)
+		assert.Equal(t, id, n.Subscriptions()[0].DispatcherID)
 	}
 }
 
@@ -696,6 +695,35 @@ func TestSwarm_RulesKeepTheirOwnOfTwoDestinationsWithOneName(t *testing.T) {
 		require.Len(t, n.Subscriptions(), 2)
 		for _, s := range n.Subscriptions() {
 			assert.Equal(t, s.Name, urls[s.DispatcherID])
+		}
+	}
+}
+
+// The page keeps the id it got when it made the destination, and can add the rule,
+// or change either one, through another node.
+func TestSwarm_IDsStayTheSameWhenNodesMeet(t *testing.T) {
+	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
+	ids := map[string]int{}
+	for url, n := range map[string]*swarmNode{"http://a": a, "http://b": b} {
+		id, err := n.AddDispatcher(webhook(t, "Slack", url, nil))
+		require.NoError(t, err)
+		ids[url] = id
+	}
+	connect(a, b)
+	a.announce()
+	b.announce()
+	settle(t, a, b)
+	mine := add(t, b, "mine", ids["http://a"])
+	other := add(t, a, "other", ids["http://b"])
+	settle(t, a, b)
+	for _, n := range []*swarmNode{a, b} {
+		urls := map[int]string{}
+		for _, d := range n.Dispatchers() {
+			urls[d.ID] = d.URL
+		}
+		assert.Equal(t, map[int]string{ids["http://a"]: "http://a", ids["http://b"]: "http://b"}, urls)
+		for _, s := range n.Subscriptions() {
+			assert.Equal(t, map[int]string{mine.ID: "http://a", other.ID: "http://b"}[s.ID], urls[s.DispatcherID], s.Name)
 		}
 	}
 }
