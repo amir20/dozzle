@@ -109,6 +109,8 @@ type CloudConfig struct {
 	// historical default (enabled) so an older hub doesn't silently turn
 	// streaming off.
 	StreamLogs *bool
+	// UserRefSecret is only for swarm nodes, see notification.ConfigVersions.
+	UserRefSecret string
 }
 
 // DispatcherConfig represents a dispatcher configuration

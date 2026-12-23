@@ -208,6 +208,7 @@ type HostService interface {
 	CloudConfig() *notification.CloudConfig
 	SetCloudConfig(cc *notification.CloudConfig)
 	SetCloudStreamLogs(enabled bool)
+	UserRefSecret(own string) string
 	RemoveCloudConfig()
 	ResetCloudDispatcherBreaker()
 }

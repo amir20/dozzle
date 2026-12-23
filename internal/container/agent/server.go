@@ -797,6 +797,10 @@ func (s *server) UpdateCloudConfig(ctx context.Context, req *pb.UpdateCloudConfi
 		log.Error().Err(err).Msg("Failed to apply cloud config from broadcast")
 		return nil, status.Error(codes.Internal, err.Error())
 	}
+	// Agents serve no chat, so only a swarm node has a use for it.
+	if node, ok := s.notificationConfigHandler.(interface{ MergeUserRefSecret(string) }); ok && !empty {
+		node.MergeUserRefSecret(req.UserRefSecret)
+	}
 	return &pb.UpdateCloudConfigResponse{}, nil
 }
 

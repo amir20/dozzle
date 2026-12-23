@@ -944,6 +944,7 @@ func (c *Client) UpdateNotificationConfig(ctx context.Context, subscriptions []t
 func (c *Client) UpdateCloudConfig(ctx context.Context, cloudConfig *types.CloudConfig, version *int64) error {
 	req := &pb.UpdateCloudConfigRequest{Version: version}
 	if cloudConfig != nil {
+		req.UserRefSecret = cloudConfig.UserRefSecret
 		req.CloudConfig = &pb.NotificationCloudConfig{
 			ApiKey:     cloudConfig.APIKey,
 			Prefix:     cloudConfig.Prefix,

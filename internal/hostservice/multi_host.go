@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -643,6 +644,20 @@ func (m *MultiHostService) SetCloudStreamLogs(enabled bool) {
 	m.changeCloudConfig(func() { m.persister.SetCloudStreamLogs(enabled) })
 }
 
+// UserRefSecret is what to make chat references with: own, or in a swarm the one
+// all nodes share. The first node somebody chats on gives them its own.
+func (m *MultiHostService) UserRefSecret(own string) string {
+	if m.persister == nil || m.persister.VersionsPath == "" || own == "" {
+		return own
+	}
+	if m.persister.UserRefSecret() == "" {
+		m.persister.MergeUserRefSecret(fmt.Sprintf("%d.%s", time.Now().UnixNano(), own))
+		m.broadcastCloudConfig()
+	}
+	_, secret, _ := strings.Cut(m.persister.UserRefSecret(), ".")
+	return secret
+}
+
 // ResetCloudDispatcherBreaker clears the cloud dispatcher's auth circuit breaker
 // so notifications resume immediately once the key is known good again.
 func (m *MultiHostService) ResetCloudDispatcherBreaker() {
@@ -743,10 +758,11 @@ func (m *MultiHostService) broadcastCloudConfig() {
 	var cc *types.CloudConfig
 	if ncc != nil {
 		cc = &types.CloudConfig{
-			APIKey:     ncc.APIKey,
-			Prefix:     ncc.Prefix,
-			ExpiresAt:  ncc.ExpiresAt,
-			StreamLogs: ncc.StreamLogs,
+			APIKey:        ncc.APIKey,
+			Prefix:        ncc.Prefix,
+			ExpiresAt:     ncc.ExpiresAt,
+			StreamLogs:    ncc.StreamLogs,
+			UserRefSecret: m.persister.UserRefSecret(),
 		}
 	}
 
@@ -839,6 +855,14 @@ func (h *swarmNotificationHandler) SetCloudStreamLogs(enabled *bool) {
 		h.persister.SetCloudStreamLogs(*enabled)
 	}
 	h.notify()
+}
+
+// MergeUserRefSecret takes the secret for chat references from a peer, or sends it
+// the one held here.
+func (h *swarmNotificationHandler) MergeUserRefSecret(secret string) {
+	if h.persister.MergeUserRefSecret(secret) {
+		h.push()
+	}
 }
 
 func (h *swarmNotificationHandler) ClearCloudDispatcher() {

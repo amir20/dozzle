@@ -330,6 +330,9 @@ message UpdateCloudConfigRequest {
   // copy: 0 for never, -1 from a server that is not part of a swarm, which is
   // always obeyed. Unset from versions before this field.
   optional int64 version = 2;
+  // What swarm nodes make the opaque reference to a chat user with. Only between
+  // nodes, Cloud must never get it.
+  string userRefSecret = 3;
 }
 
 message UpdateCloudConfigResponse {}
