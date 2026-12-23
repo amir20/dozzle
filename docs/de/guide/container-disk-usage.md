@@ -1,7 +1,7 @@
 ---
 title: Speicherbelegung der Container
 description: Wie Dozzle den Speicherplatz jedes Docker-Containers und seiner Volumes misst, was nicht mitgezählt wird, und wie du ungenutzte Images, Volumes und Build-Cache aufräumst.
-sourceHash: db3721c96694
+sourceHash: 02e739dd77f3
 ---
 
 # Speicherbelegung der Container
@@ -81,6 +81,6 @@ Alles nach dem ersten Durchgang passiert nur, solange jemand Dozzle geöffnet ha
 
 ## Einschränkungen
 
-- Kubernetes hat weder eine beschreibbare Schicht noch Docker-Volumes, die sich melden ließen, deshalb ist die Spalte im [k8s-Modus](/de/guide/k8s) ausgeblendet.
+- Unter Kubernetes braucht die Spalte die Berechtigung `nodes/stats`, siehe [Netzwerk und Festplatte](/de/guide/k8s#netzwerk-und-festplatte).
 - Volumes eines Plugin-Treibers können meist keine Größe melden und werden weggelassen.
 - Ein [Agent](/de/guide/agent) misst seine eigenen Container. Ein Agent, der älter ist als das Dozzle, an das er meldet, sendet keine Größen, und seine Container zeigen `–`.

@@ -1,7 +1,7 @@
 ---
 title: Kubernetes-Unterstützung
 description: Betreibe Dozzle in Kubernetes, um Pod-Logs zu lesen, mit RBAC, Metrics API und Kubelet für Statistiken sowie Pod-Neustarts, Namespaces und Filtern.
-sourceHash: b428ac778da5
+sourceHash: 3f1371db4450
 ---
 
 # Kubernetes-Unterstützung
@@ -16,7 +16,7 @@ Am schnellsten läuft Dozzle in einem Cluster mit dem Helm-Chart. Es legt alles 
 helm install dozzle oci://ghcr.io/amir20/charts/dozzle --namespace dozzle --create-namespace
 ```
 
-Die Version des Charts entspricht dem Dozzle-Release. Einstellungen setzt du über `env`, und die zusätzlichen Berechtigungen für Container-Aktionen sowie Netzwerk- und Festplattenstatistiken schaltest du mit `rbac.actions` und `rbac.nodeStats` ein:
+Die Version des Charts entspricht dem Dozzle-Release. Einstellungen setzt du über `env`, und die zusätzlichen Berechtigungen für Container-Aktionen, die Shell sowie Netzwerk- und Festplattenstatistiken schaltest du mit `rbac.actions`, `rbac.shell` und `rbac.nodeStats` ein:
 
 ```yaml
 # values.yaml
@@ -190,7 +190,7 @@ Dozzle ruft jedes Kubelet direkt über die interne IP des Nodes auf (Port 10250)
 
 ## <Icon icon="mdi:restart" inline /> Container-Aktionen
 
-Mit `DOZZLE_ENABLE_ACTIONS=true` kann Dozzle einen Container neu starten. Kubernetes kennt kein Stoppen oder Starten eines einzelnen Containers, deshalb ist Neustarten die einzige Aktion. Dozzle startet neu, indem es den Pod löscht, damit sein Controller (ein Deployment, StatefulSet, DaemonSet oder Job) einen neuen anlegt, genau wie bei `kubectl delete pod`. Ein Pod ohne Controller wird nie gelöscht.
+Mit `DOZZLE_ENABLE_ACTIONS=true` kann Dozzle einen Container neu starten. Kubernetes kennt kein Stoppen oder Starten eines einzelnen Containers, deshalb ist Neustarten die einzige Aktion. Dozzle startet neu, indem es den Pod löscht, damit sein Controller (ein Deployment, StatefulSet, DaemonSet oder Job) einen neuen anlegt, genau wie bei `kubectl delete pod`. Ein Pod ohne Controller wird nie gelöscht. Auch der Pod eines beendeten Jobs nicht, denn nichts würde ihn ersetzen und seine Logs gingen verloren.
 
 Zum Löschen von Pods braucht Dozzle eine Berechtigung, die die schreibgeschützte Rolle oben nicht vergibt. Ergänze diese Regel in der ClusterRole:
 
@@ -212,6 +212,16 @@ Für den Rollout braucht Dozzle die Berechtigung, den Workload zu patchen. Füge
 - apiGroups: ["apps"]
   resources: ["deployments", "statefulsets", "daemonsets"]
   verbs: ["patch"]
+```
+
+### Shell-Zugriff
+
+Eine [Shell](/de/guide/shell) braucht neben `DOZZLE_ENABLE_SHELL=true` eine weitere Berechtigung. Setze `rbac.shell` im Helm-Chart oder füge der ClusterRole diese Regel hinzu:
+
+```yaml
+- apiGroups: [""]
+  resources: ["pods/exec", "pods/attach"]
+  verbs: ["create"]
 ```
 
 ## <Icon icon="mdi:filter-variant" inline /> Namespaces und Filter

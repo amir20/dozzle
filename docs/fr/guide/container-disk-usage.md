@@ -1,7 +1,7 @@
 ---
 title: Utilisation du disque par conteneur
 description: Comment Dozzle mesure l'espace disque de chaque conteneur Docker et de ses volumes, ce qui n'est pas compté, et comment supprimer les images, volumes et caches de build inutilisés.
-sourceHash: db3721c96694
+sourceHash: 02e739dd77f3
 ---
 
 # Utilisation du disque par conteneur
@@ -81,6 +81,6 @@ Tout ce qui suit le premier passage n'a lieu que tant que quelqu'un a Dozzle ouv
 
 ## Limites
 
-- Kubernetes n'a ni couche inscriptible ni volumes Docker à remonter, donc la colonne est masquée en [mode k8s](/fr/guide/k8s).
+- Sur Kubernetes, la colonne a besoin de la permission `nodes/stats`, voir [Réseau et disque](/fr/guide/k8s#reseau-et-disque).
 - Les volumes d'un pilote de plugin ne savent généralement pas indiquer leur taille et sont ignorés.
 - Un [agent](/fr/guide/agent) mesure ses propres conteneurs. Un agent plus ancien que le Dozzle auquel il se rapporte n'envoie pas de tailles, et ses conteneurs affichent `–`.

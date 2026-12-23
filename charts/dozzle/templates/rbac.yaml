@@ -38,6 +38,11 @@ rules:
     resources: ["deployments", "statefulsets", "daemonsets"]
     verbs: ["patch"]
   {{- end }}
+  {{- if .Values.rbac.shell }}
+  - apiGroups: [""]
+    resources: ["pods/exec", "pods/attach"]
+    verbs: ["create"]
+  {{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

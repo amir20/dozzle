@@ -15,7 +15,7 @@ The quickest way to run Dozzle in a cluster is the Helm chart. It creates everyt
 helm install dozzle oci://ghcr.io/amir20/charts/dozzle --namespace dozzle --create-namespace
 ```
 
-The chart's version matches the Dozzle release. Settings go through `env`, and the extra permissions for container actions and network and disk stats are switched on with `rbac.actions` and `rbac.nodeStats`:
+The chart's version matches the Dozzle release. Settings go through `env`, and the extra permissions for container actions, the shell, and network and disk stats are switched on with `rbac.actions`, `rbac.shell` and `rbac.nodeStats`:
 
 ```yaml
 # values.yaml
@@ -189,7 +189,7 @@ Dozzle calls each kubelet directly on the node's internal IP (port 10250), never
 
 ## <Icon icon="mdi:restart" inline /> Container Actions
 
-With `DOZZLE_ENABLE_ACTIONS=true`, Dozzle can restart a container. Kubernetes has no stop or start for a single container, so restart is the only action. Dozzle restarts by deleting the pod so its controller (a Deployment, StatefulSet, DaemonSet or Job) creates a new one, the same as `kubectl delete pod`. A pod without a controller is never deleted.
+With `DOZZLE_ENABLE_ACTIONS=true`, Dozzle can restart a container. Kubernetes has no stop or start for a single container, so restart is the only action. Dozzle restarts by deleting the pod so its controller (a Deployment, StatefulSet, DaemonSet or Job) creates a new one, the same as `kubectl delete pod`. A pod without a controller is never deleted. Neither is a pod of a finished Job, since nothing would replace it and its logs would be lost.
 
 Deleting pods needs a permission the read-only role above does not grant. Add this rule to the ClusterRole:
 
@@ -211,6 +211,16 @@ Rolling out needs permission to patch the workload. Add this rule to the Cluster
 - apiGroups: ["apps"]
   resources: ["deployments", "statefulsets", "daemonsets"]
   verbs: ["patch"]
+```
+
+### Shell Access
+
+A [shell](/guide/shell) needs one more permission besides `DOZZLE_ENABLE_SHELL=true`. Set `rbac.shell` in the Helm chart, or add this rule to the ClusterRole:
+
+```yaml
+- apiGroups: [""]
+  resources: ["pods/exec", "pods/attach"]
+  verbs: ["create"]
 ```
 
 ## <Icon icon="mdi:filter-variant" inline /> Namespaces and Filters

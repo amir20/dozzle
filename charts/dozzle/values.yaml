@@ -13,6 +13,8 @@ env: []
 rbac:
   # Allows restarting pods and rollout restarts. Also set DOZZLE_ENABLE_ACTIONS=true in env.
   actions: false
+  # Allows opening a shell in a container. Also set DOZZLE_ENABLE_SHELL=true in env.
+  shell: false
   # Reads network and disk stats from each node's kubelet.
   nodeStats: false
 

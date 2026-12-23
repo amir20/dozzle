@@ -10,8 +10,8 @@ spec:
   selector:
     matchLabels:
       {{- include "dozzle.selectorLabels" . | nindent 6 }}
-  {{- if and .Values.persistence.enabled (eq .Values.persistence.accessMode "ReadWriteOnce") }}
-  # A ReadWriteOnce volume can't be mounted by the new pod until the old one lets go.
+  {{- if and .Values.persistence.enabled (ne .Values.persistence.accessMode "ReadWriteMany") }}
+  # A single-writer volume can't be mounted by the new pod until the old one lets go.
   strategy:
     type: Recreate
   {{- end }}
