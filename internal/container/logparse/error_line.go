@@ -27,9 +27,9 @@ func IsErrorLine(line string, std container.StdType) bool {
 
 // mayBeError is a superset test for the error and fatal aliases in logLevels
 // (error, err, fail, fatal, sev, severe, crit, critical), the upper-case-only
-// PANIC, their single-letter forms, and the numeric levels of pino, Monolog
-// and OpenTelemetry. A false negative would hide an error from the count, so
-// anything ambiguous passes.
+// PANIC, their single-letter forms, the numeric levels of pino, Monolog and
+// OpenTelemetry, and the severity codes of MongoDB. A false negative would hide
+// an error from the count, so anything ambiguous passes.
 func mayBeError(line string) bool {
 	message := line
 	if _, after, ok := strings.Cut(line, " "); ok {
@@ -83,11 +83,12 @@ func mayBeError(line string) bool {
 		}
 	}
 
-	// Numeric levels only mean anything inside JSON. The object does not have
+	// Numeric levels and MongoDB's codes only mean anything inside JSON. The object does not have
 	// to open the line: parsePrefixedJSON also reads one after a text prefix,
 	// and a plain object may carry leading whitespace.
 	if sawBrace {
-		return hasNumericErrorLevel(message) || strings.Contains(message, `"severityNumber"`)
+		return hasNumericErrorLevel(message) || strings.Contains(message, `"severityNumber"`) ||
+			strings.Contains(message, `"s":"E"`) || strings.Contains(message, `"s":"F"`)
 	}
 	return false
 }

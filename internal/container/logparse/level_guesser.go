@@ -194,6 +194,35 @@ func otelSeverityText(s string) string {
 	return "unknown"
 }
 
+// mongoSeverities maps the severity codes of MongoDB's structured logs (4.4 and
+// later), where the level sits in a one-letter key:
+//
+//	{"t":{"$date":"..."},"s":"I","c":"NETWORK","id":22943,"ctx":"listener","msg":"..."}
+//
+// See https://www.mongodb.com/docs/manual/reference/log-messages/#severity
+var mongoSeverities = map[string]string{
+	"F": "fatal", "E": "error", "W": "warn", "I": "info",
+	"D1": "debug", "D2": "debug", "D3": "debug", "D4": "debug", "D5": "debug",
+}
+
+// mongoLevel returns the level of a MongoDB log line, or "unknown". The key "s"
+// means other things elsewhere, so the component and context keys that MongoDB
+// always writes next to it are required too.
+func mongoLevel(fields container.Fields[any]) string {
+	severity, _ := fields.Get("s")
+	s, _ := severity.(string)
+	level, ok := mongoSeverities[s]
+	if !ok {
+		return "unknown"
+	}
+	for _, key := range []string{"c", "ctx"} {
+		if v, _ := fields.Get(key); v == nil {
+			return "unknown"
+		}
+	}
+	return level
+}
+
 func init() {
 	SupportedLogLevels = make(map[string]struct{}, len(logLevels)+1)
 	var aliases []string
@@ -280,6 +309,7 @@ func guessLogLevel(logEvent *container.LogEvent) string {
 				}
 			}
 		}
+		return mongoLevel(value)
 
 	case container.Fields[string]:
 		if value == nil {
