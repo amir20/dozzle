@@ -18,6 +18,10 @@ const (
 	DefaultUsername = "__default__"
 )
 
+// maxSavedAt is far more keys than Profile has.
+const maxSavedAt = 100
+
+var errTooManySavedAt = errors.New("too many keys in savedAt")
 var errMissingProfileErr = errors.New("Profile file does not exist")
 
 type Settings struct {
@@ -69,6 +73,9 @@ type Profile struct {
 	// Follows them across browsers, because "have I looked at this" is about
 	// the person and not the machine.
 	LastSeenAlertTs int64 `json:"lastSeenAlertTs,omitempty"`
+	// SavedAt is when a browser saved each of the keys above, in its milliseconds.
+	// Swarm nodes each have their own profile, and it tells which one is behind.
+	SavedAt map[string]int64 `json:"savedAt,omitempty"`
 }
 
 var dataPath string
@@ -115,6 +122,11 @@ func UpdateFromReader(username string, reader io.Reader) error {
 
 	if err := json.Unmarshal(body, &existingProfile); err != nil {
 		return err
+	}
+
+	// Keys add up over requests, and all of them go into every page.
+	if len(existingProfile.SavedAt) > maxSavedAt {
+		return errTooManySavedAt
 	}
 
 	return save(username, existingProfile)

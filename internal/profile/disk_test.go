@@ -1,8 +1,10 @@
 package profile
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -48,13 +50,22 @@ func TestUpdateKeepsCollapsedHostGroups(t *testing.T) {
 	dataPath = t.TempDir()
 	t.Cleanup(func() { dataPath = old })
 
-	require.NoError(t, UpdateFromReader("alice", strings.NewReader(`{"collapsedHostGroups":["Testing"]}`)))
+	require.NoError(t, UpdateFromReader("alice", strings.NewReader(`{"collapsedHostGroups":["Testing"],"savedAt":{"collapsedHostGroups":5}}`)))
 	// A later PATCH of another key must not wipe it.
-	require.NoError(t, UpdateFromReader("alice", strings.NewReader(`{"releaseSeen":"v1"}`)))
+	require.NoError(t, UpdateFromReader("alice", strings.NewReader(`{"releaseSeen":"v1","savedAt":{"releaseSeen":6}}`)))
 
 	got, err := Load("alice")
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Testing"}, got.CollapsedHostGroups)
+	assert.Equal(t, map[string]int64{"collapsedHostGroups": 5, "releaseSeen": 6}, got.SavedAt)
+
+	invented := map[string]map[string]int64{"savedAt": {}}
+	for i := range maxSavedAt + 1 {
+		invented["savedAt"][strconv.Itoa(i)] = 1
+	}
+	body, err := json.Marshal(invented)
+	require.NoError(t, err)
+	require.Error(t, UpdateFromReader("alice", bytes.NewReader(body)))
 }
 
 // A client that never finishes its body must not hold up another user's save.
