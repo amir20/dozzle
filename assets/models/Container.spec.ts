@@ -505,6 +505,27 @@ describe("Container.traefikUrls", () => {
     ).toEqual([]);
   });
 
+  test("reads double-quoted rule values", () => {
+    const labels = {
+      "traefik.http.routers.g.rule": 'Host("g.example.com") && PathPrefix("/grafana")',
+      "traefik.http.routers.g.tls": "true",
+    };
+    expect(makeContainer({ labels }).traefikUrls).toEqual(["https://g.example.com/grafana"]);
+    expect(
+      makeContainer({ labels: { "traefik.http.routers.a.rule": 'Host("a.example.com", `www.a.example.com`)' } })
+        .traefikUrls,
+    ).toEqual(["http://a.example.com", "http://www.a.example.com"]);
+  });
+
+  test("skips wildcard hosts", () => {
+    expect(makeContainer({ labels: { "traefik.http.routers.g.rule": "Host(`*.example.com`)" } }).traefikUrls).toEqual(
+      [],
+    );
+    expect(makeContainer({ labels: { "traefik.http.routers.g.rule": "Host(`*`)" } }).traefikUrls).toEqual([]);
+    const labels = { "traefik.http.routers.g.rule": "Host(`*.example.com`, `example.com`)" };
+    expect(makeContainer({ labels }).traefikUrls).toEqual(["http://example.com"]);
+  });
+
   test("respects traefik.enable=false", () => {
     const labels = {
       "traefik.enable": "false",
