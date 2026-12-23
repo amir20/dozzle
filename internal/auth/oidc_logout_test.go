@@ -145,7 +145,8 @@ func TestIDTokenStoreRefusesUnsafePaths(t *testing.T) {
 }
 
 // Swarm nodes don't share the data directory, so another node finds the ID token
-// in the cookie. One too large for that still only costs the confirmation.
+// in the cookie. One that makes the login response too large for
+// nginx still only costs the confirmation.
 func TestOIDCLogoutOnAnotherSwarmNode(t *testing.T) {
 	claims := keycloakClaims("shell")
 	a := oidcUserAuth(t, oidcUserServer{idToken: claims, endSession: true}, OIDCConfig{IDTokenCookie: true})
@@ -159,7 +160,7 @@ func TestOIDCLogoutOnAnotherSwarmNode(t *testing.T) {
 	}
 	require.Equal(t, unsignedJWT(t, claims), logoutFor(t, a, res).Params["id_token_hint"])
 
-	claims["picture"] = "data:image/png;base64," + strings.Repeat("A", 8000)
+	claims["picture"] = "data:image/png;base64," + strings.Repeat("A", 2500)
 	a = oidcUserAuth(t, oidcUserServer{idToken: claims, endSession: true}, OIDCConfig{IDTokenCookie: true})
 	res = signIn(t, a)
 	require.NoError(t, os.Remove(storedIDToken(t, a, res)))

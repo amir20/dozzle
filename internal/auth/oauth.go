@@ -399,7 +399,11 @@ func (f *oauthFlow) CallbackHandler(w http.ResponseWriter, r *http.Request) {
 
 	SetSessionCookie(w, r, jwt, f.ttl)
 	if f.idTokenCookie {
-		f.setIDTokenCookie(w, r, identity.IDToken)
+		idToken := identity.IDToken
+		if len(jwt)+len(idToken) > maxLoginCookieBytes {
+			idToken = ""
+		}
+		f.setIDTokenCookie(w, r, idToken)
 	}
 
 	target := state.RedirectURL

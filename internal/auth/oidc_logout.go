@@ -126,9 +126,13 @@ func (s idTokenStore) prune(user string) {
 
 const idTokenCookieName = "dozzle_id_token"
 
+// maxLoginCookieBytes is for the session and ID token together. Both are in the
+// response to a login, and nginx answers 502 when its headers pass 4 KB.
+const maxLoginCookieBytes = 3000
+
 // setIDTokenCookie lets any swarm node log out without the issuer's confirmation.
-// The path keeps it off every request but logout. A token too large for a cookie
-// clears the one an earlier login left.
+// The path keeps it off every request but logout. An empty
+// token clears the one an earlier login left.
 func (f *oauthFlow) setIDTokenCookie(w http.ResponseWriter, r *http.Request, token string) {
 	cookie := &http.Cookie{
 		Name:     idTokenCookieName,
@@ -141,7 +145,7 @@ func (f *oauthFlow) setIDTokenCookie(w http.ResponseWriter, r *http.Request, tok
 	if f.ttl > 0 {
 		cookie.Expires = time.Now().Add(f.ttl)
 	}
-	if token == "" || len(token) > maxSessionCookieBytes {
+	if token == "" {
 		cookie.Value, cookie.MaxAge = "", -1
 	}
 	http.SetCookie(w, cookie)
