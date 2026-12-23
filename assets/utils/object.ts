@@ -20,7 +20,9 @@ export function flattenJSONToMap(obj: Record<string, any>, path: string[] = []):
   for (const key of Object.keys(obj)) {
     const value = obj[key];
     const newPath = path.concat(key);
-    if (isObject(value)) {
+    // An empty object is a leaf, like an empty array: recursing into it would
+    // drop the field from the line and from the details field list entirely.
+    if (isObject(value) && Object.keys(value).length > 0) {
       for (const [k, v] of flattenJSONToMap(value, newPath)) {
         result.set(k, v);
       }

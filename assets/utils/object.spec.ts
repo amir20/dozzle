@@ -18,6 +18,11 @@ describe("flattenJSON", () => {
   test("empty object", () => {
     expect(flattenJSON({})).toEqual({});
   });
+
+  test("keeps empty nested objects as values", () => {
+    expect(flattenJSON({ msg: "hi", context: {} })).toEqual({ msg: "hi", context: {} });
+    expect(flattenJSON({ a: { b: {} }, c: 1 })).toEqual({ "a.b": {}, c: 1 });
+  });
 });
 
 describe("getDeep", () => {
