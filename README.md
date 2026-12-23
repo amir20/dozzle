@@ -232,3 +232,12 @@ The repo ships an `add-app-icon` skill in `.claude/skills/`. To add icons with a
 Use the add-app-icon skill in .claude/skills/add-app-icon/SKILL.md to add app icons
 for these container images: <image1>, <image2>
 ```
+
+## Fixing Log Levels
+
+If Dozzle shows the wrong level for an app's logs, or none, the fix goes in [`internal/container/logparse`](internal/container/logparse). The `log-parsing` skill in `.claude/skills/` explains where each format belongs and which tests to add. It reads fine without an AI agent. To use one, paste this prompt with real lines from `docker logs`:
+
+```
+Use the log-parsing skill in .claude/skills/log-parsing/SKILL.md to detect the level
+of these log lines from <app>: <line at info>, <line at error>
+```

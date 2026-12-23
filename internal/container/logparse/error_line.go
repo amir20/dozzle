@@ -26,8 +26,8 @@ func IsErrorLine(line string, std container.StdType) bool {
 }
 
 // mayBeError is a superset test for the error and fatal aliases in logLevels
-// (error, err, fail, fatal, sev, severe, crit, critical, emerg), the
-// upper-case-only PANIC, the tagged-only alert and emergency, their
+// (error, err, eror, fail, fatal, sev, severe, crit, critical, emerg), the
+// upper-case-only PANIC, the tagged-only alert, emergency, ftl and pnc, their
 // single-letter forms, the numeric levels of pino, Monolog and
 // OpenTelemetry, and the severity codes of MongoDB. A false negative would hide
 // an error from the count, so anything ambiguous passes.
@@ -56,12 +56,19 @@ func mayBeError(line string) bool {
 			if message[i+1]|0x20 == 'r' && message[i+2]|0x20 == 'r' {
 				return true
 			}
+			// log15's "eror".
+			if i+3 < len(message) && message[i+1]|0x20 == 'r' && message[i+2]|0x20 == 'o' && message[i+3]|0x20 == 'r' {
+				return true
+			}
 			// emerg, and emergency with it.
 			if i+4 < len(message) && message[i+1]|0x20 == 'm' && message[i+2]|0x20 == 'e' &&
 				message[i+3]|0x20 == 'r' && message[i+4]|0x20 == 'g' {
 				return true
 			}
 		case 'f':
+			if message[i+1]|0x20 == 't' && message[i+2]|0x20 == 'l' {
+				return true
+			}
 			if i+3 < len(message) && message[i+1]|0x20 == 'a' {
 				c2, c3 := message[i+2]|0x20, message[i+3]|0x20
 				if (c2 == 'i' && c3 == 'l') || (c2 == 't' && c3 == 'a') {
@@ -77,6 +84,9 @@ func mayBeError(line string) bool {
 				return true
 			}
 		case 'p':
+			if message[i+1]|0x20 == 'n' && message[i+2]|0x20 == 'c' {
+				return true
+			}
 			// PANIC is fatal in upper case; lower-case panic in prose also
 			// passes here and is rejected by the full guess.
 			if i+4 < len(message) && message[i+1]|0x20 == 'a' && message[i+2]|0x20 == 'n' &&

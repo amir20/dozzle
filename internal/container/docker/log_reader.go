@@ -4,15 +4,12 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/binary"
-	"errors"
 	"io"
 	"strings"
 	"sync"
 
 	"github.com/amir20/dozzle/internal/container"
 )
-
-var ErrBadHeader = errors.New("bad header")
 
 type StdType int
 
@@ -92,13 +89,9 @@ func (d *LogReader) readEvent() (string, StdType, error) {
 		message, err := container.ReadLogLine(d.reader)
 		return message, streamType, err
 	} else {
-		n, err := io.ReadFull(d.reader, header)
+		_, err := io.ReadFull(d.reader, header)
 		if err != nil {
 			return "", streamType, err
-		}
-		if n != 8 {
-			message, _ := d.reader.ReadString('\n')
-			return message, streamType, ErrBadHeader
 		}
 
 		switch header[0] {

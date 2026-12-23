@@ -610,3 +610,36 @@ func TestEventGenerator_NoGroupingWhenTimestampGap(t *testing.T) {
 	require.NotNil(t, event2)
 	assert.Equal(t, container.LogTypeSingle, event2.Type)
 }
+
+// cancelledReader returns one more line once the context is cancelled, like a
+// read that was in flight, and never an error.
+type cancelledReader struct{ ctx context.Context }
+
+func (r cancelledReader) Read() (string, container.StdType, error) {
+	<-r.ctx.Done()
+	return "2026-12-23T07:00:00Z plain line", container.STDOUT, nil
+}
+
+func TestEventGenerator_StopsOnCancel(t *testing.T) {
+	// The reader goroutine picks at random between sending the line and seeing the
+	// cancelled context, so try a few times.
+	for range 20 {
+		synctest.Test(t, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			g := NewEventGenerator(ctx, cancelledReader{ctx}, container.Container{})
+			cancel()
+			g.wg.Wait()
+		})
+	}
+}
+
+func TestEventGenerator_LevellessLineIsNotHeldBack(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		// Near the container start, so skipOrphanedLines does not peek either.
+		start := time.Now()
+		reader := &steadyLevellessReader{ctx: t.Context(), base: start, delay: time.Second}
+		g := NewEventGenerator(t.Context(), reader, container.Container{StartedAt: start})
+		<-g.Events
+		assert.Equal(t, time.Second, time.Since(start))
+	})
+}
