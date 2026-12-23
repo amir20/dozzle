@@ -128,11 +128,12 @@ func (k *Service) StreamLogs(ctx context.Context, c container.Container, from ti
 		return err
 	}
 	logs := NewLogReader(reader)
-	wait, reached := reopenWait, time.Time{}
+	wait, reached, opened := reopenWait, time.Time{}, time.Now()
 	logs.reopen = func(last time.Time) io.Reader {
 		reader.Close()
-		// A stream that opens and ends with nothing new backs off like one that won't open.
-		if last.After(reached) {
+		// A stream that ends at once with nothing new backs off like one that won't open.
+		// One that was only quiet does not: a crash during the wait loses its last lines.
+		if last.After(reached) || time.Since(opened) > time.Minute {
 			wait, reached = reopenWait, last
 		}
 		for k.stillRunning(ctx, c, wait) {
@@ -151,6 +152,7 @@ func (k *Service) StreamLogs(ctx context.Context, c container.Container, from ti
 				}
 			}
 			if err == nil {
+				opened = time.Now()
 				return reader
 			}
 			log.Debug().Err(err).Str("container", c.Name).Msg("could not reopen log stream, retrying")

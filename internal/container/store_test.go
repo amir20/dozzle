@@ -810,11 +810,13 @@ func TestStore_k8sUpdatesTellRunsApart(t *testing.T) {
 }
 
 // Labeling a running pod renames and regroups it without a new pod.
-func TestStore_k8sUpdateCarriesNameAndGroup(t *testing.T) {
+func TestStore_k8sUpdateCarriesWhatCanChangeInPlace(t *testing.T) {
 	pod := loadedContainer("default:web-1:app", "running")
 	relabeled := pod
 	relabeled.Name = "web"
 	relabeled.Group = "frontend"
+	relabeled.MemoryLimit = 512 << 20
+	relabeled.CPULimit = 2
 
 	client := new(mockedClient)
 	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{}, nil)
@@ -835,6 +837,8 @@ func TestStore_k8sUpdateCarriesNameAndGroup(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, "web", c.Name)
 	assert.Equal(t, "frontend", c.Group)
+	assert.EqualValues(t, 512<<20, c.MemoryLimit)
+	assert.EqualValues(t, 2, c.CPULimit)
 }
 
 func TestStore_FindContainer(t *testing.T) {

@@ -326,6 +326,9 @@ func (s *Store) handleUpdate(event ContainerEvent) {
 		c.OOMKilled = update.OOMKilled
 		c.Created = update.Created
 		c.Host = update.Host
+		// A pod can be resized in place.
+		c.MemoryLimit = update.MemoryLimit
+		c.CPULimit = update.CPULimit
 		return true
 	})
 
