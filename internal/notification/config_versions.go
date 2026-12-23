@@ -147,6 +147,9 @@ func (p *Persister) Change(kind ConfigKind, change func() (bool, error)) error {
 	changed, err := change()
 	if changed && p.VersionsPath != "" {
 		p.setVersion(kind, p.next(kind))
+	} else if err == nil && p.VersionsPath != "" {
+		// It may still have written the file, which would read as edited by hand at the next start.
+		p.setVersion(kind, p.held(kind))
 	}
 	return err
 }

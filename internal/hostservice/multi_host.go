@@ -935,8 +935,28 @@ func (m *MultiHostService) AddSubscription(sub *notification.Subscription) error
 	return nil
 }
 
+// hasSubscription and hasDispatcher keep a change to an unknown id from counting as one.
+// A swarm node that just joined has no rules yet, and its empty config would become the
+// newest and replace everyone's.
+func (m *MultiHostService) hasSubscription(id int) bool {
+	return slices.ContainsFunc(m.notificationManager.Subscriptions(), func(s *notification.Subscription) bool { return s.ID == id })
+}
+
+func (m *MultiHostService) hasDispatcher(id int) bool {
+	return slices.ContainsFunc(m.notificationManager.Dispatchers(), func(d notification.DispatcherConfig) bool { return d.ID == id && d.Type != "cloud" })
+}
+
+// saveUnchanged is a delete of an id that is gone already: maybe an earlier try removed it
+// and then failed to save.
+func (m *MultiHostService) saveUnchanged() error {
+	return m.persister.Change(notification.RulesConfig, func() (bool, error) { return false, m.persister.SaveNotifications() })
+}
+
 // RemoveSubscription removes a subscription from local manager and broadcasts to agents
 func (m *MultiHostService) RemoveSubscription(id int) error {
+	if !m.hasSubscription(id) {
+		return m.saveUnchanged()
+	}
 	return m.changeNotificationConfig(func() error {
 		m.notificationManager.RemoveSubscription(id)
 		return nil
@@ -973,6 +993,9 @@ func (m *MultiHostService) AddDispatcher(d dispatcher.Dispatcher) (int, error) {
 // UpdateDispatcher updates a dispatcher by ID
 func (m *MultiHostService) UpdateDispatcher(id int, d dispatcher.Dispatcher) error {
 	return m.changeNotificationConfig(func() error {
+		if !m.hasDispatcher(id) {
+			return errors.New("dispatcher not found")
+		}
 		m.notificationManager.UpdateDispatcher(id, d)
 		return nil
 	})
@@ -980,6 +1003,9 @@ func (m *MultiHostService) UpdateDispatcher(id int, d dispatcher.Dispatcher) err
 
 // RemoveDispatcher removes a dispatcher by ID
 func (m *MultiHostService) RemoveDispatcher(id int) error {
+	if !m.hasDispatcher(id) {
+		return m.saveUnchanged()
+	}
 	return m.changeNotificationConfig(func() error {
 		m.notificationManager.RemoveDispatcher(id)
 		return nil
@@ -988,7 +1014,12 @@ func (m *MultiHostService) RemoveDispatcher(id int) error {
 
 // ReplaceSubscription replaces a subscription with new data
 func (m *MultiHostService) ReplaceSubscription(sub *notification.Subscription) error {
-	return m.changeNotificationConfig(func() error { return m.notificationManager.ReplaceSubscription(sub) })
+	return m.changeNotificationConfig(func() error {
+		if !m.hasSubscription(sub.ID) {
+			return errors.New("subscription not found")
+		}
+		return m.notificationManager.ReplaceSubscription(sub)
+	})
 }
 
 // UpdateSubscription updates a subscription with the provided fields
