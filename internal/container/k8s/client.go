@@ -25,6 +25,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/discovery"
@@ -89,6 +90,11 @@ func NewClient(namespace []string, filter container.ContainerLabels, hostIDs con
 		log.Info().Msgf("Running in local mode with kubeconfig: %s", kubeconfig)
 
 	}
+
+	// The default is 5 requests a second, shared by every log stream, pod and owner
+	// lookup, so a medium cluster took minutes to open its streams. The API server's own
+	// priority and fairness still protects it.
+	config.QPS, config.Burst = 50, 100
 
 	clientset, err := kubernetes.NewForConfig(config)
 	if err != nil {
@@ -748,13 +754,21 @@ func (k *Client) containerLogsSince(ctx context.Context, id string, start time.T
 		return current, nil
 	}
 	buffered := bufio.NewReader(previous)
-	if head, _ := buffered.Peek(len(time.RFC3339)); !startsWithTimestamp(head) {
+	previousStart := firstTimestamp(buffered)
+	if !startsWithTimestamp([]byte(previousStart)) {
 		previous.Close()
 		return current, nil
 	}
 
+	// While a container waits in CrashLoopBackOff, both requests serve its last run.
+	currentBuffered := bufio.NewReader(current)
+	if firstTimestamp(currentBuffered) == previousStart {
+		previous.Close()
+		return &multiReadCloser{Reader: currentBuffered, closers: []io.Closer{current}}, nil
+	}
+
 	return &multiReadCloser{
-		Reader:  io.MultiReader(&newlineTerminated{r: buffered}, current),
+		Reader:  io.MultiReader(&newlineTerminated{r: buffered}, currentBuffered),
 		closers: []io.Closer{previous, current},
 	}, nil
 }
@@ -827,6 +841,13 @@ func (l *logsUntil) Read(p []byte) (int, error) {
 
 func (l *logsUntil) Close() error {
 	return l.closer.Close()
+}
+
+// firstTimestamp is what comes before the first space, without consuming it.
+func firstTimestamp(r *bufio.Reader) string {
+	head, _ := r.Peek(len(time.RFC3339Nano) + 1)
+	first, _, _ := strings.Cut(string(head), " ")
+	return first
 }
 
 func startsWithTimestamp(b []byte) bool {
@@ -962,7 +983,8 @@ func (k *Client) ContainerStats(ctx context.Context, id string, stats chan<- con
 }
 
 func (k *Client) Ping(ctx context.Context) error {
-	_, err := k.Clientset.CoreV1().Pods("default").List(ctx, metav1.ListOptions{Limit: 1})
+	// A Role limited to other namespaces may not read "default".
+	_, err := k.Clientset.CoreV1().Pods(k.namespace[0]).List(ctx, metav1.ListOptions{Limit: 1})
 	return err
 }
 
@@ -989,6 +1011,9 @@ func (k *Client) ContainerActions(ctx context.Context, action container.Containe
 	// recreates the API object; the kubelet never restarts the containers.
 	if controller := metav1.GetControllerOf(pod); controller == nil || controller.Kind == "Node" {
 		return fmt.Errorf("pod %s has no controller to recreate it, so it cannot be restarted: %w", podName, errors.ErrUnsupported)
+	} else if controller.Kind == "Job" && (pod.Status.Phase == corev1.PodSucceeded || pod.Status.Phase == corev1.PodFailed) {
+		// Deleting it would only lose its logs.
+		return fmt.Errorf("pod %s belongs to a finished Job, which will not run it again: %w", podName, errors.ErrUnsupported)
 	}
 
 	log.Info().Str("pod", podName).Str("namespace", namespace).Msg("restarting pod by deleting it")
@@ -1026,106 +1051,39 @@ func (k *Client) RolloutRestart(ctx context.Context, namespace, kind, name strin
 }
 
 func (k *Client) ContainerAttach(ctx context.Context, id string) (*container.ExecSession, error) {
-	namespace, podName, containerName := parsePodContainerID(id)
-	log.Debug().Str("container", containerName).Str("pod", podName).Msg("Attaching to pod")
-	req := k.Clientset.CoreV1().RESTClient().Post().
-		Resource("pods").
-		Name(podName).
-		Namespace(namespace).
-		SubResource("attach")
-
-	option := &corev1.PodAttachOptions{
+	_, _, containerName := parsePodContainerID(id)
+	return k.openTerminal(ctx, id, "attach", &corev1.PodAttachOptions{
 		Container: containerName,
 		Stdin:     true,
 		Stdout:    true,
 		Stderr:    true,
 		TTY:       true,
-	}
-
-	req.VersionedParams(
-		option,
-		scheme.ParameterCodec,
-	)
-
-	exec, err := remotecommand.NewSPDYExecutor(k.config, "POST", req.URL())
-	if err != nil {
-		return nil, err
-	}
-
-	stdinReader, stdinWriter := io.Pipe()
-	stdoutReader, stdoutWriter := io.Pipe()
-
-	// Create TerminalSizeQueue for dynamic resizing
-	sizeQueue := &terminalSizeQueue{
-		resizeChan: make(chan remotecommand.TerminalSize, 1),
-	}
-
-	go func() {
-		// Ends the reader's copy, which otherwise waits forever once the stream is over.
-		defer stdoutWriter.Close()
-		err := exec.StreamWithContext(ctx, remotecommand.StreamOptions{
-			Stdin:             stdinReader,
-			Stdout:            stdoutWriter,
-			Tty:               true,
-			TerminalSizeQueue: sizeQueue,
-		})
-		if err != nil {
-			log.Error().Err(err).Msg("Error streaming command")
-		}
-	}()
-
-	// Create resize closure that sends to the queue
-	resizeFn := func(width uint, height uint) error {
-		select {
-		case sizeQueue.resizeChan <- remotecommand.TerminalSize{Width: uint16(width), Height: uint16(height)}:
-			return nil
-		default:
-			return fmt.Errorf("resize queue full")
-		}
-	}
-
-	return &container.ExecSession{
-		Writer: stdinWriter,
-		Reader: stdoutReader,
-		Resize: resizeFn,
-	}, nil
-}
-
-// terminalSizeQueue implements remotecommand.TerminalSizeQueue
-type terminalSizeQueue struct {
-	resizeChan chan remotecommand.TerminalSize
-}
-
-func (t *terminalSizeQueue) Next() *remotecommand.TerminalSize {
-	size, ok := <-t.resizeChan
-	if !ok {
-		return nil
-	}
-	return &size
+	})
 }
 
 func (k *Client) ContainerExec(ctx context.Context, id string, cmd []string) (*container.ExecSession, error) {
-	namespace, podName, containerName := parsePodContainerID(id)
-	log.Debug().Str("container", containerName).Str("pod", podName).Msg("Executing command in pod")
-	req := k.Clientset.CoreV1().RESTClient().Post().
-		Resource("pods").
-		Name(podName).
-		Namespace(namespace).
-		SubResource("exec")
-
-	option := &corev1.PodExecOptions{
+	_, _, containerName := parsePodContainerID(id)
+	return k.openTerminal(ctx, id, "exec", &corev1.PodExecOptions{
 		Command:   cmd,
 		Container: containerName,
 		Stdin:     true,
 		Stdout:    true,
 		Stderr:    true,
 		TTY:       true,
-	}
+	})
+}
 
-	req.VersionedParams(
-		option,
-		scheme.ParameterCodec,
-	)
+// openTerminal starts an attach or exec stream. It returns before the API server has
+// answered, so a refusal reaches the user as text in the terminal.
+func (k *Client) openTerminal(ctx context.Context, id string, subresource string, option runtime.Object) (*container.ExecSession, error) {
+	namespace, podName, containerName := parsePodContainerID(id)
+	log.Debug().Str("container", containerName).Str("pod", podName).Msgf("Opening %s session in pod", subresource)
+	req := k.Clientset.CoreV1().RESTClient().Post().
+		Resource("pods").
+		Name(podName).
+		Namespace(namespace).
+		SubResource(subresource).
+		VersionedParams(option, scheme.ParameterCodec)
 
 	exec, err := remotecommand.NewSPDYExecutor(k.config, "POST", req.URL())
 	if err != nil {
@@ -1135,40 +1093,55 @@ func (k *Client) ContainerExec(ctx context.Context, id string, cmd []string) (*c
 	stdinReader, stdinWriter := io.Pipe()
 	stdoutReader, stdoutWriter := io.Pipe()
 
-	// Create TerminalSizeQueue for dynamic resizing
 	sizeQueue := &terminalSizeQueue{
 		resizeChan: make(chan remotecommand.TerminalSize, 1),
+		done:       ctx.Done(),
 	}
 
 	go func() {
 		// Ends the reader's copy, which otherwise waits forever once the stream is over.
 		defer stdoutWriter.Close()
+		// Fails the next key press, which otherwise blocks the session for good.
+		defer stdinReader.Close()
 		err := exec.StreamWithContext(ctx, remotecommand.StreamOptions{
 			Stdin:             stdinReader,
 			Stdout:            stdoutWriter,
 			Tty:               true,
 			TerminalSizeQueue: sizeQueue,
 		})
-		if err != nil {
+		if err != nil && ctx.Err() == nil {
 			log.Error().Err(err).Msg("Error streaming command")
+			fmt.Fprintf(stdoutWriter, "\r\n%s\r\n", err)
 		}
 	}()
-
-	// Create resize closure that sends to the queue
-	resizeFn := func(width uint, height uint) error {
-		select {
-		case sizeQueue.resizeChan <- remotecommand.TerminalSize{Width: uint16(width), Height: uint16(height)}:
-			return nil
-		default:
-			return fmt.Errorf("resize queue full")
-		}
-	}
 
 	return &container.ExecSession{
 		Writer: stdinWriter,
 		Reader: stdoutReader,
-		Resize: resizeFn,
+		Resize: func(width uint, height uint) error {
+			select {
+			case sizeQueue.resizeChan <- remotecommand.TerminalSize{Width: uint16(width), Height: uint16(height)}:
+				return nil
+			default:
+				return fmt.Errorf("resize queue full")
+			}
+		},
 	}, nil
+}
+
+// terminalSizeQueue implements remotecommand.TerminalSizeQueue
+type terminalSizeQueue struct {
+	resizeChan chan remotecommand.TerminalSize
+	done       <-chan struct{}
+}
+
+func (t *terminalSizeQueue) Next() *remotecommand.TerminalSize {
+	select {
+	case size := <-t.resizeChan:
+		return &size
+	case <-t.done:
+		return nil
+	}
 }
 
 // Helper function to parse pod and container names from container ID

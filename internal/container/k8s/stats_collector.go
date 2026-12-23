@@ -42,7 +42,10 @@ type StatsCollector struct {
 	kubeletRefused atomic.Bool
 }
 
-const limitsRefresh = 30 * time.Second
+const (
+	limitsRefresh  = 30 * time.Second
+	metricsRefresh = 5 * time.Second
+)
 
 func NewStatsCollector(client *Client, labels container.ContainerLabels) (*StatsCollector, error) {
 	metricsClient, err := metricsclient.NewForConfig(client.config)
@@ -78,6 +81,12 @@ func (sc *StatsCollector) Start(parentCtx context.Context) bool {
 	}
 
 	ticker := time.NewTicker(1 * time.Second)
+	defer ticker.Stop()
+
+	// Each namespace's newest list. Stats go out every second, but metrics-server only
+	// has new numbers every 15s or so and the list is every pod in the cluster.
+	pods := make([][]metricsv1beta1.PodMetrics, len(sc.client.namespace))
+	var nextRead time.Time
 
 	for {
 		select {
@@ -87,50 +96,57 @@ func (sc *StatsCollector) Start(parentCtx context.Context) bool {
 			}
 			sc.maybeRefreshNetwork(ctx)
 			now := time.Now()
-			var wg sync.WaitGroup
-			for _, item := range sc.client.namespace {
-				wg.Go(func() {
-					metricList, err := sc.metrics.MetricsV1beta1().PodMetricses(item).List(ctx, metav1.ListOptions{})
-					if err != nil {
-						// Most often metrics-server is not installed. Logs work without it, so
-						// warn once and keep polling in case it shows up.
-						if _, failing := sc.metricsFailing.LoadOrStore(item, true); ctx.Err() == nil && !failing {
-							log.Warn().Err(err).Str("namespace", item).Msg("could not read pod metrics, is metrics-server installed? CPU and memory will be empty")
+			if !now.Before(nextRead) {
+				nextRead = now.Add(metricsRefresh)
+				var wg sync.WaitGroup
+				for i, item := range sc.client.namespace {
+					wg.Go(func() {
+						metricList, err := sc.metrics.MetricsV1beta1().PodMetricses(item).List(ctx, metav1.ListOptions{})
+						if err != nil {
+							pods[i] = nil
+							// Most often metrics-server is not installed. Logs work without it, so
+							// warn once and keep polling in case it shows up.
+							if _, failing := sc.metricsFailing.LoadOrStore(item, true); ctx.Err() == nil && !failing {
+								log.Warn().Err(err).Str("namespace", item).Msg("could not read pod metrics, is metrics-server installed? CPU and memory will be empty")
+							}
+							return
 						}
-						return
-					}
-					if _, failing := sc.metricsFailing.LoadAndDelete(item); failing {
-						log.Info().Str("namespace", item).Msg("pod metrics are available again")
-					}
-					for _, pod := range metricList.Items {
-						podRx, podTx := sc.podNetworkTotals(pod.Namespace, pod.Name, now)
-						owner := networkOwner(pod.Containers)
-						for _, c := range pod.Containers {
-							var rx, tx uint64
-							if c.Name == owner {
-								rx, tx = podRx, podTx
-							}
-							id := pod.Namespace + ":" + pod.Name + ":" + c.Name
-							memory := c.Usage.Memory().AsApproximateFloat64()
-							var memoryPercent float64
-							if limit := sc.memoryLimits[id]; limit > 0 {
-								memoryPercent = memory / limit * 100
-							}
-							stat := container.ContainerStat{
-								ID:             id,
-								CPUPercent:     float64(c.Usage.Cpu().MilliValue()) / 1000 * 100,
-								MemoryPercent:  memoryPercent,
-								MemoryUsage:    memory,
-								NetworkRxTotal: rx,
-								NetworkTxTotal: tx,
-							}
-							log.Trace().Interface("stat", stat).Msg("k8s stats")
-							container.BroadcastStat(sc.subscribers, stat)
+						if _, failing := sc.metricsFailing.LoadAndDelete(item); failing {
+							log.Info().Str("namespace", item).Msg("pod metrics are available again")
 						}
-					}
-				})
+						pods[i] = metricList.Items
+					})
+				}
+				wg.Wait()
 			}
-			wg.Wait()
+			for _, items := range pods {
+				for _, pod := range items {
+					podRx, podTx := sc.podNetworkTotals(pod.Namespace, pod.Name, now)
+					owner := networkOwner(pod.Containers)
+					for _, c := range pod.Containers {
+						var rx, tx uint64
+						if c.Name == owner {
+							rx, tx = podRx, podTx
+						}
+						id := pod.Namespace + ":" + pod.Name + ":" + c.Name
+						memory := c.Usage.Memory().AsApproximateFloat64()
+						var memoryPercent float64
+						if limit := sc.memoryLimits[id]; limit > 0 {
+							memoryPercent = memory / limit * 100
+						}
+						stat := container.ContainerStat{
+							ID:             id,
+							CPUPercent:     float64(c.Usage.Cpu().MilliValue()) / 1000 * 100,
+							MemoryPercent:  memoryPercent,
+							MemoryUsage:    memory,
+							NetworkRxTotal: rx,
+							NetworkTxTotal: tx,
+						}
+						log.Trace().Interface("stat", stat).Msg("k8s stats")
+						container.BroadcastStat(sc.subscribers, stat)
+					}
+				}
+			}
 		case <-ctx.Done():
 			return true
 		}

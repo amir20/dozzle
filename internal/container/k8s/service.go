@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"slices"
 	"sync"
 
 	"github.com/rs/zerolog/log"
@@ -44,11 +45,17 @@ func (k *Service) Client() *Client {
 }
 
 func (k *Service) FindContainer(ctx context.Context, id string, labels container.ContainerLabels) (container.Container, error) {
-	return k.store.FindContainer(ctx, id, labels)
+	// Matched in memory: the store would list every pod again to apply the labels.
+	c, err := k.store.FindContainer(ctx, id, nil)
+	if err == nil && !container.MatchesLabels(c.Labels, labels) {
+		return container.Container{}, container.ErrContainerNotFound
+	}
+	return c, err
 }
 
 func (k *Service) ListContainers(ctx context.Context, labels container.ContainerLabels) ([]container.Container, error) {
-	return k.store.ListContainers(ctx, labels)
+	list, err := k.store.ListContainers(ctx, nil)
+	return slices.DeleteFunc(list, func(c container.Container) bool { return !container.MatchesLabels(c.Labels, labels) }), err
 }
 
 func (k *Service) RolloutRestart(ctx context.Context, namespace, kind, name string) error {
@@ -101,13 +108,62 @@ func (k *Service) RawLogs(ctx context.Context, container container.Container, fr
 	return k.client.ContainerLogsBetweenDates(ctx, container.ID, from, to, stdTypes)
 }
 
+// reopenWait is how long a container has to still be running after its log stream ends
+// before the stream counts as dropped. A container that exited can read as running
+// until the kubelet reports it.
+var reopenWait = 3 * time.Second
+
+// StreamLogs follows one run of a container. The API server and the kubelet both drop
+// a follow now and then while the container runs on, and nothing would announce it
+// again, so the stream is opened again from its last line.
 func (k *Service) StreamLogs(ctx context.Context, c container.Container, from time.Time, stdTypes container.StdType, events chan<- *container.LogEvent) error {
 	reader, err := k.client.ContainerLogs(ctx, c.ID, from, stdTypes)
 	if err != nil {
 		return err
 	}
 
-	k8sReader := NewLogReader(reader)
+	var last time.Time
+	wait := reopenWait
+	for {
+		if reader != nil {
+			logs := NewLogReader(reader)
+			logs.after = last
+			err = follow(ctx, logs, c, events)
+			reader.Close()
+			if at, parseErr := time.Parse(time.RFC3339Nano, logs.last); parseErr == nil {
+				from, last = at, at
+			}
+			wait = reopenWait
+		}
+		if !k.stillRunning(ctx, c, wait) {
+			return err
+		}
+		var openErr error
+		if reader, openErr = k.client.ContainerLogs(ctx, c.ID, from, stdTypes); openErr != nil {
+			log.Debug().Err(openErr).Str("container", c.Name).Msg("could not reopen log stream, retrying")
+			reader = nil
+			wait = container.NextBackoff(wait, 30*time.Second)
+		}
+	}
+}
+
+// stillRunning waits out wait and reports whether c is on the same run all along.
+func (k *Service) stillRunning(ctx context.Context, c container.Container, wait time.Duration) bool {
+	for deadline := time.Now().Add(wait); ; {
+		now, err := k.store.FindContainer(ctx, c.ID, nil)
+		if err != nil || now.State != "running" || !now.StartedAt.Equal(c.StartedAt) {
+			return false
+		}
+		if !time.Now().Before(deadline) {
+			return true
+		}
+		if !container.SleepOrDone(ctx, min(500*time.Millisecond, wait)) {
+			return false
+		}
+	}
+}
+
+func follow(ctx context.Context, k8sReader *LogReader, c container.Container, events chan<- *container.LogEvent) error {
 	g := logparse.NewEventGenerator(ctx, k8sReader, c)
 	for event := range g.Events {
 		select {

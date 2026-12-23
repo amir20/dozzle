@@ -93,6 +93,10 @@ func (h *handler) containerActions(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusConflict)
 			return
 		}
+		if errors.Is(err, errors.ErrUnsupported) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		log.Error().Err(err).Func(logUser(r)).Str("action", action).Str("host", containerService.Container.Host).Str("container", containerService.Container.Name).Msg("error while trying to perform container action")
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
