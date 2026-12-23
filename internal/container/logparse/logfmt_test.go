@@ -31,6 +31,21 @@ func TestParseLog(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name:    "URL with a query on its own line",
+			log:     "    http://127.0.0.1:8888/lab?token=abc123",
+			want:    nil,
+			wantErr: true,
+		},
+		{
+			name: "URL as a value",
+			log:  "level=info url=http://127.0.0.1:8888/lab?token=abc123",
+			want: container.Fields[string]{
+				{Key: "level", Value: "info"},
+				{Key: "url", Value: "http://127.0.0.1:8888/lab?token=abc123"},
+			},
+			wantErr: false,
+		},
+		{
 			name: "Valid log with key and trailing no value",
 			log:  "key1=value1 key2=",
 			want: container.Fields[string]{
