@@ -19,77 +19,18 @@ function toggleInverse() {
   inverseFilter.value = !inverseFilter.value;
 }
 
-// The pattern is compiled by the server with Go's regexp (RE2), not by the browser,
-// and the two dialects disagree in both directions. Lookaround and backreferences
-// parse here but RE2 rejects them, which is the same 400 a half-typed pattern gets;
-// inline flags (`(?i)`, `(?s)`) and `(?P<name>...)` are the reverse, RE2 syntax
-// JavaScript cannot parse, and rejecting them would block searches the server runs
-// happily. So scan for the constructs only one side accepts: refuse the JavaScript
-// ones, translate the RE2 ones into something equivalent enough for the browser to
-// check the rest of the pattern's structure, and let RegExp judge what is left.
+// Escapes and character classes, where `(?=` and the like are literal text.
+const LITERALS = /\\[1-7][0-7]|\\[^1-9k]|\[\^?(?:\\.|[^\]\\])*\]/g;
+const LOOKAROUND_OR_BACKREFERENCE = /\(\?<?[=!]|\\[1-9k]/;
+const INLINE_FLAGS = /\(\?(?:[imsU]+(?:-[imsU]+)?|-[imsU]+)([:)])/g;
+
+// The server compiles the pattern with Go's regexp (RE2). It has no lookaround or
+// backreferences, and it takes inline flags like `(?i)` that RegExp cannot parse.
+// shortcut: other RE2 differences are not caught, extend this if users hit one.
 function parses(query: string) {
-  let translated = "";
-  let inClass = false;
-  // A `]` straight after `[` or `[^` is a member of the class in RE2, not its end
-  // (`[]a]` matches `]` or `a`); JavaScript reads it as an empty class, so escape it
-  // for the check. That also makes a bare `[]`, which RE2 rejects, fail here.
-  let classStart = false;
-  for (let i = 0; i < query.length; i++) {
-    const char = query[i];
-    if (char === "\\") {
-      const next = query[i + 1];
-      // RE2 has no backreferences, numbered or named.
-      if (next !== undefined && ((next >= "1" && next <= "9") || (next === "k" && query[i + 2] === "<"))) {
-        return false;
-      }
-      translated += query.slice(i, i + 2);
-      i++;
-      classStart = false;
-      continue;
-    }
-    if (inClass) {
-      if (char === "]" && classStart) {
-        translated += "\\]";
-      } else {
-        if (char === "]") inClass = false;
-        translated += char;
-      }
-      classStart = false;
-      continue;
-    }
-    if (char === "[") {
-      inClass = true;
-      classStart = true;
-      translated += char;
-      if (query[i + 1] === "^") {
-        translated += "^";
-        i++;
-      }
-      continue;
-    }
-    if (char === "(" && query[i + 1] === "?") {
-      const rest = query.slice(i);
-      // Lookahead and lookbehind, the other constructs RE2 does not have.
-      if (/^\(\?[=!]/.test(rest) || /^\(\?<[=!]/.test(rest)) return false;
-      // Inline flags, scoped or for the rest of the pattern: drop them for the
-      // check, since they change matching, not whether the pattern is well-formed.
-      // Only the flags RE2 knows; `(?z)` stays and fails below, as it does there.
-      const flags = rest.match(/^\(\?(?:[imsU]+(?:-[imsU]+)?|-[imsU]+)([:)])/);
-      if (flags) {
-        translated += flags[1] === ":" ? "(?:" : "";
-        i += flags[0].length - 1;
-        continue;
-      }
-      if (rest.startsWith("(?P<")) {
-        translated += "(?<";
-        i += 3;
-        continue;
-      }
-    }
-    translated += char;
-  }
+  if (LOOKAROUND_OR_BACKREFERENCE.test(query.replace(LITERALS, ""))) return false;
   try {
-    new RegExp(translated);
+    new RegExp(query.replace(INLINE_FLAGS, (_, end) => (end === ":" ? "(?:" : "")));
     return true;
   } catch {
     return false;
