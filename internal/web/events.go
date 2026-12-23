@@ -399,6 +399,7 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 					visibleByHost[event.Host] = make(map[string]struct{})
 				}
 				visibleByHost[event.Host][event.ActorID] = struct{}{}
+				showHost(event.Host)
 			}
 
 			switch event.Name {

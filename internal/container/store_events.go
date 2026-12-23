@@ -294,7 +294,7 @@ func (s *Store) handleUpdate(event ContainerEvent) {
 		return
 	}
 
-	started, died := false, false
+	started, died, diedUnseen := false, false, false
 	updated, known := s.patch(event.ActorID, func(c *Container) bool {
 		// A k8s pod can leave Pending without ever reporting Running: a short
 		// Job goes straight to Succeeded, and a pod that crashes on boot
@@ -309,6 +309,8 @@ func (s *Store) handleUpdate(event ContainerEvent) {
 		// carry the same finish time, so each run dies once.
 		died = (update.State == "exited" || update.State == "restarting") &&
 			!update.FinishedAt.IsZero() && !update.FinishedAt.Equal(c.FinishedAt)
+		// Seen running to running, the old run's end comes with the new one.
+		diedUnseen = restarted && c.State == "running" && update.State == "running"
 		c.Name = update.Name
 		// Name and group both come from dev.dozzle.* on the pod, which can change in place.
 		c.Group = update.Group
@@ -336,15 +338,8 @@ func (s *Store) handleUpdate(event ContainerEvent) {
 		}
 	}
 
-	if started {
-		// k8s sends create for a pending pod and only this update once it runs, so
-		// this is where its start is announced
-		s.broadcast(ContainerEvent{Name: "start", ActorID: updated.ID, Host: updated.Host, Time: time.Now()})
-		s.notifyNewContainer(*updated)
-	}
-
 	// Broadcast only: handling a die here would overwrite the state the update set.
-	if died {
+	broadcastDie := func() {
 		if updated.OOMKilled {
 			s.broadcast(ContainerEvent{Name: "oom", ActorID: updated.ID, Host: updated.Host, Time: time.Now()})
 		}
@@ -355,5 +350,19 @@ func (s *Store) handleUpdate(event ContainerEvent) {
 			Time:            time.Now(),
 			ActorAttributes: map[string]string{"exitCode": strconv.Itoa(updated.ExitCode)},
 		})
+	}
+	if diedUnseen {
+		broadcastDie()
+	}
+
+	if started {
+		// k8s sends create for a pending pod and only this update once it runs, so
+		// this is where its start is announced
+		s.broadcast(ContainerEvent{Name: "start", ActorID: updated.ID, Host: updated.Host, Time: time.Now()})
+		s.notifyNewContainer(*updated)
+	}
+
+	if died {
+		broadcastDie()
 	}
 }

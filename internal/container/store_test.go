@@ -757,7 +757,8 @@ func TestStore_k8sUpdatesTellRunsApart(t *testing.T) {
 		{"each crash of a loop dies", pod("restarting", 0, 5, 1, false), []Container{pod("restarting", 10, 15, 1, false), pod("restarting", 20, 25, 1, false)}, []string{"start", "die:1", "start", "die:1"}},
 		{"out of memory", first, []Container{pod("exited", 0, 5, 137, true)}, []string{"oom", "die:137"}},
 		{"short job starts, then dies", pod("created", 0, 0, 0, false), []Container{pod("exited", 1, 2, 0, false)}, []string{"start", "die:0"}},
-		{"restart in place seen running to running", first, []Container{pod("running", 10, 0, 0, false)}, []string{"start"}},
+		{"restart in place seen running to running", first, []Container{pod("running", 10, 0, 1, false)}, []string{"die:1", "start"}},
+		{"killed for memory between two updates", first, []Container{pod("running", 10, 0, 137, true)}, []string{"oom", "die:137", "start"}},
 		{"status refresh", first, []Container{first, first}, nil},
 	}
 	for _, tt := range tests {

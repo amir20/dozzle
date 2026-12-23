@@ -39,6 +39,9 @@ func newTestService(t *testing.T, pod corev1.Pod, logs http.HandlerFunc) *Servic
 		case r.URL.Query().Get("watch") != "":
 			w.(http.Flusher).Flush()
 			<-r.Context().Done()
+		case strings.HasSuffix(r.URL.Path, "/pods/"+pod.Name):
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(pod)
 		default:
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(corev1.PodList{Items: []corev1.Pod{pod}})
@@ -68,7 +71,7 @@ func runningPod(name string, labels map[string]string) corev1.Pod {
 }
 
 // A follow the API server drops while the container runs on is opened again, from its
-// last line and without sending it twice.
+// last line: nothing twice, a line cut by the drop whole, and none skipped.
 func TestStreamLogsReopensADroppedFollow(t *testing.T) {
 	reopenWait = 10 * time.Millisecond
 	t.Cleanup(func() { reopenWait = 3 * time.Second })
@@ -77,11 +80,12 @@ func TestStreamLogsReopensADroppedFollow(t *testing.T) {
 	service := newTestService(t, runningPod("web", nil), func(w http.ResponseWriter, r *http.Request) {
 		switch opens.Add(1) {
 		case 1:
-			io.WriteString(w, "2026-01-01T00:00:00.100000000Z one\n2026-01-01T00:00:00.200000000Z two\n")
+			io.WriteString(w, "2026-01-01T00:00:00.100000000Z one\n2026-01-01T00:00:00.200000000Z two\n2026-01-01T00:00:00.300000000Z thr")
 		case 2:
 			http.Error(w, "api server is restarting", http.StatusServiceUnavailable)
 		default:
-			io.WriteString(w, "2026-01-01T00:00:00.100000000Z one\n2026-01-01T00:00:00.200000000Z two\n2026-01-01T00:00:00.300000000Z three\n")
+			assert.Empty(t, r.URL.Query().Get("tailLines"), "a busy gap must not be cut short")
+			io.WriteString(w, "2026-01-01T00:00:00.100000000Z one\n2026-01-01T00:00:00.200000000Z two\n2026-01-01T00:00:00.300000000Z three\n2026-01-01T00:00:00.310000000Z INFO four\n")
 			w.(http.Flusher).Flush()
 			<-r.Context().Done()
 		}
@@ -96,7 +100,7 @@ func TestStreamLogsReopensADroppedFollow(t *testing.T) {
 	go func() { done <- service.StreamLogs(ctx, c, time.Time{}, container.STDALL, events) }()
 
 	var got []string
-	for len(got) < 3 {
+	for len(got) < 4 {
 		select {
 		case e := <-events:
 			got = append(got, e.RawMessage)
@@ -104,7 +108,7 @@ func TestStreamLogsReopensADroppedFollow(t *testing.T) {
 			t.Fatalf("only got %v", got)
 		}
 	}
-	assert.Equal(t, []string{"one", "two", "three"}, got)
+	assert.Equal(t, []string{"one", "two", "three", "INFO four"}, got)
 	cancel()
 	<-done
 	assert.Empty(t, events)
@@ -124,6 +128,27 @@ func TestStreamLogsEndsWithTheRun(t *testing.T) {
 	err = service.StreamLogs(t.Context(), c, time.Time{}, container.STDALL, make(chan *container.LogEvent, 10))
 	assert.ErrorIs(t, err, io.EOF)
 	assert.EqualValues(t, 1, opens.Load())
+}
+
+// After an outage the store can still show the old run while the API serves the next.
+func TestStreamLogsDoesNotFollowTheNextRun(t *testing.T) {
+	reopenWait = 10 * time.Millisecond
+	t.Cleanup(func() { reopenWait = 3 * time.Second })
+
+	next := runningPod("web", nil)
+	service := newTestService(t, next, func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, "2026-01-01T00:00:00.1Z bye\n")
+	})
+	// The store's copy is one run behind.
+	old := runningPod("web", nil)
+	old.Status.ContainerStatuses[0].State.Running.StartedAt = metav1.NewTime(time.Unix(1_600_000_000, 0))
+	service.store = container.NewStore(t.Context(), &Client{Clientset: k8sfake.NewSimpleClientset(&old), namespace: []string{""}}, noStats{}, nil)
+	c, err := service.FindContainer(t.Context(), "shop:web:app", nil)
+	require.NoError(t, err)
+
+	events := make(chan *container.LogEvent, 10)
+	assert.ErrorIs(t, service.StreamLogs(t.Context(), c, time.Time{}, container.STDALL, events), io.EOF)
+	assert.Len(t, events, 1)
 }
 
 // Labels are an access check: they are matched in memory, on both paths.

@@ -701,16 +701,20 @@ func (k *Client) FindContainer(ctx context.Context, id string) (container.Contai
 }
 
 func (k *Client) ContainerLogs(ctx context.Context, id string, since time.Time, stdType container.StdType) (io.ReadCloser, error) {
-	namespace, podName, containerName := parsePodContainerID(id)
+	lines := int64(500)
+	return k.followLogs(ctx, id, since, &lines)
+}
 
-	var lines int64 = 500
+// followLogs follows from since, starting with at most tail lines, or all of them.
+func (k *Client) followLogs(ctx context.Context, id string, since time.Time, tail *int64) (io.ReadCloser, error) {
+	namespace, podName, containerName := parsePodContainerID(id)
 	opts := &corev1.PodLogOptions{
 		Container:  containerName,
 		Follow:     true,
 		Previous:   false,
 		Timestamps: true,
 		SinceTime:  &metav1.Time{Time: since},
-		TailLines:  &lines,
+		TailLines:  tail,
 	}
 
 	return k.Clientset.CoreV1().Pods(namespace).GetLogs(podName, opts).Stream(ctx)
