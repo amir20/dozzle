@@ -1,7 +1,7 @@
 ---
 title: Compatibilidad con Kubernetes
 description: Ejecuta Dozzle en Kubernetes para ver los logs de tus pods, con la configuración de RBAC, Metrics API y kubelet para estadísticas, reinicios, namespaces y filtros.
-sourceHash: b428ac778da5
+sourceHash: 3f1371db4450
 ---
 
 # Compatibilidad con Kubernetes
@@ -16,7 +16,7 @@ La forma más rápida de ejecutar Dozzle en un clúster es el chart de Helm. Cre
 helm install dozzle oci://ghcr.io/amir20/charts/dozzle --namespace dozzle --create-namespace
 ```
 
-La versión del chart coincide con la de Dozzle. La configuración va en `env`, y los permisos adicionales para las acciones sobre contenedores y las estadísticas de red y disco se activan con `rbac.actions` y `rbac.nodeStats`:
+La versión del chart coincide con la de Dozzle. La configuración va en `env`, y los permisos adicionales para las acciones sobre contenedores, la shell y las estadísticas de red y disco se activan con `rbac.actions`, `rbac.shell` y `rbac.nodeStats`:
 
 ```yaml
 # values.yaml
@@ -191,7 +191,7 @@ Dozzle llama a cada kubelet directamente en la IP interna del nodo (puerto 10250
 
 ## <Icon icon="mdi:restart" inline /> Acciones sobre contenedores
 
-Con `DOZZLE_ENABLE_ACTIONS=true`, Dozzle puede reiniciar un contenedor. Kubernetes no permite detener ni iniciar un contenedor por separado, así que reiniciar es la única acción. Dozzle reinicia borrando el pod para que su controlador (un Deployment, StatefulSet, DaemonSet o Job) cree uno nuevo, igual que `kubectl delete pod`. Un pod sin controlador nunca se borra.
+Con `DOZZLE_ENABLE_ACTIONS=true`, Dozzle puede reiniciar un contenedor. Kubernetes no permite detener ni iniciar un contenedor por separado, así que reiniciar es la única acción. Dozzle reinicia borrando el pod para que su controlador (un Deployment, StatefulSet, DaemonSet o Job) cree uno nuevo, igual que `kubectl delete pod`. Un pod sin controlador nunca se borra. Tampoco el pod de un Job terminado, porque nada lo reemplazaría y se perderían sus logs.
 
 Borrar pods requiere un permiso que el rol de solo lectura de arriba no concede. Añade esta regla al ClusterRole:
 
@@ -213,6 +213,16 @@ El redespliegue necesita permiso para hacer patch del workload. Añade esta regl
 - apiGroups: ["apps"]
   resources: ["deployments", "statefulsets", "daemonsets"]
   verbs: ["patch"]
+```
+
+### Acceso a la shell
+
+Una [shell](/es/guide/shell) necesita un permiso más, además de `DOZZLE_ENABLE_SHELL=true`. Activa `rbac.shell` en el chart de Helm o añade esta regla al ClusterRole:
+
+```yaml
+- apiGroups: [""]
+  resources: ["pods/exec", "pods/attach"]
+  verbs: ["create"]
 ```
 
 ## <Icon icon="mdi:filter-variant" inline /> Namespaces y filtros

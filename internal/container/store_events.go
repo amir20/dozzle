@@ -87,6 +87,18 @@ func (s *Store) addContainer(id string, timeout time.Duration) (Container, bool)
 	return *s.storeKeepingStats(*listed), true
 }
 
+// addFromEvent stores the container an event is about. A k8s event carries it whole;
+// asking for it again costs a request each, or a full pod list with a filter set.
+func (s *Store) addFromEvent(event ContainerEvent) (Container, bool) {
+	if event.Container == nil || !event.Container.FullyLoaded {
+		return s.addContainer(event.ActorID, 3*time.Second)
+	}
+	if !MatchesLabels(event.Container.Labels, s.labels) {
+		return Container{}, false
+	}
+	return *s.storeKeepingStats(*event.Container), true
+}
+
 // listedEntry is the store's filtered list entry for id, or nil if the list does not
 // have it.
 func (s *Store) listedEntry(ctx context.Context, id string) *Container {
@@ -197,7 +209,7 @@ func (s *Store) handleEvent(event ContainerEvent) {
 		// docker follows a create with a start, which is what notifies. Only a
 		// container that is already running here (a k8s pod created running)
 		// would otherwise never be announced.
-		if added, ok := s.addContainer(id, 3*time.Second); ok && added.State == "running" {
+		if added, ok := s.addFromEvent(event); ok && added.State == "running" {
 			s.notifyNewContainer(added)
 		}
 
@@ -282,14 +294,23 @@ func (s *Store) handleUpdate(event ContainerEvent) {
 		return
 	}
 
-	started := false
+	started, died, diedUnseen := false, false, false
 	updated, known := s.patch(event.ActorID, func(c *Container) bool {
 		// A k8s pod can leave Pending without ever reporting Running: a short
 		// Job goes straight to Succeeded, and a pod that crashes on boot
 		// straight to CrashLoopBackOff. Either way it ran, so it counts as a
 		// start, or neither the UI nor alerts learn it exists.
 		leftCreated := c.State == "created" && (update.State == "exited" || update.State == "restarting")
-		started = c.State != "running" && (update.State == "running" || leftCreated)
+		// A restart in place can be reported running to running, or crash to crash.
+		// A created container carries the pod's start time, so it is no run to compare.
+		restarted := c.State != "created" && !c.StartedAt.IsZero() && update.StartedAt.After(c.StartedAt)
+		started = restarted || c.State != "running" && (update.State == "running" || leftCreated)
+		// Kubernetes has no die event. One crash can go exited then restarting, and both
+		// carry the same finish time, so each run dies once.
+		died = (update.State == "exited" || update.State == "restarting") &&
+			!update.FinishedAt.IsZero() && !update.FinishedAt.Equal(c.FinishedAt)
+		// Seen running to running, the old run's end comes with the new one.
+		diedUnseen = restarted && c.State == "running" && update.State == "running"
 		c.Name = update.Name
 		// Name and group both come from dev.dozzle.* on the pod, which can change in place.
 		c.Group = update.Group
@@ -300,6 +321,9 @@ func (s *Store) handleUpdate(event ContainerEvent) {
 		c.Labels = update.Labels
 		c.StartedAt = update.StartedAt
 		c.FinishedAt = update.FinishedAt
+		c.RestartCount = update.RestartCount
+		c.ExitCode = update.ExitCode
+		c.OOMKilled = update.OOMKilled
 		c.Created = update.Created
 		c.Host = update.Host
 		return true
@@ -309,18 +333,36 @@ func (s *Store) handleUpdate(event ContainerEvent) {
 		// The store never loaded this container: its create landed before the store's
 		// first list, or adding it failed. A k8s watch no longer ends and forces a
 		// fresh list, so pick it up here or it stays missing for the life of the process.
-		if !MatchesLabels(update.Labels, s.labels) {
-			return
-		}
-		if added, ok := s.addContainer(event.ActorID, 3*time.Second); ok {
+		if added, ok := s.addFromEvent(event); ok {
 			updated, started = &added, true
 		}
+	}
+
+	// Broadcast only: handling a die here would overwrite the state the update set.
+	broadcastDie := func() {
+		if updated.OOMKilled {
+			s.broadcast(ContainerEvent{Name: "oom", ActorID: updated.ID, Host: updated.Host, Time: time.Now()})
+		}
+		s.broadcast(ContainerEvent{
+			Name:            "die",
+			ActorID:         updated.ID,
+			Host:            updated.Host,
+			Time:            time.Now(),
+			ActorAttributes: map[string]string{"exitCode": strconv.Itoa(updated.ExitCode)},
+		})
+	}
+	if diedUnseen {
+		broadcastDie()
 	}
 
 	if started {
 		// k8s sends create for a pending pod and only this update once it runs, so
 		// this is where its start is announced
-		s.broadcast(ContainerEvent{Name: "start", ActorID: updated.ID, Host: updated.Host})
+		s.broadcast(ContainerEvent{Name: "start", ActorID: updated.ID, Host: updated.Host, Time: time.Now()})
 		s.notifyNewContainer(*updated)
+	}
+
+	if died {
+		broadcastDie()
 	}
 }

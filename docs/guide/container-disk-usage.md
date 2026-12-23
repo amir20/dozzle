@@ -80,6 +80,6 @@ Everything after the first pass only happens while someone has Dozzle open. A co
 
 ## Limits
 
-- Kubernetes has no writable layer or Docker volumes to report, so the column is hidden in [k8s mode](/guide/k8s).
+- On Kubernetes the column needs the `nodes/stats` permission, see [Network and Disk](/guide/k8s#network-and-disk).
 - Volumes from a plugin driver usually cannot report a size and are left out.
 - An [agent](/guide/agent) measures its own containers. One older than the Dozzle it reports to sends no sizes, and its containers show `–`.

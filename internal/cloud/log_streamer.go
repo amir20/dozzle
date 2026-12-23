@@ -3,6 +3,7 @@ package cloud
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -143,8 +144,16 @@ func (ls *logStreamer) run(ctx context.Context) {
 				ls.wg.Wait()
 				return
 			}
-			if c.State != "running" {
-				continue
+			// Whatever its state: a short job or a crash on boot is over before it is
+			// first seen running. Read from its start, since lines were written before
+			// this event arrived.
+			key := readerKey(c.Host, c.ID)
+			if _, known := ls.resume[key]; !known && !c.StartedAt.IsZero() {
+				if ls.resume == nil {
+					ls.resume = make(map[string]time.Time)
+				}
+				// A line at the resume point itself counts as already sent.
+				ls.resume[key] = c.StartedAt.Add(-time.Millisecond)
 			}
 			ls.startReader(ctx, c)
 		}
@@ -170,28 +179,27 @@ func (ls *logStreamer) startReader(parent context.Context, c container.Container
 			Msg("log streamer: invalid min_level label value, ignoring (expected one of: trace, debug, info, warn, error, fatal, disabled)")
 	}
 
-	key := readerKey(c.Host, c.ID)
+	cs, err := ls.hostService.FindContainer(c.Host, c.ID, ls.labels)
+	if err != nil {
+		log.Debug().Err(err).Str("container", c.ID).Str("host", c.Host).Msg("log streamer: could not find container, skipping")
+		return
+	}
+
+	resumeKey := readerKey(c.Host, c.ID)
+	// One reader per run, not per container: a restart can be announced before the
+	// old run's stream has ended, and skipping it would lose the new run.
+	key := resumeKey + "|" + strconv.FormatInt(cs.Container.StartedAt.UnixNano(), 10)
 
 	ls.mu.Lock()
+	resumeAfter := ls.resume[resumeKey]
+	delete(ls.resume, resumeKey)
 	if _, exists := ls.readers[key]; exists {
 		ls.mu.Unlock()
 		return
 	}
 	readerCtx, cancel := context.WithCancel(parent)
 	ls.readers[key] = cancel
-	resumeAfter := ls.resume[key]
-	delete(ls.resume, key)
 	ls.mu.Unlock()
-
-	cs, err := ls.hostService.FindContainer(c.Host, c.ID, ls.labels)
-	if err != nil {
-		ls.mu.Lock()
-		delete(ls.readers, key)
-		ls.mu.Unlock()
-		cancel()
-		log.Debug().Err(err).Str("container", c.ID).Str("host", c.Host).Msg("log streamer: could not find container, skipping")
-		return
-	}
 
 	ls.wg.Go(func() {
 		defer func() {

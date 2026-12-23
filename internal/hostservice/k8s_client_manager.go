@@ -43,6 +43,7 @@ func NewK8sClientManager(client *k8s.Client, filter container.ContainerLabels) (
 		hosts:           xsync.NewMap[string, container.Host](),
 		hostSubscribers: xsync.NewMap[*hostSubscriber, struct{}](),
 	}
+	m.service.NodeHost = m.hosts.Load
 	for _, node := range nodes.Items {
 		m.hosts.Store(node.Name, nodeToHost(&node))
 	}
@@ -90,8 +91,9 @@ func (m *K8sClientManager) watchNodes(ctx context.Context, client *k8s.Client) {
 			}
 			if node, ok := obj.(*corev1.Node); ok {
 				host := nodeToHost(node)
-				host.Available = false
-				m.setHost(host)
+				host.Available, host.Removed = false, true
+				m.hosts.Delete(host.ID)
+				m.publish(host)
 			}
 		},
 	}, cache.HandlerOptions{})
@@ -110,6 +112,10 @@ func (m *K8sClientManager) setHost(host container.Host) {
 		return
 	}
 	m.hosts.Store(host.ID, host)
+	m.publish(host)
+}
+
+func (m *K8sClientManager) publish(host container.Host) {
 	// Bounded, so one SSE client that is not reading cannot stall the node informer for
 	// everyone. A dropped update only leaves that client with a stale host until reload.
 	timeout := time.After(250 * time.Millisecond)

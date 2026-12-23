@@ -70,6 +70,10 @@ func (l *ContainerEventListener) raiseAvailableUpdates(ctx context.Context, upda
 		}
 		// Keyed on the name, which an update keeps, rather than the id it replaces.
 		key := u.Container.Host + "/" + u.Container.Name
+		if u.Container.Labels["@k8s.workload.kind"] != "" {
+			// A pod's name changes with every rollout, and replicas share one image.
+			key = container.WorkloadOf(u.Container)
+		}
 		if l.alertedUpdates[key] == u.Result.RemoteDigest {
 			continue
 		}
@@ -77,6 +81,14 @@ func (l *ContainerEventListener) raiseAvailableUpdates(ctx context.Context, upda
 			hosts = l.updateHosts(ctx)
 		}
 		host, ok := hosts[u.Container.Host]
+		if !ok {
+			for _, client := range l.updateClients() {
+				if nodes, isNodes := client.(nodeHosts); isNodes {
+					host, ok = nodes.HostOf(u.Container), true
+					break
+				}
+			}
+		}
 		if !ok {
 			continue
 		}

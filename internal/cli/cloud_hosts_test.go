@@ -147,7 +147,7 @@ func TestNewStreamHostService_LeavesAgentsToThemselves(t *testing.T) {
 	agent := &fakeClientService{host: container.Host{ID: "agent-id", Name: "home-assistant", Type: "agent"}}
 	hub := hostservice.NewMultiHostService(&fakeClientManager{local: local, agent: agent}, time.Second)
 
-	svc := newStreamHostService(hub)
+	svc := newStreamHostService("server", hub)
 	assert.Equal(t, []string{"local-id"}, hostIDs(svc.Hosts()))
 
 	lshs, ok := svc.(interface {
@@ -169,23 +169,75 @@ func TestNewStreamHostService_HubWithoutLocalDockerStreamsNothing(t *testing.T) 
 	agent := &fakeClientService{host: container.Host{ID: "agent-id", Name: "home-assistant", Type: "agent"}}
 	hub := hostservice.NewMultiHostService(&fakeClientManager{agent: agent}, time.Second)
 
-	svc := newStreamHostService(hub)
+	svc := newStreamHostService("server", hub)
 	assert.Empty(t, svc.Hosts())
 	list, errs := svc.ListAllContainers(container.ContainerLabels{})
 	assert.Empty(t, list)
 	assert.Empty(t, errs)
 }
 
-// The stream view is always a *cloudHostService, the only type that stamps each
-// stat sample with its host: the host service itself has no SubscribeStats for
-// cloud samples, and handing it over directly silently stopped k8s stats.
-func TestNewStreamHostService_K8sStreamsLikeTools(t *testing.T) {
-	hub := newFakeHub()
-	svc := newStreamHostService(hub)
-	_, ok := svc.(cloud.StatsStreamHostService)
-	assert.True(t, ok, "k8s must still stream stats")
-	_, ok = svc.(cloud.LogStreamHostService)
-	assert.True(t, ok, "k8s must still stream logs")
+// k8sClientService is one client for a whole cluster: its containers live on
+// nodes whose names are not the client's own host ID.
+type k8sClientService struct {
+	fakeClientService
+}
+
+func (k *k8sClientService) FindContainer(_ context.Context, id string, _ container.ContainerLabels) (container.Container, error) {
+	if id != "shop:web:app" {
+		return container.Container{}, container.ErrContainerNotFound
+	}
+	return container.Container{ID: id, Host: "node-b"}, nil
+}
+
+func (k *k8sClientService) SubscribeStats(ctx context.Context, stats chan<- container.ContainerStat) {
+	go func() {
+		stats <- container.ContainerStat{ID: "gone"}
+		stats <- container.ContainerStat{ID: "shop:web:app"}
+	}()
+}
+
+type k8sManager struct {
+	fakeClientManager
+}
+
+func (m *k8sManager) Find(string) (container.ClientService, bool) { return m.local, true }
+
+func (m *k8sManager) Hosts(context.Context) []container.Host {
+	return []container.Host{{ID: "node-a", NCPU: 2}, {ID: "node-b", NCPU: 8}}
+}
+
+// On k8s every node is a host, but one client serves them all. Matching a
+// container's node against the client's own host ID found nothing, so no logs,
+// stats or tools reached the cloud.
+func TestCloudHostServices_K8sAnswersByNode(t *testing.T) {
+	cluster := hostservice.NewMultiHostService(&k8sManager{fakeClientManager{
+		local: &k8sClientService{fakeClientService{host: container.Host{ID: "machine-id", Type: "k8s"}}},
+	}}, time.Second)
+
+	stream := newStreamHostService("k8s", cluster)
+	for _, svc := range []cloud.ToolHostService{newCloudHostService("k8s", cluster), stream} {
+		assert.Equal(t, []string{"node-a", "node-b"}, hostIDs(svc.Hosts()))
+		found, err := svc.FindContainer("node-b", "shop:web:app", nil)
+		if assert.NoError(t, err) {
+			assert.Equal(t, "node-b", found.Container.Host)
+		}
+	}
+
+	_, ok := stream.(cloud.LogStreamHostService)
+	assert.True(t, ok, "k8s must stream logs")
+	stats, ok := stream.(cloud.StatsStreamHostService)
+	if !ok {
+		t.Fatal("k8s must stream stats")
+	}
+	samples := make(chan cloud.StatSample, 2)
+	stats.SubscribeStats(t.Context(), samples)
+	select {
+	case s := <-samples:
+		assert.Equal(t, "shop:web:app", s.Stat.ID, "a sample with no known node is dropped")
+		assert.Equal(t, "node-b", s.HostID)
+	case <-time.After(2 * time.Second):
+		t.Fatal("no stats sample")
+	}
 }
 
 // An agent that is unreachable at boot joins later through RetryAndList. The

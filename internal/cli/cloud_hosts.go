@@ -42,6 +42,9 @@ type cloudHostService struct {
 }
 
 func newCloudHostService(mode string, hs web.HostService) cloud.LogStreamHostService {
+	if mode == "k8s" {
+		return k8sCloudHostService{hs}
+	}
 	services := hs.ClientServices
 	if mode == "swarm" {
 		services = func(bool) []container.ClientService { return hs.LocalClientServices() }
@@ -64,11 +67,36 @@ func newCloudHostService(mode string, hs web.HostService) cloud.LogStreamHostSer
 // its own host (agent_command.go), so a server streaming them too sent every
 // agent's logs and stats twice. A hub with no docker daemon of its own streams
 // nothing.
-func newStreamHostService(hs web.HostService) cloud.ToolHostService {
+func newStreamHostService(mode string, hs web.HostService) cloud.ToolHostService {
+	if mode == "k8s" {
+		return k8sCloudHostService{hs}
+	}
 	return &cloudHostService{
 		services: func(bool) []container.ClientService { return hs.LocalClientServices() },
 		hs:       hs,
 		hostIDs:  make(map[container.ClientService]string),
+	}
+}
+
+// k8sCloudHostService is both cloud views on k8s. One client serves the whole
+// cluster there and every node is a host, so a host cannot be told from the
+// client as cloudHostService does. The host service already answers by node;
+// only a stat sample still needs its node looked up.
+type k8sCloudHostService struct {
+	web.HostService
+}
+
+func (k k8sCloudHostService) SubscribeStats(ctx context.Context, samples chan<- cloud.StatSample) {
+	var dropWarn sync.Once
+	for _, s := range k.LocalClientServices() {
+		forwardStats(ctx, s, samples, &dropWarn, func(id string) string {
+			// The store answers from memory, so this is cheap per sample.
+			c, err := s.FindContainer(ctx, id, nil)
+			if err != nil {
+				return ""
+			}
+			return c.Host
+		})
 	}
 }
 
@@ -231,36 +259,47 @@ func (l *cloudHostService) SubscribeStats(ctx context.Context, samples chan<- cl
 				// on a timer, so this resolves itself once the host answers.
 				return false
 			}
-			ch := make(chan container.ContainerStat, 64)
-			s.SubscribeStats(ctx, ch)
-			go func() {
-				for {
-					select {
-					case <-ctx.Done():
-						return
-					case stat := <-ch:
-						// Non-blocking on purpose. The stats collector dispatches to
-						// each subscriber with a blocking send, so if cloud ingest
-						// ever wedged, backpressure would travel all the way up and
-						// starve the live UI's stats subscriber on this host. Losing
-						// a sample only nudges a 30s average; stalling the UI is not
-						// an acceptable trade for that.
-						select {
-						case samples <- cloud.StatSample{Stat: stat, HostID: hostID}:
-						default:
-							dropWarn.Do(func() {
-								log.Warn().Msg("cloud stats: consumer is not keeping up, dropping samples (further drops are silent)")
-							})
-						}
-					}
-				}
-			}()
+			forwardStats(ctx, s, samples, &dropWarn, func(string) string { return hostID })
 			return true
 		})
 	}
 
 	attach()
 	l.watchNewServices(ctx, attach)
+}
+
+// forwardStats copies one service's stats to samples, each stamped with the host
+// hostOf gives for its container ID. A sample with no host is dropped: it can't
+// be told apart on the cloud side.
+func forwardStats(ctx context.Context, s container.ClientService, samples chan<- cloud.StatSample, dropWarn *sync.Once, hostOf func(id string) string) {
+	ch := make(chan container.ContainerStat, 64)
+	s.SubscribeStats(ctx, ch)
+	go func() {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case stat := <-ch:
+				hostID := hostOf(stat.ID)
+				if hostID == "" {
+					continue
+				}
+				// Non-blocking on purpose. The stats collector dispatches to
+				// each subscriber with a blocking send, so if cloud ingest
+				// ever wedged, backpressure would travel all the way up and
+				// starve the live UI's stats subscriber on this host. Losing
+				// a sample only nudges a 30s average; stalling the UI is not
+				// an acceptable trade for that.
+				select {
+				case samples <- cloud.StatSample{Stat: stat, HostID: hostID}:
+				default:
+					dropWarn.Do(func() {
+						log.Warn().Msg("cloud stats: consumer is not keeping up, dropping samples (further drops are silent)")
+					})
+				}
+			}
+		}
+	}()
 }
 
 func (l *cloudHostService) SubscribeContainersStarted(ctx context.Context, containers chan<- container.Container, filter container.ContainerFilter) {

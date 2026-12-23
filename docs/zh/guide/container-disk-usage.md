@@ -1,7 +1,7 @@
 ---
 title: 容器磁盘占用
 description: Dozzle 如何测量每个 Docker 容器及其卷占用的磁盘空间、哪些内容不计算在内，以及如何清理未使用的镜像、卷和构建缓存。
-sourceHash: db3721c96694
+sourceHash: 02e739dd77f3
 ---
 
 # 容器磁盘占用
@@ -81,6 +81,6 @@ Docker 不会在任何地方保存这些值。每次被询问时，它都会遍�
 
 ## 限制
 
-- Kubernetes 既没有可写层也没有 Docker 卷可供报告，所以在 [k8s 模式](/zh/guide/k8s) 下该列会隐藏。
+- 在 Kubernetes 上，该列需要 `nodes/stats` 权限，参见[网络和磁盘](/zh/guide/k8s#网络和磁盘)。
 - 插件驱动的卷通常无法报告大小，因此不会计入。
 - [代理](/zh/guide/agent) 会测量自己的容器。比它所上报的 Dozzle 更旧的代理不会发送大小，它的容器会显示 `–`。

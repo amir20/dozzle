@@ -153,11 +153,25 @@ func (l *ContainerStatsListener) findContainerWithHost(ctx context.Context, cont
 		if err != nil {
 			continue
 		}
-		host, err := client.Host(ctx)
+		host, err := hostFor(ctx, client, c)
 		if err != nil {
 			continue
 		}
 		return c, host, nil
 	}
 	return container.Container{}, container.Host{}, container.ErrContainerNotFound
+}
+
+// nodeHosts is a client that serves many hosts at once: on k8s one client lists the
+// whole cluster and its Host is only the first node.
+type nodeHosts interface {
+	HostOf(c container.Container) container.Host
+}
+
+// hostFor is the host c runs on.
+func hostFor(ctx context.Context, client container.ClientService, c container.Container) (container.Host, error) {
+	if nodes, ok := client.(nodeHosts); ok {
+		return nodes.HostOf(c), nil
+	}
+	return client.Host(ctx)
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/amir20/dozzle/internal/auth"
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/imagecheck"
 	"github.com/amir20/dozzle/internal/notification"
@@ -272,7 +273,7 @@ Examples: name == "die"; name == "oom"; name in ["die", "oom", "kill"]; name == 
 // here rather than only at dispatch means the model never proposes something it
 // will then be refused for.
 func AvailableTools(deps ToolDeps) []*pb.ToolDefinition {
-	enableActions, p := deps.EnableActions, deps.Principal
+	enableActions := deps.EnableActions
 	tools := []*pb.ToolDefinition{
 		{
 			Name:           toolListHosts,
@@ -440,7 +441,7 @@ func AvailableTools(deps ToolDeps) []*pb.ToolDefinition {
 
 	allowed := tools[:0]
 	for _, t := range tools {
-		if p.mayCall(t.Name, enableActions) == nil {
+		if deps.mayCall(t.Name) == nil {
 			allowed = append(allowed, t)
 		}
 	}
@@ -458,10 +459,13 @@ type NotificationService interface {
 }
 
 // ToolDeps bundles the dependencies required to execute cloud tool calls.
-// NotificationService may be nil in modes without a notification manager
-// (e.g., k8s); notification tools will then return a "not configured" error.
+// NotificationService may be nil in a process without a notification manager;
+// notification tools will then return a "not configured" error.
 type ToolDeps struct {
 	EnableActions bool
+	// RestartOnly leaves out every other container action. Kubernetes has no stop,
+	// start or remove for one container, and its deploy process owns the image.
+	RestartOnly bool
 	// ImageCheckMode is --image-check-mode. The zero value offers no image
 	// update checks.
 	ImageCheckMode imagecheck.Mode
@@ -482,6 +486,14 @@ type ToolDeps struct {
 	// host over its own connection, so the server streaming them too would send
 	// every agent's logs and stats twice.
 	StreamHostService ToolHostService
+}
+
+// mayCall is Principal.mayCall plus what this mode can do at all.
+func (d ToolDeps) mayCall(name string) error {
+	if d.RestartOnly && name != toolRestartContainer && mutatingTools[name].Has(auth.Actions) {
+		return fmt.Errorf("%s is not available on Kubernetes, only %s", name, toolRestartContainer)
+	}
+	return d.Principal.mayCall(name, d.EnableActions)
 }
 
 // streamHosts is the host service the log and stats streamers walk.
@@ -517,7 +529,7 @@ func executeTool(ctx context.Context, name string, argsJSON string, deps ToolDep
 		return nil, ctx.Err()
 	}
 
-	if err := deps.Principal.mayCall(name, deps.EnableActions); err != nil {
+	if err := deps.mayCall(name); err != nil {
 		return nil, err
 	}
 

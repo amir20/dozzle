@@ -139,13 +139,13 @@ func TestRemovedRecords_Follow_forgets_a_redeployed_workload(t *testing.T) {
 
 	// a pod that is only being created is no successor yet
 	events <- ContainerEvent{Name: "create", Host: "one", Container: pod("web-7d9f8b6c4d-q8z2m", "created")}
-	running[workloadOf(*pod("web-7d9f8b6c4d-q8z2m", "running"))] = true
+	running[WorkloadOf(*pod("web-7d9f8b6c4d-q8z2m", "running"))] = true
 	// kubernetes sends no start: the successor arrives as an update that runs
 	events <- ContainerEvent{Name: "update", Host: "one", Container: pod("web-7d9f8b6c4d-q8z2m", "running")}
 	<-changed
 	require.Len(t, shown(rr.List()), 1, "the new pod of the Deployment replaces the old one")
 
-	running[workloadOf(*task("bbbbbbbbbbbbbbbbbbbbbbbbb", "running"))] = true
+	running[WorkloadOf(*task("bbbbbbbbbbbbbbbbbbbbbbbbb", "running"))] = true
 	events <- ContainerEvent{Name: "start", Host: "one", ActorID: "bbbbbbbbbbbbbbbbbbbbbbbbb"}
 	<-changed
 	assert.Empty(t, shown(rr.List()), "the new task of the swarm service replaces the old one")
@@ -186,7 +186,7 @@ func TestRemovedRecords_Follow_workload_moved_to_another_node(t *testing.T) {
 	<-changed
 	require.Len(t, rr.List(), 1)
 
-	running["two"][workloadOf(*task("bbbbbbbbbbbbbbbbbbbbbbbbb", "running"))] = true
+	running["two"][WorkloadOf(*task("bbbbbbbbbbbbbbbbbbbbbbbbb", "running"))] = true
 	events <- ContainerEvent{Name: "start", Host: "two", ActorID: "bbbbbbbbbbbbbbbbbbbbbbbbb"}
 	require.Eventually(t, func() bool { return len(shown(rr.List())) == 0 }, time.Second, 10*time.Millisecond,
 		"the service now runs on node two, so node one keeps no ghost")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"slices"
 	"sync"
 
 	"github.com/rs/zerolog/log"
@@ -21,6 +22,8 @@ type Service struct {
 	store      *container.Store
 	histograms *histogram.Counter
 	checker    *imagecheck.Checker
+	// NodeHost returns the host for a node name. Set by the manager that watches the nodes.
+	NodeHost func(name string) (container.Host, bool)
 }
 
 func NewService(client *Client, labels container.ContainerLabels) *Service {
@@ -42,11 +45,17 @@ func (k *Service) Client() *Client {
 }
 
 func (k *Service) FindContainer(ctx context.Context, id string, labels container.ContainerLabels) (container.Container, error) {
-	return k.store.FindContainer(ctx, id, labels)
+	// Matched in memory: the store would list every pod again to apply the labels.
+	c, err := k.store.FindContainer(ctx, id, nil)
+	if err == nil && !container.MatchesLabels(c.Labels, labels) {
+		return container.Container{}, container.ErrContainerNotFound
+	}
+	return c, err
 }
 
 func (k *Service) ListContainers(ctx context.Context, labels container.ContainerLabels) ([]container.Container, error) {
-	return k.store.ListContainers(ctx, labels)
+	list, err := k.store.ListContainers(ctx, nil)
+	return slices.DeleteFunc(list, func(c container.Container) bool { return !container.MatchesLabels(c.Labels, labels) }), err
 }
 
 func (k *Service) RolloutRestart(ctx context.Context, namespace, kind, name string) error {
@@ -55,6 +64,17 @@ func (k *Service) RolloutRestart(ctx context.Context, namespace, kind, name stri
 
 func (k *Service) Host(ctx context.Context) (container.Host, error) {
 	return k.client.Host(), nil
+}
+
+// HostOf is the node c runs on. Host is only the first node, since one client serves
+// the whole cluster. A node not seen yet still has its name, which is its ID.
+func (k *Service) HostOf(c container.Container) container.Host {
+	if k.NodeHost != nil {
+		if host, ok := k.NodeHost(c.Host); ok {
+			return host
+		}
+	}
+	return container.Host{ID: c.Host, Name: c.Host, Type: "k8s"}
 }
 
 func (k *Service) ContainerAction(ctx context.Context, container container.Container, action container.ContainerAction) error {
@@ -88,13 +108,71 @@ func (k *Service) RawLogs(ctx context.Context, container container.Container, fr
 	return k.client.ContainerLogsBetweenDates(ctx, container.ID, from, to, stdTypes)
 }
 
+// reopenWait is how long a container has to still be running after its log stream ends
+// before the stream counts as dropped. A container that exited can read as running
+// until the kubelet reports it.
+var reopenWait = 3 * time.Second
+
+// StreamLogs follows one run of a container. The API server and the kubelet both drop
+// a follow now and then while the container runs on, and nothing would announce it
+// again, so the stream is opened again from its last line. The reader does that itself:
+// to the event generator it is one stream, so no line reads as left over from another.
 func (k *Service) StreamLogs(ctx context.Context, c container.Container, from time.Time, stdTypes container.StdType, events chan<- *container.LogEvent) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel() // closes the open stream
+
 	reader, err := k.client.ContainerLogs(ctx, c.ID, from, stdTypes)
 	if err != nil {
 		return err
 	}
+	logs := NewLogReader(reader)
+	logs.reopen = func(last time.Time) io.Reader {
+		reader.Close()
+		for wait := reopenWait; k.stillRunning(ctx, c, wait); wait = container.NextBackoff(wait, 30*time.Second) {
+			// Asked for directly: after an outage the store can still show the old run,
+			// and the logs would be the next one's.
+			now, err := k.client.FindContainer(ctx, c.ID)
+			if err == nil && !sameRun(now, c) {
+				return nil
+			}
+			if err == nil {
+				if last.IsZero() {
+					reader, err = k.client.ContainerLogs(ctx, c.ID, from, stdTypes)
+				} else {
+					reader, err = k.client.followLogs(ctx, c.ID, last, nil)
+				}
+			}
+			if err == nil {
+				return reader
+			}
+			log.Debug().Err(err).Str("container", c.Name).Msg("could not reopen log stream, retrying")
+		}
+		return nil
+	}
+	return follow(ctx, logs, c, events)
+}
 
-	k8sReader := NewLogReader(reader)
+func sameRun(now, c container.Container) bool {
+	return now.State == "running" && now.StartedAt.Equal(c.StartedAt)
+}
+
+// stillRunning waits out wait and reports whether c is on the same run all along.
+func (k *Service) stillRunning(ctx context.Context, c container.Container, wait time.Duration) bool {
+	for deadline := time.Now().Add(wait); ; {
+		now, err := k.store.FindContainer(ctx, c.ID, nil)
+		if err != nil || !sameRun(now, c) {
+			return false
+		}
+		if !time.Now().Before(deadline) {
+			return true
+		}
+		if !container.SleepOrDone(ctx, min(500*time.Millisecond, wait)) {
+			return false
+		}
+	}
+}
+
+func follow(ctx context.Context, k8sReader *LogReader, c container.Container, events chan<- *container.LogEvent) error {
 	g := logparse.NewEventGenerator(ctx, k8sReader, c)
 	for event := range g.Events {
 		select {

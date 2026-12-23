@@ -1,7 +1,7 @@
 ---
 title: Prise en charge de Kubernetes
 description: Exécutez Dozzle dans Kubernetes pour consulter les logs des pods, avec la configuration RBAC, Metrics API et kubelet pour les statistiques, les redémarrages, namespaces et filtres.
-sourceHash: b428ac778da5
+sourceHash: 3f1371db4450
 ---
 
 # Prise en charge de Kubernetes
@@ -16,7 +16,7 @@ Le moyen le plus rapide de lancer Dozzle dans un cluster est le chart Helm. Il c
 helm install dozzle oci://ghcr.io/amir20/charts/dozzle --namespace dozzle --create-namespace
 ```
 
-La version du chart suit celle de Dozzle. Les réglages passent par `env`, et les permissions supplémentaires pour les actions sur les conteneurs et les statistiques réseau et disque s'activent avec `rbac.actions` et `rbac.nodeStats` :
+La version du chart suit celle de Dozzle. Les réglages passent par `env`, et les permissions supplémentaires pour les actions sur les conteneurs, le shell et les statistiques réseau et disque s'activent avec `rbac.actions`, `rbac.shell` et `rbac.nodeStats` :
 
 ```yaml
 # values.yaml
@@ -191,7 +191,7 @@ Dozzle appelle chaque kubelet directement sur l'IP interne du nœud (port 10250)
 
 ## <Icon icon="mdi:restart" inline /> Actions sur les conteneurs
 
-Avec `DOZZLE_ENABLE_ACTIONS=true`, Dozzle peut redémarrer un conteneur. Kubernetes ne permet pas d'arrêter ou de démarrer un conteneur seul, le redémarrage est donc la seule action. Dozzle redémarre en supprimant le pod pour que son contrôleur (un Deployment, StatefulSet, DaemonSet ou Job) en crée un nouveau, comme avec `kubectl delete pod`. Un pod sans contrôleur n'est jamais supprimé.
+Avec `DOZZLE_ENABLE_ACTIONS=true`, Dozzle peut redémarrer un conteneur. Kubernetes ne permet pas d'arrêter ou de démarrer un conteneur seul, le redémarrage est donc la seule action. Dozzle redémarre en supprimant le pod pour que son contrôleur (un Deployment, StatefulSet, DaemonSet ou Job) en crée un nouveau, comme avec `kubectl delete pod`. Un pod sans contrôleur n'est jamais supprimé. Le pod d'un Job terminé non plus, car rien ne le remplacerait et ses logs seraient perdus.
 
 Supprimer des pods demande une permission que le rôle en lecture seule ci-dessus n'accorde pas. Ajoutez cette règle au ClusterRole :
 
@@ -213,6 +213,16 @@ Le redéploiement nécessite le droit de patcher le workload. Ajoutez cette règ
 - apiGroups: ["apps"]
   resources: ["deployments", "statefulsets", "daemonsets"]
   verbs: ["patch"]
+```
+
+### Accès au shell
+
+Un [shell](/fr/guide/shell) demande une permission de plus, en plus de `DOZZLE_ENABLE_SHELL=true`. Activez `rbac.shell` dans le chart Helm, ou ajoutez cette règle au ClusterRole :
+
+```yaml
+- apiGroups: [""]
+  resources: ["pods/exec", "pods/attach"]
+  verbs: ["create"]
 ```
 
 ## <Icon icon="mdi:filter-variant" inline /> Namespaces et filtres

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { useBulkUpdate } from "./bulkUpdate";
 
+vi.mock("@/stores/container", () => ({ useContainerStore: () => ({ containers: [] }) }));
 vi.mock("@/stores/config", () => ({
   default: { base: "" },
   withBase: (path: string) => path,

@@ -189,6 +189,41 @@ func TestLogStreamer_ResumeUsedOnce(t *testing.T) {
 	require.Empty(t, ls.resume)
 }
 
+// A short job or a crash on boot is over before it is seen running, and a restart can
+// be announced before the old run's stream ends. Both lost their lines.
+func TestLogStreamer_StartedContainerIsReadFromItsStart(t *testing.T) {
+	first := time.Now().Add(-time.Minute)
+	job := container.Container{ID: "ns:job:c", Host: "host-1", State: "exited", StartedAt: first}
+	client := &resumeClientService{
+		fakeClientService: newFakeClientService("host-1"),
+		gap:               []*container.LogEvent{lineAt(first.UnixMilli(), "boom")},
+	}
+	hs := &resumeHostService{fakeHostService: &fakeHostService{}, client: client}
+	var mu sync.Mutex
+	var msgs []string
+	ls := newLogStreamer(hs, nil, func(resp *pb.ToolResponse) error {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, e := range resp.GetLogBatch().GetEntries() {
+			msgs = append(msgs, e.Message)
+		}
+		return nil
+	}, nil)
+	// The old run's reader is still open.
+	old := readerKey(job.Host, job.ID) + "|0"
+	ls.readers[old] = func() {}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() { ls.run(ctx); close(done) }()
+	require.Eventually(t, func() bool { hs.mu.Lock(); defer hs.mu.Unlock(); return hs.startedCh != nil }, time.Second, time.Millisecond)
+	hs.emitStart(job)
+
+	assert.Eventually(t, func() bool { mu.Lock(); defer mu.Unlock(); return len(msgs) == 1 && msgs[0] == "boom" }, 2*time.Second, 5*time.Millisecond)
+	cancel()
+	<-done
+}
+
 type resumeHostService struct {
 	*fakeHostService
 	client *resumeClientService

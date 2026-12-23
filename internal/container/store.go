@@ -284,7 +284,7 @@ func (s *Store) FindContainer(ctx context.Context, id string, labels ContainerLa
 	}
 
 	if c, ok := s.containers.Load(id); !ok {
-		log.Warn().Str("id", id).Msg("container not found")
+		log.Debug().Str("id", id).Msg("container not found")
 		return Container{}, ErrContainerNotFound
 	} else if c.FullyLoaded {
 		return *c, nil

@@ -1,7 +1,7 @@
 ---
 title: Kubernetes 支持
 description: 在 Kubernetes 中运行 Dozzle 查看 Pod 日志，包括 RBAC、Metrics API 和 kubelet 统计数据的配置，以及 Pod 重启、命名空间和过滤器。
-sourceHash: b428ac778da5
+sourceHash: 3f1371db4450
 ---
 
 # Kubernetes 支持
@@ -16,7 +16,7 @@ Dozzle 支持 Kubernetes，可以让你查看 Kubernetes Pod 的日志。
 helm install dozzle oci://ghcr.io/amir20/charts/dozzle --namespace dozzle --create-namespace
 ```
 
-chart 的版本与 Dozzle 的发布版本一致。配置通过 `env` 设置，容器操作以及网络和磁盘统计所需的额外权限可以用 `rbac.actions` 和 `rbac.nodeStats` 开启：
+chart 的版本与 Dozzle 的发布版本一致。配置通过 `env` 设置，容器操作、Shell 以及网络和磁盘统计所需的额外权限可以用 `rbac.actions`、`rbac.shell` 和 `rbac.nodeStats` 开启：
 
 ```yaml
 # values.yaml
@@ -189,7 +189,7 @@ Dozzle 直接通过节点的内部 IP（端口 10250）访问每个 kubelet，�
 
 ## <Icon icon="mdi:restart" inline /> 容器操作
 
-设置 `DOZZLE_ENABLE_ACTIONS=true` 后，Dozzle 可以重启容器。Kubernetes 不支持单独停止或启动某个容器，所以重启是唯一的操作。Dozzle 通过删除 Pod 来重启，由它的控制器（Deployment、StatefulSet、DaemonSet 或 Job）创建新的 Pod，效果和 `kubectl delete pod` 一样。没有控制器的 Pod 永远不会被删除。
+设置 `DOZZLE_ENABLE_ACTIONS=true` 后，Dozzle 可以重启容器。Kubernetes 不支持单独停止或启动某个容器，所以重启是唯一的操作。Dozzle 通过删除 Pod 来重启，由它的控制器（Deployment、StatefulSet、DaemonSet 或 Job）创建新的 Pod，效果和 `kubectl delete pod` 一样。没有控制器的 Pod 永远不会被删除。已结束的 Job 的 Pod 也不会被删除，因为没有东西会替换它，日志也会丢失。
 
 删除 Pod 需要的权限，上面的只读角色并没有授予。请在 ClusterRole 中加上这条规则：
 
@@ -211,6 +211,16 @@ Job、CronJob 和独立的 ReplicaSet 无法滚动重启，因此不会显示该
 - apiGroups: ["apps"]
   resources: ["deployments", "statefulsets", "daemonsets"]
   verbs: ["patch"]
+```
+
+### Shell 访问
+
+除了 `DOZZLE_ENABLE_SHELL=true`，[Shell](/zh/guide/shell) 还需要一项权限。在 Helm chart 中设置 `rbac.shell`，或在 ClusterRole 中添加以下规则：
+
+```yaml
+- apiGroups: [""]
+  resources: ["pods/exec", "pods/attach"]
+  verbs: ["create"]
 ```
 
 ## <Icon icon="mdi:filter-variant" inline /> 命名空间与过滤

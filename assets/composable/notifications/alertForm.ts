@@ -49,6 +49,9 @@ export function alertTargetFor(container: Pick<Container, "name" | "labels">): {
     // The pod part changes every run; the container part does not, and keeps the
     // alert off the pod's sidecars.
     const containerName = container.name.slice(container.name.lastIndexOf("/") + 1);
+    // A dev.dozzle.name has no pod part, and stays the same across rollouts.
+    const nameMatch =
+      containerName === container.name ? `name == ${q(containerName)}` : `name endsWith ${q("/" + containerName)}`;
     return {
       name: `${labels["@k8s.workload.kind"] ?? "workload"}/${workload}`,
       expression: [
@@ -56,7 +59,7 @@ export function alertTargetFor(container: Pick<Container, "name" | "labels">): {
         // A Deployment and a CronJob may share a name in one namespace.
         `labels["@k8s.workload.kind"] == ${q(labels["@k8s.workload.kind"] ?? "")}`,
         `labels["@k8s.workload.name"] == ${q(workload)}`,
-        `name endsWith ${q("/" + containerName)}`,
+        nameMatch,
       ].join(" && "),
     };
   }

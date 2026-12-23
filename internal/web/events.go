@@ -392,7 +392,39 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 				requestRepair(event.Host)
 			}
 
+			// A pod loaded before it had a node is filed under no host until it gets one.
+			if _, unscheduled := visibleByHost[""][event.ActorID]; unscheduled && event.Host != "" {
+				delete(visibleByHost[""], event.ActorID)
+				if visibleByHost[event.Host] == nil {
+					visibleByHost[event.Host] = make(map[string]struct{})
+				}
+				visibleByHost[event.Host][event.ActorID] = struct{}{}
+				showHost(event.Host)
+			}
+
 			switch event.Name {
+			case "create":
+				// Only k8s sends the container along. A pod that cannot start, on a bad
+				// image say, has no start event to show it later. FindContainer is also
+				// the check that this user may see it.
+				if event.Container == nil {
+					continue
+				}
+				created, err := h.hostService.FindContainer(event.Host, event.ActorID, userLabels)
+				if err != nil {
+					continue
+				}
+				host := created.Container.Host
+				containers, ok := refreshHost(host)
+				if !ok || !isVisible(host, event.ActorID) {
+					continue
+				}
+				showHost(host)
+				if err := sseWriter.Event("containers-changed", containers); err != nil {
+					logWriteError(err, "error writing containers to event stream")
+					return
+				}
+
 			case "start", "die", "destroy", "rename", "pause", "unpause":
 				var refreshed []container.Container
 				if event.Name == "start" || event.Name == "rename" {

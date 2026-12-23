@@ -1,7 +1,7 @@
 ---
 title: Uso de disco por contenedor
 description: Cómo mide Dozzle el disco que ocupa cada contenedor Docker y sus volúmenes, qué deja fuera y cómo limpiar imágenes, volúmenes y caché de compilación sin usar.
-sourceHash: db3721c96694
+sourceHash: 02e739dd77f3
 ---
 
 # Uso de disco por contenedor
@@ -81,6 +81,6 @@ Todo lo que viene después de la primera pasada solo ocurre mientras alguien tie
 
 ## Limitaciones
 
-- Kubernetes no tiene capa escribible ni volúmenes de Docker que informar, así que la columna se oculta en [modo k8s](/es/guide/k8s).
+- En Kubernetes la columna necesita el permiso `nodes/stats`, consulta [Red y disco](/es/guide/k8s#red-y-disco).
 - Los volúmenes de un driver de plugin normalmente no pueden informar de su tamaño y se omiten.
 - Un [agente](/es/guide/agent) mide sus propios contenedores. Uno más antiguo que el Dozzle al que informa no envía tamaños, y sus contenedores muestran `–`.

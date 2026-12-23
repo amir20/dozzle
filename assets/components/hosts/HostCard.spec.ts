@@ -119,6 +119,19 @@ describe("<HostCard />", () => {
     expect(cpu.props("value")).toBeCloseTo(37.5);
   });
 
+  test("names a Kubernetes node's own runtime", () => {
+    global.EventSource = EventSource;
+    const wrapper = mount(HostCard, {
+      props: { host: { ...host, type: "k8s", dockerVersion: "containerd://2.3.4" } },
+      global: {
+        plugins: [i18n, createTestingPinia({ createSpy: vi.fn, initialState: { container: { containers: [] } } })],
+        stubs: { MetricCard: MetricCardStub, HostIcon: true },
+      },
+    });
+    expect(wrapper.text()).toContain("containerd 2.3.4");
+    expect(wrapper.text()).not.toContain("Docker");
+  });
+
   test("renders host metrics when the host reports them", () => {
     global.EventSource = EventSource;
     const hostWithMetrics: Host = {
