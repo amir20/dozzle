@@ -549,6 +549,10 @@ const alt = "The Dozzle interface streaming container logs in real time";
 
 <style scoped>
 .hero-frame {
+  /* Decorative: the mock should not behave like selectable page text. */
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
   /* Inline-size containment means the width can't come from the contents, so
      the frame has to be sized by its parent. */
   width: 100%;
@@ -630,10 +634,6 @@ const alt = "The Dozzle interface streaming container logs in real time";
 
   display: flex;
   aspect-ratio: 1280 / 760;
-  /* Decorative: the mock should not behave like selectable page text. */
-  user-select: none;
-  -webkit-user-select: none;
-  pointer-events: none;
   background: var(--page);
   color: var(--content);
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
