@@ -18,6 +18,10 @@ const (
 	DefaultUsername = "__default__"
 )
 
+// maxSavedAt is far more keys than Profile has.
+const maxSavedAt = 100
+
+var errTooManySavedAt = errors.New("too many keys in savedAt")
 var errMissingProfileErr = errors.New("Profile file does not exist")
 
 type Settings struct {
@@ -118,6 +122,11 @@ func UpdateFromReader(username string, reader io.Reader) error {
 
 	if err := json.Unmarshal(body, &existingProfile); err != nil {
 		return err
+	}
+
+	// Keys add up over requests, and all of them go into every page.
+	if len(existingProfile.SavedAt) > maxSavedAt {
+		return errTooManySavedAt
 	}
 
 	return save(username, existingProfile)

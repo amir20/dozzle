@@ -41,6 +41,25 @@ describe("useProfileStorage", () => {
     expect(load().value).toBe("old");
   });
 
+  test("still loads and saves when storage is blocked", async () => {
+    const block = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    const blocked = [
+      vi.spyOn(Storage.prototype, "getItem").mockImplementation(block),
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(block),
+    ];
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    config.user = { username: "ben" };
+    const storage = load();
+    expect(storage.value).toBe("old");
+    fetchMock.mockClear();
+    storage.value = "new";
+    await nextTick();
+    expect(fetchMock).toHaveBeenCalledOnce();
+    blocked.forEach((b) => b.mockRestore());
+  });
+
   test("outside a swarm the server always wins", () => {
     config.mode = "server";
     expect(load().value).toBe("old");

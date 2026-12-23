@@ -14,6 +14,15 @@ function localSavedAt(savedKey: string, user: string): number {
   }
 }
 
+/** Storage can be blocked, such as in an iframe. The server then stays the only copy. */
+function markSaved(savedKey: string, user: string, at: number) {
+  try {
+    localStorage.setItem(savedKey, JSON.stringify({ user, at }));
+  } catch (e) {
+    console.error(`Failed to write ${savedKey} to storage`, e);
+  }
+}
+
 export function useProfileStorage<K extends keyof Profile>(
   key: K,
   defaultValue: NonNullable<Profile[K]>,
@@ -57,7 +66,7 @@ export function useProfileStorage<K extends keyof Profile>(
   }
 
   if (config.mode === "swarm" && !keepLocal) {
-    localStorage.setItem(savedKey, JSON.stringify({ user, at: serverSavedAt }));
+    markSaved(savedKey, user, serverSavedAt);
   }
 
   if (config.user || config.authProvider === "none") {
@@ -66,7 +75,7 @@ export function useProfileStorage<K extends keyof Profile>(
       (value) => {
         const transformedValue = transformer ? transformer.to(value) : value;
         const at = Date.now();
-        if (config.mode === "swarm") localStorage.setItem(savedKey, JSON.stringify({ user, at }));
+        if (config.mode === "swarm") markSaved(savedKey, user, at);
 
         fetch(withBase("/api/profile"), {
           method: "PATCH",
