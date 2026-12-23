@@ -2,10 +2,18 @@
 
 echo "🧹 Removing existing containers and network"
 docker rm -f manager worker-1 worker-2 2>/dev/null
+docker network disconnect -f swarm-net doligence-api-1 2>/dev/null
 docker network rm swarm-net 2>/dev/null
 
 echo "🌐 Creating bridge network"
 docker network create --driver bridge swarm-net
+
+# A local Dozzle Cloud, if one runs, joins the network. Dev only.
+set CLOUD_IP 127.0.0.1
+if test "$(docker inspect -f '{{.State.Running}}' doligence-api-1 2>/dev/null)" = true; and docker network connect swarm-net doligence-api-1 2>/dev/null
+    set CLOUD_IP (docker inspect -f '{{(index .NetworkSettings.Networks "swarm-net").IPAddress}}' doligence-api-1)
+    echo "☁️ Local Dozzle Cloud found at $CLOUD_IP"
+end
 
 echo "🖥️ Creating manager"
 docker run -d --name manager \
@@ -82,11 +90,8 @@ services:
       - 8090:8080
     networks:
       - dozzle
-    # 172.16.48.100 is a static IP for the doligence-api dev container,
-    # assigned via doligence/compose.override.yaml on the swarm-net
-    # external network (the network this script creates). Local-dev only.
     extra_hosts:
-      - "doligence-api:172.16.48.100"
+      - "doligence-api:CLOUD_IP"
     deploy:
       mode: global
 networks:
@@ -95,6 +100,7 @@ networks:
 volumes:
   dozzle-data:
 EOF'
+docker exec manager sed -i "s/CLOUD_IP/$CLOUD_IP/" /dozzle-stack.yml
 
 docker exec manager docker stack deploy -c /dozzle-stack.yml dozzle
 echo "🚀 Dozzle deployed! Access at http://localhost:8090"
@@ -102,6 +108,7 @@ echo "🚀 Dozzle deployed! Access at http://localhost:8090"
 function swarm-cleanup
     docker exec manager docker stack rm dozzle 2>/dev/null
     docker rm -f manager worker-1 worker-2
+    docker network disconnect -f swarm-net doligence-api-1 2>/dev/null
     docker network rm swarm-net 2>/dev/null
     functions -e swarm-cleanup
     functions -e swarm
