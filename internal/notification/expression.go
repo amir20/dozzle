@@ -2,8 +2,10 @@ package notification
 
 import (
 	"errors"
+	"fmt"
 	"time"
 
+	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/types"
 	"github.com/expr-lang/expr"
 	"github.com/expr-lang/expr/ast"
@@ -50,7 +52,11 @@ func compile(s string, env any) (*vm.Program, error) {
 				return nil, errExpressionTooSlow
 			}
 			return true, nil
-		}, new(func(time.Time) bool)))
+		}, new(func(time.Time) bool)),
+		// The built-in one gives "1.234567e+06" for 1234567.
+		expr.Function("string", func(params ...any) (any, error) {
+			return fmt.Sprintf("%v", container.ReadableNumbers(params[0])), nil
+		}, new(func(any) string)))
 }
 
 // deadlinePatcher checks the deadline on every step of every loop.

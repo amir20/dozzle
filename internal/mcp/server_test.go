@@ -864,3 +864,11 @@ func TestEveryToolHasAUsageKey(t *testing.T) {
 		assert.Contains(t, analytics.UsageKeys, "mcp."+tool.Name)
 	}
 }
+
+func TestSearchFindsLargeNumbersInJSONLogs(t *testing.T) {
+	fields, err := container.ParseFields([]byte(`{"msg":"say \"hi\"","user_id":1234567}`))
+	require.NoError(t, err)
+	text := messageToSearchString(fields)
+	assert.Contains(t, text, "1234567")
+	assert.Contains(t, text, `say "hi"`)
+}

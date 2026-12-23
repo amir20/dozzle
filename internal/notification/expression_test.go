@@ -44,3 +44,18 @@ func TestLoopsStillMatch(t *testing.T) {
 	assert.True(t, s.MatchesMetric(types.NotificationStat{Mounts: []types.NotificationMount{{UsedPercent: 90}}}))
 	assert.True(t, s.MatchesEvent(types.NotificationEvent{Name: "die", Attributes: map[string]string{"exitCode": "1"}}))
 }
+
+func TestStringKeepsTheDigitsOfLargeNumbers(t *testing.T) {
+	log := types.NotificationLog{Message: map[string]any{"id": 1234567.0, "sizes": []any{1048576.0}, "msg": "saved"}}
+	for _, expression := range []string{
+		`string(message.id) == "1234567"`,
+		`string(message.id) contains "3456"`,
+		`string(message.sizes) contains "1048576"`,
+		`string(message.msg) == "saved"`,
+		`message.id > 1000000 && message.id == 1234567`,
+	} {
+		s := &Subscription{LogExpression: expression}
+		require.NoError(t, s.CompileExpressions(), expression)
+		assert.True(t, s.MatchesLog(log), expression)
+	}
+}
