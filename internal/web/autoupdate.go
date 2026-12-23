@@ -377,7 +377,7 @@ func (s *autoUpdateScheduler) updateScheduledContainers(ctx context.Context) {
 		if len(outdated) == 0 {
 			return
 		}
-		done, err := bulkUpdates.Start(outdated, "schedule", selfService, "", s.flushUsage)
+		job, err := bulkUpdates.Start(outdated, "schedule", selfService, "", s.flushUsage)
 		if errors.Is(err, errBulkUpdateBusy) {
 			continue
 		}
@@ -387,7 +387,7 @@ func (s *autoUpdateScheduler) updateScheduledContainers(ctx context.Context) {
 		}
 		log.Info().Int("count", len(outdated)).Msg("auto update: updating containers")
 		select {
-		case <-done:
+		case <-job.done:
 		case <-ctx.Done():
 		}
 		return

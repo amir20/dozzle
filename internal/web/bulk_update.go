@@ -107,18 +107,10 @@ func isSelfContainer(c container.Container, selfService string) bool {
 // separately, so a scheduled run and a click cannot overlap.
 var bulkUpdates = &bulkUpdater{watchers: make(map[chan struct{}]struct{})}
 
-// Start queues services and runs them in the background. The returned channel
-// closes when every one has finished.
+// Start queues services and runs them in the background. The returned job's
+// done closes when every one has finished.
 // selfService is Dozzle's own swarm service, if any (see selfSwarmService).
-func (u *bulkUpdater) Start(services []*container.ContainerService, trigger, selfService, requestedBy string, flushUsage func()) (<-chan struct{}, error) {
-	job, err := u.start(services, trigger, selfService, requestedBy, flushUsage)
-	if err != nil {
-		return nil, err
-	}
-	return job.done, nil
-}
-
-func (u *bulkUpdater) start(services []*container.ContainerService, trigger, selfService, requestedBy string, flushUsage func()) (*bulkUpdateJob, error) {
+func (u *bulkUpdater) Start(services []*container.ContainerService, trigger, selfService, requestedBy string, flushUsage func()) (*bulkUpdateJob, error) {
 	u.mu.Lock()
 	if u.running {
 		u.mu.Unlock()
@@ -411,7 +403,7 @@ func (h *handler) startBulkUpdate(w http.ResponseWriter, r *http.Request) {
 	if h.config.Authorization.Provider != NONE {
 		requestedBy = auth.UserFromContext(r.Context()).Username
 	}
-	job, err := bulkUpdates.start(services, "manual", selfSwarmService(all), requestedBy, h.flushUsage)
+	job, err := bulkUpdates.Start(services, "manual", selfSwarmService(all), requestedBy, h.flushUsage)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusConflict)
 		return

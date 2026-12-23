@@ -194,6 +194,46 @@ func TestSwarm_JoiningNodeTakesNewestConfig(t *testing.T) {
 	}
 }
 
+// A request can land on a node that has not received the rules yet. What it asks to
+// change is not there, so the node must not send its empty config out as the newest.
+func TestSwarm_ChangeOnNodeWithoutRulesKeepsThem(t *testing.T) {
+	webhook, err := dispatcher.NewWebhookDispatcher("hook", "http://example.com", "", nil)
+	require.NoError(t, err)
+
+	tests := []struct {
+		name    string
+		change  func(n *swarmNode, rule, destination int) error
+		wantErr bool
+	}{
+		{"delete rule", func(n *swarmNode, rule, _ int) error { return n.RemoveSubscription(rule) }, false},
+		{"replace rule", func(n *swarmNode, rule, _ int) error {
+			return n.ReplaceSubscription(&notification.Subscription{ID: rule, Name: "edited", ContainerExpression: "true", LogExpression: "true"})
+		}, true},
+		{"delete destination", func(n *swarmNode, _, destination int) error { return n.RemoveDispatcher(destination) }, false},
+		{"update destination", func(n *swarmNode, _, destination int) error { return n.UpdateDispatcher(destination, webhook) }, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
+			addRule(t, a)
+			addRule(t, a)
+			destination, err := a.AddDispatcher(webhook)
+			require.NoError(t, err)
+			connect(a, b)
+
+			err = tt.change(b, a.Subscriptions()[0].ID, destination)
+			assert.Equal(t, tt.wantErr, err != nil, "%v", err)
+			b.announce()
+			settle(t, a, b)
+
+			for name, n := range map[string]*swarmNode{"a": a, "b": b} {
+				assert.Len(t, n.Subscriptions(), 2, name)
+				assert.Len(t, n.Dispatchers(), 1, name)
+			}
+		})
+	}
+}
+
 // Files written before versions existed beat a node with nothing, and the first
 // change after the upgrade beats both.
 func TestSwarm_ConfigFromBeforeVersions(t *testing.T) {
