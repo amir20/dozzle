@@ -36,8 +36,8 @@ var aliasToCanonical = map[string]string{}
 var upperOnlyLevels = map[string]string{"LOG": "info", "PANIC": "fatal"}
 
 // taggedOnlyLevels are the syslog severities above critical that are also
-// everyday words. They only count as a level field ("severity":"ALERT") or as a
-// bracketed tag (nginx "[alert] 1#1: ...").
+// everyday words. They only count as a level field ("severity":"ALERT"), as a
+// bracketed tag (nginx "[alert] 1#1: ...") or in a monologHeader.
 var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal"}
 
 // taggedOnlyBracket matches a taggedOnlyLevels word in brackets. "[alert]" can
@@ -57,7 +57,8 @@ type levelMatcher struct {
 // level, highest confidence first:
 //
 //  1. ^<level>     start-of-line prefix: "ERROR: ...", "INF ...", "E0806 14:55:55.980915 ...",
-//     "[09:58:00 ERR] ...", "[2026-10-25 06:44:27] WARNING[1]: ..."
+//     "[09:58:00 ERR] ...", "[2026-10-25 06:44:27] WARNING[1]: ...",
+//     "[2026-12-23 07:00:00] production.ERROR: ..."
 //  2. [<level>]    bracketed tag / single-letter: "[ERROR]", "[E]"
 //  3. > <level>    signale/consola marker: "› ℹ  info      started"
 //  4. <tag>:<level> structured prefix: "Zigbee2MQTT:info ", "::INFO::", "[1]: INFO " (a gap only before upper-case)
@@ -125,6 +126,16 @@ func bracketedHeader(joined string) *regexp.Regexp {
 func asteriskHeader(joined string) *regexp.Regexp {
 	return regexp.MustCompile(`(?i)^\[[^\]]*\d\]\s+(` + joined + `)\[\d+\](?:\[[^\]]+\])?:`)
 }
+
+// monologHeader matches the line format of PHP's Monolog, which Laravel and
+// Symfony log with. The level is glued to the channel name:
+//
+//	[2026-12-23 07:00:00] production.ERROR: Undefined variable $order
+//	[2026-12-23T07:00:00.123456+00:00] app.INFO: Matched route "home". [] []
+//
+// The timestamp is optional because parsePrefixedJSON strips one that repeats
+// Docker's before it guesses.
+var monologHeader = regexp.MustCompile(`^(?:\[\d[^\]]*\]\s+)?[\w-]+\.(DEBUG|INFO|NOTICE|WARNING|ERROR|CRITICAL|ALERT|EMERGENCY):\s`)
 
 var timestampRegex = regexp.MustCompile(`^(?:\d{4}[-/]\d{2}[-/]\d{2}(?:[T ](?:\d{2}:\d{2}:\d{2}(?:[.,]\d+)?Z?|\d{2}:\d{2}(?:AM|PM)))?\s+)`)
 
@@ -259,6 +270,7 @@ func init() {
 			{re: klogPrefix, single: true},
 			{re: bracketedHeader(joined)},
 			{re: asteriskHeader(joined)},
+			{re: monologHeader},
 		},
 		{
 			{re: regexp.MustCompile(`(?i)\[ ?(` + joined + `) ?\]`)},
@@ -418,6 +430,9 @@ func (m levelMatcher) canonical(word string) string {
 		return singleLetterToLevel[word[0]]
 	}
 	if level, ok := upperOnlyLevels[word]; ok {
+		return level
+	}
+	if level, ok := taggedOnlyLevels[strings.ToLower(word)]; ok {
 		return level
 	}
 	return aliasToCanonical[strings.ToLower(word)]
