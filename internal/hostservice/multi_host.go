@@ -390,7 +390,7 @@ func (m *MultiHostService) clearAgentConfig(endpoint string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), min(m.timeout, 3*time.Second))
 	defer cancel()
-	if err := updater.UpdateNotificationConfig(ctx, nil, nil, m.persister.Version(notification.RulesConfig), nil); err != nil {
+	if err := updater.UpdateNotificationConfig(ctx, nil, nil, m.persister.Version(notification.RulesConfig)); err != nil {
 		log.Debug().Err(err).Str("endpoint", endpoint).Msg("could not clear notification config on removed agent")
 	}
 	if err := updater.UpdateCloudConfig(ctx, nil, m.persister.Version(notification.CloudLinkConfig)); err != nil {
@@ -496,7 +496,6 @@ func (m *MultiHostService) StartNotificationManager(ctx context.Context, imageCh
 	// whose is newest.
 	if m.swarm != nil {
 		m.persister.VersionsPath = notification.DefaultVersionsPath
-		m.persister.NodeID = m.swarm.localClient.Host().ID
 	}
 
 	// Migrate old config format before loading (splits cloud into cloud.yml)
@@ -693,7 +692,7 @@ func (m *MultiHostService) RemoveCloudConfig() {
 
 // NotificationConfigUpdater is an interface for clients that support notification config updates
 type NotificationConfigUpdater interface {
-	UpdateNotificationConfig(ctx context.Context, subscriptions []types.SubscriptionConfig, dispatchers []types.DispatcherConfig, version *int64, seen map[string]int64) error
+	UpdateNotificationConfig(ctx context.Context, subscriptions []types.SubscriptionConfig, dispatchers []types.DispatcherConfig, version *int64) error
 	UpdateCloudConfig(ctx context.Context, cloudConfig *types.CloudConfig, version *int64) error
 }
 
@@ -725,7 +724,7 @@ func (m *MultiHostService) broadcastNotificationConfig() {
 	defer m.configMu.Unlock()
 	var notifSubs []*notification.Subscription
 	var notifDispatchers []notification.DispatcherConfig
-	version, seen := m.persister.ReadRules(func() {
+	version := m.persister.ReadRules(func() {
 		notifSubs = m.notificationManager.Subscriptions()
 		notifDispatchers = m.notificationManager.Dispatchers()
 	})
@@ -764,7 +763,7 @@ func (m *MultiHostService) broadcastNotificationConfig() {
 	}
 
 	m.sendConfig(version, func(ctx context.Context, updater NotificationConfigUpdater) error {
-		return updater.UpdateNotificationConfig(ctx, subscriptions, dispatchers, version, seen)
+		return updater.UpdateNotificationConfig(ctx, subscriptions, dispatchers, version)
 	})
 	log.Debug().Dur("took", time.Since(start)).Msg("Broadcast notification config to agents")
 }
@@ -839,8 +838,8 @@ type swarmNotificationHandler struct {
 // joined, or, after taking a newer one, so the older config it last sent is not
 // what an agent gets replayed when it reconnects. Peers already on the same
 // version do nothing, which ends the exchange.
-func (h *swarmNotificationHandler) ApplyConfig(kind notification.ConfigKind, version *int64, seen map[string]int64, empty bool, apply func() error) error {
-	applied, stale, err := h.persister.ApplyNewer(kind, version, seen, empty, apply)
+func (h *swarmNotificationHandler) ApplyConfig(kind notification.ConfigKind, version *int64, empty bool, apply func() error) error {
+	applied, stale, err := h.persister.ApplyNewer(kind, version, empty, apply)
 	if applied || stale {
 		h.push()
 	}
@@ -910,23 +909,14 @@ func (m *MultiHostService) AddSubscription(sub *notification.Subscription) error
 	if m.swarm != nil {
 		put = m.notificationManager.ReplaceSubscription
 	}
-	first := true
-	if err := m.persister.Add(func() (bool, error) {
-		if !first {
-			// The caller still reads the first one.
-			sub = sub.CopyRule()
-			if !m.hasDestination(sub.DispatcherID) {
-				return false, fmt.Errorf("the destination of rule %q is gone", sub.Name)
-			}
-		}
-		if first && m.swarm != nil {
+	if err := m.persister.Change(notification.RulesConfig, func() (bool, error) {
+		if m.swarm != nil {
 			sub.ID = 0
 			if all := m.notificationManager.Subscriptions(); len(all) > 0 {
 				sub.ID = all[len(all)-1].ID
 			}
 			sub.ID = newID(sub.ID)
 		}
-		first = false
 		if err := put(sub); err != nil {
 			return false, err
 		}
@@ -945,11 +935,6 @@ func (m *MultiHostService) AddSubscription(sub *notification.Subscription) error
 	return nil
 }
 
-// hasDestination is also true for 0, which is Cloud.
-func (m *MultiHostService) hasDestination(id int) bool {
-	return id == 0 || slices.ContainsFunc(m.notificationManager.Dispatchers(), func(d notification.DispatcherConfig) bool { return d.ID == id })
-}
-
 // RemoveSubscription removes a subscription from local manager and broadcasts to agents
 func (m *MultiHostService) RemoveSubscription(id int) error {
 	return m.changeNotificationConfig(func() error {
@@ -961,15 +946,12 @@ func (m *MultiHostService) RemoveSubscription(id int) error {
 // AddDispatcher adds a dispatcher and returns its auto-generated ID
 func (m *MultiHostService) AddDispatcher(d dispatcher.Dispatcher) (int, error) {
 	id := 0
-	if err := m.persister.Add(func() (bool, error) {
-		// Only in a swarm can this run again, after the caller has the id.
+	if err := m.persister.Change(notification.RulesConfig, func() (bool, error) {
 		if m.swarm != nil {
-			if id == 0 {
-				if all := m.notificationManager.Dispatchers(); len(all) > 0 {
-					id = all[len(all)-1].ID
-				}
-				id = newID(id)
+			if all := m.notificationManager.Dispatchers(); len(all) > 0 {
+				id = all[len(all)-1].ID
 			}
+			id = newID(id)
 			m.notificationManager.UpdateDispatcher(id, d)
 		} else {
 			id = m.notificationManager.AddDispatcher(d)
