@@ -321,3 +321,21 @@ func TestUpdatable(t *testing.T) {
 	assert.True(t, container.Updatable(container.Container{State: "running", Labels: swarm}))
 	assert.False(t, container.Updatable(container.Container{State: "exited", Labels: swarm}), "an exited swarm task was already replaced")
 }
+
+// In a swarm the caller's stream can be on another node, so the request that starts
+// the updates has to report on them itself, up to the end.
+func TestStartBulkUpdate_ReportsOnTheRequest(t *testing.T) {
+	h := actionFiltersHandler(&projectHosts{client: &recordingActions{}})
+	h.config.Authorization.Provider = NONE
+	req := httptest.NewRequest(http.MethodPost, "/api/updates", strings.NewReader(`{"containers":[{"host":"nas","id":"aaa"}]}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "text/event-stream")
+	rr := httptest.NewRecorder()
+	h.startBulkUpdate(rr, req)
+
+	events := strings.Split(strings.TrimSpace(rr.Body.String()), "\n\n")
+	last := events[len(events)-1]
+	assert.Contains(t, last, "event: bulk-update")
+	assert.Contains(t, last, `"name":"a-web"`)
+	assert.Contains(t, last, `"finishedAt"`)
+}

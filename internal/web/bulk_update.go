@@ -401,7 +401,16 @@ func (h *handler) startBulkUpdate(w http.ResponseWriter, r *http.Request) {
 	log.Info().Func(logUser(r)).Int("count", len(services)).Msg("bulk update started")
 	// The caller tells its own job apart from the one before by startedAt.
 	job, _ := bulkUpdates.snapshot(nil)
-	writeJSON(w, http.StatusAccepted, map[string]time.Time{"startedAt": job.StartedAt})
+	if !strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
+		writeJSON(w, http.StatusAccepted, map[string]time.Time{"startedAt": job.StartedAt})
+		return
+	}
+	// Progress comes back here because in a swarm the caller's /updates/stream can be
+	// on another node, which knows nothing of this job. Every container in it was
+	// checked above.
+	sendBulkUpdates(w, r, nil, func(current bulkUpdateJob) bool {
+		return current.FinishedAt != nil || !current.StartedAt.Equal(job.StartedAt)
+	})
 }
 
 // streamBulkUpdate sends the current job, then every change to it. A tab that
@@ -428,6 +437,12 @@ func (h *handler) streamBulkUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	sendBulkUpdates(w, r, visible, func(bulkUpdateJob) bool { return false })
+}
+
+// sendBulkUpdates sends the job as it is and after every change, until the client
+// leaves or last says it was the last one.
+func sendBulkUpdates(w http.ResponseWriter, r *http.Request, visible func(*bulkUpdateJob, *bulkUpdateItem) bool, last func(bulkUpdateJob) bool) {
 	sseWriter, err := sse.NewWriter(r.Context(), w, r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -438,14 +453,16 @@ func (h *handler) streamBulkUpdate(w http.ResponseWriter, r *http.Request) {
 	wake, stop := bulkUpdates.watch()
 	defer stop()
 
-	send := func() error {
+	// send reports whether to go on.
+	send := func() bool {
 		job, running := bulkUpdates.snapshot(visible)
-		return sseWriter.Event("bulk-update", struct {
+		err := sseWriter.Event("bulk-update", struct {
 			bulkUpdateJob
 			Running bool `json:"running"`
 		}{job, running})
+		return err == nil && !last(job)
 	}
-	if err := send(); err != nil {
+	if !send() {
 		return
 	}
 
@@ -460,7 +477,7 @@ func (h *handler) streamBulkUpdate(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case <-wake:
-			if err := send(); err != nil {
+			if !send() {
 				return
 			}
 			// Coalesces a burst of pull progress into one event.
