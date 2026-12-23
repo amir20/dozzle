@@ -84,7 +84,7 @@
     "@iconify-json/svg-spinners": "^1.2.4",
     "@iconify/vue": "^5.0.6",
     "@pinia/testing": "^2.0.3",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.1",
     "@types/lodash.debounce": "^4.0.9",
     "@types/node": "^26.6.12",
     "@typescript-eslint/parser": "^8.77.0",
