@@ -17,6 +17,7 @@ import (
 	"text/template"
 	"time"
 
+	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/types"
 	"github.com/rs/zerolog/log"
 )
@@ -270,7 +271,7 @@ func (w *WebhookDispatcher) Send(ctx context.Context, notification types.Notific
 // Render builds the body this dispatcher would POST for notification, without sending it.
 func (w *WebhookDispatcher) Render(notification types.Notification) ([]byte, error) {
 	if w.Template != nil {
-		payload, err := executeJSONTemplate(w.TemplateText, notification)
+		payload, err := executeJSONTemplate(w.TemplateText, newTemplateData(notification))
 		if err != nil {
 			return nil, fmt.Errorf("failed to execute template: %w", err)
 		}
@@ -394,6 +395,31 @@ func (w *WebhookDispatcher) scrub(msg string) string {
 		refs = append(refs, v)
 	}
 	return scrubEnv(msg, refs...)
+}
+
+// templateData is a notification whose large numbers print as digits.
+type templateData struct {
+	types.Notification
+	Log  *types.NotificationLog
+	Stat *templateStat
+}
+
+type templateStat struct {
+	types.NotificationStat
+	MemoryUsage container.Number
+}
+
+func newTemplateData(n types.Notification) templateData {
+	data := templateData{Notification: n}
+	if n.Log != nil {
+		l := *n.Log
+		l.Message = container.ReadableNumbers(l.Message)
+		data.Log = &l
+	}
+	if n.Stat != nil {
+		data.Stat = &templateStat{NotificationStat: *n.Stat, MemoryUsage: container.Number(n.Stat.MemoryUsage)}
+	}
+	return data
 }
 
 // executeJSONTemplate parses the template as JSON, resolves Go template placeholders

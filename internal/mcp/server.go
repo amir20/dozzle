@@ -623,7 +623,12 @@ func messageToSearchString(msg any) string {
 	case []string:
 		return strings.Join(v, "\n")
 	default:
-		return fmt.Sprintf("%v", v)
+		text := fmt.Sprintf("%v", v)
+		// The JSON the results show too: %v prints 1234567 as 1.234567e+06.
+		if b, err := json.Marshal(v); err == nil {
+			text += "\n" + string(b)
+		}
+		return text
 	}
 }
 

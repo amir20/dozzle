@@ -351,3 +351,28 @@ func TestExecuteJSONTemplate_KeepsTheLongestLogLine(t *testing.T) {
 	}
 	assert.Contains(t, string(out), line)
 }
+
+func TestTemplatesPrintLargeNumbersAsDigits(t *testing.T) {
+	data := newTemplateData(types.Notification{
+		Log: &types.NotificationLog{Message: map[string]any{
+			"id": 1234567.0, "req": map[string]any{"ts": 1766456789012.0}, "sizes": []any{1048576.0}, "none": nil,
+		}},
+		Stat: &types.NotificationStat{CPUPercent: 91.5, MemoryUsage: 134217728},
+	})
+	for template, want := range map[string]string{
+		`{{ .Log.Message.id }}`:                             "1234567",
+		`{{ .Log.Message.req.ts }}`:                         "1766456789012",
+		`{{ .Log.Message.sizes }}`:                          "[1048576]",
+		`{{ print .Log.Message.id }}`:                       "1234567",
+		`{{ printf "%.1f" .Log.Message.id }}`:               "1234567.0",
+		`{{ if gt .Log.Message.id 5.0 }}yes{{ end }}`:       "yes",
+		`{{ if eq .Log.Message.id 1234567.0 }}yes{{ end }}`: "yes",
+		`{{ .Stat.MemoryUsage }} {{ .Stat.CPUPercent }}`:    "134217728 91.5",
+		`{{ printf "%.0f" .Stat.MemoryUsage }}`:             "134217728",
+		`{{ with .Event }}{{ .Name }}{{ else }}no{{ end }}`: "no",
+	} {
+		out, err := executeJSONTemplate(template, data)
+		require.NoError(t, err, template)
+		assert.Equal(t, want, string(out), template)
+	}
+}
