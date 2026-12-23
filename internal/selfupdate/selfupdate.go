@@ -21,7 +21,7 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// Reasons Support gives for an unsupported self-update.
+// Reasons a self-update is not supported.
 const (
 	ReasonNotServer   = "not-server"
 	ReasonNoContainer = "no-container"
@@ -53,37 +53,6 @@ func Pinned(ref string) bool {
 		return true
 	}
 	return parsed.Pinned() || versionTag.MatchString(parsed.Tag)
-}
-
-// Support reports whether scheduled self-update can do anything for the
-// container selfID, and the image reference it runs. Mode (server/swarm/k8s)
-// and whether actions are enabled are for the caller to decide.
-func Support(ctx context.Context, selfID string) (supported bool, reason string, image string) {
-	if selfID == "" {
-		return false, ReasonNoContainer, ""
-	}
-	cli, err := newClient(ctx)
-	if err != nil {
-		return false, ReasonNoContainer, ""
-	}
-	defer cli.Close()
-	return support(ctx, cli, selfID)
-}
-
-func support(ctx context.Context, cli dockerAPI, selfID string) (bool, string, string) {
-	result, err := cli.ContainerInspect(ctx, selfID, client.ContainerInspectOptions{})
-	if err != nil || result.Container.Config == nil {
-		return false, ReasonNoContainer, ""
-	}
-	self := result.Container
-	image := swap.ImageRef(self.Config)
-	if SwarmTask(self.Config.Labels) && !swarmManager(ctx, cli, self.Config.Labels[container.SwarmServiceIDLabel]) {
-		return false, ReasonSwarmWorker, image
-	}
-	if Pinned(image) {
-		return false, ReasonPinnedTag, image
-	}
-	return true, "", image
 }
 
 // Start pulls the image that container selfID runs, reporting progress the same

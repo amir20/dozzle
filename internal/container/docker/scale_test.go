@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/amir20/dozzle/internal/container"
+	"github.com/amir20/dozzle/internal/container/docker/swap"
 	cerrdefs "github.com/containerd/errdefs"
 	"github.com/moby/moby/api/types/swarm"
 	"github.com/moby/moby/api/types/system"
@@ -151,7 +152,7 @@ func TestUpdateService(t *testing.T) {
 
 	t.Run("pinned in the stack file", func(t *testing.T) {
 		svc := replicatedService(2)
-		svc.Spec.Labels[stackImageLabel] = "nginx:1@sha256:old"
+		svc.Spec.Labels[swap.StackImageLabel] = "nginx:1@sha256:old"
 		proxy := &mockedProxy{}
 		proxy.On("ServiceInspect", "svc1").Return(svc, nil)
 		assert.ErrorIs(t, managerClient(proxy).UpdateService(t.Context(), "svc1", true), container.ErrServicePinned)

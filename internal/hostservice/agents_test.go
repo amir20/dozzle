@@ -276,6 +276,7 @@ type configService struct {
 	stubService
 	notificationCleared bool
 	cloudCleared        bool
+	cloud               *types.CloudConfig
 }
 
 func (s *configService) UpdateNotificationConfig(_ context.Context, subs []types.SubscriptionConfig, dispatchers []types.DispatcherConfig, _ *int64, _ map[string]int64) error {
@@ -285,6 +286,7 @@ func (s *configService) UpdateNotificationConfig(_ context.Context, subs []types
 
 func (s *configService) UpdateCloudConfig(_ context.Context, cc *types.CloudConfig, _ *int64) error {
 	s.cloudCleared = cc == nil
+	s.cloud = cc
 	return nil
 }
 

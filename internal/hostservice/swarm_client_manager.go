@@ -249,6 +249,11 @@ func (m *SwarmClientManager) List() []container.ClientService {
 	return append(agents, clients...)
 }
 
+// isAgent reports whether client is a remote agent and not a node of this swarm.
+func (m *SwarmClientManager) isAgent(client container.ClientService) bool {
+	return slices.Contains(m.agentManager.List(), client)
+}
+
 // listWithVersions is List without the nodes that don't read config versions yet.
 func (m *SwarmClientManager) listWithVersions() []container.ClientService {
 	m.mu.RLock()

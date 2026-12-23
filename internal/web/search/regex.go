@@ -1,7 +1,6 @@
 package search
 
 import (
-	"encoding/json/jsontext"
 	"fmt"
 	"regexp"
 	"strings"
@@ -126,7 +125,7 @@ func (pm *PatternMatcher) markMapAny(fields container.Fields[any]) bool {
 			}
 
 		case int, float64, bool:
-			formatted := formatScalar(value)
+			formatted := fmt.Sprintf("%v", container.ReadableNumbers(value))
 			if pm.Regex.MatchString(formatted) {
 				fields[i].Value = pm.Regex.ReplaceAllString(formatted, pm.MarkerStart+"$0"+pm.MarkerEnd)
 				found = true
@@ -160,7 +159,7 @@ func (pm *PatternMatcher) markMap(data map[string]any) bool {
 			}
 
 		case int, float64, bool:
-			formatted := formatScalar(value)
+			formatted := fmt.Sprintf("%v", container.ReadableNumbers(value))
 			if pm.Regex.MatchString(formatted) {
 				data[key] = pm.Regex.ReplaceAllString(formatted, pm.MarkerStart+"$0"+pm.MarkerEnd)
 				found = true
@@ -194,7 +193,7 @@ func (pm *PatternMatcher) markArray(data []any) bool {
 				data[i] = replaced
 			}
 		case int, float64, bool:
-			formatted := formatScalar(value)
+			formatted := fmt.Sprintf("%v", container.ReadableNumbers(value))
 			if pm.Regex.MatchString(formatted) {
 				data[i] = pm.Regex.ReplaceAllString(formatted, pm.MarkerStart+"$0"+pm.MarkerEnd)
 				found = true
@@ -219,15 +218,6 @@ func (pm *PatternMatcher) markArray(data []any) bool {
 	}
 
 	return found
-}
-
-// formatScalar writes a number or bool the way the viewer shows it. %v switches to
-// an exponent at seven digits, so 1234567 would only be found as "1.234567e+06".
-func formatScalar(value any) string {
-	if f, ok := value.(float64); ok {
-		return jsontext.Float(f).String()
-	}
-	return fmt.Sprintf("%v", value)
 }
 
 func (pm *PatternMatcher) markString(value string) (string, bool) {

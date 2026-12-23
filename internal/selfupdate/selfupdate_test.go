@@ -489,19 +489,6 @@ func TestRunSelfUpdateKeepsATaggedImage(t *testing.T) {
 	assert.Empty(t, f.removedImages)
 }
 
-// A --rm Dozzle that a failed self-update recreated runs its old image by id,
-// with its tag in a label (see package swap). It must still be updatable.
-func TestSupportRestoredContainer(t *testing.T) {
-	f := newFake()
-	restored := f.containers[selfID]
-	restored.Config.Labels[swap.ImageRefLabel] = restored.Config.Image
-	restored.Config.Image = oldImgID
-	f.containers[selfID] = restored
-	ok, reason, ref := support(context.Background(), f, selfID)
-	assert.True(t, ok, reason)
-	assert.Equal(t, "amir20/dozzle:latest", ref)
-}
-
 func TestRunNothingToDo(t *testing.T) {
 	f := newFake()
 	f.images["amir20/dozzle:latest"] = image.InspectResponse{ID: oldImgID}
@@ -545,29 +532,11 @@ func TestStartRejoinLaunchesHelper(t *testing.T) {
 	assert.Equal(t, []string{"self-update", "--target", selfID, "--network", "container:sidecar-new"}, f.created[0].Config.Cmd)
 }
 
-func TestSupport(t *testing.T) {
-	f := newFake()
-	ok, reason, img := support(context.Background(), f, selfID)
-	assert.True(t, ok)
-	assert.Empty(t, reason)
-	assert.Equal(t, "amir20/dozzle:latest", img)
-
-	_, reason, _ = support(context.Background(), f, "missing")
-	assert.Equal(t, ReasonNoContainer, reason)
-
+func TestPinned(t *testing.T) {
 	for _, ref := range []string{"amir20/dozzle:v8.12.0", "amir20/dozzle:8.12.0", "amir20/dozzle@sha256:abc", oldImgID} {
-		self := f.containers[selfID]
-		self.Config.Image = ref
-		f.containers[selfID] = self
-		ok, reason, _ = support(context.Background(), f, selfID)
-		assert.False(t, ok, ref)
-		assert.Equal(t, ReasonPinnedTag, reason, ref)
+		assert.True(t, Pinned(ref), ref)
 	}
-
-	self := f.containers[selfID]
-	self.Config.Image = "ghcr.io/amir20/dozzle:beta"
-	self.HostConfig.AutoRemove = true
-	f.containers[selfID] = self
-	ok, _, _ = support(context.Background(), f, selfID)
-	assert.True(t, ok, "moving tags and --rm containers are supported")
+	for _, ref := range []string{"amir20/dozzle:latest", "ghcr.io/amir20/dozzle:beta"} {
+		assert.False(t, Pinned(ref), ref)
+	}
 }

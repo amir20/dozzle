@@ -56,6 +56,8 @@ type MultiHostService struct {
 	cloudNotifyFn       atomic.Pointer[func()]
 	// agents is the manager when it can take agents while running, else nil.
 	agents agentAdder
+	// swarm is the manager when this is a swarm node, else nil.
+	swarm *SwarmClientManager
 	// configMu orders config pushes against RemoveAgent, so a broadcast that
 	// listed an agent before it was removed cannot land after its config was
 	// cleared and hand the removed agent the rules and cloud key back.
@@ -74,6 +76,7 @@ func NewMultiHostService(manager ClientManager, timeout time.Duration) *MultiHos
 		findNodes:  make(chan struct{}, 1),
 	}
 	m.agents, _ = manager.(agentAdder)
+	m.swarm, _ = manager.(*SwarmClientManager)
 
 	return m
 }
@@ -89,7 +92,7 @@ func (m *MultiHostService) FindContainer(host string, id string, labels containe
 		return client.FindContainer(ctx, id, labels)
 	}
 	c, err := find()
-	if _, swarm := m.manager.(*SwarmClientManager); swarm && (status.Code(err) == codes.Unavailable || status.Code(err) == codes.DeadlineExceeded) {
+	if m.swarm != nil && (status.Code(err) == codes.Unavailable || status.Code(err) == codes.DeadlineExceeded) {
 		// A node whose Dozzle restarted has a new address, which is only looked up now
 		// and then.
 		m.manager.RetryAndList()
@@ -477,8 +480,8 @@ func (m *MultiHostService) StartNotificationManager(ctx context.Context, imageCh
 		eventListener.CheckForUpdates(imageCheckInterval, func(ctx context.Context) []container.ImageUpdate {
 			containers, _ := m.ListAllContainers(labels)
 			// Every swarm node runs this check and sees every container.
-			if swarm, ok := m.manager.(*SwarmClientManager); ok {
-				containers = slices.DeleteFunc(containers, func(c container.Container) bool { return !swarm.checksHost(c.Host) })
+			if m.swarm != nil {
+				containers = slices.DeleteFunc(containers, func(c container.Container) bool { return !m.swarm.checksHost(c.Host) })
 			}
 			return container.CheckImageUpdates(ctx, m, containers, true)
 		})
@@ -491,9 +494,9 @@ func (m *MultiHostService) StartNotificationManager(ctx context.Context, imageCh
 	}
 	// Every swarm node pushes its config to the others, so they need to know
 	// whose is newest.
-	if swarm, ok := m.manager.(*SwarmClientManager); ok {
+	if m.swarm != nil {
 		m.persister.VersionsPath = notification.DefaultVersionsPath
-		m.persister.NodeID = swarm.localClient.Host().ID
+		m.persister.NodeID = m.swarm.localClient.Host().ID
 	}
 
 	// Migrate old config format before loading (splits cloud into cloud.yml)
@@ -518,7 +521,7 @@ func (m *MultiHostService) StartNotificationManager(ctx context.Context, imageCh
 	// config at all. A node found here arrives on hostCh.
 	var tick, ask <-chan time.Time
 	askUntil := time.Now().Add(time.Minute)
-	if _, ok := m.manager.(*SwarmClientManager); ok {
+	if m.swarm != nil {
 		tick = time.Tick(findNodesInterval)
 		ask = time.Tick(askInterval)
 		m.findNodesNow()
@@ -592,8 +595,8 @@ func drainHosts(ctx context.Context, hosts <-chan container.Host, wait time.Dura
 // nodes then answer with theirs, which is also how a new node gets the config, but
 // those not updated yet would take it over what they have.
 func (m *MultiHostService) configTargets(version *int64) []container.ClientService {
-	if swarm, ok := m.manager.(*SwarmClientManager); ok && notification.Unversioned(*version) {
-		return swarm.listWithVersions()
+	if m.swarm != nil && notification.Unversioned(*version) {
+		return m.swarm.listWithVersions()
 	}
 	return m.manager.List()
 }
@@ -601,7 +604,7 @@ func (m *MultiHostService) configTargets(version *int64) []container.ClientServi
 // findNodesNow also runs after each change, so it reaches nodes this one has not
 // met since it started. Outside a swarm agents are redialed on their own.
 func (m *MultiHostService) findNodesNow() {
-	if _, ok := m.manager.(*SwarmClientManager); !ok {
+	if m.swarm == nil {
 		return
 	}
 	select {
@@ -665,7 +668,7 @@ func (m *MultiHostService) SetCloudStreamLogs(enabled bool) {
 // UserRefSecret is what to make chat references with: own, or in a swarm the one
 // all nodes share. The first node somebody chats on gives them its own.
 func (m *MultiHostService) UserRefSecret(own string) string {
-	if m.persister == nil || m.persister.VersionsPath == "" || own == "" {
+	if m.persister == nil || m.swarm == nil || own == "" {
 		return own
 	}
 	if m.persister.UserRefSecret() == "" {
@@ -785,6 +788,12 @@ func (m *MultiHostService) broadcastCloudConfig() {
 	}
 
 	count := m.sendConfig(version, func(ctx context.Context, updater NotificationConfigUpdater) error {
+		if client, ok := updater.(container.ClientService); ok && cc != nil && m.swarm != nil && m.swarm.isAgent(client) {
+			// Agents serve no chat, so they don't get the secret for chat references.
+			forAgent := *cc
+			forAgent.UserRefSecret = ""
+			return updater.UpdateCloudConfig(ctx, &forAgent, version)
+		}
 		return updater.UpdateCloudConfig(ctx, cc, version)
 	})
 	log.Debug().Int("agents", count).Bool("hasCloud", cc != nil).Msg("Broadcasted cloud config")
@@ -895,14 +904,10 @@ func newID(last int) int {
 	return last + 1 + rand.IntN(1<<16)
 }
 
-func (m *MultiHostService) inSwarm() bool {
-	return m.persister.VersionsPath != ""
-}
-
 // AddSubscription adds a subscription to local manager and broadcasts to agents
 func (m *MultiHostService) AddSubscription(sub *notification.Subscription) error {
 	put := m.notificationManager.AddSubscription
-	if m.inSwarm() {
+	if m.swarm != nil {
 		put = m.notificationManager.ReplaceSubscription
 	}
 	first := true
@@ -914,7 +919,7 @@ func (m *MultiHostService) AddSubscription(sub *notification.Subscription) error
 				return false, fmt.Errorf("the destination of rule %q is gone", sub.Name)
 			}
 		}
-		if first && m.inSwarm() {
+		if first && m.swarm != nil {
 			sub.ID = 0
 			if all := m.notificationManager.Subscriptions(); len(all) > 0 {
 				sub.ID = all[len(all)-1].ID
@@ -958,7 +963,7 @@ func (m *MultiHostService) AddDispatcher(d dispatcher.Dispatcher) (int, error) {
 	id := 0
 	if err := m.persister.Add(func() (bool, error) {
 		// Only in a swarm can this run again, after the caller has the id.
-		if m.inSwarm() {
+		if m.swarm != nil {
 			if id == 0 {
 				if all := m.notificationManager.Dispatchers(); len(all) > 0 {
 					id = all[len(all)-1].ID

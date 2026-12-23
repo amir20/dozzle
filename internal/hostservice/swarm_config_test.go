@@ -2,7 +2,9 @@ package hostservice
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -22,18 +24,7 @@ import (
 // swarmNode is one Dozzle of a swarm, with its own data directory.
 type swarmNode struct {
 	*MultiHostService
-	manager *peerManager
-	dir     string
-}
-
-type peerManager struct {
-	ClientManager
-	peers []container.ClientService
-}
-
-func (m *peerManager) List() []container.ClientService { return m.peers }
-func (m *peerManager) RetryAndList() ([]container.ClientService, []error) {
-	return m.peers, nil
+	dir string
 }
 
 // swarmPeerClient stands in for the connection to another node, down to what its
@@ -78,8 +69,10 @@ func startNode(t *testing.T, dir string) *swarmNode {
 		notification.NewContainerStatsListener(t.Context(), nil),
 		notification.NewContainerEventListener(t.Context(), nil),
 	)
-	manager := &peerManager{}
-	n := &swarmNode{MultiHostService: NewMultiHostService(manager, 0), manager: manager, dir: dir}
+	n := &swarmNode{MultiHostService: NewMultiHostService(&SwarmClientManager{
+		agentManager: managerWith(nil),
+		lookup:       func(string) ([]net.IP, error) { return nil, errors.New("the tests connect nodes themselves") },
+	}, 0), dir: dir}
 	n.timeout = time.Second
 	n.notificationManager = nm
 	n.persister = &notification.Persister{
@@ -95,13 +88,25 @@ func startNode(t *testing.T, dir string) *swarmNode {
 
 func connect(nodes ...*swarmNode) {
 	for _, n := range nodes {
-		n.manager.peers = nil
-		for _, other := range nodes {
-			if other != n {
-				n.manager.peers = append(n.manager.peers, &swarmPeerClient{node: other})
-			}
+		n.sendTo(nodes...)
+	}
+}
+
+func (n *swarmNode) sendTo(nodes ...*swarmNode) {
+	manager := n.manager.(*SwarmClientManager)
+	manager.clients, manager.peers = map[string]container.ClientService{}, map[string]swarmPeer{}
+	for _, other := range nodes {
+		if other != n {
+			manager.clients[other.dir] = &swarmPeerClient{node: other}
+			manager.peers[other.dir] = swarmPeer{configVersions: true}
 		}
 	}
+}
+
+// outsideSwarm makes n a server whose agents are swarm nodes.
+func (n *swarmNode) outsideSwarm() {
+	n.swarm = nil
+	n.persister.VersionsPath = ""
 }
 
 // settle answers every push the nodes asked for, and fails if they never stop.
@@ -281,10 +286,10 @@ func TestSwarm_PeerWithoutVersions(t *testing.T) {
 // on every reconnect, an empty one included.
 func TestSwarm_ServerAheadOfSwarmStaysOnItsNode(t *testing.T) {
 	server := startNode(t, t.TempDir())
-	server.persister.VersionsPath = ""
+	server.outsideSwarm()
 	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
 	connect(a, b)
-	server.manager.peers = []container.ClientService{&swarmPeerClient{node: a}}
+	server.sendTo(a)
 	link(a, "swarm")
 	settle(t, a, b)
 
@@ -300,7 +305,7 @@ func TestSwarm_ServerAheadOfSwarmStaysOnItsNode(t *testing.T) {
 	assert.Equal(t, "server", a.key(), "still there after a restart")
 	assert.Equal(t, "swarm", b.key(), "and still not spread")
 
-	server.manager.peers = []container.ClientService{&swarmPeerClient{node: a}}
+	server.sendTo(a)
 	server.RemoveCloudConfig()
 	settle(t, a, b)
 	assert.Empty(t, a.key())
@@ -426,10 +431,24 @@ func TestSwarm_ChatSecretIsShared(t *testing.T) {
 	assert.Equal(t, "aa", b.UserRefSecret("bb"))
 
 	server := startNode(t, t.TempDir())
-	server.persister.VersionsPath = ""
+	server.outsideSwarm()
 	link(server, "server")
 	assert.Equal(t, "aa", server.UserRefSecret("aa"))
 	assert.Empty(t, server.persister.UserRefSecret(), "outside a swarm it stays in its own file")
+}
+
+func TestSwarm_AgentsDoNotGetTheChatSecret(t *testing.T) {
+	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
+	connect(a, b)
+	agent := &configService{}
+	a.manager.(*SwarmClientManager).agentManager = managerWith(map[string]container.ClientService{"agent": agent})
+	link(a, "key")
+	a.UserRefSecret("aa")
+	settle(t, a, b)
+	require.NotNil(t, agent.cloud)
+	assert.Equal(t, "key", agent.cloud.APIKey)
+	assert.Empty(t, agent.cloud.UserRefSecret)
+	assert.Equal(t, "aa", b.UserRefSecret("bb"), "the other node still gets it")
 }
 
 // A node can hold the current link without the secret, after an update from a

@@ -253,14 +253,14 @@ func TestAutoUpdate_OffAndUnsupported(t *testing.T) {
 	newTestScheduler(serverActions).tick(ctx, at(14, "03:00"))
 
 	// A swarm task on a worker cannot update the service.
-	selfUpdateSwarmManager = func(context.Context, string) bool { return false }
+	selfUpdateSwarmReason = func(context.Context, string) string { return autoUpdateSwarmWorker }
 	selfUpdateInspect = func(context.Context, HostService, string) (selfImage, error) {
 		return selfImage{Ref: "amir20/dozzle:latest", Swarm: true, ServiceID: "svc"}, nil
 	}
 	newTestScheduler(serverActions).tick(ctx, at(14, "03:00"))
 
 	// Nor does a replica other than the first, even on a manager.
-	selfUpdateSwarmManager = func(context.Context, string) bool { return true }
+	selfUpdateSwarmReason = func(context.Context, string) string { return "" }
 	selfUpdateInspect = func(context.Context, HostService, string) (selfImage, error) {
 		return selfImage{Ref: "amir20/dozzle:latest", Swarm: true, ServiceID: "svc", SecondaryReplica: true}, nil
 	}

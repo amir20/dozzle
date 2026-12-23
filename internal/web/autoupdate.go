@@ -54,10 +54,10 @@ type selfImage struct {
 
 // Seams for tests, so nothing here reaches docker or a registry.
 var (
-	selfUpdateStart        = selfupdate.Start
-	selfUpdateSwarmManager = selfupdate.SwarmManager
-	selfUpdateInspect      = inspectSelf
-	selfUpdateCheck        = func(ctx context.Context, image string, digests []string, force bool) imagecheck.Result {
+	selfUpdateStart       = selfupdate.Start
+	selfUpdateSwarmReason = selfupdate.SwarmReason
+	selfUpdateInspect     = inspectSelf
+	selfUpdateCheck       = func(ctx context.Context, image string, digests []string, force bool) imagecheck.Result {
 		return imagecheck.Shared().Check(ctx, image, digests, force)
 	}
 )
@@ -152,8 +152,10 @@ type autoUpdateSupport struct {
 	Supported bool
 	Reason    string
 	Image     string
-	self      selfImage
-	selfID    string
+	// pinned is set whatever Reason says.
+	pinned bool
+	self   selfImage
+	selfID string
 }
 
 func checkAutoUpdateSupport(ctx context.Context, cfg *Config, hostService HostService) autoUpdateSupport {
@@ -171,13 +173,18 @@ func checkAutoUpdateSupport(ctx context.Context, cfg *Config, hostService HostSe
 		log.Debug().Err(err).Str("container", id).Msg("auto update: could not inspect own container")
 		return autoUpdateSupport{Reason: autoUpdateNoContainer}
 	}
+	swarmReason := ""
+	if self.Swarm {
+		swarmReason = selfUpdateSwarmReason(ctx, self.ServiceID)
+	}
 	s := autoUpdateSupport{Image: self.Ref, self: self, selfID: id}
+	s.pinned = swarmReason == autoUpdatePinnedTag || pinnedReference(self.Ref)
 	switch {
-	case self.Swarm && !selfUpdateSwarmManager(ctx, self.ServiceID):
-		s.Reason = autoUpdateSwarmWorker
+	case swarmReason == autoUpdateSwarmWorker:
+		s.Reason = swarmReason
 	case !cfg.EnableActions:
 		s.Reason = autoUpdateActionsOff
-	case pinnedReference(self.Ref):
+	case s.pinned:
 		s.Reason = autoUpdatePinnedTag
 	default:
 		s.Supported = true

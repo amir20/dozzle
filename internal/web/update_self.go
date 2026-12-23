@@ -26,8 +26,8 @@ func (h *handler) checkSelfUpdate(w http.ResponseWriter, r *http.Request) {
 	case support.self.Ref == "":
 		result.Status = imagecheck.StatusNotCheckable
 		result.Reason = support.Reason
-	case pinnedReference(support.self.Ref):
-		// A digest or a full version tag never moves, so there is nothing to ask
+	case support.pinned:
+		// A digest, in the stack file too, or a full version tag never moves, so there is nothing to ask
 		// a registry.
 		result.Status = imagecheck.StatusPinned
 	case !h.config.ImageCheckMode.Allows(force):
