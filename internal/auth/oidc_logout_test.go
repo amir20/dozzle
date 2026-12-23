@@ -27,7 +27,11 @@ func logoutFor(t *testing.T, a *oidcAuthContext, res *http.Response) *LogoutTarg
 
 	req := httptest.NewRequest(http.MethodDelete, "/api/token", nil)
 	req.Host = "dozzle.example.com"
-	req.AddCookie(jwt)
+	for _, c := range res.Cookies() {
+		if c.MaxAge >= 0 {
+			req.AddCookie(c)
+		}
+	}
 	handler.ServeHTTP(httptest.NewRecorder(), req)
 
 	return target
@@ -138,4 +142,27 @@ func TestIDTokenStoreRefusesUnsafePaths(t *testing.T) {
 	for _, session := range []string{"", "../../etc", strings.Repeat("z", 32)} {
 		require.Error(t, store.save("abc-123", session, "token"), session)
 	}
+}
+
+// Swarm nodes don't share the data directory, so another node finds the ID token
+// in the cookie. One that makes the login response too large for
+// nginx still only costs the confirmation.
+func TestOIDCLogoutOnAnotherSwarmNode(t *testing.T) {
+	claims := keycloakClaims("shell")
+	a := oidcUserAuth(t, oidcUserServer{idToken: claims, endSession: true}, OIDCConfig{IDTokenCookie: true})
+	res := signIn(t, a)
+	require.NoError(t, os.Remove(storedIDToken(t, a, res)))
+	for _, c := range res.Cookies() {
+		if c.Name == idTokenCookieName {
+			require.Equal(t, "/api/token", c.Path)
+			require.True(t, c.HttpOnly)
+		}
+	}
+	require.Equal(t, unsignedJWT(t, claims), logoutFor(t, a, res).Params["id_token_hint"])
+
+	claims["picture"] = "data:image/png;base64," + strings.Repeat("A", 2500)
+	a = oidcUserAuth(t, oidcUserServer{idToken: claims, endSession: true}, OIDCConfig{IDTokenCookie: true})
+	res = signIn(t, a)
+	require.NoError(t, os.Remove(storedIDToken(t, a, res)))
+	require.NotContains(t, logoutFor(t, a, res).Params, "id_token_hint")
 }

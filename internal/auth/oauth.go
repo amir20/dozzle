@@ -84,6 +84,8 @@ type oauthFlow struct {
 	// login turns a verified identity into a session JWT, or refuses it. A refusal
 	// has already been logged with whatever detail the owner wanted to give.
 	login func(provider IdentityProvider, id externalIdentity) (string, bool)
+	// idTokenCookie is OIDCConfig.IDTokenCookie.
+	idTokenCookie bool
 }
 
 func newOAuthFlow(base string, ttl time.Duration, login func(IdentityProvider, externalIdentity) (string, bool), providers ...IdentityProvider) *oauthFlow {
@@ -396,6 +398,13 @@ func (f *oauthFlow) CallbackHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	SetSessionCookie(w, r, jwt, f.ttl)
+	if f.idTokenCookie {
+		idToken := identity.IDToken
+		if len(jwt)+len(idToken) > maxLoginCookieBytes {
+			idToken = ""
+		}
+		f.setIDTokenCookie(w, r, idToken)
+	}
 
 	target := state.RedirectURL
 	if target == "" {

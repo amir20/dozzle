@@ -307,15 +307,16 @@ func oidcAuth(args Args) web.OAuthAuthorizer {
 	}
 
 	authorizer := auth.NewOIDCAuth(auth.OIDCConfig{
-		Issuer:       args.AuthOidcIssuer,
-		ClientID:     args.AuthOidcClientID,
-		ClientSecret: args.AuthOidcClientSecret,
-		DisplayName:  args.AuthOidcName,
-		RolesClaim:   args.AuthOidcRolesClaim,
-		FiltersClaim: args.AuthOidcFiltersClaim,
-		Scopes:       args.AuthOidcScopes,
-		LogoutURL:    args.AuthLogoutUrl,
-		DataDir:      dataDir,
+		Issuer:        args.AuthOidcIssuer,
+		ClientID:      args.AuthOidcClientID,
+		ClientSecret:  args.AuthOidcClientSecret,
+		DisplayName:   args.AuthOidcName,
+		RolesClaim:    args.AuthOidcRolesClaim,
+		FiltersClaim:  args.AuthOidcFiltersClaim,
+		Scopes:        args.AuthOidcScopes,
+		LogoutURL:     args.AuthLogoutUrl,
+		DataDir:       dataDir,
+		IDTokenCookie: args.Mode == "swarm",
 	}, args.Base, args.SessionTTL, sessionSecret(args, dataDir, nil))
 
 	log.Info().
