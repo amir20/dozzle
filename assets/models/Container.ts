@@ -485,12 +485,20 @@ export class Container {
       // suggested address: `!Host(...)` is an excluded host and `!PathPrefix(...)`
       // is a path that does not reach this container.
       const negated = (index: number) => rule.slice(0, index).trimEnd().endsWith("!");
-      const pathMatch = [...rule.matchAll(/\bPath(?:Prefix)?\(`([^`]+)`\)/g)].find((m) => !negated(m.index));
-      const path = pathMatch?.[1] ?? "";
+      // Rule values are Go string literals, so Traefik accepts double quotes
+      // as well as backticks: Host("example.com") is the same router.
+      const pathMatch = [...rule.matchAll(/\bPath(?:Prefix)?\((?:`([^`]+)`|"([^"]+)")\)/g)].find(
+        (m) => !negated(m.index),
+      );
+      const path = pathMatch?.[1] ?? pathMatch?.[2] ?? "";
       for (const match of rule.matchAll(/\bHost\(([^)]*)\)/g)) {
         if (negated(match.index)) continue;
         const hosts = match[1];
-        for (const [, host] of hosts.matchAll(/`([^`]+)`/g)) {
+        for (const [, quoted, doubleQuoted] of hosts.matchAll(/`([^`]+)`|"([^"]+)"/g)) {
+          const host = quoted ?? doubleQuoted;
+          // A wildcard host matches a family of names, so there is no single
+          // address to suggest for it.
+          if (host.includes("*")) continue;
           urls.add(`${secure ? "https" : "http"}://${host}${path === "/" ? "" : path}`);
         }
       }
