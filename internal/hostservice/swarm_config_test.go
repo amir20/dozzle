@@ -406,7 +406,6 @@ func TestSwarm_ReplayDoesNotUndoNewerConfig(t *testing.T) {
 // only found again from the node it began on.
 func TestSwarm_ChatSecretIsShared(t *testing.T) {
 	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
-	assert.Equal(t, "aa", a.UserRefSecret("aa"), "not linked")
 	connect(a, b)
 	link(a, "first")
 	settle(t, a, b)
@@ -428,7 +427,7 @@ func TestSwarm_ChatSecretIsShared(t *testing.T) {
 	server.persister.VersionsPath = ""
 	link(server, "server")
 	assert.Equal(t, "aa", server.UserRefSecret("aa"))
-	assert.Empty(t, server.CloudConfig().UserRefSecret, "outside a swarm it stays in its own file")
+	assert.Empty(t, server.persister.UserRefSecret(), "outside a swarm it stays in its own file")
 }
 
 // A node can hold the current link without the secret, after an update from a
@@ -449,7 +448,25 @@ func TestSwarm_OldestChatSecretWins(t *testing.T) {
 	assert.Equal(t, "aa", a.UserRefSecret("cc"))
 	assert.Equal(t, "aa", b.UserRefSecret("cc"))
 
-	version := *b.persister.Version(notification.CloudLinkConfig)
-	b = startNode(t, b.dir)
-	assert.Equal(t, version, *b.persister.Version(notification.CloudLinkConfig), "not taken for an edit by hand")
+	// c was away while the others linked again, and comes back with the old link.
+	c := startNode(t, t.TempDir())
+	connect(a, b, c)
+	c.announce()
+	a.announce()
+	settle(t, a, b, c)
+	require.Equal(t, "aa", c.UserRefSecret("dd"))
+	connect(a, b)
+	a.RemoveCloudConfig()
+	settle(t, a, b)
+	link(b, "again")
+	settle(t, a, b)
+	assert.Equal(t, "aa", b.UserRefSecret("bb"), "threads are back after linking again")
+	c = startNode(t, c.dir)
+	connect(a, b, c)
+	c.announce()
+	settle(t, a, b, c)
+	for _, n := range []*swarmNode{a, b, c} {
+		assert.Equal(t, "again", n.key())
+		assert.Equal(t, "aa", n.UserRefSecret("ee"))
+	}
 }

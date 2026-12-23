@@ -58,6 +58,11 @@ func checksum(path string) uint32 {
 type ConfigVersions struct {
 	Rules     ConfigVersion `yaml:"rules"`
 	CloudLink ConfigVersion `yaml:"cloudLink"`
+	// UserRefSecret is what every node makes chat user references with, so a thread
+	// is found again from any of them. It starts with when it was first shared, in
+	// unix nanoseconds, and the oldest wins. It is here because it has to outlive the
+	// link: people get their threads back after linking again. Never sent to Cloud.
+	UserRefSecret string `yaml:"userRefSecret,omitempty"`
 }
 
 type ConfigVersion struct {
@@ -82,6 +87,31 @@ func (p *Persister) Version(kind ConfigKind) *int64 {
 		v = p.held(kind)
 	}
 	return &v
+}
+
+// UserRefSecret is ConfigVersions.UserRefSecret, empty until somebody chats.
+func (p *Persister) UserRefSecret() string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return p.versions.UserRefSecret
+}
+
+// MergeUserRefSecret takes another node's secret when it is older than the one
+// held, and reports whether the other node needs this one.
+func (p *Persister) MergeUserRefSecret(theirs string) (send bool) {
+	// Saved in the same file as the versions.
+	p.applyMu.Lock()
+	defer p.applyMu.Unlock()
+	p.mu.Lock()
+	mine := p.versions.UserRefSecret
+	if theirs == "" || theirs == mine || (mine != "" && mine < theirs) {
+		p.mu.Unlock()
+		return mine != "" && mine != theirs
+	}
+	p.versions.UserRefSecret, p.savedVersions.UserRefSecret = theirs, theirs
+	p.mu.Unlock()
+	p.saveVersions()
+	return false
 }
 
 func (p *Persister) held(kind ConfigKind) int64 {
@@ -220,7 +250,7 @@ func (p *Persister) saveVersions() {
 		log.Error().Err(err).Msg("Could not create data directory")
 		return
 	}
-	if err := utils.WriteFile(p.VersionsPath, func(w io.Writer) error {
+	if err := utils.WriteSecretFile(p.VersionsPath, func(w io.Writer) error {
 		p.mu.RLock()
 		b, err := yaml.Marshal(p.savedVersions)
 		p.mu.RUnlock()

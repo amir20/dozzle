@@ -642,18 +642,14 @@ func (m *MultiHostService) SetCloudStreamLogs(enabled bool) {
 // UserRefSecret is what to make chat references with: own, or in a swarm the one
 // all nodes share. The first node somebody chats on gives them its own.
 func (m *MultiHostService) UserRefSecret(own string) string {
-	cc := m.CloudConfig()
-	if cc == nil || own == "" || m.persister.VersionsPath == "" {
+	if m.persister == nil || m.persister.VersionsPath == "" || own == "" {
 		return own
 	}
-	if cc.UserRefSecret == "" {
+	if m.persister.UserRefSecret() == "" {
 		m.persister.MergeUserRefSecret(fmt.Sprintf("%d.%s", time.Now().UnixNano(), own))
 		m.broadcastCloudConfig()
-		if cc = m.CloudConfig(); cc == nil {
-			return own
-		}
 	}
-	_, secret, _ := strings.Cut(cc.UserRefSecret, ".")
+	_, secret, _ := strings.Cut(m.persister.UserRefSecret(), ".")
 	return secret
 }
 
@@ -750,7 +746,7 @@ func (m *MultiHostService) broadcastCloudConfig() {
 			Prefix:        ncc.Prefix,
 			ExpiresAt:     ncc.ExpiresAt,
 			StreamLogs:    ncc.StreamLogs,
-			UserRefSecret: ncc.UserRefSecret,
+			UserRefSecret: m.persister.UserRefSecret(),
 		}
 	}
 

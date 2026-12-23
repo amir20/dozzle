@@ -129,13 +129,9 @@ func (p *Persister) CloudConfig() *CloudConfig {
 }
 
 // SetCloudConfig stores the cloud config, updates the cloud dispatcher, and
-// persists the config to disk. The secret for chat references outlives a new key,
-// or linking again would lose everyone's history.
+// persists the config to disk.
 func (p *Persister) SetCloudConfig(cc *CloudConfig) {
 	p.mu.Lock()
-	if cc != nil && cc.UserRefSecret == "" && p.cloudConfig != nil {
-		cc.UserRefSecret = p.cloudConfig.UserRefSecret
-	}
 	p.cloudConfig = cc
 	p.mu.Unlock()
 	p.applyCloudDispatcher(cc)
@@ -154,33 +150,6 @@ func (p *Persister) SetCloudStreamLogs(enabled bool) {
 	p.cloudConfig.StreamLogs = &v
 	p.mu.Unlock()
 	p.SaveCloud()
-}
-
-// MergeUserRefSecret takes another node's CloudConfig.UserRefSecret when it is
-// older than the one held, and reports whether the other node needs this one. It
-// goes by its own age and not by the version of the link, which a node from before
-// it existed can hold without it. No-op when nothing is linked.
-func (p *Persister) MergeUserRefSecret(theirs string) (send bool) {
-	p.applyMu.Lock()
-	defer p.applyMu.Unlock()
-	p.mu.Lock()
-	if p.cloudConfig == nil {
-		p.mu.Unlock()
-		return false
-	}
-	mine := p.cloudConfig.UserRefSecret
-	if theirs == "" || theirs == mine || (mine != "" && mine < theirs) {
-		p.mu.Unlock()
-		return mine != "" && mine != theirs
-	}
-	cc := *p.cloudConfig
-	cc.UserRefSecret = theirs
-	p.cloudConfig = &cc
-	p.mu.Unlock()
-	p.SaveCloud()
-	// Or the file looks edited by hand after a restart.
-	p.setVersion(CloudLinkConfig, p.held(CloudLinkConfig))
-	return false
 }
 
 // RemoveCloudConfig clears the cloud config, clears the cloud dispatcher, and
