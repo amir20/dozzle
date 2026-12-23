@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -128,6 +129,45 @@ func TestStreamLogsEndsWithTheRun(t *testing.T) {
 	err = service.StreamLogs(t.Context(), c, time.Time{}, container.STDALL, make(chan *container.LogEvent, 10))
 	assert.ErrorIs(t, err, io.EOF)
 	assert.EqualValues(t, 1, opens.Load())
+}
+
+// The kubelet can end a stream with an error of its own, which has no timestamp. Taken
+// for the last line, it had the whole tail sent again on every reopen.
+func TestStreamLogsReopensAfterAKubeletError(t *testing.T) {
+	reopenWait = 10 * time.Millisecond
+	t.Cleanup(func() { reopenWait = 3 * time.Second })
+
+	var opens atomic.Int32
+	service := newTestService(t, runningPod("web", nil), func(w http.ResponseWriter, r *http.Request) {
+		if opens.Add(1) <= 5 {
+			io.WriteString(w, "2026-01-01T00:00:00.1Z one\nfailed to create fsnotify watcher: too many open files\n")
+			return
+		}
+		io.WriteString(w, "2026-01-01T00:00:00.1Z one\n2026-01-01T00:00:00.2Z two\n")
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	})
+	c, err := service.FindContainer(t.Context(), "shop:web:app", nil)
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	events := make(chan *container.LogEvent, 100)
+	var stream sync.WaitGroup
+	stream.Go(func() { service.StreamLogs(ctx, c, time.Time{}, container.STDALL, events) })
+	defer stream.Wait()
+	defer cancel()
+
+	var got []string
+	require.Eventually(t, func() bool {
+		select {
+		case e := <-events:
+			got = append(got, e.RawMessage)
+		default:
+		}
+		return len(got) > 0 && strings.Contains(got[len(got)-1], "two")
+	}, 5*time.Second, time.Millisecond)
+	// The first line with the error grouped under it, then the new line.
+	assert.Len(t, got, 2, "%q", got)
 }
 
 // After an outage the store can still show the old run while the API serves the next.

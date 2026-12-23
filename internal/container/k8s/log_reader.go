@@ -17,8 +17,8 @@ type LogReader struct {
 	// after drops lines up to and including this time in a reopened stream: sinceTime
 	// only has whole seconds.
 	after time.Time
-	// last is the timestamp in front of the newest whole line.
-	last string
+	// last is when the newest whole line was written.
+	last time.Time
 }
 
 func NewLogReader(reader io.Reader) *LogReader {
@@ -32,23 +32,22 @@ func (r *LogReader) Read() (string, container.StdType, error) {
 		line, err := container.ReadLogLine(r.reader)
 		if err != nil {
 			if r.reopen != nil {
-				last, _ := time.Parse(time.RFC3339Nano, r.last)
-				if next := r.reopen(last); next != nil {
+				if next := r.reopen(r.last); next != nil {
 					// A line cut short by the drop comes again, whole.
-					r.reader, r.after = bufio.NewReader(next), last
+					r.reader, r.after = bufio.NewReader(next), r.last
 					continue
 				}
 			}
 			return container.TruncateLogLine(line), container.STDOUT, err
 		}
-		if stamp, _, ok := strings.Cut(line, " "); ok {
-			if !r.after.IsZero() {
-				if at, err := time.Parse(time.RFC3339Nano, stamp); err == nil && !at.After(r.after) {
-					continue
-				}
-				r.after = time.Time{}
-			}
-			r.last = stamp
+		stamp, _, _ := strings.Cut(line, " ")
+		at, err := time.Parse(time.RFC3339Nano, stamp)
+		// Without a time it is an error from the kubelet, the same after every reopen.
+		if !r.after.IsZero() && (err != nil || !at.After(r.after)) {
+			continue
+		}
+		if err == nil {
+			r.last, r.after = at, time.Time{}
 		}
 		return container.TruncateLogLine(line), container.STDOUT, nil
 	}
