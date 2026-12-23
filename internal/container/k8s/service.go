@@ -126,9 +126,15 @@ func (k *Service) StreamLogs(ctx context.Context, c container.Container, from ti
 		return err
 	}
 	logs := NewLogReader(reader)
+	wait, reached := reopenWait, time.Time{}
 	logs.reopen = func(last time.Time) io.Reader {
 		reader.Close()
-		for wait := reopenWait; k.stillRunning(ctx, c, wait); wait = container.NextBackoff(wait, 30*time.Second) {
+		// A stream that opens and ends with nothing new backs off like one that won't open.
+		if last.After(reached) {
+			wait, reached = reopenWait, last
+		}
+		for k.stillRunning(ctx, c, wait) {
+			wait = container.NextBackoff(wait, 30*time.Second)
 			// Asked for directly: after an outage the store can still show the old run,
 			// and the logs would be the next one's.
 			now, err := k.client.FindContainer(ctx, c.ID)
