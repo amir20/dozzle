@@ -10,10 +10,15 @@
 package oauth
 
 import (
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"maps"
 	"sync"
 	"time"
 
@@ -37,8 +42,8 @@ const (
 	tokenUseClient  = "mcp_client"
 )
 
-// Server is the authorization server. It is stateless apart from the
-// authorization codes, which live for a minute.
+// Server is the authorization server. It is stateless apart from remembering which
+// authorization codes were used, for the minute they live.
 type Server struct {
 	tokens auth.TokenAuthorizer
 	// base is the router base, "" when Dozzle is mounted at /.
@@ -47,21 +52,21 @@ type Server struct {
 	// that cannot sign in through a browser. Empty when unset.
 	staticToken string
 
-	mu    sync.Mutex
-	codes map[string]pendingCode
+	mu sync.Mutex
+	// used holds the codes exchanged here until they expire.
+	used map[string]time.Time
 
 	now func() time.Time
 }
 
+// pendingCode is what an authorization code carries. The client and redirect it
+// was issued to are sealed in as additional data, see sealCode.
 type pendingCode struct {
-	identity map[string]any
-	// session is the session JWT the user approved with. See issue.
-	session     string
-	clientID    string
-	redirectURI string
-	challenge   string
-	resource    string
-	expires     time.Time
+	// Session is the session JWT the user approved with. See issue.
+	Session   string    `json:"s"`
+	Challenge string    `json:"c"`
+	Resource  string    `json:"r"`
+	Expires   time.Time `json:"e"`
 }
 
 func New(tokens auth.TokenAuthorizer, base string) *Server {
@@ -72,7 +77,7 @@ func New(tokens auth.TokenAuthorizer, base string) *Server {
 	return &Server{
 		tokens: tokens,
 		base:   base,
-		codes:  make(map[string]pendingCode),
+		used:   make(map[string]time.Time),
 		now:    time.Now,
 	}
 }
@@ -94,36 +99,62 @@ func (s *Server) WithStaticToken(token string) *Server {
 	return s
 }
 
-func (s *Server) saveCode(code pendingCode) (string, error) {
-	id, err := randomString()
+// codeCipher is derived on every use for the same reason as clients.
+func (s *Server) codeCipher() (cipher.AEAD, error) {
+	block, err := aes.NewCipher(s.tokens.DerivedKey("mcp-oauth-codes"))
+	if err != nil {
+		return nil, err
+	}
+	return cipher.NewGCMWithRandomNonce(block)
+}
+
+func codeOwner(clientID, redirectURI string) []byte {
+	return fmt.Appendf(nil, "%q %q", clientID, redirectURI)
+}
+
+// sealCode puts everything about the grant in the code itself, encrypted, because
+// the swarm node that exchanges it may not be the one that issued it.
+func (s *Server) sealCode(code pendingCode, clientID, redirectURI string) (string, error) {
+	aead, err := s.codeCipher()
 	if err != nil {
 		return "", err
 	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	now := s.now()
-	for k, c := range s.codes {
-		if now.After(c.expires) {
-			delete(s.codes, k)
-		}
+	plain, err := json.Marshal(code)
+	if err != nil {
+		return "", err
 	}
-	s.codes[id] = code
-
-	return id, nil
+	return base64.RawURLEncoding.EncodeToString(aead.Seal(nil, nil, plain, codeOwner(clientID, redirectURI))), nil
 }
 
 // takeCode is single use whether or not the exchange that follows succeeds.
-func (s *Server) takeCode(id string) (pendingCode, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	code, ok := s.codes[id]
-	delete(s.codes, id)
-	if !ok || s.now().After(code.expires) {
+// shortcut: single use per node, so a swarm could accept a code once on each
+// within its minute. The PKCE verifier only the client has still guards that.
+func (s *Server) takeCode(raw, clientID, redirectURI string) (pendingCode, bool) {
+	aead, err := s.codeCipher()
+	if err != nil {
 		return pendingCode{}, false
 	}
+	sealed, err := base64.RawURLEncoding.Strict().DecodeString(raw)
+	if err != nil {
+		return pendingCode{}, false
+	}
+	plain, err := aead.Open(nil, nil, sealed, codeOwner(clientID, redirectURI))
+	if err != nil {
+		return pendingCode{}, false
+	}
+	var code pendingCode
+	now := s.now()
+	if err := json.Unmarshal(plain, &code); err != nil || now.After(code.Expires) {
+		return pendingCode{}, false
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	maps.DeleteFunc(s.used, func(_ string, expires time.Time) bool { return now.After(expires) })
+	if _, ok := s.used[string(sealed)]; ok {
+		return pendingCode{}, false
+	}
+	s.used[string(sealed)] = code.Expires
 
 	return code, true
 }
