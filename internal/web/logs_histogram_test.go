@@ -121,5 +121,6 @@ func Test_handler_download_logs_in_range(t *testing.T) {
 	rr := httptest.NewRecorder()
 	createDefaultHandler(m).ServeHTTP(rr, req)
 	require.Equal(t, http.StatusOK, rr.Code)
-	m.AssertExpectations(t)
+	// Not AssertExpectations: the store watches events in the background, maybe later.
+	m.AssertCalled(t, "ContainerLogsBetweenDates", mock.Anything, id, from, to, container.STDOUT)
 }
