@@ -34,6 +34,9 @@ service AgentService {
   rpc InspectVolume(InspectVolumeRequest) returns (InspectVolumeResponse) {}
   rpc ScaleService(ScaleServiceRequest) returns (ScaleServiceResponse) {}
   rpc UpdateService(UpdateServiceRequest) returns (UpdateServiceResponse) {}
+  // CheckServiceUpdate only asks if UpdateService could. A call of its own, so an agent
+  // too old to know it does not start the update instead.
+  rpc CheckServiceUpdate(UpdateServiceRequest) returns (UpdateServiceResponse) {}
 }
 
 message ListContainersRequest {
@@ -157,7 +160,8 @@ message ScaleServiceRequest {
 message ScaleServiceResponse {}
 
 // UpdateServiceRequest starts a swarm service's tasks again, on what its image tag
-// is now. Any host but a manager of that swarm answers FAILED_PRECONDITION.
+// is now. Any host but a manager of that swarm answers FAILED_PRECONDITION,
+// and INVALID_ARGUMENT means its stack file pins it.
 message UpdateServiceRequest {
   string id = 1;
 }

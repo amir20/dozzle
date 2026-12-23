@@ -106,7 +106,7 @@ A notification can also be shown when an update is found. It is off by default a
 Some containers have nothing to compare, and Dozzle stays quiet rather than guessing:
 
 - Images built locally, which carry no registry digest
-- References pinned to a digest, which cannot drift
+- References pinned to a digest, which cannot drift. Swarm adds a digest to every image it deploys, so a service deployed as `nginx:latest` still follows its tag. A digest in the stack file itself counts as pinned.
 - Private registries Dozzle has no [login](#private-registries) for. In Kubernetes that includes images pulled with `imagePullSecrets`, until the same secret is mounted.
 
 ### Kubernetes

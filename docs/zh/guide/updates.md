@@ -1,7 +1,7 @@
 ---
 title: 容器更新
 description: Dozzle 如何检查 Docker 容器是否有更新的镜像，并手动或按计划更新它们，失败时自动回滚，并清理旧镜像。
-sourceHash: b457e070116d
+sourceHash: ea4bd2072f17
 ---
 
 # 容器更新
@@ -107,7 +107,7 @@ services:
 有些容器没有可比较的对象，Dozzle 会保持沉默，而不是去猜：
 
 - 本地构建的镜像，它们没有仓库摘要
-- 固定到某个摘要的引用，它们不会变化
+- 固定到某个摘要的引用，它们不会变化。Swarm 会给它部署的每个镜像加上摘要，因此以 `nginx:latest` 部署的服务仍会跟随其标签。写在 stack 文件里的摘要则视为固定。
 - Dozzle 没有[登录信息](#private-registries)的私有仓库。在 Kubernetes 中，这也包括通过 `imagePullSecrets` 拉取的镜像，除非挂载了同一个 secret。
 
 ### Kubernetes

@@ -137,7 +137,7 @@ func TestMultiHostService_ScaleServiceFollowsActionLabels(t *testing.T) {
 	assert.Equal(t, []string{"svc-a=2", "svc-b=3"}, manager.scaled)
 }
 
-func (s *scalerService) UpdateService(_ context.Context, id string) error {
+func (s *scalerService) UpdateService(_ context.Context, id string, _ bool) error {
 	s.scaled = append(s.scaled, "update "+id)
 	return s.err
 }
@@ -150,6 +150,6 @@ func TestMultiHostService_UpdateServiceFindsAManager(t *testing.T) {
 		"plain":   &containersService{},
 	}), time.Second)
 
-	assert.NoError(t, service.UpdateService(t.Context(), "svc-a"))
+	assert.NoError(t, service.UpdateService(t.Context(), "svc-a", false))
 	assert.Equal(t, []string{"update svc-a"}, manager.scaled)
 }

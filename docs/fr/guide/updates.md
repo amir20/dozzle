@@ -1,7 +1,7 @@
 ---
 title: Mises à jour des conteneurs
 description: Comment Dozzle détecte les images plus récentes de vos conteneurs Docker et les met à jour à la main ou selon un planning, avec restauration automatique et nettoyage des anciennes images.
-sourceHash: b457e070116d
+sourceHash: ea4bd2072f17
 ---
 
 # Mises à jour des conteneurs
@@ -107,7 +107,7 @@ Une notification peut aussi être affichée quand une mise à jour est trouvée.
 Certains conteneurs n'ont rien à comparer, et Dozzle reste silencieux plutôt que de deviner :
 
 - Les images construites localement, qui n'ont pas d'empreinte de registre
-- Les références figées sur une empreinte, qui ne peuvent pas changer
+- Les références figées sur une empreinte, qui ne peuvent pas changer. Swarm ajoute un digest à chaque image qu'il déploie, donc un service déployé avec `nginx:latest` suit toujours son tag. Un digest dans le fichier de stack lui-même compte comme épinglé.
 - Les registres privés pour lesquels Dozzle n'a pas d'[identifiants](#private-registries). Dans Kubernetes, cela inclut les images récupérées avec `imagePullSecrets`, tant que le même secret n'est pas monté.
 
 ### Kubernetes

@@ -14,6 +14,7 @@ import (
 	"github.com/amir20/dozzle/internal/analytics"
 	"github.com/amir20/dozzle/internal/config"
 	"github.com/amir20/dozzle/internal/container"
+	"github.com/amir20/dozzle/internal/container/docker/swap"
 	"github.com/amir20/dozzle/internal/imagecheck"
 	"github.com/amir20/dozzle/internal/selfupdate"
 	"github.com/amir20/dozzle/internal/updatepolicy"
@@ -90,7 +91,7 @@ func inspectSelf(ctx context.Context, hostService HostService, id string) (selfI
 		self := selfImage{ImageID: inspect.Image}
 		if inspect.Config != nil {
 			self.Labels = inspect.Config.Labels
-			self.Ref = selfupdate.SelfRef(inspect.Config)
+			self.Ref = swap.ImageRef(inspect.Config)
 			self.Swarm = selfupdate.SwarmTask(inspect.Config.Labels)
 			if self.Swarm {
 				self.ServiceID = selfupdate.SwarmServiceID(inspect.Config.Labels)

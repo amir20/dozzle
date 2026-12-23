@@ -145,8 +145,8 @@ func (a *service) ScaleService(ctx context.Context, id string, replicas uint64) 
 	return a.client.ScaleService(ctx, id, replicas)
 }
 
-func (a *service) UpdateService(ctx context.Context, id string) error {
-	return a.client.UpdateService(ctx, id)
+func (a *service) UpdateService(ctx context.Context, id string, check bool) error {
+	return a.client.UpdateService(ctx, id, check)
 }
 
 func (a *service) InspectNetwork(ctx context.Context, name string) (container.Network, error) {

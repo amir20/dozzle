@@ -1,7 +1,7 @@
 ---
 title: Container-Updates
 description: Wie Dozzle Docker-Container auf neuere Images prüft und sie von Hand oder nach Zeitplan aktualisiert, mit automatischem Zurückrollen und Aufräumen alter Images.
-sourceHash: b457e070116d
+sourceHash: ea4bd2072f17
 ---
 
 # Container-Updates
@@ -107,7 +107,7 @@ Bei einem gefundenen Update kann auch eine Benachrichtigung erscheinen. Sie ist 
 Bei manchen Containern gibt es nichts zu vergleichen, und Dozzle bleibt still statt zu raten:
 
 - Lokal gebaute Images, die keinen Registry-Digest tragen
-- Referenzen, die auf einen Digest gepinnt sind und sich daher nicht verändern können
+- Referenzen, die auf einen Digest gepinnt sind und sich daher nicht verändern können. Swarm hängt an jedes bereitgestellte Image einen Digest an, deshalb folgt ein als `nginx:latest` bereitgestellter Service weiterhin seinem Tag. Ein Digest in der Stack-Datei selbst gilt als gepinnt.
 - Private Registries, für die Dozzle keine [Zugangsdaten](#private-registries) hat. In Kubernetes gilt das auch für Images, die über `imagePullSecrets` geladen werden, solange dasselbe Secret nicht gemountet ist.
 
 ### Kubernetes

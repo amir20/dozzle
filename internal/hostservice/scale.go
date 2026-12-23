@@ -54,10 +54,10 @@ func (m *MultiHostService) ScaleService(ctx context.Context, name string, replic
 
 // UpdateService asks hosts in the same order as ScaleService. The caller has
 // checked that the user may update one of the service's tasks.
-func (m *MultiHostService) UpdateService(ctx context.Context, id string) error {
+func (m *MultiHostService) UpdateService(ctx context.Context, id string, check bool) error {
 	return m.onAManager(func(client container.ClientService) error {
 		if updater, ok := client.(container.ServiceUpdater); ok {
-			return updater.UpdateService(ctx, id)
+			return updater.UpdateService(ctx, id, check)
 		}
 		return container.ErrNotSwarmManager
 	})

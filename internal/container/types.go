@@ -457,6 +457,9 @@ var (
 	// ErrServiceNotReplicated refuses to scale a global service, which runs
 	// one task per node and has no replica count.
 	ErrServiceNotReplicated = errors.New("only a replicated service can be scaled")
+	// ErrServicePinned refuses to update a service whose stack file names a digest: the
+	// next deploy would undo it.
+	ErrServicePinned = errors.New("the stack file pins this service to a digest, change it there")
 )
 
 // DigestOf is the sha256:... part of a repo@sha256:... reference, or ref

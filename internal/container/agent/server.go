@@ -430,11 +430,20 @@ func (s *server) UpdateService(ctx context.Context, req *pb.UpdateServiceRequest
 	if s.restrictions.DisableActions {
 		return nil, errActionsDisabled
 	}
+	return s.updateService(ctx, req.Id, false)
+}
+
+// CheckServiceUpdate changes nothing, so it answers with actions off too.
+func (s *server) CheckServiceUpdate(ctx context.Context, req *pb.UpdateServiceRequest) (*pb.UpdateServiceResponse, error) {
+	return s.updateService(ctx, req.Id, true)
+}
+
+func (s *server) updateService(ctx context.Context, id string, check bool) (*pb.UpdateServiceResponse, error) {
 	updater, ok := s.service.(container.ServiceUpdater)
 	if !ok {
 		return nil, status.Error(codes.FailedPrecondition, container.ErrNotSwarmManager.Error())
 	}
-	if err := updater.UpdateService(ctx, req.Id); err != nil {
+	if err := updater.UpdateService(ctx, id, check); err != nil {
 		return nil, updateError(err)
 	}
 	return &pb.UpdateServiceResponse{}, nil
@@ -444,6 +453,9 @@ func (s *server) UpdateService(ctx context.Context, req *pb.UpdateServiceRequest
 func updateError(err error) error {
 	if errors.Is(err, container.ErrNotSwarmManager) {
 		return status.Error(codes.FailedPrecondition, err.Error())
+	}
+	if errors.Is(err, container.ErrServicePinned) {
+		return status.Error(codes.InvalidArgument, err.Error())
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		// As a plain timeout it would read as a host that did not answer, and another

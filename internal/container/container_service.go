@@ -131,7 +131,7 @@ func (c *ContainerService) updateOnAManager(ctx context.Context, progress chan<-
 	defer cancel()
 	err := ErrNotSwarmManager
 	if c.Services != nil {
-		err = c.Services.UpdateService(ctx, c.Container.Labels[SwarmServiceIDLabel])
+		err = c.Services.UpdateService(ctx, c.Container.Labels[SwarmServiceIDLabel], false)
 	}
 	if err != nil {
 		err = fmt.Errorf("service update failed: %w", err)
@@ -182,7 +182,15 @@ func (c *ContainerService) recorded(ctx context.Context, source string, progress
 }
 
 func (c *ContainerService) CheckImageUpdate(ctx context.Context, force bool) (imagecheck.Result, error) {
-	return c.clientService.CheckImageUpdate(ctx, c.Container, force)
+	result, err := c.clientService.CheckImageUpdate(ctx, c.Container, force)
+	// A swarm task's image reads the same whether swarm added the digest or the stack
+	// file has it. Only a manager knows.
+	if id := c.Container.Labels[SwarmServiceIDLabel]; err == nil && result.UpdateAvailable() && id != "" && c.Services != nil {
+		if errors.Is(c.Services.UpdateService(ctx, id, true), ErrServicePinned) {
+			result.Status = imagecheck.StatusPinned
+		}
+	}
+	return result, err
 }
 
 func (c *ContainerService) Attach(ctx context.Context, events ExecEventReader, stdout io.Writer) error {
