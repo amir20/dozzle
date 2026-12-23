@@ -1,8 +1,8 @@
 package k8s
 
 import (
+	"cmp"
 	"context"
-	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -11,7 +11,6 @@ import (
 
 	"github.com/puzpuzpuz/xsync/v4"
 	"github.com/rs/zerolog/log"
-	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	metricsv1beta1 "k8s.io/metrics/pkg/apis/metrics/v1beta1"
 	metricsclient "k8s.io/metrics/pkg/client/clientset/versioned"
@@ -30,7 +29,9 @@ type StatsCollector struct {
 	labels         container.ContainerLabels
 	// memoryLimits is what each container's memory percent is measured against: its
 	// own limit, or its node's capacity without one, as Docker does. The metrics API
-	// carries usage only, so pods and nodes are listed again every limitsRefresh.
+	// carries usage only, so they are read again every limitsRefresh: the containers from
+	// the store, the nodes from the API server.
+	containers      func(context.Context, container.ContainerLabels) ([]container.Container, error)
 	memoryLimits    map[string]float64
 	limitsRefreshed time.Time
 
@@ -168,31 +169,18 @@ func (sc *StatsCollector) refreshMemoryLimits(ctx context.Context) {
 		nodeMemory[node.Name] = node.Status.Capacity.Memory().AsApproximateFloat64()
 	}
 
-	var pods []corev1.Pod
-	for _, namespace := range sc.client.namespace {
-		list, err := sc.client.Clientset.CoreV1().Pods(namespace).List(ctx, metav1.ListOptions{
-			LabelSelector:   sc.client.labelSelector,
-			ResourceVersion: "0",
-		})
-		if err != nil {
-			log.Debug().Err(err).Str("namespace", namespace).Msg("could not list pods for memory limits")
-			return
-		}
-		pods = append(pods, list.Items...)
+	containers, err := sc.containers(ctx, nil)
+	if err != nil {
+		log.Debug().Err(err).Msg("could not list containers for memory limits")
+		return
 	}
-	sc.memoryLimits = memoryLimits(pods, nodeMemory)
+	sc.memoryLimits = memoryLimits(containers, nodeMemory)
 }
 
-func memoryLimits(pods []corev1.Pod, nodeMemory map[string]float64) map[string]float64 {
-	limits := make(map[string]float64)
-	for _, pod := range pods {
-		for _, c := range slices.Concat(pod.Spec.InitContainers, pod.Spec.Containers) {
-			limit := c.Resources.Limits.Memory().AsApproximateFloat64()
-			if limit == 0 {
-				limit = nodeMemory[pod.Spec.NodeName]
-			}
-			limits[pod.Namespace+":"+pod.Name+":"+c.Name] = limit
-		}
+func memoryLimits(containers []container.Container, nodeMemory map[string]float64) map[string]float64 {
+	limits := make(map[string]float64, len(containers))
+	for _, c := range containers {
+		limits[c.ID] = cmp.Or(float64(c.MemoryLimit), nodeMemory[c.Host])
 	}
 	return limits
 }

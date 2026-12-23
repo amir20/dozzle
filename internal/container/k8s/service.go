@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"slices"
-	"sync"
 
 	"github.com/rs/zerolog/log"
 
@@ -31,12 +30,15 @@ func NewService(client *Client, labels container.ContainerLabels) *Service {
 	if err != nil {
 		log.Fatal().Err(err).Msg("Could not create k8s stats collector")
 	}
-	return &Service{
+	service := &Service{
 		client:     client,
 		store:      container.NewStore(context.Background(), client, statsCollector, labels),
 		histograms: histogram.NewCounter(),
 		checker:    imagecheck.Shared(),
 	}
+	// The collector only runs once somebody subscribes through the service.
+	statsCollector.containers = service.store.ListContainers
+	return service
 }
 
 // Client returns the underlying k8s client.
@@ -126,9 +128,16 @@ func (k *Service) StreamLogs(ctx context.Context, c container.Container, from ti
 		return err
 	}
 	logs := NewLogReader(reader)
+	wait, reached, opened := reopenWait, time.Time{}, time.Now()
 	logs.reopen = func(last time.Time) io.Reader {
 		reader.Close()
-		for wait := reopenWait; k.stillRunning(ctx, c, wait); wait = container.NextBackoff(wait, 30*time.Second) {
+		// A stream that ends at once with nothing new backs off like one that won't open.
+		// One that was only quiet does not: a crash during the wait loses its last lines.
+		if last.After(reached) || time.Since(opened) > time.Minute {
+			wait, reached = reopenWait, last
+		}
+		for k.stillRunning(ctx, c, wait) {
+			wait = container.NextBackoff(wait, 30*time.Second)
 			// Asked for directly: after an outage the store can still show the old run,
 			// and the logs would be the next one's.
 			now, err := k.client.FindContainer(ctx, c.ID)
@@ -143,6 +152,7 @@ func (k *Service) StreamLogs(ctx context.Context, c container.Container, from ti
 				}
 			}
 			if err == nil {
+				opened = time.Now()
 				return reader
 			}
 			log.Debug().Err(err).Str("container", c.Name).Msg("could not reopen log stream, retrying")
@@ -239,99 +249,13 @@ func (k *Service) RollbackContainer(ctx context.Context, c container.Container, 
 }
 
 func (k *Service) Attach(ctx context.Context, c container.Container, events container.ExecEventReader, stdout io.Writer) error {
-	cancelCtx, cancel := context.WithCancel(ctx)
-	session, err := k.client.ContainerAttach(cancelCtx, c.ID)
-	if err != nil {
-		cancel()
-		return err
-	}
-
-	var wg sync.WaitGroup
-
-	wg.Go(func() {
-		defer session.Writer.Close()
-		defer cancel()
-
-	loop:
-		for {
-			event, err := events.ReadEvent()
-			if err != nil {
-				if err != io.EOF {
-					log.Error().Err(err).Msg("error reading event")
-				}
-				break
-			}
-
-			switch event.Type {
-			case "userinput":
-				if _, err := session.Writer.Write([]byte(event.Data)); err != nil {
-					log.Error().Err(err).Msg("error writing to container")
-					break loop
-				}
-			case "resize":
-				if err := session.Resize(event.Width, event.Height); err != nil {
-					log.Error().Err(err).Msg("error resizing terminal")
-				}
-			}
-		}
-	})
-
-	wg.Go(func() {
-		defer cancel()
-		if _, err := io.Copy(stdout, session.Reader); err != nil {
-			log.Error().Err(err).Msg("error copying stdout")
-		}
-	})
-
-	wg.Wait()
-	return nil
+	return container.RunSession(ctx, func(ctx context.Context) (*container.ExecSession, error) {
+		return k.client.ContainerAttach(ctx, c.ID)
+	}, events, container.CopyRaw(stdout))
 }
 
 func (k *Service) Exec(ctx context.Context, c container.Container, cmd []string, events container.ExecEventReader, stdout io.Writer) error {
-	cancelCtx, cancel := context.WithCancel(ctx)
-	session, err := k.client.ContainerExec(cancelCtx, c.ID, cmd)
-	if err != nil {
-		cancel()
-		return err
-	}
-
-	var wg sync.WaitGroup
-
-	wg.Go(func() {
-		defer session.Writer.Close()
-		defer cancel()
-
-	loop:
-		for {
-			event, err := events.ReadEvent()
-			if err != nil {
-				if err != io.EOF {
-					log.Error().Err(err).Msg("error reading event")
-				}
-				break
-			}
-
-			switch event.Type {
-			case "userinput":
-				if _, err := session.Writer.Write([]byte(event.Data)); err != nil {
-					log.Error().Err(err).Msg("error writing to container")
-					break loop
-				}
-			case "resize":
-				if err := session.Resize(event.Width, event.Height); err != nil {
-					log.Error().Err(err).Msg("error resizing terminal")
-				}
-			}
-		}
-	})
-
-	wg.Go(func() {
-		defer cancel()
-		if _, err := io.Copy(stdout, session.Reader); err != nil {
-			log.Error().Err(err).Msg("error copying stdout")
-		}
-	})
-
-	wg.Wait()
-	return nil
+	return container.RunSession(ctx, func(ctx context.Context) (*container.ExecSession, error) {
+		return k.client.ContainerExec(ctx, c.ID, cmd)
+	}, events, container.CopyRaw(stdout))
 }

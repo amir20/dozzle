@@ -30,6 +30,20 @@ test-ci: fake-assets certs
 int:
     docker compose up --build --force-recreate --exit-code-from playwright
 
+# Check that a pod's logs reach Dozzle Cloud from a real cluster, with only the chart's permissions
+int-k8s: fake-assets certs
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export KUBECONFIG="$(mktemp)"
+    trap 'kind delete cluster --name dozzle-int; rm -f "$KUBECONFIG"' EXIT
+    kind create cluster --name dozzle-int --wait 120s
+    helm template dozzle charts/dozzle --show-only templates/rbac.yaml | kubectl apply -f -
+    kubectl run hello --image=busybox:1.37 -- sh -c 'while true; do echo hello from the pod; sleep 1; done'
+    kubectl wait --for=condition=Ready pod/hello --timeout=120s
+    kubectl config set-credentials dozzle --token="$(kubectl create token dozzle)"
+    kubectl config set-context --current --user=dozzle
+    go test -tags k8s_int -count 1 -timeout 2m -run TestK8sInt ./internal/cli
+
 # Generate certificates, protobuf code and TypeScript types
 generate: certs
     #!/usr/bin/env bash

@@ -97,6 +97,21 @@ jobs:
       - name: Run Go Tests
         run: just test-ci
 
+  # The other Go tests fake the Kubernetes API, and passed while Cloud got no pod logs.
+  k8s-int-test:
+    name: Kubernetes Integration Test
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false # go-test owns the key, see staticcheck
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+      # kind, kubectl and helm ship on the ubuntu runner image
+      - run: just int-k8s
+
   staticcheck:
     name: Go Staticcheck
     runs-on: ubuntu-latest
