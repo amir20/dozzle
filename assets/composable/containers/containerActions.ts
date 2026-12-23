@@ -73,6 +73,16 @@ export async function readUpdateProgress<T = UpdateProgress>(response: Response,
   }
 }
 
+// On k8s a restart deletes the whole pod, so the dialog names everything in it.
+function podSiblings(container: Container): Container[] {
+  if (config.mode !== "k8s") return [];
+  const pod = container.id.slice(0, container.id.lastIndexOf(":") + 1);
+  // A finished init container has nothing left to stop.
+  return useContainerStore().containers.filter(
+    (c) => c.id.startsWith(pod) && c.id !== container.id && (c.state === "running" || c.state === "restarting"),
+  );
+}
+
 export const useContainerActions = (container: Ref<Container>) => {
   const { showToast, updateToast, removeToast } = useToast();
   const { t } = useI18n();
@@ -211,7 +221,7 @@ export const useContainerActions = (container: Ref<Container>) => {
   const pending = shallowRef<BulkPlan>();
   function ask(action: "stop" | "restart", event?: MouseEvent) {
     if (event?.shiftKey) return actionHandler(action);
-    pending.value = { action, targets: [container.value], skippedSelf: false };
+    pending.value = { action, targets: [container.value, ...podSiblings(container.value)], skippedSelf: false };
   }
   // The container the dialog named: the view can move to another one while it is open.
   const confirm = (plan: BulkPlan) => actionHandler(plan.action, plan.targets[0]);

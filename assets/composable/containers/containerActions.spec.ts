@@ -7,10 +7,13 @@ import type { Container } from "@/models/Container";
 
 const holder = vi.hoisted(() => ({
   toasts: [] as any[],
+  containers: [] as any[],
+  config: { enableActions: true, mode: "server" },
 }));
 
+vi.mock("@/stores/container", () => ({ useContainerStore: () => ({ containers: holder.containers }) }));
 vi.mock("@/stores/config", () => ({
-  default: { enableActions: true },
+  default: holder.config,
   withBase: (path: string) => path,
 }));
 vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
@@ -219,5 +222,22 @@ describe("useContainerActions confirm", () => {
     await start();
     expect(pending.value).toBeUndefined();
     expect(fetchMock).toHaveBeenCalledWith("/api/hosts/localhost/containers/abc/actions/start", expect.anything());
+  });
+});
+
+describe("useContainerActions on Kubernetes", () => {
+  test("names every running container of the pod a restart deletes", () => {
+    const pod = (id: string, state = "running") => ({ id, state, host: "node-a" });
+    const app = pod("shop:web-1:app");
+    holder.config.mode = "k8s";
+    holder.containers = [app, pod("shop:web-1:proxy"), pod("shop:web-1:migrate", "exited"), pod("shop:web-10:app")];
+
+    const actions = effectScope().run(() => useContainerActions(shallowRef(app as unknown as Container)))!;
+    actions.ask("restart");
+    expect(actions.pending.value?.targets.map((c) => c.id)).toEqual(["shop:web-1:app", "shop:web-1:proxy"]);
+
+    holder.config.mode = "server";
+    actions.ask("restart");
+    expect(actions.pending.value?.targets).toHaveLength(1);
   });
 });

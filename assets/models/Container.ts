@@ -149,10 +149,19 @@ export const powerAction = (container: { state: ContainerState; isSwarm?: boolea
 /**
  * Whether the container can be restarted on its own. A swarm task cannot: swarm
  * replaces it the moment it stops, so starting it again leaves a duplicate the
- * orchestrator no longer manages (#5679). The host refuses one too.
+ * orchestrator no longer manages (#5679). The host refuses one too, and a pod that
+ * nothing would recreate: one with no controller, or of a finished Job.
  */
-export const canRestart = (container: { state: ContainerState; isSwarm?: boolean }) =>
-  !container.isSwarm && powerAction(container) !== undefined;
+export const canRestart = (container: {
+  state: ContainerState;
+  isSwarm?: boolean;
+  labels?: Record<string, string>;
+}) => {
+  if (container.isSwarm || powerAction(container) === undefined) return false;
+  if (!container.labels?.["@k8s.namespace"]) return true;
+  const owner = container.labels["owner.kind"];
+  return !!owner && !(owner === "Job" && isStopped(container));
+};
 
 export class GroupedContainers {
   constructor(
@@ -227,16 +236,16 @@ export class Container {
   public mountStats: Record<string, MountStat>;
 
   public readonly id: string;
-  public readonly created: Date;
+  public created: Date;
   public startedAt: Date;
   public finishedAt: Date;
-  public readonly image: string;
-  public readonly command: string;
-  public readonly host: string;
-  public readonly labels: Record<string, string>;
+  public image: string;
+  public command: string;
+  public host: string;
+  public labels: Record<string, string>;
   public state: ContainerState;
-  public readonly cpuLimit: number;
-  public readonly memoryLimit: number;
+  public cpuLimit: number;
+  public memoryLimit: number;
   public group?: string;
   public isNew: boolean;
   public ports: string[];
@@ -582,6 +591,14 @@ export class Container {
   // field missing there is gone; a re-list leaves a missing field as it was.
   public applyJSON(c: ContainerJson, { whole = false } = {}) {
     this.name = c.name;
+    // A k8s pod keeps its id when it moves to another node or gets a new image.
+    this.host = c.host ?? "";
+    this.image = c.image;
+    this.command = c.command;
+    this.labels = c.labels ?? {};
+    this.created = new Date(c.created);
+    this.cpuLimit = c.cpuLimit;
+    this.memoryLimit = c.memoryLimit;
     this.group = c.group;
     this.state = c.state;
     this.health = c.health;

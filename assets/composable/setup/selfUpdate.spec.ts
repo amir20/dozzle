@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 
+vi.mock("@/stores/container", () => ({ useContainerStore: () => ({ containers: [] }) }));
 vi.mock("@/stores/config", () => ({
   default: { base: "" },
   withBase: (path: string) => path,

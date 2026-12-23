@@ -26,6 +26,11 @@ describe("alertTargetFor", () => {
     });
   });
 
+  test("matches a pod's custom name whole", () => {
+    const labels = { "@k8s.namespace": "shop", "@k8s.workload.kind": "StatefulSet", "@k8s.workload.name": "db" };
+    expect(alertTargetFor({ name: "Main DB", labels }).expression).toContain('name == "Main DB"');
+  });
+
   test("keys a Swarm task on its service", () => {
     const target = alertTargetFor({
       name: "web_api.1.x7f3k2",

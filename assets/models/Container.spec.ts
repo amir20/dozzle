@@ -52,6 +52,15 @@ describe("powerAction and canRestart", () => {
     expect(powerAction({ state: "exited", isSwarm: true })).toBeUndefined();
     expect(canRestart({ state: "running", isSwarm: true })).toBe(false);
   });
+
+  test("a pod restarts only when something recreates it", () => {
+    const pod = (kind?: string) => ({ "@k8s.namespace": "shop", ...(kind && { "owner.kind": kind }) });
+    expect(canRestart({ state: "running", labels: pod("ReplicaSet") })).toBe(true);
+    expect(canRestart({ state: "exited", labels: pod("ReplicaSet") })).toBe(true);
+    expect(canRestart({ state: "running", labels: pod() })).toBe(false);
+    expect(canRestart({ state: "running", labels: pod("Job") })).toBe(true);
+    expect(canRestart({ state: "exited", labels: pod("Job") })).toBe(false);
+  });
 });
 
 describe("Container.namespace", () => {
@@ -696,6 +705,14 @@ describe("applyJSON", () => {
     expect(c.group).toBe("g");
     expect(c.sizeRw).toBe(42);
     expect(c.startedAt.toISOString()).toBe("2026-01-02T00:00:00.000Z");
+  });
+
+  test("follows a pod to its new node", () => {
+    const c = makeContainer();
+    c.applyJSON(json({ host: "node-b", image: "app:2", labels: { app: "web" } }));
+    expect(c.host).toBe("node-b");
+    expect(c.image).toBe("app:2");
+    expect(c.labels).toEqual({ app: "web" });
   });
 
   test("takes the ports a container got when it started, and drops them again", () => {
