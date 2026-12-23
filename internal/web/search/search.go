@@ -2,7 +2,6 @@ package search
 
 import (
 	"regexp"
-	"strings"
 
 	"github.com/amir20/dozzle/internal/container"
 )
@@ -13,7 +12,7 @@ const (
 )
 
 func ParseRegex(search string) (*regexp.Regexp, error) {
-	return CreateRegex(search, search == strings.ToLower(search))
+	return CreateRegex(search, false)
 }
 
 func Search(re *regexp.Regexp, logEvent *container.LogEvent) bool {
