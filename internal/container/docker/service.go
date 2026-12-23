@@ -77,6 +77,24 @@ type Service struct {
 	histograms *histogram.Counter
 }
 
+// swapping has the containers being updated or rolled back. Two people can start one
+// at once, in a swarm from two nodes, but it always runs here, on the container's host.
+// Not in Service: a swarm node has one for itself and one for its peers.
+var swapping sync.Map
+
+var errSwapping = errors.New("this container is already being updated")
+
+// lockSwap takes the container id, or the name, until unlock. A swap needs both: the
+// replacement has another id, and the old container another name, while the swap still
+// waits for the replacement to be healthy.
+func lockSwap(host, key string) (unlock func(), err error) {
+	key = host + "/" + key
+	if _, busy := swapping.LoadOrStore(key, true); busy {
+		return nil, errSwapping
+	}
+	return func() { swapping.Delete(key) }, nil
+}
+
 func NewService(client UpdateClient, labels container.ContainerLabels) *Service {
 	statsCollector := NewStatsCollector(client, labels)
 	return &Service{
@@ -259,6 +277,12 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, pr
 		return false, err
 	}
 
+	unlock, err := lockSwap(c.Host, c.ID)
+	if err != nil {
+		return fail(err)
+	}
+	defer unlock()
+
 	// 1. Inspect container to get full config
 	inspectResp, err := d.client.ContainerInspect(ctx, c.ID)
 	if err != nil {
@@ -267,6 +291,11 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, pr
 	if inspectResp.Config == nil {
 		return fail(fmt.Errorf("inspect failed: container has no config"))
 	}
+	unlockName, err := lockSwap(c.Host, inspectResp.Name)
+	if err != nil {
+		return fail(err)
+	}
+	defer unlockName()
 	// Checked before the pull: there is nothing to pull for a container that
 	// will not be swapped.
 	if !swap.Running(inspectResp.State) {

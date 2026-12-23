@@ -31,6 +31,12 @@ func (d *Service) RollbackContainer(ctx context.Context, c container.Container, 
 		return err
 	}
 
+	unlock, err := lockSwap(c.Host, c.ID)
+	if err != nil {
+		return fail(err)
+	}
+	defer unlock()
+
 	inspectResp, err := d.client.ContainerInspect(ctx, c.ID)
 	if err != nil {
 		return fail(fmt.Errorf("inspect failed: %w", err))
@@ -38,6 +44,11 @@ func (d *Service) RollbackContainer(ctx context.Context, c container.Container, 
 	if inspectResp.Config == nil {
 		return fail(fmt.Errorf("inspect failed: container has no config"))
 	}
+	unlockName, err := lockSwap(c.Host, inspectResp.Name)
+	if err != nil {
+		return fail(err)
+	}
+	defer unlockName()
 	if inspectResp.Config.Labels[container.SwarmServiceNameLabel] != "" || c.Labels[container.SwarmServiceNameLabel] != "" {
 		return fail(fmt.Errorf("%w for swarm services", container.ErrRollbackUnsupported))
 	}
