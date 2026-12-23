@@ -101,6 +101,7 @@ export function useBulkUpdate() {
     } finally {
       own = false;
     }
+    if (!startedAt) return release();
 
     // Already true, unless the connection was lost before the end.
     await until(() => job.value?.startedAt === startedAt && !!job.value.finishedAt).toBe(true, {
