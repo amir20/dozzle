@@ -127,6 +127,15 @@ describe("Container.storageKey", () => {
   test("combines stripped image with command", () => {
     expect(makeContainer({ image: "nginx:1.25", command: "run" }).storageKey).toBe("nginx:run");
   });
+
+  test("does not collide across images on a registry with a port", () => {
+    const a = makeContainer({ image: "localhost:5000/app:1", command: "run" });
+    const b = makeContainer({ image: "localhost:5000/db:1", command: "run" });
+    const upgraded = makeContainer({ image: "localhost:5000/app:2", command: "run" });
+    expect(a.storageKey).toBe("localhost:5000/app:run");
+    expect(b.storageKey).not.toBe(a.storageKey);
+    expect(upgraded.storageKey).toBe(a.storageKey);
+  });
 });
 
 describe("Container.hostLabel", () => {

@@ -1,3 +1,5 @@
+import { stripImageDigest } from "./image";
+
 export function formatBytes(
   bytes: number,
   { decimals = 2, short = false }: { decimals?: number; short?: boolean } = { decimals: 2, short: false },
@@ -48,9 +50,17 @@ export function formatAgo(ms: number) {
   return `-${Math.floor(seconds / 60)}m${rest ? ` ${rest}s` : ""}`;
 }
 
+/**
+ * An image reference without its tag or digest, so a key built from it survives
+ * an upgrade. Only a colon in the last path segment starts a tag: one earlier
+ * is a registry port, and splitting there made every image on
+ * `localhost:5000/...` share the key `localhost`, so their saved field
+ * visibility leaked into each other.
+ */
 export function stripVersion(label: string) {
-  const [name, _] = label.split(":");
-  return name;
+  const ref = stripImageDigest(label);
+  const tag = ref.indexOf(":", ref.lastIndexOf("/") + 1);
+  return tag === -1 ? ref : ref.slice(0, tag);
 }
 
 export function hashCode(str: string) {
