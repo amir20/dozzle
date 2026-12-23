@@ -14,11 +14,11 @@ var SupportedLogLevels map[string]struct{}
 // Canonical names (the first of each group) must match Level in assets/models/LogEntry.ts.
 // A new error or fatal alias must also pass mayBeError; TestMayBeErrorKnowsEveryAlias checks it.
 var logLevels = [][]string{
-	{"error", "err", "fail"},
+	{"error", "err", "eror", "fail"},
 	{"warn", "warning", "wrn"},
 	{"info", "inf", "information", "notice", "note"},
 	{"debug", "dbg", "dbug"},
-	{"trace", "trce", "trc", "verbose", "vrb", "ver", "vbs", "tracedebug", "heavydebug"},
+	{"trace", "trce", "verbose", "vrb", "ver", "vbs", "tracedebug", "heavydebug"},
 	{"fatal", "sev", "severe", "crit", "critical", "emerg"},
 }
 
@@ -35,9 +35,9 @@ var upperOnlyLevels = map[string]string{"LOG": "info", "PANIC": "fatal"}
 // everyday words. They only count as a level field ("severity":"ALERT"), as a
 // bracketed tag (nginx "[alert] 1#1: ...") or in a monologHeader. The short
 // names of Serilog and zerolog are here too, since Pi-hole's engine is called
-// FTL ("INFO: FTL branch: master"). They also count in a bracketedHeader and a
-// zerologHeader.
-var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal", "ftl": "fatal", "pnc": "fatal"}
+// FTL ("INFO: FTL branch: master") and TRC-20 is a token. They also count in a
+// bracketedHeader and a zerologHeader.
+var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal", "ftl": "fatal", "pnc": "fatal", "trc": "trace"}
 
 // taggedOnlyBracket matches a taggedOnlyLevels word in brackets. "[alert]" can
 // also name a component, so it is read only when nothing else on the line looks
@@ -86,7 +86,7 @@ var midLineMatchers []levelMatcher
 // singleLetterBracket matches single-letter levels in brackets, e.g. [I], [E], [W].
 // A bracket glued to an identifier is a generic or an index, not a tag: the C#
 // stack frame "at HttpClient.GetAsync[T](HttpRequest request)" is not trace.
-var singleLetterBracket = regexp.MustCompile(`\B\[([EWIDFTV])\]`)
+var singleLetterBracket = regexp.MustCompile(`(?:^|[^\w])\[([EWIDFTV])\]`)
 
 // klogPrefix matches the Kubernetes klog/glog header, where the single-letter
 // level is glued straight onto the timestamp with no separator, e.g.
@@ -110,14 +110,14 @@ var klogPrefix = regexp.MustCompile(`^([EWIDFTV])\d{4} \d{2}:\d{2}:\d{2}\.\d{6}`
 // the [<level>] tier never sees a bare tag. Requiring a digit right before the
 // level keeps prose like "[Connection error]" from matching.
 func bracketedHeader(joined string) *regexp.Regexp {
-	return regexp.MustCompile(`(?i)^\[[^\]]*\d\s+(` + joined + `|ftl|pnc)\s*\]`)
+	return regexp.MustCompile(`(?i)^\[[^\]]*\d\s+(` + joined + `|ftl|pnc|trc)\s*\]`)
 }
 
-// zerologHeader matches the two levels of zerolog's console writer that are too
+// zerologHeader matches the levels of zerolog's console writer that are too
 // ambiguous for logLevels, after its default time format:
 //
 //	7:00AM FTL cannot start
-var zerologHeader = regexp.MustCompile(`^\d{1,2}:\d{2}(?:AM|PM) (FTL|PNC)(?:\s|$)`)
+var zerologHeader = regexp.MustCompile(`^\d{1,2}:\d{2}(?:AM|PM) (FTL|PNC|TRC)(?:\s|$)`)
 
 // asteriskHeader matches the Asterisk PBX log line, where a bracketed timestamp
 // is followed by the level glued to the thread id, and to the call id when the

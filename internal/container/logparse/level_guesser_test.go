@@ -68,6 +68,7 @@ func TestGuessLogLevel(t *testing.T) {
 		{"2026-12-23 07:00:00.123 CET [58] INFO: FTL branch: master", "info"},
 		{"2026-12-23 07:00:00.123 CET [58] INFO: ########## FTL started on pihole! ##########", "info"},
 		{"payment sent via PNC bank", "unknown"},
+		{"TRC-20 token", "unknown"},
 		// Minecraft: the thread name and the level share a bracket.
 		{"[07:00:00] [Server thread/INFO]: Done (3.2s)! For help, type \"help\"", "info"},
 		{"[07:00:00] [Server thread/WARN]: Can't keep up! Is the server overloaded?", "warn"},

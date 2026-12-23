@@ -162,6 +162,8 @@ func TestGuessLevelKeys(t *testing.T) {
 	}{
 		{`{"lvl":"error","msg":"x"}`, "error"},
 		{`lvl=warn msg="log15 or go-kit"`, "warn"},
+		{`t=2026-12-23T07:00:00+0000 lvl=eror msg=log15`, "error"},
+		{`{"lvl":"eror","msg":"log15"}`, "error"},
 		{`{"levelname":"CRITICAL","message":"python"}`, "fatal"},
 		{`{"Timestamp":"2026-12-23T07:00:00Z","Level":"Information","MessageTemplate":"serilog"}`, "info"},
 		{`{"EventId":1,"LogLevel":"Error","Category":"App","Message":"dotnet"}`, "error"},

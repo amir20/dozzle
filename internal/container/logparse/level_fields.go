@@ -39,7 +39,7 @@ func guessLogLevel(logEvent *container.LogEvent) string {
 				}
 			default:
 				if s, ok := v.(string); ok {
-					return normalizeLogLevel(s)
+					return normalizeLogLevel(trimSlogOffset(s))
 				}
 				if n, ok := v.(float64); ok && key == "level" {
 					if level, ok := numericLevels[n]; ok {
@@ -69,7 +69,7 @@ func guessLogLevel(logEvent *container.LogEvent) string {
 					return level
 				}
 			default:
-				return normalizeLogLevel(v)
+				return normalizeLogLevel(trimSlogOffset(v))
 			}
 		}
 
@@ -192,15 +192,21 @@ func mongoLevel(fields container.Fields[any]) string {
 	return level
 }
 
+// trimSlogOffset drops the offset Go's slog writes for a level between its
+// named ones: "DEBUG-4", "INFO+2". Only for level fields: in text, "error-404"
+// is more than a level.
+func trimSlogOffset(level string) string {
+	if i := strings.IndexAny(level, "+-"); i > 0 {
+		if _, err := strconv.Atoi(level[i:]); err == nil {
+			return level[:i]
+		}
+	}
+	return level
+}
+
 func normalizeLogLevel(level string) string {
 	level = container.StripANSI(level)
 	level = strings.ToLower(level)
-	// Go's slog writes a level between its named ones as an offset: "DEBUG-4", "INFO+2".
-	if i := strings.IndexAny(level, "+-"); i > 0 {
-		if _, err := strconv.Atoi(level[i:]); err == nil {
-			level = level[:i]
-		}
-	}
 	if canonical, ok := aliasToCanonical[level]; ok {
 		return canonical
 	}

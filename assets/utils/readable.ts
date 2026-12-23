@@ -28,7 +28,17 @@ export interface FoldRun {
 
 /** Fields that repeat what the row already shows: its timestamp and its level marker. */
 export const TIME_KEYS = ["time", "ts", "timestamp", "@timestamp", "t"];
-export const LEVEL_KEYS = ["level", "lvl", "severity", "log.level"];
+export const LEVEL_KEYS = [
+  "level",
+  "lvl",
+  "severity",
+  "log.level",
+  "levelname",
+  "Level",
+  "LogLevel",
+  "log_level",
+  "loglevel",
+];
 
 export interface Reading {
   title?: string;

@@ -42,6 +42,11 @@ func Test_parsePrefixedJSON(t *testing.T) {
 			want:    `{"msg":"Alert","rule":"cpu"}`,
 		},
 		{
+			name:    "a level glued to a number is a message",
+			message: "error-404 {\"a\": 1}",
+			want:    `{"level":"error","msg":"error-404","a":1}`,
+		},
+		{
 			name:    "space separated prefix still yields a level",
 			message: "INFO request done {\"status\": 200}",
 			want:    `{"level":"info","msg":"INFO request done","status":200}`,

@@ -43,6 +43,7 @@ you have a real line for, and change nothing else.
       case, so it must not be an everyday word. One that is goes in `upperOnlyLevels`
       ("LOG") or `taggedOnlyLevels` ("alert").
    2. A new JSON or logfmt key: add it to the end of `levelKeys`. The order is the priority.
+      Add it to `LEVEL_KEYS` in `assets/utils/readable.ts` too.
    3. A new line shape: add a header matcher to tier 1, like `asteriskHeader` or
       `monologHeader`. Anchor it with `^`, require the part that makes the format
       unmistakable (a bracketed timestamp, a thread id), and put a sample line in its comment.
