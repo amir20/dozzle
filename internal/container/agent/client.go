@@ -562,7 +562,11 @@ func (c *Client) ScaleService(ctx context.Context, id string, replicas uint64) e
 }
 
 func (c *Client) UpdateService(ctx context.Context, id string, check bool) error {
-	_, err := c.client.UpdateService(ctx, &pb.UpdateServiceRequest{Id: id, Check: check})
+	call := c.client.UpdateService
+	if check {
+		call = c.client.CheckServiceUpdate
+	}
+	_, err := call(ctx, &pb.UpdateServiceRequest{Id: id})
 	if status.Code(err) == codes.InvalidArgument {
 		return container.ErrServicePinned
 	}

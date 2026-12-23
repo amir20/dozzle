@@ -1317,11 +1317,10 @@ func (*ScaleServiceResponse) Descriptor() ([]byte, []int) {
 
 // UpdateServiceRequest starts a swarm service's tasks again, on what its image tag
 // is now. Any host but a manager of that swarm answers FAILED_PRECONDITION,
-// and INVALID_ARGUMENT means its stack file pins it. check only asks if it could.
+// and INVALID_ARGUMENT means its stack file pins it.
 type UpdateServiceRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Check         bool                   `protobuf:"varint,2,opt,name=check,proto3" json:"check,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1361,13 +1360,6 @@ func (x *UpdateServiceRequest) GetId() string {
 		return x.Id
 	}
 	return ""
-}
-
-func (x *UpdateServiceRequest) GetCheck() bool {
-	if x != nil {
-		return x.Check
-	}
-	return false
 }
 
 type UpdateServiceResponse struct {
@@ -3371,10 +3363,9 @@ const file_rpc_proto_rawDesc = "" +
 	"\x13ScaleServiceRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\breplicas\x18\x02 \x01(\x04R\breplicas\"\x16\n" +
-	"\x14ScaleServiceResponse\"<\n" +
+	"\x14ScaleServiceResponse\"&\n" +
 	"\x14UpdateServiceRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
-	"\x05check\x18\x02 \x01(\bR\x05check\"\x17\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x17\n" +
 	"\x15UpdateServiceResponse\"+\n" +
 	"\x15InspectNetworkRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\xf4\x01\n" +
@@ -3521,7 +3512,7 @@ const file_rpc_proto_rawDesc = "" +
 	"\x06errors\x18\x02 \x03(\rR\x06errors\x12<\n" +
 	"\vscannedFrom\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vscannedFrom\x122\n" +
 	"\x06before\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x06before\x120\n" +
-	"\x05after\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x05after2\x83\x12\n" +
+	"\x05after\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x05after2\xdc\x12\n" +
 	"\fAgentService\x12U\n" +
 	"\x0eListContainers\x12\x1f.protobuf.ListContainersRequest\x1a .protobuf.ListContainersResponse\"\x00\x12R\n" +
 	"\rFindContainer\x12\x1e.protobuf.FindContainerRequest\x1a\x1f.protobuf.FindContainerResponse\"\x00\x12K\n" +
@@ -3549,7 +3540,8 @@ const file_rpc_proto_rawDesc = "" +
 	"\x0eInspectNetwork\x12\x1f.protobuf.InspectNetworkRequest\x1a .protobuf.InspectNetworkResponse\"\x00\x12R\n" +
 	"\rInspectVolume\x12\x1e.protobuf.InspectVolumeRequest\x1a\x1f.protobuf.InspectVolumeResponse\"\x00\x12O\n" +
 	"\fScaleService\x12\x1d.protobuf.ScaleServiceRequest\x1a\x1e.protobuf.ScaleServiceResponse\"\x00\x12R\n" +
-	"\rUpdateService\x12\x1e.protobuf.UpdateServiceRequest\x1a\x1f.protobuf.UpdateServiceResponse\"\x00B\x1dZ\x1binternal/container/agent/pbb\x06proto3"
+	"\rUpdateService\x12\x1e.protobuf.UpdateServiceRequest\x1a\x1f.protobuf.UpdateServiceResponse\"\x00\x12W\n" +
+	"\x12CheckServiceUpdate\x12\x1e.protobuf.UpdateServiceRequest\x1a\x1f.protobuf.UpdateServiceResponse\"\x00B\x1dZ\x1binternal/container/agent/pbb\x06proto3"
 
 var (
 	file_rpc_proto_rawDescOnce sync.Once
@@ -3711,34 +3703,36 @@ var file_rpc_proto_depIdxs = []int32{
 	33, // 66: protobuf.AgentService.InspectVolume:input_type -> protobuf.InspectVolumeRequest
 	25, // 67: protobuf.AgentService.ScaleService:input_type -> protobuf.ScaleServiceRequest
 	27, // 68: protobuf.AgentService.UpdateService:input_type -> protobuf.UpdateServiceRequest
-	2,  // 69: protobuf.AgentService.ListContainers:output_type -> protobuf.ListContainersResponse
-	4,  // 70: protobuf.AgentService.FindContainer:output_type -> protobuf.FindContainerResponse
-	6,  // 71: protobuf.AgentService.StreamLogs:output_type -> protobuf.StreamLogsResponse
-	6,  // 72: protobuf.AgentService.LogsBetweenDates:output_type -> protobuf.StreamLogsResponse
-	9,  // 73: protobuf.AgentService.StreamRawBytes:output_type -> protobuf.StreamRawBytesResponse
-	11, // 74: protobuf.AgentService.StreamEvents:output_type -> protobuf.StreamEventsResponse
-	13, // 75: protobuf.AgentService.StreamStats:output_type -> protobuf.StreamStatsResponse
-	17, // 76: protobuf.AgentService.StreamContainerStarted:output_type -> protobuf.StreamContainerStartedResponse
-	15, // 77: protobuf.AgentService.HostInfo:output_type -> protobuf.HostInfoResponse
-	19, // 78: protobuf.AgentService.ContainerAction:output_type -> protobuf.ContainerActionResponse
-	42, // 79: protobuf.AgentService.UpdateContainer:output_type -> protobuf.UpdateContainerProgress
-	42, // 80: protobuf.AgentService.RollbackContainer:output_type -> protobuf.UpdateContainerProgress
-	45, // 81: protobuf.AgentService.CheckImageUpdate:output_type -> protobuf.CheckImageUpdateResponse
-	48, // 82: protobuf.AgentService.ContainerExec:output_type -> protobuf.ContainerExecResponse
-	50, // 83: protobuf.AgentService.ContainerAttach:output_type -> protobuf.ContainerAttachResponse
-	52, // 84: protobuf.AgentService.UpdateNotificationConfig:output_type -> protobuf.UpdateNotificationConfigResponse
-	54, // 85: protobuf.AgentService.UpdateCloudConfig:output_type -> protobuf.UpdateCloudConfigResponse
-	56, // 86: protobuf.AgentService.GetNotificationStats:output_type -> protobuf.GetNotificationStatsResponse
-	58, // 87: protobuf.AgentService.LogHistogram:output_type -> protobuf.LogHistogramResponse
-	21, // 88: protobuf.AgentService.PruneHost:output_type -> protobuf.PruneHostResponse
-	37, // 89: protobuf.AgentService.ListReclaimable:output_type -> protobuf.ListReclaimableResponse
-	24, // 90: protobuf.AgentService.HealthLog:output_type -> protobuf.HealthLogResponse
-	30, // 91: protobuf.AgentService.InspectNetwork:output_type -> protobuf.InspectNetworkResponse
-	34, // 92: protobuf.AgentService.InspectVolume:output_type -> protobuf.InspectVolumeResponse
-	26, // 93: protobuf.AgentService.ScaleService:output_type -> protobuf.ScaleServiceResponse
-	28, // 94: protobuf.AgentService.UpdateService:output_type -> protobuf.UpdateServiceResponse
-	69, // [69:95] is the sub-list for method output_type
-	43, // [43:69] is the sub-list for method input_type
+	27, // 69: protobuf.AgentService.CheckServiceUpdate:input_type -> protobuf.UpdateServiceRequest
+	2,  // 70: protobuf.AgentService.ListContainers:output_type -> protobuf.ListContainersResponse
+	4,  // 71: protobuf.AgentService.FindContainer:output_type -> protobuf.FindContainerResponse
+	6,  // 72: protobuf.AgentService.StreamLogs:output_type -> protobuf.StreamLogsResponse
+	6,  // 73: protobuf.AgentService.LogsBetweenDates:output_type -> protobuf.StreamLogsResponse
+	9,  // 74: protobuf.AgentService.StreamRawBytes:output_type -> protobuf.StreamRawBytesResponse
+	11, // 75: protobuf.AgentService.StreamEvents:output_type -> protobuf.StreamEventsResponse
+	13, // 76: protobuf.AgentService.StreamStats:output_type -> protobuf.StreamStatsResponse
+	17, // 77: protobuf.AgentService.StreamContainerStarted:output_type -> protobuf.StreamContainerStartedResponse
+	15, // 78: protobuf.AgentService.HostInfo:output_type -> protobuf.HostInfoResponse
+	19, // 79: protobuf.AgentService.ContainerAction:output_type -> protobuf.ContainerActionResponse
+	42, // 80: protobuf.AgentService.UpdateContainer:output_type -> protobuf.UpdateContainerProgress
+	42, // 81: protobuf.AgentService.RollbackContainer:output_type -> protobuf.UpdateContainerProgress
+	45, // 82: protobuf.AgentService.CheckImageUpdate:output_type -> protobuf.CheckImageUpdateResponse
+	48, // 83: protobuf.AgentService.ContainerExec:output_type -> protobuf.ContainerExecResponse
+	50, // 84: protobuf.AgentService.ContainerAttach:output_type -> protobuf.ContainerAttachResponse
+	52, // 85: protobuf.AgentService.UpdateNotificationConfig:output_type -> protobuf.UpdateNotificationConfigResponse
+	54, // 86: protobuf.AgentService.UpdateCloudConfig:output_type -> protobuf.UpdateCloudConfigResponse
+	56, // 87: protobuf.AgentService.GetNotificationStats:output_type -> protobuf.GetNotificationStatsResponse
+	58, // 88: protobuf.AgentService.LogHistogram:output_type -> protobuf.LogHistogramResponse
+	21, // 89: protobuf.AgentService.PruneHost:output_type -> protobuf.PruneHostResponse
+	37, // 90: protobuf.AgentService.ListReclaimable:output_type -> protobuf.ListReclaimableResponse
+	24, // 91: protobuf.AgentService.HealthLog:output_type -> protobuf.HealthLogResponse
+	30, // 92: protobuf.AgentService.InspectNetwork:output_type -> protobuf.InspectNetworkResponse
+	34, // 93: protobuf.AgentService.InspectVolume:output_type -> protobuf.InspectVolumeResponse
+	26, // 94: protobuf.AgentService.ScaleService:output_type -> protobuf.ScaleServiceResponse
+	28, // 95: protobuf.AgentService.UpdateService:output_type -> protobuf.UpdateServiceResponse
+	28, // 96: protobuf.AgentService.CheckServiceUpdate:output_type -> protobuf.UpdateServiceResponse
+	70, // [70:97] is the sub-list for method output_type
+	43, // [43:70] is the sub-list for method input_type
 	43, // [43:43] is the sub-list for extension type_name
 	43, // [43:43] is the sub-list for extension extendee
 	0,  // [0:43] is the sub-list for field type_name
