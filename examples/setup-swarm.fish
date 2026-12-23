@@ -10,7 +10,7 @@ docker network create --driver bridge swarm-net
 
 # A local Dozzle Cloud, if one runs, joins the network. Dev only.
 set CLOUD_IP 127.0.0.1
-if docker network connect swarm-net doligence-api-1 2>/dev/null
+if test "$(docker inspect -f '{{.State.Running}}' doligence-api-1 2>/dev/null)" = true; and docker network connect swarm-net doligence-api-1 2>/dev/null
     set CLOUD_IP (docker inspect -f '{{(index .NetworkSettings.Networks "swarm-net").IPAddress}}' doligence-api-1)
     echo "☁️ Local Dozzle Cloud found at $CLOUD_IP"
 end
