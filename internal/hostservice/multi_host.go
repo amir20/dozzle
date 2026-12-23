@@ -919,18 +919,19 @@ func (m *MultiHostService) findDestination(was notification.DispatcherConfig) (i
 		return was.ID, true
 	}
 	all := m.notificationManager.Dispatchers()
-	i := slices.IndexFunc(all, func(d notification.DispatcherConfig) bool {
-		return d.ID == was.ID && d.Type == was.Type && (d.Name == was.Name || d.URL == was.URL)
-	})
-	if i < 0 {
-		i = slices.IndexFunc(all, func(d notification.DispatcherConfig) bool {
-			return d.Type == was.Type && d.Name == was.Name && d.URL == was.URL
-		})
+	// The name comes last: two people can both call theirs Slack.
+	for _, same := range []func(d notification.DispatcherConfig) bool{
+		func(d notification.DispatcherConfig) bool { return d.ID == was.ID && d.URL == was.URL },
+		func(d notification.DispatcherConfig) bool { return d.Name == was.Name && d.URL == was.URL },
+		func(d notification.DispatcherConfig) bool { return d.ID == was.ID && d.Name == was.Name },
+	} {
+		for _, d := range all {
+			if d.Type == was.Type && same(d) {
+				return d.ID, true
+			}
+		}
 	}
-	if i < 0 {
-		return 0, false
-	}
-	return all[i].ID, true
+	return 0, false
 }
 
 // RemoveSubscription removes a subscription from local manager and broadcasts to agents

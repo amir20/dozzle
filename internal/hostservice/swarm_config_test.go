@@ -673,3 +673,29 @@ func TestSwarm_RuleAddedAgainKeepsAChangedDestination(t *testing.T) {
 		assert.Equal(t, 2, n.Subscriptions()[0].DispatcherID)
 	}
 }
+
+// Each rule has to stay with the destination of whoever made it.
+func TestSwarm_RulesKeepTheirOwnOfTwoDestinationsWithOneName(t *testing.T) {
+	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
+	connect(a)
+	connect(b)
+	for url, n := range map[string]*swarmNode{"http://a": a, "http://b": b} {
+		id, err := n.AddDispatcher(webhook(t, "Slack", url, nil))
+		require.NoError(t, err)
+		add(t, n, url, id)
+	}
+	connect(a, b)
+	a.announce()
+	b.announce()
+	settle(t, a, b)
+	for _, n := range []*swarmNode{a, b} {
+		urls := map[int]string{}
+		for _, d := range n.Dispatchers() {
+			urls[d.ID] = d.URL
+		}
+		require.Len(t, n.Subscriptions(), 2)
+		for _, s := range n.Subscriptions() {
+			assert.Equal(t, s.Name, urls[s.DispatcherID])
+		}
+	}
+}
