@@ -372,6 +372,7 @@ func TestUpdateContainerRunsOnceAtATime(t *testing.T) {
 	hook := &pullHook{updateClient: newUpdateClient(t, appInspect(nil))}
 	svc := &Service{client: hook}
 	hook.during = func() {
+		svc := &Service{client: hook} // what a request from a peer reaches
 		_, err := svc.UpdateContainer(t.Context(), c, make(chan container.UpdateProgress, 10))
 		assert.ErrorIs(t, err, errSwapping)
 		assert.ErrorIs(t, svc.RollbackContainer(t.Context(), c, container.RollbackOptions{}, make(chan container.UpdateProgress, 10)), errSwapping)

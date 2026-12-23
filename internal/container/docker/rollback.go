@@ -31,10 +31,10 @@ func (d *Service) RollbackContainer(ctx context.Context, c container.Container, 
 		return err
 	}
 
-	if _, busy := d.swapping.LoadOrStore(c.ID, true); busy {
+	if _, busy := swapping.LoadOrStore(c.ID, true); busy {
 		return fail(errSwapping)
 	}
-	defer d.swapping.Delete(c.ID)
+	defer swapping.Delete(c.ID)
 
 	inspectResp, err := d.client.ContainerInspect(ctx, c.ID)
 	if err != nil {
