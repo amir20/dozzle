@@ -60,6 +60,14 @@ func TestGuessLogLevel(t *testing.T) {
 		{"7:00AM TRC tick", "trace"},
 		{"7:00AM FTL cannot start", "fatal"},
 		{"7:00AM PNC boom", "fatal"},
+		{"7:00AM INF FTL started", "info"},
+		{container.Fields[any]{
+			{Key: "@l", Value: "FTL"},
+		}, "fatal"},
+		// Pi-hole's engine is called FTL.
+		{"2026-12-23 07:00:00.123 CET [58] INFO: FTL branch: master", "info"},
+		{"2026-12-23 07:00:00.123 CET [58] INFO: ########## FTL started on pihole! ##########", "info"},
+		{"payment sent via PNC bank", "unknown"},
 		// Minecraft: the thread name and the level share a bracket.
 		{"[07:00:00] [Server thread/INFO]: Done (3.2s)! For help, type \"help\"", "info"},
 		{"[07:00:00] [Server thread/WARN]: Can't keep up! Is the server overloaded?", "warn"},

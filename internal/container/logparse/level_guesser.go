@@ -19,7 +19,7 @@ var logLevels = [][]string{
 	{"info", "inf", "information", "notice", "note"},
 	{"debug", "dbg", "dbug"},
 	{"trace", "trce", "trc", "verbose", "vrb", "ver", "vbs", "tracedebug", "heavydebug"},
-	{"fatal", "ftl", "pnc", "sev", "severe", "crit", "critical", "emerg"},
+	{"fatal", "sev", "severe", "crit", "critical", "emerg"},
 }
 
 // aliasToCanonical maps every alias to its canonical level name.
@@ -33,8 +33,11 @@ var upperOnlyLevels = map[string]string{"LOG": "info", "PANIC": "fatal"}
 
 // taggedOnlyLevels are the syslog severities above critical that are also
 // everyday words. They only count as a level field ("severity":"ALERT"), as a
-// bracketed tag (nginx "[alert] 1#1: ...") or in a monologHeader.
-var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal"}
+// bracketed tag (nginx "[alert] 1#1: ...") or in a monologHeader. The short
+// names of Serilog and zerolog are here too, since Pi-hole's engine is called
+// FTL ("INFO: FTL branch: master"). They also count in a bracketedHeader and a
+// zerologHeader.
+var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal", "ftl": "fatal", "pnc": "fatal"}
 
 // taggedOnlyBracket matches a taggedOnlyLevels word in brackets. "[alert]" can
 // also name a component, so it is read only when nothing else on the line looks
@@ -107,8 +110,14 @@ var klogPrefix = regexp.MustCompile(`^([EWIDFTV])\d{4} \d{2}:\d{2}:\d{2}\.\d{6}`
 // the [<level>] tier never sees a bare tag. Requiring a digit right before the
 // level keeps prose like "[Connection error]" from matching.
 func bracketedHeader(joined string) *regexp.Regexp {
-	return regexp.MustCompile(`(?i)^\[[^\]]*\d\s+(` + joined + `)\s*\]`)
+	return regexp.MustCompile(`(?i)^\[[^\]]*\d\s+(` + joined + `|ftl|pnc)\s*\]`)
 }
+
+// zerologHeader matches the two levels of zerolog's console writer that are too
+// ambiguous for logLevels, after its default time format:
+//
+//	7:00AM FTL cannot start
+var zerologHeader = regexp.MustCompile(`^\d{1,2}:\d{2}(?:AM|PM) (FTL|PNC)(?:\s|$)`)
 
 // asteriskHeader matches the Asterisk PBX log line, where a bracketed timestamp
 // is followed by the level glued to the thread id, and to the call id when the
@@ -174,6 +183,7 @@ func init() {
 			{re: asteriskHeader(joined)},
 			{re: monologHeader},
 			{re: minecraftHeader(upper)},
+			{re: zerologHeader},
 		},
 		{
 			{re: regexp.MustCompile(`(?i)\[ ?(` + joined + `) ?\]`)},

@@ -611,20 +611,22 @@ func TestEventGenerator_NoGroupingWhenTimestampGap(t *testing.T) {
 	assert.Equal(t, container.LogTypeSingle, event2.Type)
 }
 
-// floodReader never ends and never waits, so the buffer is full when the context is cancelled.
-type floodReader struct{}
+// cancelledReader returns one more line once the context is cancelled, like a
+// read that was in flight, and never an error.
+type cancelledReader struct{ ctx context.Context }
 
-func (floodReader) Read() (string, container.StdType, error) {
+func (r cancelledReader) Read() (string, container.StdType, error) {
+	<-r.ctx.Done()
 	return "2026-12-23T07:00:00Z plain line", container.STDOUT, nil
 }
 
 func TestEventGenerator_StopsOnCancel(t *testing.T) {
-	// Which goroutine sees the cancelled context first is random, so try a few times.
+	// The reader goroutine picks at random between sending the line and seeing the
+	// cancelled context, so try a few times.
 	for range 20 {
 		synctest.Test(t, func(t *testing.T) {
 			ctx, cancel := context.WithCancel(t.Context())
-			g := NewEventGenerator(ctx, floodReader{}, container.Container{})
-			<-g.Events
+			g := NewEventGenerator(ctx, cancelledReader{ctx}, container.Container{})
 			cancel()
 			g.wg.Wait()
 		})

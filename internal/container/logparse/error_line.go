@@ -26,8 +26,8 @@ func IsErrorLine(line string, std container.StdType) bool {
 }
 
 // mayBeError is a superset test for the error and fatal aliases in logLevels
-// (error, err, fail, fatal, ftl, pnc, sev, severe, crit, critical, emerg), the
-// upper-case-only PANIC, the tagged-only alert and emergency, their
+// (error, err, fail, fatal, sev, severe, crit, critical, emerg), the
+// upper-case-only PANIC, the tagged-only alert, emergency, ftl and pnc, their
 // single-letter forms, the numeric levels of pino, Monolog and
 // OpenTelemetry, and the severity codes of MongoDB. A false negative would hide
 // an error from the count, so anything ambiguous passes.
