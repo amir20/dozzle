@@ -34,6 +34,11 @@ export function isFinished(status: BulkUpdateStatus) {
 const job = ref<BulkUpdateJob | null>(null);
 let source: EventSource | null = null;
 let holds = 0;
+// Set while a job this tab started reports on its own request. In a swarm the stream
+// can be from another node, which knows nothing of it.
+let own = false;
+// The stream's last job, for when that request is cut.
+let streamed: BulkUpdateJob | null = null;
 
 function hold() {
   holds++;
@@ -41,7 +46,8 @@ function hold() {
     source = new EventSource(withBase("/api/updates/stream"));
     source.addEventListener("bulk-update", (e) => {
       const next = JSON.parse((e as MessageEvent).data) as BulkUpdateJob;
-      job.value = next.items ? next : null;
+      streamed = next.items ? next : null;
+      if (!own) job.value = streamed;
     });
   }
 
@@ -66,11 +72,11 @@ export function useBulkUpdate() {
   async function start(containers: Container[]) {
     // Held from before the POST, so the first snapshot of the new job is not missed.
     const release = hold();
-    let startedAt: string;
+    let startedAt: string | undefined;
     try {
       const response = await fetch(withBase("/api/updates"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
         body: JSON.stringify({ containers: containers.map(({ host, id }) => ({ host, id })) }),
       });
       if (!response.ok) {
@@ -82,15 +88,26 @@ export function useBulkUpdate() {
         });
         return;
       }
-      ({ startedAt } = (await response.json()) as { startedAt: string });
+      own = true;
+      await readUpdateProgress<BulkUpdateJob>(response, (next) => {
+        startedAt ??= next.startedAt;
+        if (next.startedAt === startedAt) job.value = next;
+      });
     } catch {
-      release();
-      showToast({ type: "error", title: t("error.update-failed"), message: t("error.something-went-wrong") });
-      return;
+      // Once it started, a lost connection leaves the rest to the stream.
+      if (!startedAt) {
+        release();
+        showToast({ type: "error", title: t("error.update-failed"), message: t("error.something-went-wrong") });
+        return;
+      }
+      if (streamed?.startedAt === startedAt) job.value = streamed;
+    } finally {
+      own = false;
     }
+    if (!startedAt) return release();
 
-    // The stream may still be holding the previous, finished job.
-    await until(() => job.value?.startedAt === startedAt && !!job.value.finishedAt).toBe(true, {
+    // Already true, unless the connection was lost before the end.
+    await until(() => job.value?.startedAt === startedAt && !!job.value?.finishedAt).toBe(true, {
       // A Dozzle that went away mid-job comes back with no job at all.
       timeout: 30 * 60_000,
     });

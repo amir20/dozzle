@@ -44,9 +44,9 @@ export function createPullProgress() {
   };
 }
 
-// Reads the text/event-stream both update endpoints answer with
-// (/containers/{id}/actions/update and /api/update/self).
-export async function readUpdateProgress(response: Response, onEvent: (event: UpdateProgress) => void) {
+// Reads the text/event-stream the update endpoints answer with
+// (/containers/{id}/actions/update, /api/update/self and /api/updates).
+export async function readUpdateProgress<T = UpdateProgress>(response: Response, onEvent: (event: T) => void) {
   const reader = response.body?.getReader();
   if (!reader) return;
 
@@ -64,11 +64,12 @@ export async function readUpdateProgress(response: Response, onEvent: (event: Up
       for (const chunk of chunks) {
         const dataLine = chunk.split("\n").find((l) => l.startsWith("data: "));
         if (!dataLine) continue;
-        onEvent(JSON.parse(dataLine.slice(6)) as UpdateProgress);
+        onEvent(JSON.parse(dataLine.slice(6)) as T);
       }
     }
   } finally {
-    reader.cancel();
+    // Rejects when the connection was cut, so it has to be waited for.
+    await reader.cancel();
   }
 }
 

@@ -69,13 +69,14 @@ type bulkUpdateJob struct {
 	StartedAt  time.Time         `json:"startedAt"`
 	FinishedAt *time.Time        `json:"finishedAt,omitempty"`
 	Items      []*bulkUpdateItem `json:"items"`
+
+	done chan struct{}
 }
 
 type bulkUpdater struct {
 	mu       sync.Mutex
 	job      *bulkUpdateJob
 	running  bool
-	done     chan struct{}
 	watchers map[chan struct{}]struct{}
 }
 
@@ -110,6 +111,14 @@ var bulkUpdates = &bulkUpdater{watchers: make(map[chan struct{}]struct{})}
 // closes when every one has finished.
 // selfService is Dozzle's own swarm service, if any (see selfSwarmService).
 func (u *bulkUpdater) Start(services []*container.ContainerService, trigger, selfService, requestedBy string, flushUsage func()) (<-chan struct{}, error) {
+	job, err := u.start(services, trigger, selfService, requestedBy, flushUsage)
+	if err != nil {
+		return nil, err
+	}
+	return job.done, nil
+}
+
+func (u *bulkUpdater) start(services []*container.ContainerService, trigger, selfService, requestedBy string, flushUsage func()) (*bulkUpdateJob, error) {
 	u.mu.Lock()
 	if u.running {
 		u.mu.Unlock()
@@ -117,7 +126,7 @@ func (u *bulkUpdater) Start(services []*container.ContainerService, trigger, sel
 	}
 
 	seen := make(map[string]*bulkUpdateItem, len(services))
-	job := &bulkUpdateJob{Trigger: trigger, StartedAt: time.Now(), requestedBy: requestedBy, flushUsage: flushUsage}
+	job := &bulkUpdateJob{Trigger: trigger, StartedAt: time.Now(), requestedBy: requestedBy, flushUsage: flushUsage, done: make(chan struct{})}
 	for _, service := range services {
 		c := service.Container
 		self := isSelfContainer(c, selfService)
@@ -145,18 +154,16 @@ func (u *bulkUpdater) Start(services []*container.ContainerService, trigger, sel
 		job.Items = append(job.Items, item)
 	}
 
-	done := make(chan struct{})
 	u.job = job
 	u.running = true
-	u.done = done
 	u.mu.Unlock()
 	u.notify()
 
 	go func() {
-		defer close(done)
+		defer close(job.done)
 		u.run(job)
 	}()
-	return done, nil
+	return job, nil
 }
 
 // idle closes once no job is running.
@@ -164,7 +171,7 @@ func (u *bulkUpdater) idle() <-chan struct{} {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.running {
-		return u.done
+		return u.job.done
 	}
 	closed := make(chan struct{})
 	close(closed)
@@ -316,7 +323,7 @@ func (u *bulkUpdater) watch() (<-chan struct{}, func()) {
 	}
 }
 
-// snapshot copies the job so it can be encoded outside the lock. visible,
+// snapshot copies the latest job so it can be encoded outside the lock. visible,
 // when set, drops containers the caller is not allowed to see.
 func (u *bulkUpdater) snapshot(visible func(job *bulkUpdateJob, item *bulkUpdateItem) bool) (bulkUpdateJob, bool) {
 	u.mu.Lock()
@@ -324,17 +331,29 @@ func (u *bulkUpdater) snapshot(visible func(job *bulkUpdateJob, item *bulkUpdate
 	if u.job == nil {
 		return bulkUpdateJob{}, u.running
 	}
-	job := *u.job
-	job.Items = make([]*bulkUpdateItem, 0, len(u.job.Items))
-	for _, item := range u.job.Items {
-		if visible != nil && !visible(u.job, item) {
+	return u.job.copy(visible), u.running
+}
+
+// copy needs the updater's lock.
+func (j *bulkUpdateJob) copy(visible func(job *bulkUpdateJob, item *bulkUpdateItem) bool) bulkUpdateJob {
+	job := *j
+	job.Items = make([]*bulkUpdateItem, 0, len(j.Items))
+	for _, item := range j.Items {
+		if visible != nil && !visible(j, item) {
 			continue
 		}
 		copied := *item
 		copied.layers = nil
 		job.Items = append(job.Items, &copied)
 	}
-	return job, u.running
+	return job
+}
+
+// follow is a snapshot of one job, even when a later one has taken its place.
+func (u *bulkUpdater) follow(j *bulkUpdateJob) (bulkUpdateJob, bool) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return j.copy(nil), j.FinishedAt == nil
 }
 
 type bulkUpdateRequest struct {
@@ -392,7 +411,8 @@ func (h *handler) startBulkUpdate(w http.ResponseWriter, r *http.Request) {
 	if h.config.Authorization.Provider != NONE {
 		requestedBy = auth.UserFromContext(r.Context()).Username
 	}
-	if _, err := bulkUpdates.Start(services, "manual", selfSwarmService(all), requestedBy, h.flushUsage); err != nil {
+	job, err := bulkUpdates.start(services, "manual", selfSwarmService(all), requestedBy, h.flushUsage)
+	if err != nil {
 		http.Error(w, err.Error(), http.StatusConflict)
 		return
 	}
@@ -400,8 +420,14 @@ func (h *handler) startBulkUpdate(w http.ResponseWriter, r *http.Request) {
 	analytics.Default.Add("action.update", len(services))
 	log.Info().Func(logUser(r)).Int("count", len(services)).Msg("bulk update started")
 	// The caller tells its own job apart from the one before by startedAt.
-	job, _ := bulkUpdates.snapshot(nil)
-	writeJSON(w, http.StatusAccepted, map[string]time.Time{"startedAt": job.StartedAt})
+	if !strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
+		writeJSON(w, http.StatusAccepted, map[string]time.Time{"startedAt": job.StartedAt})
+		return
+	}
+	// Progress comes back here because in a swarm the caller's /updates/stream can be
+	// on another node, which knows nothing of this job. Every container in it was
+	// checked above.
+	sendBulkUpdates(w, r, true, func() (bulkUpdateJob, bool) { return bulkUpdates.follow(job) })
 }
 
 // streamBulkUpdate sends the current job, then every change to it. A tab that
@@ -428,6 +454,12 @@ func (h *handler) streamBulkUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	sendBulkUpdates(w, r, false, func() (bulkUpdateJob, bool) { return bulkUpdates.snapshot(visible) })
+}
+
+// sendBulkUpdates sends the job as it is and after every change, until the client
+// leaves or, with once, until the job is finished.
+func sendBulkUpdates(w http.ResponseWriter, r *http.Request, once bool, snapshot func() (bulkUpdateJob, bool)) {
 	sseWriter, err := sse.NewWriter(r.Context(), w, r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -438,14 +470,16 @@ func (h *handler) streamBulkUpdate(w http.ResponseWriter, r *http.Request) {
 	wake, stop := bulkUpdates.watch()
 	defer stop()
 
-	send := func() error {
-		job, running := bulkUpdates.snapshot(visible)
-		return sseWriter.Event("bulk-update", struct {
+	// send reports whether to go on.
+	send := func() bool {
+		job, running := snapshot()
+		err := sseWriter.Event("bulk-update", struct {
 			bulkUpdateJob
 			Running bool `json:"running"`
 		}{job, running})
+		return err == nil && (running || !once)
 	}
-	if err := send(); err != nil {
+	if !send() {
 		return
 	}
 
@@ -460,7 +494,7 @@ func (h *handler) streamBulkUpdate(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case <-wake:
-			if err := send(); err != nil {
+			if !send() {
 				return
 			}
 			// Coalesces a burst of pull progress into one event.
