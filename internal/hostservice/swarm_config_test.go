@@ -2,10 +2,11 @@ package hostservice
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -22,18 +23,7 @@ import (
 // swarmNode is one Dozzle of a swarm, with its own data directory.
 type swarmNode struct {
 	*MultiHostService
-	manager *peerManager
-	dir     string
-}
-
-type peerManager struct {
-	ClientManager
-	peers []container.ClientService
-}
-
-func (m *peerManager) List() []container.ClientService { return m.peers }
-func (m *peerManager) RetryAndList() ([]container.ClientService, []error) {
-	return m.peers, nil
+	dir string
 }
 
 // swarmPeerClient stands in for the connection to another node, down to what its
@@ -43,9 +33,9 @@ type swarmPeerClient struct {
 	node *swarmNode
 }
 
-func (p *swarmPeerClient) UpdateNotificationConfig(_ context.Context, subs []types.SubscriptionConfig, ds []types.DispatcherConfig, version *int64, seen map[string]int64) error {
+func (p *swarmPeerClient) UpdateNotificationConfig(_ context.Context, subs []types.SubscriptionConfig, ds []types.DispatcherConfig, version *int64) error {
 	h := p.node.SwarmNotificationHandler()
-	return h.ApplyConfig(notification.RulesConfig, version, seen, len(subs)+len(ds) == 0, func() error {
+	return h.ApplyConfig(notification.RulesConfig, version, len(subs)+len(ds) == 0, func() error {
 		return h.HandleNotificationConfig(subs, ds)
 	})
 }
@@ -55,7 +45,7 @@ func (p *swarmPeerClient) UpdateCloudConfig(_ context.Context, cc *types.CloudCo
 	if cc != nil {
 		defer h.MergeUserRefSecret(cc.UserRefSecret)
 	}
-	return h.ApplyConfig(notification.CloudLinkConfig, version, nil, cc == nil, func() error {
+	return h.ApplyConfig(notification.CloudLinkConfig, version, cc == nil, func() error {
 		if cc == nil {
 			h.ClearCloudDispatcher()
 			return nil
@@ -78,8 +68,10 @@ func startNode(t *testing.T, dir string) *swarmNode {
 		notification.NewContainerStatsListener(t.Context(), nil),
 		notification.NewContainerEventListener(t.Context(), nil),
 	)
-	manager := &peerManager{}
-	n := &swarmNode{MultiHostService: NewMultiHostService(manager, 0), manager: manager, dir: dir}
+	n := &swarmNode{MultiHostService: NewMultiHostService(&SwarmClientManager{
+		agentManager: managerWith(nil),
+		lookup:       func(string) ([]net.IP, error) { return nil, errors.New("the tests connect nodes themselves") },
+	}, 0), dir: dir}
 	n.timeout = time.Second
 	n.notificationManager = nm
 	n.persister = &notification.Persister{
@@ -87,7 +79,6 @@ func startNode(t *testing.T, dir string) *swarmNode {
 		NotificationPath: filepath.Join(dir, "notifications.yml"),
 		CloudPath:        filepath.Join(dir, "cloud.yml"),
 		VersionsPath:     filepath.Join(dir, "config-versions.yml"),
-		NodeID:           dir,
 	}
 	n.persister.Load()
 	return n
@@ -95,13 +86,25 @@ func startNode(t *testing.T, dir string) *swarmNode {
 
 func connect(nodes ...*swarmNode) {
 	for _, n := range nodes {
-		n.manager.peers = nil
-		for _, other := range nodes {
-			if other != n {
-				n.manager.peers = append(n.manager.peers, &swarmPeerClient{node: other})
-			}
+		n.sendTo(nodes...)
+	}
+}
+
+func (n *swarmNode) sendTo(nodes ...*swarmNode) {
+	manager := n.manager.(*SwarmClientManager)
+	manager.clients, manager.peers = map[string]container.ClientService{}, map[string]swarmPeer{}
+	for _, other := range nodes {
+		if other != n {
+			manager.clients[other.dir] = &swarmPeerClient{node: other}
+			manager.peers[other.dir] = swarmPeer{configVersions: true}
 		}
 	}
+}
+
+// outsideSwarm makes n a server whose agents are swarm nodes.
+func (n *swarmNode) outsideSwarm() {
+	n.swarm = nil
+	n.persister.VersionsPath = ""
 }
 
 // settle answers every push the nodes asked for, and fails if they never stop.
@@ -281,10 +284,10 @@ func TestSwarm_PeerWithoutVersions(t *testing.T) {
 // on every reconnect, an empty one included.
 func TestSwarm_ServerAheadOfSwarmStaysOnItsNode(t *testing.T) {
 	server := startNode(t, t.TempDir())
-	server.persister.VersionsPath = ""
+	server.outsideSwarm()
 	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
 	connect(a, b)
-	server.manager.peers = []container.ClientService{&swarmPeerClient{node: a}}
+	server.sendTo(a)
 	link(a, "swarm")
 	settle(t, a, b)
 
@@ -300,7 +303,7 @@ func TestSwarm_ServerAheadOfSwarmStaysOnItsNode(t *testing.T) {
 	assert.Equal(t, "server", a.key(), "still there after a restart")
 	assert.Equal(t, "swarm", b.key(), "and still not spread")
 
-	server.manager.peers = []container.ClientService{&swarmPeerClient{node: a}}
+	server.sendTo(a)
 	server.RemoveCloudConfig()
 	settle(t, a, b)
 	assert.Empty(t, a.key())
@@ -426,10 +429,24 @@ func TestSwarm_ChatSecretIsShared(t *testing.T) {
 	assert.Equal(t, "aa", b.UserRefSecret("bb"))
 
 	server := startNode(t, t.TempDir())
-	server.persister.VersionsPath = ""
+	server.outsideSwarm()
 	link(server, "server")
 	assert.Equal(t, "aa", server.UserRefSecret("aa"))
 	assert.Empty(t, server.persister.UserRefSecret(), "outside a swarm it stays in its own file")
+}
+
+func TestSwarm_AgentsDoNotGetTheChatSecret(t *testing.T) {
+	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
+	connect(a, b)
+	agent := &configService{}
+	a.manager.(*SwarmClientManager).agentManager = managerWith(map[string]container.ClientService{"agent": agent})
+	link(a, "key")
+	a.UserRefSecret("aa")
+	settle(t, a, b)
+	require.NotNil(t, agent.cloud)
+	assert.Equal(t, "key", agent.cloud.APIKey)
+	assert.Empty(t, agent.cloud.UserRefSecret)
+	assert.Equal(t, "aa", b.UserRefSecret("bb"), "the other node still gets it")
 }
 
 // A node can hold the current link without the secret, after an update from a
@@ -473,101 +490,8 @@ func TestSwarm_OldestChatSecretWins(t *testing.T) {
 	}
 }
 
-func ruleNames(n *swarmNode) []string {
-	var names []string
-	for _, s := range n.Subscriptions() {
-		names = append(names, s.Name)
-	}
-	slices.Sort(names)
-	return names
-}
-
-func add(t *testing.T, n *swarmNode, name string, target int) *notification.Subscription {
-	t.Helper()
-	sub := &notification.Subscription{Name: name, DispatcherID: target, ContainerExpression: "true", LogExpression: "true"}
-	require.NoError(t, n.AddSubscription(sub))
-	return sub
-}
-
-// Several people can add rules on several nodes before any of them hears of the
-// others, more than one each.
-func TestSwarm_RulesAddedAtOnceAreAllKept(t *testing.T) {
-	for _, count := range []int{2, 3} {
-		var nodes []*swarmNode
-		for range count {
-			nodes = append(nodes, startNode(t, t.TempDir()))
-		}
-		connect(nodes...)
-		add(t, nodes[0], "before", 0)
-		settle(t, nodes...)
-
-		want := []string{"before"}
-		for round := range 5 {
-			for _, n := range nodes {
-				connect(n)
-			}
-			for i, n := range nodes {
-				for j := range 2 {
-					name := fmt.Sprintf("%d-%d-%d", round, i, j)
-					add(t, n, name, 0)
-					want = append(want, name)
-				}
-			}
-			connect(nodes...)
-			for _, n := range nodes {
-				n.announce()
-			}
-			settle(t, nodes...)
-			slices.Sort(want)
-			for _, n := range nodes {
-				require.Equal(t, want, ruleNames(n), "%d nodes, round %d", count, round)
-				require.Equal(t, want, ruleNames(startNode(t, n.dir)), "after a restart")
-			}
-		}
-	}
-}
-
-// The same with the nodes connected and answering each other meanwhile, so rules are
-// added while configs are read, sent and taken.
-func TestSwarm_RulesAddedWhileConnectedAreAllKept(t *testing.T) {
-	for round := range 10 {
-		nodes := []*swarmNode{startNode(t, t.TempDir()), startNode(t, t.TempDir()), startNode(t, t.TempDir())}
-		connect(nodes...)
-		stop := make(chan struct{})
-		var answering, adding sync.WaitGroup
-		var want []string
-		for i, n := range nodes {
-			answering.Go(func() {
-				for {
-					select {
-					case <-stop:
-						return
-					case <-n.pushConfig:
-						n.broadcastNotificationConfig()
-					}
-				}
-			})
-			for j := range 3 {
-				want = append(want, fmt.Sprintf("%d-%d", i, j))
-			}
-			adding.Go(func() {
-				for j := range 3 {
-					assert.NoError(t, n.AddSubscription(&notification.Subscription{Name: fmt.Sprintf("%d-%d", i, j), ContainerExpression: "true", LogExpression: "true"}))
-				}
-			})
-		}
-		adding.Wait()
-		close(stop)
-		answering.Wait()
-		settle(t, nodes...)
-		for _, n := range nodes {
-			require.Equal(t, want, ruleNames(n), "round %d", round)
-		}
-	}
-}
-
 // A rule added between reading the version and the rules would go out under a version
-// that says it is not there, and be added twice.
+// that is not its own.
 func TestSwarm_RulesHoldStillWhileRead(t *testing.T) {
 	n := startNode(t, t.TempDir())
 	added := make(chan struct{})
@@ -583,65 +507,6 @@ func TestSwarm_RulesHoldStillWhileRead(t *testing.T) {
 	assert.Len(t, n.Subscriptions(), 1)
 }
 
-// Adding again must not bring back a rule that was deleted, or touch what the other
-// node made under the same id.
-func TestSwarm_AddingAgainStaysOutOfTheWay(t *testing.T) {
-	split := func(t *testing.T) (a, b *swarmNode, join func()) {
-		a, b = startNode(t, t.TempDir()), startNode(t, t.TempDir())
-		return a, b, func() {
-			connect(a, b)
-			a.announce()
-			b.announce()
-			settle(t, a, b)
-			require.Equal(t, ruleNames(a), ruleNames(b))
-		}
-	}
-
-	t.Run("deleted before the nodes met", func(t *testing.T) {
-		a, b, join := split(t)
-		sub := add(t, a, "deleted", 0)
-		require.NoError(t, a.RemoveSubscription(sub.ID))
-		add(t, b, "kept", 0)
-		join()
-		assert.Equal(t, []string{"kept"}, ruleNames(a))
-	})
-
-	t.Run("deleted on the other node", func(t *testing.T) {
-		a, b, join := split(t)
-		add(t, a, "deleted", 0)
-		join()
-		require.NoError(t, b.RemoveSubscription(b.Subscriptions()[0].ID))
-		settle(t, a, b)
-		assert.Empty(t, a.Subscriptions())
-		assert.Empty(t, b.Subscriptions())
-	})
-
-	t.Run("rule keeps its destination", func(t *testing.T) {
-		a, b, join := split(t)
-		for _, n := range []struct {
-			node *swarmNode
-			name string
-		}{{a, "a"}, {b, "b"}} {
-			d, err := dispatcher.NewWebhookDispatcher(n.name, "http://"+n.name, "", nil)
-			require.NoError(t, err)
-			id, err := n.node.AddDispatcher(d)
-			require.NoError(t, err)
-			add(t, n.node, n.name, id)
-		}
-		join()
-		require.Equal(t, []string{"a", "b"}, ruleNames(a))
-		for _, n := range []*swarmNode{a, b} {
-			for _, s := range n.Subscriptions() {
-				for _, d := range n.Dispatchers() {
-					if d.ID == s.DispatcherID {
-						assert.Equal(t, s.Name, d.Name)
-					}
-				}
-			}
-		}
-	})
-}
-
 func webhook(t *testing.T, name, url string, headers map[string]string) dispatcher.Dispatcher {
 	t.Helper()
 	d, err := dispatcher.NewWebhookDispatcher(name, url, "", headers)
@@ -649,81 +514,24 @@ func webhook(t *testing.T, name, url string, headers map[string]string) dispatch
 	return d
 }
 
-func TestSwarm_RuleAddedAgainKeepsAChangedDestination(t *testing.T) {
+// Of two changes made at once the newest stays, whole. The page on the other node still
+// has the id of what it made, which must not name what the newest one made instead.
+func TestSwarm_NewestOfTwoChangesAtOnceStays(t *testing.T) {
 	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
-	connect(a, b)
-	var id int
-	for _, token := range []string{"one", "two"} {
-		var err error
-		id, err = a.AddDispatcher(webhook(t, "same", "http://same", map[string]string{"token": token}))
-		require.NoError(t, err)
-	}
-	settle(t, a, b)
+	older, err := a.AddDispatcher(webhook(t, "a", "http://a", nil))
+	require.NoError(t, err)
+	newer, err := b.AddDispatcher(webhook(t, "b", "http://b", nil))
+	require.NoError(t, err)
+	require.NoError(t, b.AddSubscription(&notification.Subscription{Name: "rule", DispatcherID: newer, ContainerExpression: "true", LogExpression: "true"}))
+	assert.NotEqual(t, older, newer)
 
-	connect(a)
-	connect(b)
-	add(t, a, "rule", id)
-	require.NoError(t, b.UpdateDispatcher(id, webhook(t, "renamed", "http://same", nil)))
 	connect(a, b)
-	b.announce()
+	a.announce()
 	settle(t, a, b)
 	for _, n := range []*swarmNode{a, b} {
+		require.Len(t, n.Dispatchers(), 1)
+		assert.Equal(t, newer, n.Dispatchers()[0].ID)
 		require.Len(t, n.Subscriptions(), 1)
-		assert.Equal(t, id, n.Subscriptions()[0].DispatcherID)
-	}
-}
-
-// Each rule has to stay with the destination of whoever made it.
-func TestSwarm_RulesKeepTheirOwnOfTwoDestinationsWithOneName(t *testing.T) {
-	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
-	connect(a)
-	connect(b)
-	for url, n := range map[string]*swarmNode{"http://a": a, "http://b": b} {
-		id, err := n.AddDispatcher(webhook(t, "Slack", url, nil))
-		require.NoError(t, err)
-		add(t, n, url, id)
-	}
-	connect(a, b)
-	a.announce()
-	b.announce()
-	settle(t, a, b)
-	for _, n := range []*swarmNode{a, b} {
-		urls := map[int]string{}
-		for _, d := range n.Dispatchers() {
-			urls[d.ID] = d.URL
-		}
-		require.Len(t, n.Subscriptions(), 2)
-		for _, s := range n.Subscriptions() {
-			assert.Equal(t, s.Name, urls[s.DispatcherID])
-		}
-	}
-}
-
-// The page keeps the id it got when it made the destination, and can add the rule,
-// or change either one, through another node.
-func TestSwarm_IDsStayTheSameWhenNodesMeet(t *testing.T) {
-	a, b := startNode(t, t.TempDir()), startNode(t, t.TempDir())
-	ids := map[string]int{}
-	for url, n := range map[string]*swarmNode{"http://a": a, "http://b": b} {
-		id, err := n.AddDispatcher(webhook(t, "Slack", url, nil))
-		require.NoError(t, err)
-		ids[url] = id
-	}
-	connect(a, b)
-	a.announce()
-	b.announce()
-	settle(t, a, b)
-	mine := add(t, b, "mine", ids["http://a"])
-	other := add(t, a, "other", ids["http://b"])
-	settle(t, a, b)
-	for _, n := range []*swarmNode{a, b} {
-		urls := map[int]string{}
-		for _, d := range n.Dispatchers() {
-			urls[d.ID] = d.URL
-		}
-		assert.Equal(t, map[int]string{ids["http://a"]: "http://a", ids["http://b"]: "http://b"}, urls)
-		for _, s := range n.Subscriptions() {
-			assert.Equal(t, map[int]string{mine.ID: "http://a", other.ID: "http://b"}[s.ID], urls[s.DispatcherID], s.Name)
-		}
+		assert.Equal(t, newer, n.Subscriptions()[0].DispatcherID)
 	}
 }

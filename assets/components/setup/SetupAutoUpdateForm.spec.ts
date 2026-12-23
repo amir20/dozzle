@@ -150,6 +150,13 @@ describe("SetupAutoUpdateForm", () => {
     expect(wrapper.find("input").exists()).toBe(false);
   });
 
+  test("a digest in the stack file is named, and Dozzle can't be updated from here", () => {
+    const s = status({ enableActions: true });
+    s.autoUpdate = { ...s.autoUpdate!, supported: false, reason: "pinned-stack" };
+    expect(mountForm(s).text()).toContain("auto-update.status-pinned");
+    expect(canSelfUpdate(s)).toBe(false);
+  });
+
   test("which containers pinned by DOZZLE_UPDATE_CONTAINERS is read-only text and says so", () => {
     const s = status({
       locked: { authProvider: false, enableActions: false, enableShell: false, updateContainers: true },

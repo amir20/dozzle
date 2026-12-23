@@ -104,23 +104,6 @@ func extractMessage(l container.LogEvent) any {
 	}
 }
 
-// CopyRule copies what a person set, without the compiled and runtime parts.
-func (s *Subscription) CopyRule() *Subscription {
-	return &Subscription{
-		ID:                  s.ID,
-		Name:                s.Name,
-		Enabled:             s.Enabled,
-		DispatcherID:        s.DispatcherID,
-		LogExpression:       s.LogExpression,
-		ContainerExpression: s.ContainerExpression,
-		MetricExpression:    s.MetricExpression,
-		EventExpression:     s.EventExpression,
-		Cooldown:            s.Cooldown,
-		SampleWindow:        s.SampleWindow,
-		Immediate:           s.Immediate,
-	}
-}
-
 // Subscription represents a subscription to log streams with filtering
 type Subscription struct {
 	ID                  int    `json:"id" yaml:"id"`

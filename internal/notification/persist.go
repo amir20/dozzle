@@ -38,11 +38,6 @@ type Persister struct {
 	// applyMu makes a change and its version one step, whether it was made here or
 	// came from a peer.
 	applyMu sync.Mutex
-	// NodeID names this node in the ConfigVersion.Seen of a swarm.
-	NodeID string
-	// added are the rules and destinations added here, to add again when a config
-	// without them takes over. Guarded by applyMu.
-	added []addition
 }
 
 // Load reads notification and cloud configs from disk and applies them to the

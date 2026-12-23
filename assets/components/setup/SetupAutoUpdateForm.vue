@@ -209,6 +209,8 @@ const blockedReason = computed(() => {
   switch (autoUpdate.value.reason) {
     case "pinned-tag":
       return t("setup.update.reason-pinned-tag");
+    case "pinned-stack":
+      return t("auto-update.status-pinned");
     case "swarm-worker":
       return t("setup.update.reason-swarm-worker");
     default:

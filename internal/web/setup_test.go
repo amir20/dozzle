@@ -29,11 +29,11 @@ func setupTestEnv(t *testing.T, persisted bool) (string, chan string) {
 	dir := t.TempDir()
 	restarts := make(chan string, 4)
 
-	oldInspect, oldManager := selfUpdateInspect, selfUpdateSwarmManager
+	oldInspect, oldReason := selfUpdateInspect, selfUpdateSwarmReason
 	selfUpdateInspect = func(context.Context, HostService, string) (selfImage, error) {
 		return selfImage{Ref: "amir20/dozzle:latest", ImageID: "sha256:old"}, nil
 	}
-	selfUpdateSwarmManager = func(context.Context, string) bool { return true }
+	selfUpdateSwarmReason = func(context.Context, string) string { return "" }
 	oldPath, oldPersisted, oldSelf, oldDelay, oldRestarter := setupConfigPath, setupPersisted, setupSelfID, setupRestartDelay, setupRestarter
 	setupConfigPath = filepath.Join(dir, "dozzle.yml")
 	setupPersisted = func() bool { return persisted }
@@ -48,7 +48,7 @@ func setupTestEnv(t *testing.T, persisted bool) (string, chan string) {
 	agentDialLimiter = rate.NewLimiter(rate.Inf, 0)
 	t.Cleanup(func() {
 		agentDialLimiter = oldLimiter
-		selfUpdateInspect, selfUpdateSwarmManager = oldInspect, oldManager
+		selfUpdateInspect, selfUpdateSwarmReason = oldInspect, oldReason
 		setupConfigPath, setupPersisted, setupSelfID, setupRestartDelay, setupRestarter = oldPath, oldPersisted, oldSelf, oldDelay, oldRestarter
 	})
 	return dir, restarts
@@ -394,9 +394,11 @@ func TestSetup_AutoUpdateStatus(t *testing.T) {
 	}
 	swarmState := getSetupState(t, createHandler(nil, nil, on))
 	assert.True(t, swarmState.AutoUpdate.Supported, "a swarm task on a manager updates through the service")
-	selfUpdateSwarmManager = func(context.Context, string) bool { return false }
+	selfUpdateSwarmReason = func(context.Context, string) string { return autoUpdateSwarmWorker }
 	assert.Equal(t, "swarm-worker", getSetupState(t, createHandler(nil, nil, on)).AutoUpdate.Reason)
-	selfUpdateSwarmManager = func(context.Context, string) bool { return true }
+	selfUpdateSwarmReason = func(context.Context, string) string { return autoUpdatePinnedStack }
+	assert.Equal(t, "pinned-stack", getSetupState(t, createHandler(nil, nil, on)).AutoUpdate.Reason)
+	selfUpdateSwarmReason = func(context.Context, string) string { return "" }
 
 	selfUpdateInspect = func(context.Context, HostService, string) (selfImage, error) {
 		return selfImage{Ref: "amir20/dozzle:v8.12.0"}, nil

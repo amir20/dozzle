@@ -46,9 +46,6 @@ func (d *Client) ScaleService(ctx context.Context, id string, replicas uint64) e
 	return nil
 }
 
-// stackImageLabel is what the stack file says, before swarm resolves the tag.
-const stackImageLabel = "com.docker.stack.image"
-
 // UpdateService rolls a service onto the image its tag names now, the same as
 // `docker service update --image`. Asked again, by another node or because an answer
 // got lost, it finds the service on that image already and leaves it alone.
@@ -70,7 +67,7 @@ func (d *Client) updateService(ctx context.Context, id string, check bool) error
 	if spec == nil {
 		return fmt.Errorf("service %s has no container spec", svc.Spec.Name)
 	}
-	if strings.Contains(svc.Spec.Labels[stackImageLabel], "@") {
+	if swap.StackPinned(svc.Spec.Labels) {
 		return container.ErrServicePinned
 	}
 	if check {

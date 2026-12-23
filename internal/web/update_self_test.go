@@ -210,6 +210,21 @@ func TestCheckSelfUpdate_PinnedTagNeverAsksTheRegistry(t *testing.T) {
 	assert.Zero(t, *calls)
 }
 
+func TestCheckSelfUpdate_PinnedInTheStackFile(t *testing.T) {
+	setupTestEnv(t, true)
+	selfUpdateInspect = func(context.Context, HostService, string) (selfImage, error) {
+		return selfImage{Ref: "amir20/dozzle:latest", Swarm: true, ServiceID: "svc"}, nil
+	}
+	selfUpdateSwarmReason = func(context.Context, string) string { return autoUpdatePinnedStack }
+	calls := stubSelfUpdateCheck(t, imagecheck.Result{Status: imagecheck.StatusUpdateAvailable})
+
+	h := selfCheckHandler(imagecheck.ModeAutomatic)
+	var result imagecheck.Result
+	require.NoError(t, json.Unmarshal(doSetup(h, "GET", "/api/update/self/check", "").Body.Bytes(), &result))
+	assert.Equal(t, imagecheck.StatusPinned, result.Status)
+	assert.Zero(t, *calls)
+}
+
 func TestCheckSelfUpdate_ManualModeOnlyChecksWhenAsked(t *testing.T) {
 	setupTestEnv(t, true)
 	calls := stubSelfUpdateCheck(t, imagecheck.Result{Status: imagecheck.StatusUpToDate})

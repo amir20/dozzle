@@ -9,7 +9,8 @@ export type SetupStepId = "login" | "actions" | "hosts" | "cloud" | "update" | "
 export type SetupStepState = "done" | "current" | "todo" | "skipped" | "disabled";
 
 export type AutoUpdateMode = "off" | "daily" | "weekly";
-export type AutoUpdateReason = "not-server" | "no-container" | "pinned-tag" | "swarm-worker" | "actions-off";
+export type AutoUpdateReason =
+  "not-server" | "no-container" | "pinned-tag" | "pinned-stack" | "swarm-worker" | "actions-off";
 
 export interface SetupAutoUpdate {
   mode: AutoUpdateMode;

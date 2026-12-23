@@ -241,7 +241,7 @@ func (h *recordingHandler) SetCloudStreamLogs(enabled *bool) {
 	h.streamLogs = enabled
 }
 
-func (h *recordingHandler) ApplyConfig(kind notification.ConfigKind, version *int64, _ map[string]int64, empty bool, apply func() error) error {
+func (h *recordingHandler) ApplyConfig(kind notification.ConfigKind, version *int64, empty bool, apply func() error) error {
 	h.mu.Lock()
 	h.applied = appliedConfig{kind, version, empty}
 	h.mu.Unlock()
@@ -700,7 +700,7 @@ func TestUpdateNotificationConfigOverAgent(t *testing.T) {
 		Template: "{{ .Message }}",
 		Headers:  map[string]string{"Authorization": "Bearer x"},
 	}}
-	require.NoError(t, rpc.UpdateNotificationConfig(context.Background(), subscriptions, dispatchers, nil, nil))
+	require.NoError(t, rpc.UpdateNotificationConfig(context.Background(), subscriptions, dispatchers, nil))
 
 	handler.mu.Lock()
 	defer handler.mu.Unlock()
@@ -713,14 +713,14 @@ func TestUpdateNotificationConfigRejectedOverAgent(t *testing.T) {
 	rpc := newTestAgent(t, &fakeService{}, handler)
 
 	tooMany := make([]types.SubscriptionConfig, 1001)
-	err := rpc.UpdateNotificationConfig(context.Background(), tooMany, nil, nil, nil)
+	err := rpc.UpdateNotificationConfig(context.Background(), tooMany, nil, nil)
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 	handler.mu.Lock()
 	assert.Nil(t, handler.subscriptions, "an oversized config never reaches the handler")
 	handler.err = errors.New("disk full")
 	handler.mu.Unlock()
 
-	err = rpc.UpdateNotificationConfig(context.Background(), nil, nil, nil, nil)
+	err = rpc.UpdateNotificationConfig(context.Background(), nil, nil, nil)
 	assert.Equal(t, codes.Internal, status.Code(err))
 	assert.ErrorContains(t, err, "disk full")
 }
@@ -911,6 +911,6 @@ func TestConfigVersionOverAgent(t *testing.T) {
 	assert.Equal(t, appliedConfig{notification.CloudLinkConfig, &never, true}, handler.applied, "0 must not arrive as unset")
 	require.NoError(t, rpc.UpdateCloudConfig(t.Context(), &types.CloudConfig{APIKey: "k"}, &some))
 	assert.Equal(t, appliedConfig{notification.CloudLinkConfig, &some, false}, handler.applied)
-	require.NoError(t, rpc.UpdateNotificationConfig(t.Context(), []types.SubscriptionConfig{{ID: 1}}, nil, nil, nil))
+	require.NoError(t, rpc.UpdateNotificationConfig(t.Context(), []types.SubscriptionConfig{{ID: 1}}, nil, nil))
 	assert.Equal(t, appliedConfig{notification.RulesConfig, nil, false}, handler.applied)
 }
