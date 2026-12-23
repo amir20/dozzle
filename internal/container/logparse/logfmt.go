@@ -23,6 +23,10 @@ func ParseLogFmt(log string) (container.Fields[string], error) {
 					return nil, errors.New("invalid format: key is empty")
 				}
 				key = log[start:i]
+				if strings.Contains(key, "://") {
+					// "http://host:8888/lab?token=abc" is a URL, not a key and its value.
+					return nil, errors.New("invalid format: URL in key")
+				}
 				isKey = false
 				start = i + 1
 			} else if char == ' ' || char == '\t' {
