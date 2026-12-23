@@ -151,8 +151,10 @@ func (p *Persister) SetCloudStreamLogs(enabled bool) {
 		p.mu.Unlock()
 		return
 	}
-	v := enabled
-	p.cloudConfig.StreamLogs = &v
+	// CloudConfig hands out the pointer, so the one it points to never changes.
+	cc := *p.cloudConfig
+	cc.StreamLogs = &enabled
+	p.cloudConfig = &cc
 	p.mu.Unlock()
 	p.SaveCloud()
 }
