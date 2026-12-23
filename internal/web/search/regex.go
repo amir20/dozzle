@@ -25,10 +25,21 @@ func NewPatternMatcher(re *regexp.Regexp, markerStart, markerEnd string) *Patter
 	}
 }
 
+// escapeSequence matches a backslash and the character after it, which is syntax
+// and not text. The class name in `\p{Lu}` stays, since it can ask for upper case.
+var escapeSequence = regexp.MustCompile(`\\.`)
+
+// hasUpperCase reports whether the text a pattern looks for has an upper-case
+// letter. The S in `timeout\S+` is not one.
+func hasUpperCase(pattern string) bool {
+	text := escapeSequence.ReplaceAllString(pattern, "")
+	return text != strings.ToLower(text)
+}
+
 // CreateRegex compiles a regex pattern with optional case-insensitive flag
 func CreateRegex(pattern string, caseInsensitive bool) (*regexp.Regexp, error) {
 	flags := ""
-	if caseInsensitive || pattern == strings.ToLower(pattern) {
+	if caseInsensitive || !hasUpperCase(pattern) {
 		flags = "(?i)"
 	}
 
