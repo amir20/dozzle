@@ -43,6 +43,7 @@ func NewK8sClientManager(client *k8s.Client, filter container.ContainerLabels) (
 		hosts:           xsync.NewMap[string, container.Host](),
 		hostSubscribers: xsync.NewMap[*hostSubscriber, struct{}](),
 	}
+	m.service.NodeHost = m.hosts.Load
 	for _, node := range nodes.Items {
 		m.hosts.Store(node.Name, nodeToHost(&node))
 	}

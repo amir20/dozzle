@@ -21,6 +21,8 @@ type Service struct {
 	store      *container.Store
 	histograms *histogram.Counter
 	checker    *imagecheck.Checker
+	// NodeHost returns the host for a node name. Set by the manager that watches the nodes.
+	NodeHost func(name string) (container.Host, bool)
 }
 
 func NewService(client *Client, labels container.ContainerLabels) *Service {
@@ -55,6 +57,17 @@ func (k *Service) RolloutRestart(ctx context.Context, namespace, kind, name stri
 
 func (k *Service) Host(ctx context.Context) (container.Host, error) {
 	return k.client.Host(), nil
+}
+
+// HostOf is the node c runs on. Host is only the first node, since one client serves
+// the whole cluster. A node not seen yet still has its name, which is its ID.
+func (k *Service) HostOf(c container.Container) container.Host {
+	if k.NodeHost != nil {
+		if host, ok := k.NodeHost(c.Host); ok {
+			return host
+		}
+	}
+	return container.Host{ID: c.Host, Name: c.Host, Type: "k8s"}
 }
 
 func (k *Service) ContainerAction(ctx context.Context, container container.Container, action container.ContainerAction) error {

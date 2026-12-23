@@ -733,6 +733,81 @@ func TestStore_k8sUpdateCarriesImageDigest(t *testing.T) {
 	assert.Equal(t, "docker.io/library/nginx@sha256:abc", c.ImageDigest)
 }
 
+// Kubernetes has no die, oom or restart event, only updates, so the store has to tell
+// them from the run each update carries.
+func TestStore_k8sUpdatesTellRunsApart(t *testing.T) {
+	at := func(s int) time.Time { return time.Unix(1_700_000_000+int64(s), 0) }
+	pod := func(state string, started, finished, exitCode int, oom bool) Container {
+		c := loadedContainer("default:web-1:app", state)
+		c.StartedAt, c.ExitCode, c.OOMKilled = at(started), exitCode, oom
+		if finished > 0 {
+			c.FinishedAt = at(finished)
+		}
+		return c
+	}
+	first := pod("running", 0, 0, 0, false)
+
+	tests := []struct {
+		name    string
+		first   Container
+		updates []Container
+		want    []string
+	}{
+		{"crash then backoff dies once", first, []Container{pod("exited", 0, 5, 1, false), pod("restarting", 0, 5, 1, false)}, []string{"die:1"}},
+		{"each crash of a loop dies", pod("restarting", 0, 5, 1, false), []Container{pod("restarting", 10, 15, 1, false), pod("restarting", 20, 25, 1, false)}, []string{"start", "die:1", "start", "die:1"}},
+		{"out of memory", first, []Container{pod("exited", 0, 5, 137, true)}, []string{"oom", "die:137"}},
+		{"short job starts, then dies", pod("created", 0, 0, 0, false), []Container{pod("exited", 1, 2, 0, false)}, []string{"start", "die:0"}},
+		{"restart in place seen running to running", first, []Container{pod("running", 10, 0, 0, false)}, []string{"start"}},
+		{"status refresh", first, []Container{first, first}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client := new(mockedClient)
+			client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{}, nil)
+			client.On("Host").Return(Host{ID: "localhost"})
+			feed := feedEvents(client)
+			store := NewStore(t.Context(), client, newCaptureStatsCollector(), ContainerLabels{})
+			events := make(chan ContainerEvent, 16)
+			store.SubscribeEvents(t.Context(), events)
+
+			feed <- ContainerEvent{Name: "create", ActorID: tt.first.ID, Container: &tt.first}
+			waitForEvent(t, events, "create")
+
+			var got []string
+			for _, update := range tt.updates {
+				update.RestartCount = 3
+				feed <- ContainerEvent{Name: "update", ActorID: update.ID, Container: &update}
+				for {
+					var e ContainerEvent
+					select {
+					case e = <-events:
+					case <-time.After(2 * time.Second):
+						t.Fatal("no update event")
+					}
+					if e.Name == "update" {
+						break
+					}
+					assert.False(t, e.Time.IsZero())
+					name := e.Name
+					if name == "die" {
+						name += ":" + e.ActorAttributes["exitCode"]
+					}
+					got = append(got, name)
+				}
+			}
+			assert.Equal(t, tt.want, got)
+
+			last := tt.updates[len(tt.updates)-1]
+			c, err := store.FindContainer(t.Context(), last.ID, nil)
+			assert.NoError(t, err)
+			assert.Equal(t, last.State, c.State)
+			assert.Equal(t, 3, c.RestartCount)
+			assert.Equal(t, last.ExitCode, c.ExitCode)
+			assert.Equal(t, last.OOMKilled, c.OOMKilled)
+		})
+	}
+}
+
 // Labeling a running pod renames and regroups it without a new pod.
 func TestStore_k8sUpdateCarriesNameAndGroup(t *testing.T) {
 	pod := loadedContainer("default:web-1:app", "running")

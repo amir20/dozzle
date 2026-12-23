@@ -44,11 +44,11 @@ func baseName(name string) string {
 	return renamedAway.ReplaceAllString(strings.TrimPrefix(name, "/"), "")
 }
 
-// workloadOf is what c shares with the container that replaces it. A swarm task's
+// WorkloadOf is what c shares with the container that replaces it. A swarm task's
 // name changes on every update, so it is its service; a pod's name changes with each
 // Deployment rollout, so it is the workload at the top of its owner chain plus the
 // container's name in the pod. Anything else is its name, without recreate suffixes.
-func workloadOf(c Container) string {
+func WorkloadOf(c Container) string {
 	if service := c.Labels[SwarmServiceNameLabel]; service != "" {
 		return "swarm:" + service
 	}
@@ -81,7 +81,7 @@ func RemovedFrom(c Container, at time.Time) RemovedContainer {
 		OOMKilled:  c.OOMKilled,
 		FinishedAt: c.FinishedAt,
 		RemovedAt:  at.UTC(),
-		Workload:   workloadOf(c),
+		Workload:   WorkloadOf(c),
 	}
 	if c.State == "exited" || c.State == "dead" {
 		code := c.ExitCode
@@ -155,7 +155,7 @@ func liveWorkloads(live []Container) (present map[string]bool, running map[strin
 			if running[c.Host] == nil {
 				running[c.Host] = map[string]bool{}
 			}
-			running[c.Host][workloadOf(c)] = true
+			running[c.Host][WorkloadOf(c)] = true
 			// Cloud names a swarm task by its slot, so a newer task in that slot replaces it.
 			running[c.Host][baseName(swarmTaskSuffix.ReplaceAllString(c.Name, "$1"))] = true
 		}
@@ -279,7 +279,7 @@ func (rr *RemovedRecords) notify() {
 
 // Follow keeps rr current from a host's events until ctx ends. A destroy carries the
 // last state the store held (see Store.run). runningNames is the set of workloads running
-// on a host as workloadOf gives them (every host for ""), or nil when it could not be listed.
+// on a host as WorkloadOf gives them (every host for ""), or nil when it could not be listed.
 func (rr *RemovedRecords) Follow(ctx context.Context, events <-chan ContainerEvent, runningNames func(host string) map[string]bool) {
 	for {
 		select {
@@ -293,7 +293,7 @@ func (rr *RemovedRecords) Follow(ctx context.Context, events <-chan ContainerEve
 				}
 				// A recreate starts the successor before removing the old one, which is
 				// then replaced from the start.
-				workload, host := workloadOf(*event.Container), event.Host
+				workload, host := WorkloadOf(*event.Container), event.Host
 				if spansHosts(workload) {
 					host = ""
 				}
@@ -323,7 +323,7 @@ func RunningNames(containers []Container) map[string]bool {
 	names := make(map[string]bool, len(containers))
 	for _, c := range containers {
 		if c.State == "running" {
-			names[workloadOf(c)] = true
+			names[WorkloadOf(c)] = true
 		}
 	}
 	return names

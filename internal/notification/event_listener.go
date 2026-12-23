@@ -269,7 +269,7 @@ func (l *ContainerEventListener) findContainerWithHost(ctx context.Context, cont
 		if err != nil {
 			continue
 		}
-		host, err := client.Host(ctx)
+		host, err := hostFor(ctx, client, c)
 		if err != nil {
 			continue
 		}
