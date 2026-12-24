@@ -57,6 +57,8 @@ describe("useSearchFilter", () => {
       "\\x{41}",
       "C:\\\\Users",
       "\\QC:\\Users\\E",
+      "(\\d?\\x41=)",
+      "(\\Qerror\\E?=ok)",
     ]) {
       searchQueryFilter.value = pattern;
       expect(isValidQuery.value, pattern).toBe(true);

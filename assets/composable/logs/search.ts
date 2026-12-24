@@ -21,7 +21,7 @@ function toggleInverse() {
 
 // Escapes and character classes, where `(?=` and the like are literal text.
 const LITERALS =
-  /\\Q.*?(?:\\E|$)|\\[1-7][0-7]|\\(?:[^1-9A-Za-z]|[ABDSWabdfnrstvwz]|[Pp][{CLMNPSZclmnpsz]|x(?:\{|[\dA-Fa-f]{2}))|\[\^?(?:\\.|[^\]\\])*\]/g;
+  /\\Q.*?(?:\\E|$)|\\[1-7][0-7]|\\(?:[^1-9A-Za-z]|[ABDSWabdfnrstvwz]|[Pp][{CLMNPSZclmnpsz]|x(?:\{|[\dA-Fa-f]{2}))|\[\^?(?:\\.|[^\]\\])*\]/gs;
 // Any letter escape left is one RE2 does not know, like the `\U` in `C:\Users`.
 const UNSUPPORTED = /\(\?<?[=!]|\\[1-9A-Za-z]/;
 const INLINE_FLAGS = /\(\?(?:[imsU]+(?:-[imsU]+)?|-[imsU]+)([:)])/g;
@@ -30,7 +30,7 @@ const INLINE_FLAGS = /\(\?(?:[imsU]+(?:-[imsU]+)?|-[imsU]+)([:)])/g;
 // backreferences, and it takes inline flags like `(?i)` that RegExp cannot parse.
 // shortcut: other RE2 differences are not caught, extend this if users hit one.
 function parses(query: string) {
-  if (UNSUPPORTED.test(query.replace(LITERALS, ""))) return false;
+  if (UNSUPPORTED.test(query.replace(LITERALS, "_"))) return false;
   try {
     new RegExp(query.replace(INLINE_FLAGS, (_, end) => (end === ":" ? "(?:" : "")));
     return true;
