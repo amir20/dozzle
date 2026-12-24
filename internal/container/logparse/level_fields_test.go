@@ -202,6 +202,9 @@ func TestGuessLevelKeys(t *testing.T) {
 		{`{"level":"ERROR+4","msg":"x"}`, "error"},
 		{`time=2026-12-23T07:00:00Z level=INFO+2 msg=x`, "info"},
 		{`{"level":"info-ish"}`, "unknown"},
+		// zap's DPanic, which only panics in development.
+		{`{"level":"dpanic","ts":1766473200.5,"caller":"main.go:12","msg":"x"}`, "error"},
+		{`level=dpanic msg=x`, "error"},
 	}
 	for _, test := range tests {
 		t.Run(test.input, func(t *testing.T) {

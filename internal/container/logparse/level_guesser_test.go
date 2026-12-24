@@ -253,6 +253,8 @@ func TestGuessLogLevel(t *testing.T) {
 		// Lower-case panic is not a level: the line's own error wins.
 		{"panic: runtime error: index out of range [3] with length 3", "error"},
 		{"http: recovered from panic: runtime error: invalid memory address", "error"},
+		// zap's console encoder, at DPanic.
+		{"2026-12-23T07:00:00.000Z\tDPANIC\tmain.go:12\tboom", "error"},
 		// MariaDB notes.
 		{"2026-10-12 10:00:00 0 [Note] mariadbd: ready for connections.", "info"},
 		// nginx: emerg and alert are its two worst levels.

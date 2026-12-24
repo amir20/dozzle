@@ -14,7 +14,7 @@ var SupportedLogLevels map[string]struct{}
 // Canonical names (the first of each group) must match Level in assets/models/LogEntry.ts.
 // A new error or fatal alias must also pass mayBeError; TestMayBeErrorKnowsEveryAlias checks it.
 var logLevels = [][]string{
-	{"error", "err", "eror", "fail"},
+	{"error", "err", "eror", "fail", "dpanic"},
 	{"warn", "warning", "wrn"},
 	{"info", "inf", "information", "notice", "note"},
 	{"debug", "dbg", "dbug"},
