@@ -1,7 +1,7 @@
 ---
 title: Uso de disco por contenedor
 description: Cómo mide Dozzle el disco que ocupa cada contenedor Docker y sus volúmenes, qué deja fuera y cómo limpiar imágenes, volúmenes y caché de compilación sin usar.
-sourceHash: 0e0ab6016e57
+sourceHash: dd95aa723895
 ---
 
 # Uso de disco por contenedor
@@ -74,7 +74,9 @@ autoPruneKinds:
   containers: true
 ```
 
-Solo funciona en modo servidor, y primero espera a que termine cualquier actualización de contenedor en curso. Si defines `DOZZLE_AUTO_CLEANUP` o `DOZZLE_AUTO_CLEANUP_TIME`, el modo y la hora del programa quedan fijados en la interfaz; la ventana solo los muestra, incluidos los tipos que se eliminarán. Cambia los tipos en `autoPruneKinds` dentro de `dozzle.yml`.
+Un tipo que no aparezca en `autoPruneKinds` sigue activado. Ponlo en `false` para dejarlo fuera de la limpieza.
+
+La programación solo funciona en modo servidor, y primero espera a que termine cualquier actualización de contenedor en curso. Si defines `DOZZLE_AUTO_CLEANUP` o `DOZZLE_AUTO_CLEANUP_TIME`, el modo y la hora del programa quedan fijados en la interfaz; la ventana solo los muestra, incluidos los tipos que se eliminarán. Cambia los tipos en `autoPruneKinds` dentro de `dozzle.yml`.
 
 ## Cuándo se actualiza
 

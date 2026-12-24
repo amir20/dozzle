@@ -44,9 +44,8 @@ type File struct {
 	// AutoPruneTime is "HH:MM" in the server's local time.
 	AutoPruneTime *string `yaml:"autoPruneTime,omitempty"`
 	// AutoPruneKinds picks what a scheduled clean up deletes on every host.
-	// Volumes are never scheduled; absent defaults to unused images, stopped
-	// containers and build cache.
-	AutoPruneKinds *container.PruneOptions `yaml:"autoPruneKinds,omitempty"`
+	// Volumes are never scheduled; the other kinds are on unless set to false.
+	AutoPruneKinds *AutoPruneKinds `yaml:"autoPruneKinds,omitempty"`
 	// RemoteAgents are agents added from the UI, in DOZZLE_REMOTE_AGENT's
 	// endpoint form. Unlike the settings above they add to the flag or env var
 	// instead of losing to it, and they connect live, so adding or removing one
@@ -75,12 +74,25 @@ const (
 
 var defaultAutoPruneKinds = container.PruneOptions{Images: true, Containers: true, BuildCache: true}
 
+// AutoPruneKinds is container.PruneOptions with a kind left out of dozzle.yml
+// read as its default, so turning one off does not turn off the rest.
+type AutoPruneKinds container.PruneOptions
+
+func (k *AutoPruneKinds) UnmarshalYAML(node *yaml.Node) error {
+	opts := defaultAutoPruneKinds
+	if err := node.Decode(&opts); err != nil {
+		return err
+	}
+	*k = AutoPruneKinds(opts)
+	return nil
+}
+
 // ScheduledAutoPruneKinds is what a scheduled clean up deletes, or the default.
 // Volumes are never part of a schedule.
 func (f File) ScheduledAutoPruneKinds() container.PruneOptions {
 	opts := defaultAutoPruneKinds
 	if f.AutoPruneKinds != nil {
-		opts = *f.AutoPruneKinds
+		opts = container.PruneOptions(*f.AutoPruneKinds)
 	}
 	opts.Volumes = false
 	return opts

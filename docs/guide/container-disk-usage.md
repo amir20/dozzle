@@ -73,7 +73,9 @@ autoPruneKinds:
   containers: true
 ```
 
-It runs in server mode only, and waits for any container update in progress to finish first. Setting `DOZZLE_AUTO_CLEANUP` or `DOZZLE_AUTO_CLEANUP_TIME` fixes the schedule mode and time from the UI; the popover then shows them read-only, including which kinds will be deleted. Change those kinds in `autoPruneKinds` in `dozzle.yml` instead.
+A kind you leave out of `autoPruneKinds` stays on. Set it to `false` to keep it out of the clean up.
+
+The schedule runs in server mode only, and waits for any container update in progress to finish first. Setting `DOZZLE_AUTO_CLEANUP` or `DOZZLE_AUTO_CLEANUP_TIME` fixes the schedule, and the popover then only shows it, along with the kinds it deletes. Change the kinds with `autoPruneKinds` in `dozzle.yml` instead.
 
 ## When it updates
 

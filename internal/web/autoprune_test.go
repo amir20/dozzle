@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"os"
 	"sync"
 	"testing"
 	"time"
@@ -125,6 +126,7 @@ func TestSetup_AutoPrunePatch(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, doSetup(h, "PATCH", "/api/setup/config", `{"autoPrune":{"mode":"weekly","time":"05:00"}}`).Code)
 	require.Equal(t, http.StatusNoContent, doSetup(h, "PATCH", "/api/setup/config", `{"autoPrune":{"mode":"daily","time":"04:00","kinds":{"images":true,"buildCache":true}}}`).Code)
 	assert.Equal(t, http.StatusBadRequest, doSetup(h, "PATCH", "/api/setup/config", `{"autoPrune":{"mode":"daily","time":"04:00","kinds":{}}}`).Code)
+	assert.Equal(t, http.StatusBadRequest, doSetup(h, "PATCH", "/api/setup/config", `{"autoPrune":{"mode":"daily","time":"04:00","kinds":{"volumes":true}}}`).Code, "volumes are never scheduled, so this picks nothing")
 
 	file, err := config.Load(setupConfigPath)
 	require.NoError(t, err)
@@ -153,7 +155,7 @@ func TestAutoPrune_UsesKindsFromDozzleYml(t *testing.T) {
 		mode, at := "daily", "04:00"
 		c.AutoPrune = &mode
 		c.AutoPruneTime = &at
-		c.AutoPruneKinds = &container.PruneOptions{Images: false, Containers: true, BuildCache: false}
+		c.AutoPruneKinds = &config.AutoPruneKinds{Images: false, Containers: true, BuildCache: false}
 	}))
 	hosts := &pruneHosts{hosts: []container.Host{{ID: "a", Available: true}}}
 	s := &autoPruneScheduler{hostService: hosts, now: time.Now, after: time.After}
@@ -161,6 +163,34 @@ func TestAutoPrune_UsesKindsFromDozzleYml(t *testing.T) {
 	s.tick(t.Context(), at(14, "04:00"))
 	require.Len(t, hosts.opts, 1)
 	assert.Equal(t, container.PruneOptions{Containers: true}, hosts.opts[0])
+}
+
+// Turning one kind off by hand must not turn off the rest, and a typo must
+// never delete a kind the file was trying to keep.
+func TestAutoPrune_PartialAndMalformedKinds(t *testing.T) {
+	for name, tc := range map[string]struct {
+		kinds string
+		want  []container.PruneOptions
+	}{
+		"one off":   {"{containers: false}", []container.PruneOptions{{Images: true, BuildCache: true}}},
+		"volumes":   {"{volumes: true}", []container.PruneOptions{{Images: true, Containers: true, BuildCache: true}}},
+		"all off":   {"{images: false, containers: false, buildCache: false}", nil},
+		"typo":      {"{images: true, containers: flase}", nil},
+		"not a map": {"[images]", nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			setupTestEnv(t, true)
+			resetAutoPruneLast(t)
+			require.NoError(t, os.WriteFile(setupConfigPath, []byte("autoPruneKinds: "+tc.kinds+"\n"), 0o644))
+			hosts := &pruneHosts{hosts: []container.Host{{ID: "a", Available: true}}}
+			// From the env var, so the schedule is due even when the file can't be read.
+			daily := "daily"
+			s := &autoPruneScheduler{hostService: hosts, setup: SetupConfig{AutoPruneMode: &daily}, now: time.Now, after: time.After}
+
+			s.tick(t.Context(), at(14, "04:00"))
+			assert.Equal(t, tc.want, hosts.opts)
+		})
+	}
 }
 
 func TestAutoPrune_FlagWinsOverFile(t *testing.T) {

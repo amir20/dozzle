@@ -515,9 +515,13 @@ func (h *handler) updateSetupConfig(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid clean up schedule", http.StatusBadRequest)
 		return
 	}
-	if req.AutoPrune != nil && req.AutoPrune.Kinds != nil && req.AutoPrune.Mode != config.AutoUpdateOff && !req.AutoPrune.Kinds.Any() {
-		http.Error(w, "invalid clean up kinds", http.StatusBadRequest)
-		return
+	if req.AutoPrune != nil && req.AutoPrune.Kinds != nil {
+		// Never scheduled, so volumes alone is the same as no kind at all.
+		req.AutoPrune.Kinds.Volumes = false
+		if req.AutoPrune.Mode != config.AutoUpdateOff && !req.AutoPrune.Kinds.Any() {
+			http.Error(w, "invalid clean up kinds", http.StatusBadRequest)
+			return
+		}
 	}
 
 	if req.UpdateContainers != nil && !updatepolicy.ValidMode(*req.UpdateContainers) {
@@ -540,9 +544,7 @@ func (h *handler) updateSetupConfig(w http.ResponseWriter, r *http.Request) {
 				c.AutoPrune = &mode
 				c.AutoPruneTime = &at
 				if req.AutoPrune.Kinds != nil {
-					k := *req.AutoPrune.Kinds
-					k.Volumes = false
-					c.AutoPruneKinds = &k
+					c.AutoPruneKinds = (*config.AutoPruneKinds)(req.AutoPrune.Kinds)
 				}
 			}
 			if req.EnableActions != nil {

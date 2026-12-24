@@ -1357,7 +1357,7 @@ reclaim:
   enable-actions: "Activez les actions de conteneur pour nettoyer depuis ici."
   schedule-label: "Nettoyer automatiquement"
   scheduled-run: "Nettoyage planifié"
-  schedule-desc: "Supprime les types que vous choisissez sur chaque hôte selon la planification. Les volumes inutilisés ne peuvent être supprimés que depuis la popover d'espace récupérable."
+  schedule-desc: "Supprime les types que vous choisissez sur chaque hôte selon la planification. Les volumes ne sont jamais supprimés."
   schedule-kinds-label: "Quoi supprimer"
   last-run: "Le dernier passage a libéré {size} {when}."
   last-run-failed: "{count} hôte n'a pas pu être nettoyé, voir les logs. | {count} hôtes n'ont pas pu être nettoyés, voir les logs."

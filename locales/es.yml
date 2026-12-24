@@ -1357,7 +1357,7 @@ reclaim:
   enable-actions: "Activa las acciones de contenedor para limpiar desde aquí."
   schedule-label: "Limpiar automáticamente"
   scheduled-run: "Limpieza programada"
-  schedule-desc: "Elimina los tipos que elijas en cada host según la programación. Los volúmenes sin usar solo se quitan desde el popover de espacio recuperable."
+  schedule-desc: "Elimina los tipos que elijas en cada host según la programación. Los volúmenes nunca se eliminan."
   schedule-kinds-label: "Qué eliminar"
   last-run: "La última ejecución liberó {size} {when}."
   last-run-failed: "{count} host no se pudo limpiar, revisa los logs. | {count} hosts no se pudieron limpiar, revisa los logs."

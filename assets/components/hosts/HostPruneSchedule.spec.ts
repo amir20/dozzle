@@ -135,6 +135,24 @@ describe("<HostPruneSchedule />", () => {
     });
   });
 
+  test("a schedule with every kind off still sends a change, so a refusal shows", async () => {
+    setup.status.value = status({
+      autoPrune: {
+        mode: "daily",
+        time: "04:00",
+        zone: "UTC",
+        kinds: { images: false, volumes: false, containers: false, buildCache: false },
+      },
+    });
+    setup.saveConfig.mockRejectedValueOnce(new Error("400"));
+    const wrapper = mountIt();
+    await wrapper.find("select").setValue("weekly");
+    await flushPromises();
+    expect(setup.saveConfig).toHaveBeenCalledOnce();
+    expect(wrapper.find(".text-error").exists()).toBe(true);
+    expect((wrapper.find("select").element as HTMLSelectElement).value).toBe("daily");
+  });
+
   test("is text naming the variable when an env var fixes it", () => {
     setup.status = ref(
       status({

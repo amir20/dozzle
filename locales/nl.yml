@@ -1358,7 +1358,7 @@ reclaim:
   enable-actions: "Schakel containeracties in om hier op te ruimen."
   schedule-label: "Automatisch opruimen"
   scheduled-run: "Geplande opruiming"
-  schedule-desc: "Verwijdert de soorten die je kiest op elke host volgens het schema. Ongebruikte volumes kun je alleen verwijderen via de popover voor vrij te maken ruimte."
+  schedule-desc: "Verwijdert de soorten die je kiest op elke host volgens het schema. Volumes worden nooit verwijderd."
   schedule-kinds-label: "Wat verwijderen"
   last-run: "Laatste run maakte {size} vrij, {when}."
   last-run-failed: "{count} host kon niet worden opgeruimd, zie de logs. | {count} hosts konden niet worden opgeruimd, zie de logs."

@@ -1360,7 +1360,7 @@ reclaim:
   enable-actions: "Buradan temizlemek için konteyner eylemlerini etkinleştirin."
   schedule-label: "Otomatik temizle"
   scheduled-run: "Zamanlanmış temizlik"
-  schedule-desc: "Zamanlamaya göre her sunucuda seçtiğiniz türleri siler. Kullanılmayan volume'lar yalnızca geri kazanılabilir alan açılır penceresinden kaldırılabilir."
+  schedule-desc: "Zamanlamaya göre her sunucuda seçtiğiniz türleri siler. Volume'lar asla silinmez."
   schedule-kinds-label: "Ne silinsin"
   last-run: "Son çalışma {when} {size} boşalttı."
   last-run-failed: "{count} sunucu temizlenemedi, loglara bakın. | {count} sunucu temizlenemedi, loglara bakın."

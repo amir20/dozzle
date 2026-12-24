@@ -1,7 +1,7 @@
 ---
 title: 容器磁盘占用
 description: Dozzle 如何测量每个 Docker 容器及其卷占用的磁盘空间、哪些内容不计算在内，以及如何清理未使用的镜像、卷和构建缓存。
-sourceHash: 0e0ab6016e57
+sourceHash: dd95aa723895
 ---
 
 # 容器磁盘占用
@@ -74,7 +74,9 @@ autoPruneKinds:
   containers: true
 ```
 
-它只在服务器模式下运行，并会先等待正在进行的容器更新完成。设置 `DOZZLE_AUTO_CLEANUP` 或 `DOZZLE_AUTO_CLEANUP_TIME` 会固定计划的模式和时间；弹出框会以只读方式显示它们，包括将删除哪些类型。请在 `dozzle.yml` 的 `autoPruneKinds` 中修改类型。
+`autoPruneKinds` 中未写出的类型保持开启。将其设为 `false` 即可不清理该类型。
+
+该计划只在服务器模式下运行，并会先等待正在进行的容器更新完成。设置 `DOZZLE_AUTO_CLEANUP` 或 `DOZZLE_AUTO_CLEANUP_TIME` 会固定计划的模式和时间；弹出框会以只读方式显示它们，包括将删除哪些类型。请在 `dozzle.yml` 的 `autoPruneKinds` 中修改类型。
 
 ## 何时更新
 

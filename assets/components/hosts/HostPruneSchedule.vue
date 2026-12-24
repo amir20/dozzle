@@ -183,7 +183,6 @@ function onKind(key: Kind, value: boolean) {
 }
 
 async function save() {
-  if (enabled.value && !kindRows.value.some((row) => kinds[row.key])) return;
   saving.value = true;
   error.value = false;
   try {

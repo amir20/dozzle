@@ -1359,7 +1359,7 @@ reclaim:
   enable-actions: "Włącz akcje kontenerów, aby sprzątać stąd."
   schedule-label: "Sprzątaj automatycznie"
   scheduled-run: "Zaplanowane sprzątanie"
-  schedule-desc: "Usuwa wybrane typy na każdym hoście według harmonogramu. Nieużywane wolumeny można usunąć tylko z popovera odzyskiwalnej przestrzeni."
+  schedule-desc: "Usuwa wybrane typy na każdym hoście według harmonogramu. Wolumeny nigdy nie są usuwane."
   schedule-kinds-label: "Co usuwać"
   last-run: "Ostatnie uruchomienie zwolniło {size} {when}."
   last-run-failed: "Nie udało się wyczyścić {count} hosta, sprawdź logi. | Nie udało się wyczyścić {count} hostów, sprawdź logi."
