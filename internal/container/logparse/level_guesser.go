@@ -1,10 +1,11 @@
 package logparse
 
 import (
-	"maps"
+	"cmp"
 	"regexp"
-	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/amir20/dozzle/internal/container"
 )
@@ -34,60 +35,11 @@ var upperOnlyLevels = map[string]string{"LOG": "info", "PANIC": "fatal", "ERRO":
 
 // taggedOnlyLevels are the syslog severities above critical that are also
 // everyday words. They only count as a level field ("severity":"ALERT"), as a
-// bracketed tag (nginx "[alert] 1#1: ...") or in a monologHeader. The short
-// names of Serilog and zerolog are here too, since Pi-hole's engine is called
-// FTL ("INFO: FTL branch: master") and TRC-20 is a token. They also count in a
-// bracketedHeader and a zerologHeader.
+// bracketed tag (nginx "[alert] 1#1: ...") or in a header like Monolog's
+// "production.ALERT: ...". The short names of Serilog and zerolog are here too,
+// since Pi-hole's engine is called FTL ("INFO: FTL branch: master") and TRC-20
+// is a token.
 var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal", "ftl": "fatal", "pnc": "fatal", "trc": "trace"}
-
-// taggedOnlyBracket matches a taggedOnlyLevels word in brackets. "[alert]" can
-// also name a component, so it is read only when nothing else on the line looks
-// like a level: "[INFO] [alert] rule evaluated" is info.
-var taggedOnlyBracket = regexp.MustCompile(`(?i)\[ ?(` + strings.Join(slices.Sorted(maps.Keys(taggedOnlyLevels)), "|") + `) ?\]`)
-
-// levelMatcher extracts a canonical log level from a line. re must expose a
-// single capture group holding the level alias, or a single-letter code when
-// single is true (mapped via singleLetterToLevel).
-type levelMatcher struct {
-	re     *regexp.Regexp
-	single bool
-}
-
-// levelTiers groups matchers by how confidently their shape identifies the log
-// level, highest confidence first:
-//
-//  1. ^<level>     start-of-line prefix: "ERROR: ...", "INF ...", "E0806 14:55:55.980915 ...",
-//     "[09:58:00 ERR] ...", "[2026-10-25 06:44:27] WARNING[1]: ...",
-//     "[2026-12-23 07:00:00] production.ERROR: ...", "[07:00:00] [Server thread/INFO]: ..."
-//  2. [<level>]    bracketed tag / single-letter: "[ERROR]", "[E]"
-//  3. > <level>    signale/consola marker: "› ℹ  info      started"
-//  4. <tag>:<level> structured prefix: "Zigbee2MQTT:info ", "::INFO::", "[1]: INFO " (a gap only before upper-case)
-//  5. "<LEVEL>"    quoted upper-case value: LL="ERROR"
-//
-// guessFromString walks the tiers in order and stops at the first that matches,
-// so a real level prefix at the front of the line always beats a level word
-// buried in the message body. Within a tier, two different levels mean the line
-// is ambiguous and we return "unknown" rather than guess. Level severity is
-// deliberately never a tie-breaker. If no tier matches, midLineMatchers are
-// tried, then taggedOnlyBracket.
-var levelTiers [][]levelMatcher
-
-// midLineMatchers find a level word somewhere inside the line:
-//
-//   - <sp><LEVEL>[:<sp>] bare upper-case token: "123 ERROR foo", "UTC [61] LOG:  ..."
-//   - <sp><level>[/|:-] separator in any case: " error:", " info|"
-//
-// Each is read on its own, and two different levels from one of them are
-// still ambiguous. Between them, the one that comes first in the line wins: a
-// logger writes its level before its message. So "... WARN [StorageService]
-// Error: EROFS" is a warning and "[api] info: upstream returned ERROR 502" is
-// info.
-var midLineMatchers []levelMatcher
-
-// singleLetterBracket matches single-letter levels in brackets, e.g. [I], [E], [W].
-// A bracket glued to an identifier is a generic or an index, not a tag: the C#
-// stack frame "at HttpClient.GetAsync[T](HttpRequest request)" is not trace.
-var singleLetterBracket = regexp.MustCompile(`(?:^|[^\w])\[([EWIDFTV])\]`)
 
 // klogPrefix matches the Kubernetes klog/glog header, where the single-letter
 // level is glued straight onto the timestamp with no separator, e.g.
@@ -97,127 +49,17 @@ var singleLetterBracket = regexp.MustCompile(`(?:^|[^\w])\[([EWIDFTV])\]`)
 // Used by the whole Kubernetes toolchain (kubelet, kube-*, cAdvisor, etcd
 // tooling). The full "Lmmdd hh:mm:ss.uuuuuu" shape is required so ordinary
 // prose starting with a capital letter cannot match.
-var klogPrefix = regexp.MustCompile(`^([EWIDFTV])\d{4} \d{2}:\d{2}:\d{2}\.\d{6}`)
-
-// bracketedHeader matches a line that opens with a bracket holding a timestamp
-// followed by the level, the Serilog default output template
-// "[{Timestamp} {Level:u3}]" used by most .NET apps (Cleanuparr, the *arr
-// stack):
-//
-//	[2026-09-28 09:58:00.046 ERR] [MalwareBlocker] Error creating ...
-//	[09:58:00 INF] Starting up
-//
-// The timestamp is inside the bracket, so timestampRegex cannot strip it and
-// the [<level>] tier never sees a bare tag. Requiring a digit right before the
-// level keeps prose like "[Connection error]" from matching.
-func bracketedHeader(joined string) *regexp.Regexp {
-	return regexp.MustCompile(`(?i)^\[[^\]]*\d\s+(` + joined + `|ftl|pnc|trc)\s*\]`)
-}
-
-// zerologHeader matches the levels of zerolog's console writer that are too
-// ambiguous for logLevels, after its default time format:
-//
-//	7:00AM FTL cannot start
-var zerologHeader = regexp.MustCompile(`^\d{1,2}:\d{2}(?:AM|PM) (FTL|PNC|TRC)(?:\s|$)`)
-
-// asteriskHeader matches the Asterisk PBX log line, where a bracketed timestamp
-// is followed by the level glued to the thread id, and to the call id when the
-// message belongs to a call:
-//
-//	[2026-10-25 06:44:27] WARNING[1]: res_odbc.c:577 load_odbc_config: ...
-//	[2026-10-25 07:12:03] WARNING[2271][C-0000000a]: chan_pjsip.c:2567 request: ...
-//
-// The timestamp is bracketed, so timestampRegex cannot strip it, and the "[1]"
-// after the level hides it from every separator the other matchers look for.
-func asteriskHeader(joined string) *regexp.Regexp {
-	return regexp.MustCompile(`(?i)^\[[^\]]*\d\]\s+(` + joined + `)\[\d+\](?:\[[^\]]+\])?:`)
-}
-
-// monologHeader matches the line format of PHP's Monolog, which Laravel and
-// Symfony log with. The level is glued to the channel name:
-//
-//	[2026-12-23 07:00:00] production.ERROR: Undefined variable $order
-//	[2026-12-23T07:00:00.123456+00:00] app.INFO: Matched route "home". [] []
-//
-// The timestamp is optional because parsePrefixedJSON strips one that repeats
-// Docker's before it guesses.
-var monologHeader = regexp.MustCompile(`^(?:\[\d[^\]]*\]\s+)?[\w-]+\.(DEBUG|INFO|NOTICE|WARNING|ERROR|CRITICAL|ALERT|EMERGENCY):\s`)
-
-// minecraftHeader matches the log line of Minecraft servers (Vanilla, Forge,
-// Fabric), where the level shares a bracket with the thread name:
-//
-//	[07:00:00] [Server thread/INFO]: Done (3.2s)! For help, type "help"
-//	[23Dec2026 07:00:00.123] [main/WARN] [mixin/]: Reference map could not be read
-func minecraftHeader(upper string) *regexp.Regexp {
-	return regexp.MustCompile(`^\[[^\]]*\d\] \[[^\]]+/(` + upper + `)\]`)
-}
-
-// clickhouseHeader matches the ClickHouse server log line, where the level
-// sits in angle brackets after a dotted date, the thread id and the query id:
-//
-//	2026.12.24 07:00:00.123456 [ 1 ] {} <Information> Application: starting up
-//	2026.12.24 07:00:01.123456 [ 42 ] {a1b2c3} <Error> TCPHandler: Code: 60. ...
-//
-// The whole header shape is required so an <error> element in prose or markup
-// is not read as a level. ClickHouse spells its levels Trace, Debug,
-// Information, Warning, Error and Fatal, all of which aliasToCanonical knows.
-func clickhouseHeader(joined string) *regexp.Regexp {
-	return regexp.MustCompile(`(?i)^\d{4}\.\d{2}\.\d{2} \d{2}:\d{2}:\d{2}\.\d+ \[ \d+ \] \{[^}]*\} <(` + joined + `)>`)
-}
+var klogPrefix = regexp.MustCompile(`^[EWIDFTV]\d{4} \d{2}:\d{2}:\d{2}\.\d{6}`)
 
 var timestampRegex = regexp.MustCompile(`^(?:\d{4}[-/]\d{2}[-/]\d{2}(?:[T ](?:\d{2}:\d{2}:\d{2}(?:[.,]\d+)?Z?|\d{2}:\d{2}(?:AM|PM)))?\s+)`)
 
 func init() {
-	SupportedLogLevels = make(map[string]struct{}, len(logLevels)+1)
-	var aliases []string
+	SupportedLogLevels = map[string]struct{}{"unknown": {}}
 	for _, group := range logLevels {
-		canonical := group[0]
-		SupportedLogLevels[canonical] = struct{}{}
+		SupportedLogLevels[group[0]] = struct{}{}
 		for _, alias := range group {
-			aliasToCanonical[alias] = canonical
-			aliases = append(aliases, alias)
+			aliasToCanonical[alias] = group[0]
 		}
-	}
-	SupportedLogLevels["unknown"] = struct{}{}
-
-	// Reverse alphabetical puts "warning" before "warn", and keeps aliases with a
-	// common prefix together, which regexp factors out. That cuts matching time by a third.
-	slices.Sort(aliases)
-	slices.Reverse(aliases)
-	joined := strings.Join(aliases, "|")
-	upperOnly := strings.Join(slices.Sorted(maps.Keys(upperOnlyLevels)), "|")
-	upper := strings.ToUpper(joined) + "|" + upperOnly
-
-	levelTiers = [][]levelMatcher{
-		{
-			{re: regexp.MustCompile(`(?i)^(` + joined + `)(?:[^a-z0-9]|\d+\s|$)`)},
-			{re: regexp.MustCompile(`^(` + upperOnly + `)(?:\[\d|:?\s|$)`)}, // "[" for logrus's "ERRO[0000] ..."
-			{re: klogPrefix, single: true},
-			{re: bracketedHeader(joined)},
-			{re: asteriskHeader(joined)},
-			{re: monologHeader},
-			{re: minecraftHeader(upper)},
-			{re: clickhouseHeader(joined)},
-			{re: zerologHeader},
-		},
-		{
-			{re: regexp.MustCompile(`(?i)\[ ?(` + joined + `) ?\]`)},
-			{re: singleLetterBracket, single: true},
-		},
-		// Signale/consola: the level is the first word after the "›" marker. [^a-z]
-		// cannot cross a letter, so only that first word is considered.
-		{{re: regexp.MustCompile(`(?i)\x{203a}[^a-z]*(` + joined + `)(?:[^a-z0-9]|$)`)}},
-		// A gap after the colon is only allowed for an upper-case level, so
-		// "[1]: INFO" matches but prose like "msg: error handling" does not.
-		{
-			{re: regexp.MustCompile(`(?i):(` + joined + `)(?:[^a-z0-9]|$)`)},
-			{re: regexp.MustCompile(`:\s+(` + upper + `)(?:\s|$)`)},
-		},
-		{{re: regexp.MustCompile(`"(` + upper + `)"`)}},
-	}
-	midLineMatchers = []levelMatcher{
-		{re: regexp.MustCompile(`\s(` + upper + `)(?::?\s)`)},
-		{re: regexp.MustCompile(`(?i) (` + joined + `)[/|:-]`)},
 	}
 }
 
@@ -231,67 +73,243 @@ var singleLetterToLevel = map[byte]string{
 	'V': "trace",
 }
 
+// maxHeaderWords is how many ordinary words, such as a host or thread name, may
+// come before the level. After them the line is prose.
+const maxHeaderWords = 2
+
+// maxBracketBytes is how far to look for a closing bracket. Without a limit, a
+// long line of opening ones takes quadratic time.
+const maxBracketBytes = 256
+
+// guessFromString reads the level of a plain text line in one pass. Loggers
+// write a header (timestamps, brackets, thread and logger names), then the
+// level, then the message. So the first level word in the header is the level,
+// whatever the message says: "[api] info: upstream returned ERROR 502" is info.
+//
+// Without a level in the header, one written like a level further in counts
+// ("request failed with error: x"), but two different ones are ambiguous.
 func guessFromString(value string) string {
-	value = container.StripANSI(value)
-	value = timestampRegex.ReplaceAllString(value, "")
-	for _, tier := range levelTiers {
-		level := ""
-		for _, m := range tier {
-			for _, match := range m.re.FindAllStringSubmatch(value, -1) {
-				canonical := m.canonical(match[1])
-				if canonical == "" {
-					continue
-				}
-				if level == "" {
-					level = canonical
-				} else if level != canonical {
-					// Two different levels at the same confidence: ambiguous.
-					return "unknown"
-				}
-			}
-		}
-		if level != "" {
-			return level
-		}
+	s := container.StripANSI(value)
+	if klogPrefix.MatchString(s) {
+		return singleLetterToLevel[s[0]]
+	}
+	timed := s != "" && isDigit(s[0])
+	if stamp := timestampRegex.FindStringIndex(s); stamp != nil {
+		s = s[stamp[1]:]
 	}
 
-	level, first := "unknown", -1
-	for _, m := range midLineMatchers {
-		found, at := "", -1
-		for _, match := range m.re.FindAllStringSubmatchIndex(value, -1) {
-			canonical := m.canonical(value[match[2]:match[3]])
-			if canonical == "" {
-				continue
+	w := levelWord{s: s, timed: timed}
+	message, tagged := "", ""
+	for i := 0; i < len(s); {
+		if !isWordByte(s[i]) {
+			if b := strings.IndexByte("[({<", s[i]); b >= 0 && i >= w.close {
+				if n := strings.IndexByte(s[i:min(len(s), i+maxBracketBytes)], "])}>"[b]); n > 0 {
+					w.open, w.close = i, i+n
+				}
 			}
-			if found == "" {
-				found, at = canonical, match[2]
-			} else if found != canonical {
-				found = "unknown"
-			}
+			i++
+			continue
 		}
-		if at >= 0 && (first < 0 || at < first) {
-			level, first = found, at
+		w.start = i
+		for i < len(s) && isWordByte(s[i]) {
+			i++
+		}
+		w.end = i
+
+		level, place := w.read()
+		switch {
+		case place == inHeader && w.words <= maxHeaderWords:
+			if w.nextBracketDiffers(level) {
+				return "unknown"
+			}
+			return level
+		case place == inHeader || place == inMessage:
+			if message != "" && message != level {
+				level = "unknown"
+			}
+			message = level
+		case place == inTag && tagged == "":
+			tagged = level
+		}
+		if w.isProse() {
+			w.words++
 		}
 	}
-	if first < 0 {
-		if match := taggedOnlyBracket.FindStringSubmatch(value); match != nil {
-			return taggedOnlyLevels[strings.ToLower(match[1])]
-		}
-	}
-	return level
+	return cmp.Or(message, tagged, "unknown")
 }
 
-// canonical maps a captured level word to its canonical level, or "" when the
-// word is not a level.
-func (m levelMatcher) canonical(word string) string {
-	if m.single {
-		return singleLetterToLevel[word[0]]
+type levelPlace int
+
+const (
+	notLevel  levelPlace = iota
+	inHeader             // written the way a logger writes its level
+	inMessage            // could be a level or part of a sentence
+	inTag                // "[alert]": can name a component, so only read when nothing else is
+)
+
+// levelWord is a word of the line s and what the scan knows about its place.
+type levelWord struct {
+	s           string
+	start, end  int
+	open, close int  // the last bracket pair
+	words       int  // ordinary words before it, outside brackets
+	timed       bool // the line opens with a timestamp
+}
+
+// around returns the bytes on both sides of the word, a space at the ends of the line.
+func (w levelWord) around() (before, after byte) {
+	before, after = ' ', ' '
+	if w.start > 0 {
+		before = w.s[w.start-1]
+	}
+	if w.end < len(w.s) {
+		after = w.s[w.end]
+	}
+	return before, after
+}
+
+// bracketed reports whether the word is all its bracket holds: "[ERROR]", "[ info ]".
+func (w levelWord) bracketed() bool {
+	return w.start < w.close && w.s[w.open] == '[' && strings.TrimSpace(w.s[w.open+1:w.close]) == w.s[w.start:w.end]
+}
+
+// read returns the level the word spells, if any, and how sure its neighbours make it.
+func (w levelWord) read() (string, levelPlace) {
+	word := w.s[w.start:w.end]
+	before, after := w.around()
+	if len(word) == 1 {
+		// "[E]", but not the generic or index in "GetAsync[T](" and "items[I]".
+		level, ok := singleLetterToLevel[word[0]]
+		if ok && w.bracketed() && w.close-w.open == 2 && (w.open == 0 || !isWordByte(w.s[w.open-1])) {
+			return level, inHeader
+		}
+		return "", notLevel
+	}
+	if w.start == 0 && after == ' ' {
+		word = strings.TrimRight(word, "0123456789") // "Warning0806 14:55:55"
+	}
+	level, upper, taggedOnly := lookupLevel(word)
+	if level == "" {
+		return "", notLevel
+	}
+	if w.bracketed() {
+		if taggedOnly {
+			return level, inTag
+		}
+		return level, inHeader
+	}
+
+	previous := w.runeBefore()
+	inBracket := w.start < w.close
+	if inBracket && strings.TrimSpace(w.s[w.end:w.close]) == "" {
+		switch {
+		case before == ' ' && unicode.IsDigit(previous), // "[09:58:00 ERR]"
+			before == ':' && !taggedOnly, // "[core:error]"
+			before == '/' && upper && w.open > 0 && w.s[0] == '[' && isDigit(w.s[1]), // "[07:00:00] [Server thread/INFO]"
+			before == '<' && w.open > 0 && w.words == 0:                              // "[ 1 ] {} <Error>"
+			return level, inHeader
+		}
+	}
+	switch {
+	case before == '.' && upper && after == ':' && w.words == 0: // "production.ERROR: ..."
+		return level, inHeader
+	case taggedOnly:
+		// zerolog: "7:00AM FTL cannot start", but not "INFO: FTL branch"
+		if upper && after == ' ' && w.timed && w.words == 0 && !inBracket {
+			return level, inHeader
+		}
+		return "", notLevel
+	case before == ':' && (after == ' ' || after == ':'), // "Zigbee2MQTT:info ", "::INFO::"
+		before == '"' && after == '"' && upper: // LL="ERROR"
+		return level, inHeader
+	case w.start == 0:
+		if after == '=' || after == '.' && !w.endsSentence() { // "error=x", "error.log"
+			return "", notLevel
+		}
+		return level, inHeader
+	case before == '-' && upper && w.start > 1 && !isWordByte(w.s[w.start-2]): // "|-INFO in ch.qos.logback"
+		return level, inHeader
+	case strings.IndexByte(" \t|[()", before) < 0:
+		return "", notLevel
+	case before == '(' && after != ')' && after != '/': // "_log(ERROR, msg)"
+		return "", notLevel
+	case upper && strings.IndexByte(" \t:|[]),!/-", after) >= 0:
+		return level, inHeader
+	}
+
+	// Mostly lower case from here, where only the punctuation tells a level from a word.
+	separated := strings.IndexByte("/|:-", after) >= 0
+	switch {
+	case before == '[': // "[note: ...]"
+		return "", notLevel
+	case previous != utf8.RuneError && (previous == '\u2139' || !unicode.IsLetter(previous)) &&
+		(separated || strings.HasPrefix(w.s[w.end:], "  ")): // "] info: ", ", Info    CBS", "\u203a \u2139  info   " (Unicode calls \u2139 a letter)
+		return level, inHeader
+	case separated && before == ' ' && level != "trace": // "runtime error: x", but not "Stack trace:"
+		return level, inMessage
+	}
+	return "", notLevel
+}
+
+// runeBefore is the last character before the word that is not a space, or
+// utf8.RuneError when there is none.
+func (w levelWord) runeBefore() rune {
+	r, _ := utf8.DecodeLastRuneInString(strings.TrimRight(w.s[:w.start], " \t"))
+	return r
+}
+
+// nextBracketDiffers reports whether another level follows in the next bracket:
+// "[INFO] [DEBUG] x" is ambiguous.
+func (w levelWord) nextBracketDiffers(level string) bool {
+	if w.start >= w.close {
+		return false
+	}
+	rest, ok := strings.CutPrefix(strings.TrimLeft(w.s[w.close+1:], " "), "[")
+	tag, _, closed := strings.Cut(rest, "]")
+	other, _, taggedOnly := lookupLevel(strings.TrimSpace(tag))
+	return ok && closed && other != "" && !taggedOnly && other != level
+}
+
+// isProse reports whether the word belongs to a sentence, not to a header: it is
+// no identifier, tag ("nginx:"), file name or time zone.
+func (w levelWord) isProse() bool {
+	word := w.s[w.start:w.end]
+	before, after := w.around()
+	return w.start >= w.close && (before == ' ' || before == '\t') &&
+		(strings.IndexByte(" \t,;!?", after) >= 0 || after == '.' && w.endsSentence()) &&
+		!strings.ContainsAny(word, "0123456789_") &&
+		(len(word) > 4 || word != strings.ToUpper(word))
+}
+
+// endsSentence reports whether the byte after the word is the last of its
+// sentence: "Error. Try again", not "error.log".
+func (w levelWord) endsSentence() bool {
+	return w.end+1 >= len(w.s) || w.s[w.end+1] == ' '
+}
+
+// lookupLevel returns the canonical level word spells, whether it is upper case
+// and whether it is one of taggedOnlyLevels.
+func lookupLevel(word string) (level string, upper, taggedOnly bool) {
+	var buf [12]byte // no level word is longer; keeps the lookup off the heap
+	if len(word) < 3 || len(word) > len(buf) {
+		return "", false, false
+	}
+	upper = true
+	for i := range len(word) {
+		upper = upper && (word[i] < 'a' || word[i] > 'z')
+		buf[i] = word[i] | 0x20
+	}
+	lower := buf[:len(word)]
+	if level, ok := aliasToCanonical[string(lower)]; ok {
+		return level, upper, false
 	}
 	if level, ok := upperOnlyLevels[word]; ok {
-		return level
+		return level, true, false
 	}
-	if level, ok := taggedOnlyLevels[strings.ToLower(word)]; ok {
-		return level
-	}
-	return aliasToCanonical[strings.ToLower(word)]
+	level, taggedOnly = taggedOnlyLevels[string(lower)]
+	return level, upper, taggedOnly
+}
+
+func isWordByte(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '_' || isDigit(c)
 }

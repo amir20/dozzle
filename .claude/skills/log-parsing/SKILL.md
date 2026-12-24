@@ -14,7 +14,7 @@ you have a real line for, and change nothing else.
 | File                  | Owns                                                                                                            |
 | --------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `event_generator.go`  | The pipeline: read a line, `createEvent` (JSON, then prefixed JSON, then logfmt, then plain text), guess, group |
-| `level_guesser.go`    | Level words (`logLevels`) and matchers for **plain text** lines                                                 |
+| `level_guesser.go`    | Level words (`logLevels`) and the scanner for **plain text** lines                                              |
 | `level_fields.go`     | Levels in **JSON and logfmt**: `levelKeys`, numeric levels, OpenTelemetry, MongoDB                              |
 | `error_line.go`       | `mayBeError`, a fast filter in front of the guesser for the histogram's error count                             |
 | `prefixed_json.go`    | Text followed by a JSON object (zap's console encoder)                                                          |
@@ -44,12 +44,13 @@ you have a real line for, and change nothing else.
       ("LOG") or `taggedOnlyLevels` ("alert").
    2. A new JSON or logfmt key: add it to the end of `levelKeys`. The order is the priority.
       Add it to `LEVEL_KEYS` in `assets/utils/readable.ts` too.
-   3. A new line shape: add a header matcher to tier 1, like `asteriskHeader` or
-      `monologHeader`. Anchor it with `^`, require the part that makes the format
-      unmistakable (a bracketed timestamp, a thread id), and put a sample line in its comment.
+   3. A new line shape: check first that it isn't read already. `guessFromString` takes the
+      first level word in the header (timestamps, brackets, thread and logger names), so
+      most formats need no code. If one does, add a case to `levelWord.read` with a sample
+      line in its comment, and require the punctuation that makes the format unmistakable.
 
-   Loosen a shared matcher (tiers 2 to 5, `midLineMatchers`) only when no anchored header
-   can work. Those run on every line of every format.
+   `read` runs on every level word of every line, so a case that accepts lower-case words
+   without punctuation around them will match prose.
 
 4. **An error or fatal word also goes in `mayBeError`.** It may let through too much, never
    too little: a word it doesn't know is missing from the histogram.
@@ -64,15 +65,14 @@ you have a real line for, and change nothing else.
    go test ./internal/container/logparse -run xxx -bench . -count 5
    ```
 
-   `levelless` runs every matcher, so it shows the cost of a new one. An anchored header
-   costs tens of nanoseconds. If yours costs microseconds, it isn't anchored.
+   `levelless` scans the whole line, so it shows the cost of a change.
 
 6. Run the `verify` skill before opening the PR.
 
 ## Rules
 
-- **Never use severity to break a tie.** Two different levels in one tier mean `unknown`.
-  An earlier tier beats a later one, and mid-line the first level wins.
+- **Never use severity to break a tie.** The first level in the header wins. Without
+  one, two different levels in the message mean `unknown`.
 - **Don't change an existing expected value to make a test pass.** Each one is a format
   somebody reported. If it has to change, say so in the PR.
 - **`unknown` is a fine answer.** A missing level is a small annoyance, a wrong one sets
