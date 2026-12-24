@@ -34,6 +34,8 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
+const mcpStatsIdle = 12 * time.Hour
+
 // ServerCmd is what dozzle runs when no subcommand is given: the server, in
 // server, swarm or k8s mode. Its flags stay on Args, so `dozzle --addr ...`
 // keeps working. Content holds the built frontend under dist/.
@@ -58,6 +60,12 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	if args.EnableMCP {
+		// Agents ask for stats less often than an open browser tab does.
+		docker.StatsIdle = mcpStatsIdle
+		k8s.StatsIdle = mcpStatsIdle
+	}
 
 	var hostService *hostservice.MultiHostService
 	var notificationService cloud.NotificationService

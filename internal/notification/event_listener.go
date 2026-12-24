@@ -89,7 +89,8 @@ func (l *ContainerEventListener) Start() {
 	l.cancelFunc = cancel
 
 	rawEvents := make(chan container.ContainerEvent, 1000)
-	named := container.WithSubscriberName(ctx, "notifications")
+	// Event alerts never read stats, and an enabled one lasts as long as the process.
+	named := container.WithoutStats(container.WithSubscriberName(ctx, "notifications"))
 	for _, client := range l.clients {
 		client.SubscribeEvents(named, rawEvents)
 	}

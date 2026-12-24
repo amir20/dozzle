@@ -629,9 +629,14 @@ func (d *Client) ContainerStats(ctx context.Context, id string, stats chan<- con
 	defer response.Body.Close()
 	decoder := json.NewDecoder(response.Body)
 	var v *docker.StatsResponse
-	for {
+	for first := true; ; first = false {
 		if err := decoder.Decode(&v); err != nil {
 			return err
+		}
+		// A new stream's first frame has no previous reading, so its CPU percent would be
+		// the average since the host booted.
+		if first && v.PreCPUStats.CPUUsage.TotalUsage == 0 {
+			continue
 		}
 
 		var (

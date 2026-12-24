@@ -139,7 +139,7 @@ func (s *Server) registerTools() {
 
 	mcp.AddTool(s.mcpServer, &mcp.Tool{
 		Name:        "get_container_stats",
-		Description: "Get CPU and memory usage stats for a Docker container. Returns the last ~5 minutes of stats history with CPU percentage, memory percentage, and memory usage in bytes.",
+		Description: "Get CPU and memory usage stats for a Docker container. Returns the last ~5 minutes of stats history with CPU percentage, memory percentage, and memory usage in bytes. The first call after a long pause returns only a few points, because history starts then.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, s.handleGetContainerStats)
 }
@@ -668,6 +668,62 @@ func (s *Server) handleListHosts(ctx context.Context, _ *mcp.CallToolRequest, _ 
 	}, nil, nil
 }
 
+const (
+	statsHold    = 10 * time.Second
+	firstSamples = 3
+)
+
+// readStats returns the container's stats history. Stats only stream while someone
+// wants them, so every call subscribes for a moment: that starts the collector, or
+// restarts its idle timer. With no history yet, it waits for the first few samples.
+func readStats(ctx context.Context, svc *container.ContainerService) []container.ContainerStat {
+	var history []container.ContainerStat
+	if svc.Container.Stats != nil {
+		history = svc.Container.Stats.Data()
+	}
+	if svc.Container.State != "running" {
+		return history
+	}
+
+	// Outlives the request: an agent needs time to open the stream, even when the
+	// history is already here to return.
+	subCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), statsHold)
+	stats := make(chan container.ContainerStat, 64)
+	own := make(chan container.ContainerStat, firstSamples)
+	svc.SubscribeStats(subCtx, stats)
+	go func() {
+		defer cancel()
+		for {
+			select {
+			case stat := <-stats:
+				if stat.ID == svc.Container.ID {
+					select {
+					case own <- stat:
+					default:
+					}
+				}
+			case <-subCtx.Done():
+				return
+			}
+		}
+	}()
+
+	if len(history) > 0 {
+		return history
+	}
+	for len(history) < firstSamples {
+		select {
+		case stat := <-own:
+			history = append(history, stat)
+		case <-subCtx.Done():
+			return history
+		case <-ctx.Done():
+			return history
+		}
+	}
+	return history
+}
+
 func (s *Server) handleGetContainerStats(ctx context.Context, _ *mcp.CallToolRequest, params *getContainerStatsParams) (*mcp.CallToolResult, any, error) {
 	if params.ContainerID == "" {
 		return errorResult("container_id is required"), nil, nil
@@ -698,14 +754,12 @@ func (s *Server) handleGetContainerStats(ctx context.Context, _ *mcp.CallToolReq
 	}
 
 	entries := []statEntry{}
-	if c.Stats != nil {
-		for _, stat := range c.Stats.Data() {
-			entries = append(entries, statEntry{
-				CPUPercent:    stat.CPUPercent,
-				MemoryPercent: stat.MemoryPercent,
-				MemoryUsage:   stat.MemoryUsage,
-			})
-		}
+	for _, stat := range readStats(ctx, containerSvc) {
+		entries = append(entries, statEntry{
+			CPUPercent:    stat.CPUPercent,
+			MemoryPercent: stat.MemoryPercent,
+			MemoryUsage:   stat.MemoryUsage,
+		})
 	}
 
 	resp := statsResponse{

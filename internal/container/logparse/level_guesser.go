@@ -151,6 +151,19 @@ func minecraftHeader(upper string) *regexp.Regexp {
 	return regexp.MustCompile(`^\[[^\]]*\d\] \[[^\]]+/(` + upper + `)\]`)
 }
 
+// clickhouseHeader matches the ClickHouse server log line, where the level
+// sits in angle brackets after a dotted date, the thread id and the query id:
+//
+//	2026.12.24 07:00:00.123456 [ 1 ] {} <Information> Application: starting up
+//	2026.12.24 07:00:01.123456 [ 42 ] {a1b2c3} <Error> TCPHandler: Code: 60. ...
+//
+// The whole header shape is required so an <error> element in prose or markup
+// is not read as a level. ClickHouse spells its levels Trace, Debug,
+// Information, Warning, Error and Fatal, all of which aliasToCanonical knows.
+func clickhouseHeader(joined string) *regexp.Regexp {
+	return regexp.MustCompile(`(?i)^\d{4}\.\d{2}\.\d{2} \d{2}:\d{2}:\d{2}\.\d+ \[ \d+ \] \{[^}]*\} <(` + joined + `)>`)
+}
+
 var timestampRegex = regexp.MustCompile(`^(?:\d{4}[-/]\d{2}[-/]\d{2}(?:[T ](?:\d{2}:\d{2}:\d{2}(?:[.,]\d+)?Z?|\d{2}:\d{2}(?:AM|PM)))?\s+)`)
 
 func init() {
@@ -183,6 +196,7 @@ func init() {
 			{re: asteriskHeader(joined)},
 			{re: monologHeader},
 			{re: minecraftHeader(upper)},
+			{re: clickhouseHeader(joined)},
 			{re: zerologHeader},
 		},
 		{

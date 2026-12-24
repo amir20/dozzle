@@ -22,7 +22,9 @@ type StatsCollector struct {
 	retryMax    time.Duration
 }
 
-var timeToStop = 6 * time.Hour
+// StatsIdle is how long stats keep streaming after the last subscriber leaves. Set it
+// only at startup, before any service exists.
+var StatsIdle = 6 * time.Hour
 
 // Retry bounds for the two Docker streams this collector depends on: a
 // container's stats stream and the host's event stream.
@@ -62,7 +64,7 @@ func (c *StatsCollector) Subscribe(ctx context.Context, stats chan<- container.C
 }
 
 func (c *StatsCollector) Stop() {
-	c.lifecycle.Release(timeToStop)
+	c.lifecycle.Release(StatsIdle)
 }
 
 // startStream starts a stats stream for id, replacing any stream still retrying
@@ -156,7 +158,7 @@ func streamStats(ctx context.Context, sc *StatsCollector, id string) {
 
 // Start starts the stats collector and blocks until it's stopped. It returns true if the collector was stopped, false if it was already running
 func (sc *StatsCollector) Start(parentCtx context.Context) bool {
-	ctx, run := sc.lifecycle.Acquire(parentCtx, timeToStop)
+	ctx, run := sc.lifecycle.Acquire(parentCtx, StatsIdle)
 	if !run {
 		return false
 	}

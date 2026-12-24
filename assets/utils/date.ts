@@ -32,9 +32,15 @@ export function toRelativeTime(
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style });
 
   // Pick the unit by the whole amount, then round: rounding first made 15 hours "yesterday".
-  for (const [unit, seconds] of units) {
+  for (const [i, [unit, seconds]] of units.entries()) {
     if (Math.abs(diffInSeconds) >= seconds) {
-      return rtf.format(Math.round(diffInSeconds / seconds), unit);
+      const value = Math.round(diffInSeconds / seconds);
+      // Rounding can still reach the unit above: 59m40s is "1 hour", not "60 minutes".
+      const bigger = units[i - 1];
+      if (bigger && Math.abs(value) * seconds >= bigger[1]) {
+        return rtf.format(Math.round(diffInSeconds / bigger[1]), bigger[0]);
+      }
+      return rtf.format(value, unit);
     }
   }
 

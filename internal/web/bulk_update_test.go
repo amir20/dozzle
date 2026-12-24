@@ -92,6 +92,57 @@ func TestBulkUpdate_SelfRunsLast(t *testing.T) {
 	assert.True(t, job.Items[0].Self)
 }
 
+// rejoiningClientService recreates the containers that share a network with the
+// one it updates, as a Docker host does, so their old ids are gone afterwards.
+type rejoiningClientService struct {
+	recordingClientService
+	dependents map[string][]string
+	gone       map[string]bool
+}
+
+func (s *rejoiningClientService) UpdateContainer(ctx context.Context, c container.Container, progressCh chan<- container.UpdateProgress) (bool, error) {
+	s.mu.Lock()
+	gone := s.gone[c.ID]
+	for _, id := range s.dependents[c.ID] {
+		s.gone[id] = true
+	}
+	s.mu.Unlock()
+	if gone {
+		defer close(progressCh)
+		err := errors.New("inspect failed: No such container: " + c.ID)
+		progressCh <- container.UpdateProgress{Status: "error", Error: err.Error()}
+		return false, err
+	}
+	return s.recordingClientService.UpdateContainer(ctx, c, progressCh)
+}
+
+// Updating a VPN container recreates the ones on its network under new ids, so
+// they are updated before it, whether they name it by id or by name.
+func TestBulkUpdate_SharedNetworkRunsBeforeItsOwner(t *testing.T) {
+	client := &rejoiningClientService{
+		dependents: map[string][]string{"bbbbbbbbbbbb": {"cccccccccccc", "eeeeeeeeeeee"}},
+		gone:       map[string]bool{},
+	}
+	services := []*container.ContainerService{
+		container.NewContainerService(client, container.Container{ID: "bbbbbbbbbbbb", State: "running", Host: "local", Name: "vpn", NetworkMode: "media_default"}),
+		container.NewContainerService(client, container.Container{ID: "cccccccccccc", State: "running", Host: "local", Name: "torrent", NetworkMode: "container:bbbbbbbbbbbb0000000000000000000000000000000000000000000000000000"}),
+		container.NewContainerService(client, container.Container{ID: "dddddddddddd", State: "running", Host: "local", Name: "web", NetworkMode: "bridge"}),
+		container.NewContainerService(client, container.Container{ID: "eeeeeeeeeeee", State: "running", Host: "local", Name: "indexer", NetworkMode: "container:vpn"}),
+	}
+
+	u := newTestUpdater()
+	started, err := u.Start(services, "schedule", "", "", nil)
+	require.NoError(t, err)
+	waitDone(t, started.done)
+
+	job, _ := u.snapshot(nil)
+	for i, item := range job.Items {
+		assert.Equal(t, "done", item.Status, "%s: %s", item.Name, item.Error)
+		assert.Equal(t, services[i].Container.ID, item.ID, "the list keeps its order")
+	}
+	assert.Equal(t, []string{"cccccccccccc", "eeeeeeeeeeee", "bbbbbbbbbbbb", "dddddddddddd"}, client.order)
+}
+
 func TestBulkUpdate_FailureDoesNotStopTheRest(t *testing.T) {
 	client := &recordingClientService{fail: map[string]bool{"bbbbbbbbbbbb": true}}
 	services := []*container.ContainerService{

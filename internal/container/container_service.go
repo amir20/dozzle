@@ -43,6 +43,12 @@ func (c *ContainerService) StreamLogs(ctx context.Context, from time.Time, stdTy
 	return c.clientService.StreamLogs(ctx, c.Container, from, stdTypes, events)
 }
 
+// SubscribeStats streams the stats of every container on this container's host, starting
+// the host's stats collector when it is not running.
+func (c *ContainerService) SubscribeStats(ctx context.Context, stats chan<- ContainerStat) {
+	c.clientService.SubscribeStats(ctx, stats)
+}
+
 // HealthLog reads the container's recent healthcheck runs live from the
 // engine. A host that cannot read them returns errors.ErrUnsupported.
 func (c *ContainerService) HealthLog(ctx context.Context) ([]HealthProbe, error) {
