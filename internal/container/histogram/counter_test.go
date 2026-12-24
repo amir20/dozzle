@@ -179,6 +179,29 @@ func TestCountStopsOnceALogWithLongLinesReturnsNoMore(t *testing.T) {
 	assert.Len(t, log.reads, 1, "fewer records than asked for, so nothing older exists")
 }
 
+func TestCountDoesNotTakeASlightlyShortReadForTheWholeLog(t *testing.T) {
+	for name, missing := range map[string]int{
+		"a crash without a newline is joined to the next line": 1,
+		"a 3MB line is clipped to 1MB by the reader":           191,
+		"CRI-O splits short lines too":                         50,
+	} {
+		t.Run(name, func(t *testing.T) {
+			log := &fakeLog{}
+			now := base.Add(2 * time.Hour)
+			log.every(base, now, time.Second)
+			tail := func(ctx context.Context, n int) (LineReader, io.Closer, error) {
+				return log.tail(ctx, n-missing)
+			}
+
+			h, err := newTestCounter(now).Count(context.Background(), "a", base, now, 10*time.Minute, tail)
+			require.NoError(t, err)
+			for i, n := range h.Total {
+				assert.Equal(t, uint32(600), n, "bucket %d", i)
+			}
+		})
+	}
+}
+
 func TestCountKnowsAShortLogWithALongLineIsWholeAtTheBudget(t *testing.T) {
 	log := &fakeLog{}
 	now := base.Add(24 * time.Hour)
@@ -187,10 +210,10 @@ func TestCountKnowsAShortLogWithALongLineIsWholeAtTheBudget(t *testing.T) {
 
 	// The first read covers so little of the day that the second asks for the budget.
 	c := newTestCounter(now)
-	c.maxLines = 50_000
+	c.maxLines = 15_000
 	h, err := c.Count(context.Background(), "a", base, now, time.Hour, log.splitTail)
 	require.NoError(t, err)
-	assert.Equal(t, []int{initialLines, 50_000}, log.reads)
+	assert.Equal(t, []int{initialLines, 15_000}, log.reads)
 	assert.True(t, h.ScannedFrom.IsZero())
 	assert.Equal(t, uint32(12_000), h.Total[23])
 }

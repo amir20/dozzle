@@ -52,9 +52,8 @@ const (
 	// defaultMaxLines bounds one request. Reading and counting runs at a few
 	// million lines a second, so this is a second or two of daemon time.
 	defaultMaxLines = 4_000_000
-	// Docker and containerd store a line over 16KB as several records, and a tail
-	// counts records. Half that errs towards too many records, which only costs a
-	// bigger read, never a wrong "that was the whole log".
+	// A tail counts records, and engines store a long line as several: Docker and
+	// containerd split it every 16KB, CRI-O every 8KB.
 	recordBytes = 8 * 1024
 	// Lines are stamped by the daemon as they arrive, so the newest few seconds
 	// can still grow after a read. Only buckets older than this are cached.
@@ -277,7 +276,7 @@ func (c *Counter) scan(ctx context.Context, stopAt, now time.Time, width time.Du
 			return scanResult{}, err
 		}
 		oldest := read.oldest
-		if read.whole(lines) || oldest.Before(stopAt) {
+		if read.whole(lines, lines >= c.maxLines) || oldest.Before(stopAt) {
 			return res, nil
 		}
 		if lines >= c.maxLines {
@@ -320,13 +319,19 @@ func countTail(ctx context.Context, tail TailFunc, lines int, stopAt, limit time
 
 // tailRead says what one read of the end of a log returned.
 type tailRead struct {
-	records int       // how many the engine may have stored the lines in, at most
+	records int       // roughly how many the engine stored the lines in
 	oldest  time.Time // zero when no line had a timestamp
 }
 
 // whole reports whether a read that asked for this many records returned the
-// whole log: an engine with more to give would have filled it.
-func (r tailRead) whole(asked int) bool {
+// whole log. One that is only a little short proves nothing: the reader also joins
+// short records, like the last words of a crash with no newline, and clips very
+// long lines. The next read is at least twice as big, so it settles that, and
+// after the last one there is only the short read to go by.
+func (r tailRead) whole(asked int, last bool) bool {
+	if !last {
+		asked /= 2
+	}
 	return r.oldest.IsZero() || r.records < asked
 }
 
@@ -395,7 +400,7 @@ func (c *Counter) nearest(ctx context.Context, from, to time.Time, tail TailFunc
 		if err != nil {
 			return time.Time{}, time.Time{}, err
 		}
-		whole := read.whole(lines)
+		whole := read.whole(lines, lines >= c.maxLines)
 		// The oldest line after the window is only known once the read reaches
 		// back into the window; before that, older ones may still be unread.
 		if haveAfter && (whole || read.oldest.Before(to)) {
