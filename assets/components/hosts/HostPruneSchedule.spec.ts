@@ -153,6 +153,23 @@ describe("<HostPruneSchedule />", () => {
     expect((wrapper.find("select").element as HTMLSelectElement).value).toBe("daily");
   });
 
+  test("turning it on with every kind off starts from the defaults", async () => {
+    setup.status.value = status({
+      autoPrune: {
+        mode: "off",
+        time: "04:00",
+        zone: "UTC",
+        kinds: { images: false, volumes: false, containers: false, buildCache: false },
+      },
+    });
+    const wrapper = mountIt();
+    await wrapper.find("input.toggle").setValue(true);
+    await flushPromises();
+    expect(setup.saveConfig).toHaveBeenLastCalledWith({
+      autoPrune: { mode: "weekly", time: "04:00", kinds: { ...defaultKinds } },
+    });
+  });
+
   test("is text naming the variable when an env var fixes it", () => {
     setup.status = ref(
       status({

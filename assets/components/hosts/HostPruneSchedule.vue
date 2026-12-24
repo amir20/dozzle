@@ -18,7 +18,7 @@
         type="checkbox"
         class="toggle toggle-primary toggle-sm mt-0.5 shrink-0"
         :disabled="saving"
-        @change="save"
+        @change="onToggle"
       />
       <!-- Read only, so text: the toggle and the schedule fold into one value. -->
       <span v-else-if="schedule.mode === 'off'" class="text-base-content/60 shrink-0">
@@ -171,6 +171,12 @@ const times = computed(() => setupUpdateTimes(schedule.value?.time ?? time.value
 
 const saving = ref(false);
 const error = ref(false);
+
+function onToggle() {
+  // The boxes are disabled while off, so with none ticked there is no way to pick one first.
+  if (enabled.value && !kindRows.value.some((row) => kinds[row.key])) Object.assign(kinds, defaultKinds);
+  save();
+}
 
 function onlyKind(key: Kind) {
   return Object.values(kinds).filter(Boolean).length === 1 && kinds[key];
