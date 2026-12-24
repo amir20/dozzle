@@ -51,6 +51,10 @@ var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal",
 // prose starting with a capital letter cannot match.
 var klogPrefix = regexp.MustCompile(`^[EWIDFTV]\d{4} \d{2}:\d{2}:\d{2}\.\d{6}`)
 
+// zerologTime is the default time of zerolog's console writer, the only one
+// after which a taggedOnlyLevels word is a level: "7:00AM FTL cannot start".
+var zerologTime = regexp.MustCompile(`^\d{1,2}:\d{2}(?:AM|PM) $`)
+
 var timestampRegex = regexp.MustCompile(`^(?:\d{4}[-/]\d{2}[-/]\d{2}(?:[T ](?:\d{2}:\d{2}:\d{2}(?:[.,]\d+)?Z?|\d{2}:\d{2}(?:AM|PM)))?\s+)`)
 
 func init() {
@@ -87,19 +91,19 @@ const maxBracketBytes = 256
 // whatever the message says: "[api] info: upstream returned ERROR 502" is info.
 //
 // Without a level in the header, one written like a level further in counts
-// ("request failed with error: x"), but two different ones are ambiguous.
+// ("request failed with error: x"), but two different ones written the same way
+// are ambiguous.
 func guessFromString(value string) string {
 	s := container.StripANSI(value)
-	if klogPrefix.MatchString(s) {
-		return singleLetterToLevel[s[0]]
-	}
-	timed := s != "" && isDigit(s[0])
 	if stamp := timestampRegex.FindStringIndex(s); stamp != nil {
 		s = s[stamp[1]:]
 	}
+	if klogPrefix.MatchString(s) {
+		return singleLetterToLevel[s[0]]
+	}
 
-	w := levelWord{s: s, timed: timed}
-	message, tagged := "", ""
+	w := levelWord{s: s}
+	message, messagePlace, tagged := "", notLevel, ""
 	for i := 0; i < len(s); {
 		if !isWordByte(s[i]) {
 			if b := strings.IndexByte("[({<", s[i]); b >= 0 && i >= w.close {
@@ -119,15 +123,16 @@ func guessFromString(value string) string {
 		level, place := w.read()
 		switch {
 		case place == inHeader && w.words <= maxHeaderWords:
-			if w.nextBracketDiffers(level) {
-				return "unknown"
+			if next := w.nextBracketLevel(); w.bracketed() && next != "" && next != level {
+				return "unknown" // "[INFO] [DEBUG] x"
 			}
 			return level
 		case place == inHeader || place == inMessage:
-			if message != "" && message != level {
-				level = "unknown"
+			if message == "" {
+				message, messagePlace = level, place
+			} else if place == messagePlace && level != message {
+				message = "unknown"
 			}
-			message = level
 		case place == inTag && tagged == "":
 			tagged = level
 		}
@@ -151,12 +156,12 @@ const (
 type levelWord struct {
 	s           string
 	start, end  int
-	open, close int  // the last bracket pair
-	words       int  // ordinary words before it, outside brackets
-	timed       bool // the line opens with a timestamp
+	open, close int // the last bracket pair
+	words       int // ordinary words before it, outside brackets
 }
 
-// around returns the bytes on both sides of the word, a space at the ends of the line.
+// around returns the bytes on both sides of the word, a space at the ends of the
+// line and for a carriage return, which a progress line is cleared with.
 func (w levelWord) around() (before, after byte) {
 	before, after = ' ', ' '
 	if w.start > 0 {
@@ -164,6 +169,12 @@ func (w levelWord) around() (before, after byte) {
 	}
 	if w.end < len(w.s) {
 		after = w.s[w.end]
+	}
+	if before == '\r' {
+		before = ' '
+	}
+	if after == '\r' {
+		after = ' '
 	}
 	return before, after
 }
@@ -201,10 +212,11 @@ func (w levelWord) read() (string, levelPlace) {
 
 	previous := w.runeBefore()
 	inBracket := w.start < w.close
+	path := inBracket && !upper && strings.HasSuffix(w.s[:w.start], "::") // "[tower_http::trace::on_failure]"
 	if inBracket && strings.TrimSpace(w.s[w.end:w.close]) == "" {
 		switch {
 		case before == ' ' && unicode.IsDigit(previous), // "[09:58:00 ERR]"
-			before == ':' && !taggedOnly, // "[core:error]"
+			before == ':' && !taggedOnly && !path && w.nextBracketLevel() == "",      // "[core:error]"
 			before == '/' && upper && w.open > 0 && w.s[0] == '[' && isDigit(w.s[1]), // "[07:00:00] [Server thread/INFO]"
 			before == '<' && w.open > 0 && w.words == 0:                              // "[ 1 ] {} <Error>"
 			return level, inHeader
@@ -214,12 +226,11 @@ func (w levelWord) read() (string, levelPlace) {
 	case before == '.' && upper && after == ':' && w.words == 0: // "production.ERROR: ..."
 		return level, inHeader
 	case taggedOnly:
-		// zerolog: "7:00AM FTL cannot start", but not "INFO: FTL branch"
-		if upper && after == ' ' && w.timed && w.words == 0 && !inBracket {
+		if upper && after == ' ' && zerologTime.MatchString(w.s[:w.start]) {
 			return level, inHeader
 		}
 		return "", notLevel
-	case before == ':' && (after == ' ' || after == ':'), // "Zigbee2MQTT:info ", "::INFO::"
+	case before == ':' && !path && strings.IndexByte(" \t:|,", after) >= 0, // "Zigbee2MQTT:info ", "::INFO::"
 		before == '"' && after == '"' && upper: // LL="ERROR"
 		return level, inHeader
 	case w.start == 0:
@@ -231,9 +242,12 @@ func (w levelWord) read() (string, levelPlace) {
 		return level, inHeader
 	case strings.IndexByte(" \t|[()", before) < 0:
 		return "", notLevel
-	case before == '(' && after != ')' && after != '/': // "_log(ERROR, msg)"
+	case before == '(':
+		if upper && (after == ')' || after == '/') { // "(ERROR)", "(ERROR/3)", but not "_log(ERROR, msg)"
+			return level, inHeader
+		}
 		return "", notLevel
-	case upper && strings.IndexByte(" \t:|[]),!/-", after) >= 0:
+	case upper && strings.IndexByte(" \t:|[!/-", after) >= 0:
 		return level, inHeader
 	}
 
@@ -243,7 +257,7 @@ func (w levelWord) read() (string, levelPlace) {
 	case before == '[': // "[note: ...]"
 		return "", notLevel
 	case previous != utf8.RuneError && (previous == '\u2139' || !unicode.IsLetter(previous)) &&
-		(separated || strings.HasPrefix(w.s[w.end:], "  ")): // "] info: ", ", Info    CBS", "\u203a \u2139  info   " (Unicode calls \u2139 a letter)
+		(separated && previous != ',' || strings.HasPrefix(w.s[w.end:], "  ")): // "] info: ", ", Info    CBS", "\u203a \u2139  info   " (Unicode calls \u2139 a letter)
 		return level, inHeader
 	case separated && before == ' ' && level != "trace": // "runtime error: x", but not "Stack trace:"
 		return level, inMessage
@@ -254,20 +268,22 @@ func (w levelWord) read() (string, levelPlace) {
 // runeBefore is the last character before the word that is not a space, or
 // utf8.RuneError when there is none.
 func (w levelWord) runeBefore() rune {
-	r, _ := utf8.DecodeLastRuneInString(strings.TrimRight(w.s[:w.start], " \t"))
+	r, _ := utf8.DecodeLastRuneInString(strings.TrimRight(w.s[:w.start], " \t\r"))
 	return r
 }
 
-// nextBracketDiffers reports whether another level follows in the next bracket:
-// "[INFO] [DEBUG] x" is ambiguous.
-func (w levelWord) nextBracketDiffers(level string) bool {
+// nextBracketLevel is the level in the bracket right after the word's own.
+func (w levelWord) nextBracketLevel() string {
 	if w.start >= w.close {
-		return false
+		return ""
 	}
-	rest, ok := strings.CutPrefix(strings.TrimLeft(w.s[w.close+1:], " "), "[")
-	tag, _, closed := strings.Cut(rest, "]")
-	other, _, taggedOnly := lookupLevel(strings.TrimSpace(tag))
-	return ok && closed && other != "" && !taggedOnly && other != level
+	tag, isBracket := strings.CutPrefix(strings.TrimLeft(w.s[w.close+1:], " "), "[")
+	tag, _, closed := strings.Cut(tag, "]")
+	level, _, taggedOnly := lookupLevel(strings.TrimSpace(tag))
+	if !isBracket || !closed || taggedOnly {
+		return ""
+	}
+	return level
 }
 
 // isProse reports whether the word belongs to a sentence, not to a header: it is
