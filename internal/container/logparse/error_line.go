@@ -87,10 +87,10 @@ func mayBeError(line string) bool {
 			if message[i+1]|0x20 == 'n' && message[i+2]|0x20 == 'c' {
 				return true
 			}
-			// PANIC is fatal in upper case; lower-case panic in prose also
-			// passes here and is rejected by the full guess.
-			if i+4 < len(message) && message[i+1]|0x20 == 'a' && message[i+2]|0x20 == 'n' &&
-				message[i+3]|0x20 == 'i' && message[i+4]|0x20 == 'c' {
+			// PANIC and logrus's PANI are fatal in upper case; lower-case panic
+			// in prose also passes here and is rejected by the full guess.
+			if i+3 < len(message) && message[i+1]|0x20 == 'a' && message[i+2]|0x20 == 'n' &&
+				message[i+3]|0x20 == 'i' {
 				return true
 			}
 		case '[' | 0x20:

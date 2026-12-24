@@ -28,8 +28,9 @@ var aliasToCanonical = map[string]string{}
 // upperOnlyLevels are level words that only mean a level in upper case. "LOG"
 // is the info level of Postgres and NestJS, but "log" in prose is just a word.
 // "PANIC" is Postgres's worst level, but a Go "recovered from panic: ... error:"
-// is an error, not two levels.
-var upperOnlyLevels = map[string]string{"LOG": "info", "PANIC": "fatal"}
+// is an error, not two levels. The rest are the four-letter codes of supervisord
+// and logrus.
+var upperOnlyLevels = map[string]string{"LOG": "info", "PANIC": "fatal", "ERRO": "error", "DEBG": "debug", "DEBU": "debug", "TRAC": "trace", "FATA": "fatal", "PANI": "fatal"}
 
 // taggedOnlyLevels are the syslog severities above critical that are also
 // everyday words. They only count as a level field ("severity":"ALERT"), as a
@@ -190,7 +191,7 @@ func init() {
 	levelTiers = [][]levelMatcher{
 		{
 			{re: regexp.MustCompile(`(?i)^(` + joined + `)(?:[^a-z0-9]|\d+\s|$)`)},
-			{re: regexp.MustCompile(`^(` + upperOnly + `)(?::?\s|$)`)},
+			{re: regexp.MustCompile(`^(` + upperOnly + `)(?:\[\d|:?\s|$)`)}, // "[" for logrus's "ERRO[0000] ..."
 			{re: klogPrefix, single: true},
 			{re: bracketedHeader(joined)},
 			{re: asteriskHeader(joined)},
