@@ -16,7 +16,9 @@ import (
 	metricsclient "k8s.io/metrics/pkg/client/clientset/versioned"
 )
 
-var timeToStop = 2 * time.Hour
+// StatsIdle is how long stats keep streaming after the last subscriber leaves. Set it
+// only at startup, before any service exists.
+var StatsIdle = 2 * time.Hour
 
 type StatsCollector struct {
 	client      *Client
@@ -71,12 +73,12 @@ func (c *StatsCollector) Subscribe(ctx context.Context, stats chan<- container.C
 }
 
 func (c *StatsCollector) Stop() {
-	c.lifecycle.Release(timeToStop)
+	c.lifecycle.Release(StatsIdle)
 }
 
 // Start starts the stats collector and blocks until it's stopped. It returns true if the collector was stopped, false if it was already running
 func (sc *StatsCollector) Start(parentCtx context.Context) bool {
-	ctx, run := sc.lifecycle.Acquire(parentCtx, timeToStop)
+	ctx, run := sc.lifecycle.Acquire(parentCtx, StatsIdle)
 	if !run {
 		return false
 	}

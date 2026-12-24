@@ -59,9 +59,9 @@ func TestStopBeforeStartDoesNotLeakCollector(t *testing.T) {
 }
 
 func TestStopTimerEndsStartedCollector(t *testing.T) {
-	old := timeToStop
-	timeToStop = 10 * time.Millisecond
-	t.Cleanup(func() { timeToStop = old })
+	old := StatsIdle
+	StatsIdle = 10 * time.Millisecond
+	t.Cleanup(func() { StatsIdle = old })
 
 	collector := newTestCollector()
 	done := make(chan bool)

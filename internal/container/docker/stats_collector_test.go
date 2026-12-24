@@ -317,9 +317,9 @@ func TestStopBeforeStartDoesNotLeakCollector(t *testing.T) {
 }
 
 func TestStopTimerEndsStartedCollector(t *testing.T) {
-	old := timeToStop
-	timeToStop = 10 * time.Millisecond
-	t.Cleanup(func() { timeToStop = old })
+	old := StatsIdle
+	StatsIdle = 10 * time.Millisecond
+	t.Cleanup(func() { StatsIdle = old })
 
 	client := new(mockedClient)
 	client.On("ListContainers", mock.Anything, mock.Anything).Return([]container.Container{}, nil)
@@ -347,9 +347,9 @@ func TestStopTimerEndsStartedCollector(t *testing.T) {
 // After an idle stop every stream has ended but its canceler was still stored,
 // so the next Start skipped every container that had been running.
 func TestRestartAfterIdleStopStreamsRunningContainers(t *testing.T) {
-	old := timeToStop
-	timeToStop = 10 * time.Millisecond
-	t.Cleanup(func() { timeToStop = old })
+	old := StatsIdle
+	StatsIdle = 10 * time.Millisecond
+	t.Cleanup(func() { StatsIdle = old })
 
 	client := new(mockedClient)
 	client.On("Host").Return(container.Host{ID: "localhost"})

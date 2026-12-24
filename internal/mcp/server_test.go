@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -25,6 +26,7 @@ type mockHostService struct {
 	listErrs   []error
 	logEvents  []*container.LogEvent
 	logErr     error
+	stats      func(ctx context.Context, stats chan<- container.ContainerStat)
 	// logsByTime streams only the events inside the requested range.
 	logsByTime bool
 
@@ -38,6 +40,13 @@ type stubClientService struct {
 	events []*container.LogEvent
 	err    error
 	byTime bool
+	stats  func(ctx context.Context, stats chan<- container.ContainerStat)
+}
+
+func (s *stubClientService) SubscribeStats(ctx context.Context, stats chan<- container.ContainerStat) {
+	if s.stats != nil {
+		s.stats(ctx, stats)
+	}
 }
 
 func (s *stubClientService) LogsBetweenDates(ctx context.Context, _ container.Container, from time.Time, to time.Time, _ container.StdType) (<-chan *container.LogEvent, error) {
@@ -76,7 +85,7 @@ func (m *mockHostService) FindContainer(host string, id string, labels container
 	}
 	for _, c := range m.containers {
 		if c.ID == id && c.Host == host {
-			stub := &stubClientService{events: m.logEvents, err: m.logErr, byTime: m.logsByTime}
+			stub := &stubClientService{events: m.logEvents, err: m.logErr, byTime: m.logsByTime, stats: m.stats}
 			return container.NewContainerService(stub, c), nil
 		}
 	}
@@ -275,6 +284,43 @@ func TestGetContainerStats(t *testing.T) {
 	text := result.Content[0].(*mcp.TextContent).Text
 	assert.Contains(t, text, "25.5")
 	assert.Contains(t, text, "2048000")
+}
+
+func TestGetContainerStatsStartsCollector(t *testing.T) {
+	var subscribed atomic.Int32
+	svc := &mockHostService{
+		containers: []container.Container{{ID: "abc123", Name: "web", Host: "local", State: "running", Stats: utils.NewRingBuffer[container.ContainerStat](300)}},
+		stats: func(ctx context.Context, stats chan<- container.ContainerStat) {
+			subscribed.Add(1)
+			go func() {
+				for i := 1; i <= 5; i++ {
+					stats <- container.ContainerStat{ID: "other", CPUPercent: 99}
+					stats <- container.ContainerStat{ID: "abc123", CPUPercent: float64(i)}
+				}
+			}()
+		},
+	}
+	session := connectTestClient(t, NewServer(svc, nil, "test"))
+
+	text, isErr := callText(t, session, "get_container_stats", map[string]any{"container_id": "abc123"})
+	assert.False(t, isErr)
+	assert.Contains(t, text, `"dataPoints":3`)
+	assert.Contains(t, text, `"cpuPercent":1,`)
+	assert.NotContains(t, text, "99", "samples of other containers on the host are left out")
+
+	// with history there is nothing to wait for, but the call still renews the idle timer
+	svc.containers[0].Stats = utils.RingBufferFrom(300, []container.ContainerStat{{ID: "abc123", CPUPercent: 25.5}})
+	svc.stats = func(context.Context, chan<- container.ContainerStat) { subscribed.Add(1) }
+	text, _ = callText(t, session, "get_container_stats", map[string]any{"container_id": "abc123"})
+	assert.Contains(t, text, `"dataPoints":1`)
+	assert.EqualValues(t, 2, subscribed.Load())
+
+	// a stopped container never sends a sample, so it is not waited for
+	svc.containers[0].State = "exited"
+	svc.containers[0].Stats = nil
+	text, _ = callText(t, session, "get_container_stats", map[string]any{"container_id": "abc123"})
+	assert.Contains(t, text, `"dataPoints":0`)
+	assert.EqualValues(t, 2, subscribed.Load())
 }
 
 func TestGetContainerStatsNotFound(t *testing.T) {
@@ -643,7 +689,7 @@ func TestContainerToolsAcceptNameWithoutHost(t *testing.T) {
 	svc := &mockHostService{
 		containers: []container.Container{
 			{ID: "abc123", Name: "web", State: "running", Host: "local"},
-			{ID: "def456", Name: "db", State: "running", Host: "local"},
+			{ID: "def456", Name: "db", State: "running", Host: "local", Stats: utils.RingBufferFrom(300, []container.ContainerStat{{CPUPercent: 1}})},
 		},
 		logEvents: []*container.LogEvent{
 			{Type: container.LogTypeSingle, RawMessage: "hello from web", Timestamp: 1},
