@@ -1,7 +1,7 @@
 ---
 title: FAQ
 description: Lösungen für häufige Dozzle-Probleme, etwa Aktualisieren, Sichern von /data, Logs, die hinter nginx oder Traefik nie laden, und doppelte Host-IDs.
-sourceHash: 9737618d238f
+sourceHash: 87448e515f47
 ---
 
 # Häufig gestellte Fragen
@@ -193,7 +193,7 @@ Wenn du eine stärker vorgegebene Erfahrung mit umfangreicheren Anbieterintegrat
 
 ## Warum halten dockerd und containerd bei Dozzle eine leicht erhöhte CPU-Last, obwohl kein Browser verbunden ist?
 
-Dozzle streamt Container-Statistiken bis zu 6 Stunden weiter (2 Stunden unter Kubernetes), nachdem sich der letzte Browser getrennt hat, und fährt den Stats-Collector dann von selbst herunter. Das ist Absicht. Die Statistiken werden fortlaufend gestreamt, damit du beim erneuten Öffnen der Oberfläche den bisherigen CPU- und Speicherverlauf siehst statt eines leeren Diagramms. Ist [MCP](/de/guide/mcp) aktiviert, gelten in beiden Fällen 12 Stunden, und ein Aufruf von `get_container_stats` zählt wie ein offener Browser. Agents behalten ihre eigenen 6 Stunden. Würde das Streaming beim Schließen des Tabs sofort enden, gäbe es keinen Verlauf zu zeigen.
+Dozzle streamt Container-Statistiken bis zu 6 Stunden weiter (2 Stunden unter Kubernetes), nachdem sich der letzte Browser getrennt hat, und fährt den Stats-Collector dann von selbst herunter. Das ist Absicht. Die Statistiken werden fortlaufend gestreamt, damit du beim erneuten Öffnen der Oberfläche den bisherigen CPU- und Speicherverlauf siehst statt eines leeren Diagramms. Ist [MCP](/de/guide/mcp) aktiviert, gelten in beiden Fällen 12 Stunden, und ein Aufruf von `get_container_stats` zählt wie ein offener Browser. Agents behalten ihre eigenen 6 Stunden. Auch eine Abfrage der Container-Statistiken durch Dozzle Cloud zählt wie ein offener Browser. Würde das Streaming beim Schließen des Tabs sofort enden, gäbe es keinen Verlauf zu zeigen.
 
 Der Preis dafür ist eine kleine, gleichmäßige CPU-Last in dockerd und containerd, da die Stats-API von Docker auf Polling basiert. Ein Neustart des Dozzle-Containers setzt den Timer sofort zurück, deshalb fällt der Host nach einem Neustart wieder in den Leerlauf. Das ist bewusst nicht konfigurierbar. Ein kurzes Timeout würde andere Funktionen brechen, die davon ausgehen, dass die Statistiken weiter gestreamt werden, und würde damit den Sinn des Statistikverlaufs zunichtemachen.
 

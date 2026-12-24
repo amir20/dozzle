@@ -1,7 +1,7 @@
 ---
 title: FAQ
 description: Solutions aux problèmes courants de Dozzle, comme la mise à jour, la sauvegarde de /data, les logs qui ne chargent jamais derrière nginx ou Traefik, et les ID d'hôte en double.
-sourceHash: 9737618d238f
+sourceHash: 87448e515f47
 ---
 
 # Foire aux questions
@@ -193,7 +193,7 @@ Si vous voulez une expérience plus intégrée avec des connexions plus riches a
 
 ## Pourquoi Dozzle maintient-il dockerd et containerd à un CPU légèrement élevé alors qu'aucun navigateur n'est connecté ?
 
-Dozzle continue de streamer les statistiques des conteneurs jusqu'à 6 heures (2 heures sur Kubernetes) après la déconnexion du dernier navigateur, puis arrête de lui-même le collecteur de statistiques. C'est intentionnel. Les statistiques sont streamées en continu pour qu'à la réouverture de l'interface vous voyiez l'historique CPU et mémoire au lieu d'un graphique vide. Avec [MCP](/fr/guide/mcp) activé, les deux limites passent à 12 heures, et un appel à `get_container_stats` compte comme un navigateur ouvert. Les agents gardent leurs propres 6 heures. Si le streaming s'arrêtait à la fermeture de l'onglet, il n'y aurait aucun historique à afficher.
+Dozzle continue de streamer les statistiques des conteneurs jusqu'à 6 heures (2 heures sur Kubernetes) après la déconnexion du dernier navigateur, puis arrête de lui-même le collecteur de statistiques. C'est intentionnel. Les statistiques sont streamées en continu pour qu'à la réouverture de l'interface vous voyiez l'historique CPU et mémoire au lieu d'un graphique vide. Avec [MCP](/fr/guide/mcp) activé, les deux limites passent à 12 heures, et un appel à `get_container_stats` compte comme un navigateur ouvert. Les agents gardent leurs propres 6 heures. Une demande de statistiques de conteneurs par Dozzle Cloud compte aussi comme un navigateur ouvert. Si le streaming s'arrêtait à la fermeture de l'onglet, il n'y aurait aucun historique à afficher.
 
 Le coût est une consommation CPU faible et régulière dans dockerd et containerd, car l'API de statistiques de Docker fonctionne par interrogation. Redémarrer le conteneur Dozzle remet le minuteur à zéro immédiatement, c'est pourquoi un redémarrage ramène l'hôte au repos. Ce comportement n'est volontairement pas configurable. Un délai court casserait d'autres fonctionnalités qui supposent que les statistiques sont toujours streamées, donc le réduire irait à l'encontre de l'historique des statistiques.
 

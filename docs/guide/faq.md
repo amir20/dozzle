@@ -192,7 +192,7 @@ If you need a more opinionated experience with richer provider integrations (e.g
 
 ## Why does Dozzle keep dockerd and containerd at slightly elevated CPU when no browser is connected?
 
-Dozzle keeps container stats streaming for up to 6 hours (2 hours on Kubernetes) after the last browser disconnects, then shuts the stats collector down on its own. This is intentional. Stats are streamed continuously so that when you reopen the UI you see historical CPU and memory history instead of a blank chart. With [MCP](/guide/mcp) enabled, both limits are 12 hours, and calling `get_container_stats` counts as watching. Agents keep their own 6 hours. If streaming stopped the moment you closed the tab, there would be no history to show.
+Dozzle keeps container stats streaming for up to 6 hours (2 hours on Kubernetes) after the last browser disconnects, then shuts the stats collector down on its own. This is intentional. Stats are streamed continuously so that when you reopen the UI you see historical CPU and memory history instead of a blank chart. With [MCP](/guide/mcp) enabled, both limits are 12 hours, and calling `get_container_stats` counts as watching. Agents keep their own 6 hours. Dozzle Cloud asking for container stats counts as watching too. If streaming stopped the moment you closed the tab, there would be no history to show.
 
 The cost is a small, steady amount of CPU in dockerd and containerd, since Docker's stats API is polling based. Restarting the Dozzle container resets the timer immediately, which is why a restart drops the host back to idle. This is not configurable by design. A small timeout would break other functionality that assumes stats are still streaming, so lowering it defeats the purpose of the stats history.
 
