@@ -58,7 +58,7 @@
     "daisyui": "5.8.3",
     "fuse.js": "^7.5.0",
     "lodash.debounce": "^4.0.8",
-    "markdown-it": "^15.2.0",
+    "markdown-it": "^15.2.1",
     "pinia": "^4.1.1",
     "sortablejs": "^1.15.7",
     "splitpanes": "^4.1.2",
@@ -100,7 +100,7 @@
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "simple-git-hooks": "^2.14.0",
-    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.1",
+    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2",
     "vitepress-plugin-llms": "^1.15.0",
     "vitest": "^5.1.2",
     "vue-component-type-helpers": "3.4.4",
@@ -112,7 +112,7 @@
     "pre-commit": "bunx --bun lint-staged --allow-empty"
   },
   "overrides": {
-    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.1"
+    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2"
   },
   "trustedDependencies": [
     "esbuild",
