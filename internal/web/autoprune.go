@@ -94,7 +94,9 @@ func (s *autoPruneScheduler) run(ctx context.Context) {
 func (s *autoPruneScheduler) tick(ctx context.Context, now time.Time) {
 	file, err := config.Load(setupConfigPath)
 	if err != nil {
-		log.Warn().Err(err).Msg("auto prune: could not read dozzle.yml")
+		// The kinds to keep are in there, so without it nothing is safe to delete.
+		log.Warn().Err(err).Msg("auto prune: could not read dozzle.yml, skipping")
+		return
 	}
 	if !autoPruneFrom(s.setup, file).due(now) {
 		return

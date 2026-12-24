@@ -165,8 +165,8 @@ func TestAutoPrune_UsesKindsFromDozzleYml(t *testing.T) {
 	assert.Equal(t, container.PruneOptions{Containers: true}, hosts.opts[0])
 }
 
-// Turning one kind off by hand must not turn off the rest, and a typo must
-// never delete a kind the file was trying to keep.
+// Turning one kind off by hand must not turn off the rest, and a file that
+// can't be read must not bring back the kinds it turned off.
 func TestAutoPrune_PartialAndMalformedKinds(t *testing.T) {
 	for name, tc := range map[string]struct {
 		kinds string
@@ -177,6 +177,7 @@ func TestAutoPrune_PartialAndMalformedKinds(t *testing.T) {
 		"all off":   {"{images: false, containers: false, buildCache: false}", nil},
 		"typo":      {"{images: true, containers: flase}", nil},
 		"not a map": {"[images]", nil},
+		"bad file":  {"{containers: false}\nremoteAgents: [", nil},
 	} {
 		t.Run(name, func(t *testing.T) {
 			setupTestEnv(t, true)
