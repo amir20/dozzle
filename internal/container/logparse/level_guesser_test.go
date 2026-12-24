@@ -107,6 +107,7 @@ func TestGuessLogLevel(t *testing.T) {
 		// seconds, or the full timestamp.
 		{"\x1b[31mERRO\x1b[0m[0000] failed to start listener                    ", "error"},
 		{"FATA[0001] cannot open database", "fatal"},
+		{"PANI[0001] cannot continue", "fatal"},
 		{"DEBU[0001] loading config", "debug"},
 		{"TRAC[0001] entering handler", "trace"},
 		{"INFO[0002] retrying after error: timeout", "info"},
