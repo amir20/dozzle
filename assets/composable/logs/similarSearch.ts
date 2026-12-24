@@ -71,7 +71,8 @@ export function similarSearch(text: string, whole = false): SimilarSearch | null
     regex +=
       literal(start + last, start + match.index) +
       sgr(start + match.index) +
-      (/^\d+(?:\.\d+)?$/.test(match[0]) ? "\\d+(?:\\.\\d+)?" : "\\S+");
+      // A timestamp can have a space in it, which \S+ alone never crosses.
+      (/^\d+(?:\.\d+)?$/.test(match[0]) ? "\\d+(?:\\.\\d+)?" : match[0].replace(/\S+/g, "\\S+"));
     last = match.index + match[0].length;
   }
   fixed.push(line.slice(last));

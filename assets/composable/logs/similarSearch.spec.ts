@@ -29,6 +29,14 @@ describe("similarSearch", () => {
     expect(similarSearch(line)?.regex).not.toContain("2026");
   });
 
+  test("matches a timestamp written with a space", () => {
+    const line = "[2026-12-25 10:00:00] local.ERROR: Connection refused";
+    expect(finds(line, line)).toBe(true);
+    expect(finds(line, "[2026-12-26 08:15:42] local.ERROR: Connection refused")).toBe(true);
+    const field = "2026-12-25 10:00:00 job import failed";
+    expect(finds(field, field, true)).toBe(true);
+  });
+
   test("leaves words with digits in them alone", () => {
     expect(finds("user123 logged in from v2 client", "user456 logged in from v2 client")).toBe(false);
   });
