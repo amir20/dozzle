@@ -283,6 +283,12 @@ export interface UpdateResult {
    * put back.
    */
   RolledBack: boolean;
+  /**
+   * OldStopped means the old container was stopped on the way, so whatever ran on
+   * its network was recreated too. Agents do not send it: it only matters to a
+   * Dozzle on that network, which updates its own host directly.
+   */
+  OldStopped: boolean;
 }
 /**
  * KeepLabel set to "true" keeps a stopped container out of every clean up, for
