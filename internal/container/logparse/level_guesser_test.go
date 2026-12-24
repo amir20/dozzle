@@ -332,6 +332,8 @@ func TestGuessLogLevel(t *testing.T) {
 		{"    log(x, ERROR, msg)", "unknown"},
 		{"2026-12-25 00:30:00.123 UTC [61] STATEMENT:  EXPLAIN (ANALYZE, VERBOSE) select 1", "unknown"},
 		{"3 ALERT rules loaded", "unknown"},
+		{"  <Debug>true</Debug>", "unknown"},
+		{`<?xml version="1.0"?><Error><Code>NoSuchKey</Code></Error>`, "unknown"},
 		{"job (try 2 [ERROR] timeout) done", "error"},
 		{"<-- [error] x -->", "error"},
 		{"[[ERROR]] x", "error"},

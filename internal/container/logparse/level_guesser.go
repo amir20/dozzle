@@ -216,9 +216,9 @@ func (w levelWord) read() (string, levelPlace) {
 	if inBracket && strings.TrimSpace(w.s[w.end:w.close]) == "" {
 		switch {
 		case before == ' ' && unicode.IsDigit(previous), // "[09:58:00 ERR]"
-			before == ':' && !taggedOnly && !path && w.nextBracketLevel() == "",      // "[core:error]"
-			before == '/' && upper && w.open > 0 && w.s[0] == '[' && isDigit(w.s[1]), // "[07:00:00] [Server thread/INFO]"
-			before == '<' && w.open > 0 && w.words == 0:                              // "[ 1 ] {} <Error>"
+			before == ':' && !taggedOnly && !path && w.nextBracketLevel() == "",                           // "[core:error]"
+			before == '/' && upper && w.open > 0 && w.s[0] == '[' && isDigit(w.s[1]),                      // "[07:00:00] [Server thread/INFO]"
+			before == '<' && w.words == 0 && strings.HasSuffix(strings.TrimRight(w.s[:w.open], " "), "}"): // "[ 1 ] {} <Error>", but not XML
 			return level, inHeader
 		}
 	}
