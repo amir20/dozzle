@@ -139,3 +139,34 @@ func TestTruncateLogLine(t *testing.T) {
 	assert.True(t, utf8.ValidString(got))
 	assert.Equal(t, strings.Repeat("a", MaxLogLineBytes-1)+LogTruncationSuffix+"\n", got)
 }
+
+func TestParseContainerFilter(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+		want  ContainerLabels
+	}{
+		{"empty", "", ContainerLabels{}},
+		{"single", "label=project=a", ContainerLabels{"label": {"project=a"}}},
+		// users.yml and proxy headers are written by hand, so a space after
+		// the comma is the natural spelling. It used to become part of the
+		// key (" label"), which matches nothing and hides every container.
+		{"space after comma", "label=project=a, label=tier=web", ContainerLabels{"label": {"project=a", "tier=web"}}},
+		{"spaces around equals", " label = project=a ", ContainerLabels{"label": {"project=a"}}},
+		{"trailing comma", "label=project=a,", ContainerLabels{"label": {"project=a"}}},
+		{"value keeps inner spaces and equals", "label=name=My App=v2", ContainerLabels{"label": {"name=My App=v2"}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := ParseContainerFilter(tt.input)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+
+	_, err := ParseContainerFilter("label=project=a,bogus")
+	require.ErrorContains(t, err, "bogus")
+
+	_, err = ParseContainerFilter("=project=a")
+	require.Error(t, err)
+}
