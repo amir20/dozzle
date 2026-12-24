@@ -137,12 +137,6 @@ func ReplacementSpec(old dcontainer.InspectResponse, oldImage *image.InspectResp
 				delete(cfg.Labels, k)
 			}
 		}
-		if slices.Equal(cfg.Entrypoint, ic.Entrypoint) {
-			cfg.Entrypoint = nil
-		}
-		if slices.Equal(cfg.Cmd, ic.Cmd) {
-			cfg.Cmd = nil
-		}
 		if cfg.WorkingDir == ic.WorkingDir {
 			cfg.WorkingDir = ""
 		}
@@ -156,6 +150,7 @@ func ReplacementSpec(old dcontainer.InspectResponse, oldImage *image.InspectResp
 			cfg.Healthcheck = nil
 		}
 	}
+	dropImageCommand(&cfg, oldImage)
 	if len(cfg.Env) == 0 {
 		cfg.Env = nil
 	}
@@ -174,6 +169,27 @@ func ReplacementSpec(old dcontainer.InspectResponse, oldImage *image.InspectResp
 		HostConfig:       &hc,
 		NetworkingConfig: networking,
 	}, extra
+}
+
+// dropImageCommand clears the entrypoint and cmd the old image supplied. The
+// engine fills in cmd only for a container that sets no entrypoint, so cmd is
+// left to the image only together with the entrypoint. An entrypoint that was
+// cleared (entrypoint: "" in compose) reads as empty in the inspect and has to
+// be sent as [""], or the engine puts the image's one back.
+func dropImageCommand(cfg *dcontainer.Config, oldImage *image.InspectResponse) {
+	if oldImage != nil && oldImage.Config != nil {
+		ic := oldImage.Config
+		if slices.Equal(cfg.Entrypoint, ic.Entrypoint) && (len(cfg.Cmd) > 0 || len(ic.Cmd) == 0) {
+			cfg.Entrypoint = nil
+			if slices.Equal(cfg.Cmd, ic.Cmd) {
+				cfg.Cmd = nil
+			}
+			return
+		}
+	}
+	if len(cfg.Entrypoint) == 0 {
+		cfg.Entrypoint = []string{""}
+	}
 }
 
 func splitNetworkEndpoints(old dcontainer.InspectResponse, hc *dcontainer.HostConfig, sharesNamespace bool) (*network.NetworkingConfig, []NetworkEndpoint) {

@@ -268,6 +268,42 @@ func TestReplacementSpec(t *testing.T) {
 	assert.Len(t, old.NetworkSettings.Networks["app_default"].Aliases, 2)
 }
 
+func TestReplacementSpecCommand(t *testing.T) {
+	entrypoint, cmd := []string{"/entrypoint.sh"}, []string{"nginx"}
+	spec := func(entrypoint, cmd []string, img *image.InspectResponse) *dcontainer.Config {
+		old := appContainer()
+		old.Config.Entrypoint, old.Config.Cmd = entrypoint, cmd
+		s, _ := ReplacementSpec(old, img, "web")
+		return s.Config
+	}
+	img := oldImage()
+	img.Config.Entrypoint, img.Config.Cmd = entrypoint, cmd
+
+	got := spec(entrypoint, cmd, &img)
+	assert.Nil(t, got.Entrypoint, "both from the image")
+	assert.Nil(t, got.Cmd, "both from the image")
+
+	got = spec(entrypoint, []string{"sh"}, &img)
+	assert.Nil(t, got.Entrypoint)
+	assert.Equal(t, []string{"sh"}, got.Cmd)
+
+	// The engine does not add the image's cmd to an entrypoint of the container.
+	got = spec([]string{"/wait.sh"}, cmd, &img)
+	assert.Equal(t, []string{"/wait.sh"}, got.Entrypoint)
+	assert.Equal(t, cmd, got.Cmd, "cmd is kept beside an own entrypoint")
+
+	// The same entrypoint set by hand clears the image's cmd.
+	got = spec(entrypoint, nil, &img)
+	assert.Equal(t, entrypoint, got.Entrypoint)
+	assert.Nil(t, got.Cmd)
+
+	// entrypoint: "" is an empty entrypoint in the inspect.
+	got = spec(nil, cmd, &img)
+	assert.Equal(t, []string{""}, got.Entrypoint, "a cleared entrypoint stays cleared")
+	assert.Equal(t, cmd, got.Cmd)
+	assert.Equal(t, []string{""}, spec(nil, cmd, nil).Entrypoint, "and without the old image")
+}
+
 func TestReplacementSpecSharedNamespace(t *testing.T) {
 	old := appContainer()
 	old.HostConfig.NetworkMode = "container:vpn"
