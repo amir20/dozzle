@@ -176,7 +176,23 @@ func TestCountStopsOnceALogWithLongLinesReturnsNoMore(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, h.ScannedFrom.IsZero())
 	assert.Equal(t, uint32(60), h.Total[30])
-	assert.Len(t, log.reads, 2, "the second read gets no further back, so nothing older exists")
+	assert.Len(t, log.reads, 1, "fewer records than asked for, so nothing older exists")
+}
+
+func TestCountKnowsAShortLogWithALongLineIsWholeAtTheBudget(t *testing.T) {
+	log := &fakeLog{}
+	now := base.Add(24 * time.Hour)
+	log.every(now.Add(-20*time.Minute), now, 100*time.Millisecond)
+	log.lines[len(log.lines)-100] += strings.Repeat("x", 20*1024)
+
+	// The first read covers so little of the day that the second asks for the budget.
+	c := newTestCounter(now)
+	c.maxLines = 50_000
+	h, err := c.Count(context.Background(), "a", base, now, time.Hour, log.splitTail)
+	require.NoError(t, err)
+	assert.Equal(t, []int{initialLines, 50_000}, log.reads)
+	assert.True(t, h.ScannedFrom.IsZero())
+	assert.Equal(t, uint32(12_000), h.Total[23])
 }
 
 func TestCountFindsTheNearestLinePastLinesStoredAsSeveralRecords(t *testing.T) {

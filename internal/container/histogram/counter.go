@@ -26,7 +26,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strings"
 	"sync"
 	"time"
 
@@ -54,9 +53,9 @@ const (
 	// million lines a second, so this is a second or two of daemon time.
 	defaultMaxLines = 4_000_000
 	// Docker and containerd store a line over 16KB as several records, and a tail
-	// counts records. A read with a line this long can return fewer lines than
-	// asked for without reaching the log's start.
-	splitLineBytes = 16 * 1024
+	// counts records. Half that errs towards too many records, which only costs a
+	// bigger read, never a wrong "that was the whole log".
+	recordBytes = 8 * 1024
 	// Lines are stamped by the daemon as they arrive, so the newest few seconds
 	// can still grow after a read. Only buckets older than this are cached.
 	settle = 5 * time.Second
@@ -271,17 +270,16 @@ func (c *Counter) scan(ctx context.Context, stopAt, now time.Time, width time.Du
 		limit = furthest
 	}
 
-	lines, previous := initialLines, ""
+	lines := initialLines
 	for {
 		res, read, err := countTail(ctx, tail, lines, stopAt, limit, width)
 		if err != nil {
 			return scanResult{}, err
 		}
 		oldest := read.oldest
-		if read.whole(lines, previous) || oldest.Before(stopAt) {
+		if read.whole(lines) || oldest.Before(stopAt) {
 			return res, nil
 		}
-		previous = read.first
 		if lines >= c.maxLines {
 			res.scannedFrom = oldest.Add(width - 1).Truncate(width)
 			return res, nil
@@ -322,17 +320,14 @@ func countTail(ctx context.Context, tail TailFunc, lines int, stopAt, limit time
 
 // tailRead says what one read of the end of a log returned.
 type tailRead struct {
-	lines  int
-	oldest time.Time // zero when no line had a timestamp
-	first  string    // the timestamp of the oldest line as written
-	split  bool      // a line was long enough to be several records
+	records int       // how many the engine may have stored the lines in, at most
+	oldest  time.Time // zero when no line had a timestamp
 }
 
-// whole reports whether a read that asked for this many lines returned the whole
-// log. previous is where the smaller read before it began: with split lines a
-// short read says nothing on its own, but one that gets no further back does.
-func (r tailRead) whole(asked int, previous string) bool {
-	return r.oldest.IsZero() || r.lines < asked && (!r.split || r.first == previous)
+// whole reports whether a read that asked for this many records returned the
+// whole log: an engine with more to give would have filled it.
+func (r tailRead) whole(asked int) bool {
+	return r.oldest.IsZero() || r.records < asked
 }
 
 // readTail reads the newest `lines` lines once, handing each timestamped one to
@@ -350,12 +345,10 @@ func readTail(ctx context.Context, tail TailFunc, lines int, visit func(sec int6
 	for {
 		line, std, err := reader.Read()
 		if line != "" {
-			read.lines++
-			read.split = read.split || len(line) >= splitLineBytes
+			read.records += 1 + len(line)/recordBytes
 			if sec, ok := lineSeconds(line); ok {
 				if !haveOldest {
 					oldest, haveOldest = sec, true
-					read.first, _, _ = strings.Cut(line, " ")
 				}
 				visit(sec, line, std)
 			}
@@ -387,7 +380,7 @@ func (c *Counter) nearest(ctx context.Context, from, to time.Time, tail TailFunc
 	defer c.scans.Release(1)
 
 	start, end := from.Unix(), to.Unix()
-	lines, previous := initialLines, ""
+	lines := initialLines
 	for {
 		var newestBefore, oldestAfter int64
 		haveBefore, haveAfter := false, false
@@ -402,7 +395,7 @@ func (c *Counter) nearest(ctx context.Context, from, to time.Time, tail TailFunc
 		if err != nil {
 			return time.Time{}, time.Time{}, err
 		}
-		whole := read.whole(lines, previous)
+		whole := read.whole(lines)
 		// The oldest line after the window is only known once the read reaches
 		// back into the window; before that, older ones may still be unread.
 		if haveAfter && (whole || read.oldest.Before(to)) {
@@ -414,7 +407,6 @@ func (c *Counter) nearest(ctx context.Context, from, to time.Time, tail TailFunc
 		if whole || haveBefore || lines >= c.maxLines {
 			return before, after, nil
 		}
-		previous = read.first
 		lines = min(lines*4, c.maxLines)
 	}
 }
