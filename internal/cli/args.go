@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"regexp"
 	"strings"
 	"time"
@@ -105,6 +106,15 @@ func ParseArgs() (Args, any) {
 	}
 	ConfigureLogger(args.Level)
 
+	// The base is a chi routing pattern and a prefix other URLs are built by
+	// concatenation, so it has to be normalized before either the server or
+	// the healthcheck subcommand reads it.
+	base, err := normalizeBase(args.Base)
+	if err != nil {
+		parser.Fail(err.Error())
+	}
+	args.Base = base
+
 	// Before dozzle.yml, whose agents are matched against these and appended.
 	for i, value := range args.RemoteAgent {
 		args.RemoteAgent[i] = strings.TrimSpace(value)
@@ -170,6 +180,25 @@ func ParseArgs() (Args, any) {
 	}
 
 	return args, parser.Subcommand()
+}
+
+// normalizeBase canonicalizes --base/DOZZLE_BASE to "/" or a path with a
+// leading slash and no trailing one. The spellings it accepts are the ones a
+// compose file produces: "foobar" without the slash, "/foobar/" with a
+// trailing one, and "" when DOZZLE_BASE is interpolated from a variable that
+// is not set, which overrides the "/" default. Unnormalized, the first and
+// last panic in chi ("routing pattern must begin with '/'") after Dozzle has
+// already connected to Docker, and a trailing slash double-slashes every URL
+// built as base + "/...", the healthcheck's included.
+func normalizeBase(base string) (string, error) {
+	base = strings.TrimSpace(base)
+	if strings.ContainsAny(base, " \t\r\n?#") {
+		return "", fmt.Errorf("invalid base %q (expected a path like /foobar)", base)
+	}
+	if base == "" {
+		return "/", nil
+	}
+	return path.Clean("/" + base), nil
 }
 
 // validateServer checks the settings only the server reads, so a bad one stops
