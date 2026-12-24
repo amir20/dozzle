@@ -364,13 +364,14 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, pr
 	if err != nil {
 		if result.RolledBack {
 			undone := d.updateResult(ctx, inspectResp, oldImage, imageName, result.RestoredID, newImageID)
-			undone.RolledBack = true
+			undone.RolledBack, undone.OldStopped = true, result.OldStopped
 			progress(container.UpdateProgress{Status: container.UpdateRolledBack, Error: err.Error(), Result: &undone})
 			return false, fmt.Errorf("update rolled back: %w", err)
 		}
 		return fail(err)
 	}
 	done := d.updateResult(ctx, inspectResp, oldImage, imageName, result.NewID, newImageID)
+	done.OldStopped = result.OldStopped
 
 	if rejoinErr != nil {
 		progress(container.UpdateProgress{Status: container.UpdateError, Error: rejoinErr.Error(), Result: &done})

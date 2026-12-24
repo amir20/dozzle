@@ -61,10 +61,9 @@ type bulkUpdateItem struct {
 	// last is set for the container whose network Dozzle runs on. Updating it
 	// recreates Dozzle as well, which ends this process.
 	last bool
-	// replaced is set once the new container is up, so the old one was stopped and
-	// whatever ran on its network has to rejoin, even after a rollback. A swap that
-	// fails before that leaves them alone.
-	replaced bool
+	// oldStopped is set when the old container was stopped, even if it was put back.
+	// Whatever ran on its network was then recreated.
+	oldStopped bool
 
 	service *container.ContainerService
 	layers  map[string][2]int64
@@ -84,10 +83,10 @@ type bulkUpdateJob struct {
 	done chan struct{}
 }
 
-// restartsDozzle reports whether a finished job replaced the container whose
+// restartsDozzle reports whether a finished job stopped the container whose
 // network Dozzle runs on, so a helper is about to replace this process.
 func (j *bulkUpdateJob) restartsDozzle() bool {
-	return slices.ContainsFunc(j.Items, func(item *bulkUpdateItem) bool { return item.last && item.replaced })
+	return slices.ContainsFunc(j.Items, func(item *bulkUpdateItem) bool { return item.last && item.oldStopped })
 }
 
 type bulkUpdater struct {
@@ -330,7 +329,7 @@ func (u *bulkUpdater) runItem(item *bulkUpdateItem, source string) {
 func (u *bulkUpdater) apply(item *bulkUpdateItem, p container.UpdateProgress) {
 	u.mu.Lock()
 	item.Status = p.Status
-	item.replaced = item.replaced || p.Status == container.UpdateVerifying
+	item.oldStopped = item.oldStopped || p.Result != nil && p.Result.OldStopped
 	if p.Status == "pulling" && p.Layer != "" && p.Total > 0 {
 		if item.layers == nil {
 			item.layers = make(map[string][2]int64)

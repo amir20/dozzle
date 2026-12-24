@@ -402,6 +402,10 @@ type UpdateResult struct {
 	// RolledBack means the new container did not stay up and the old one was
 	// put back.
 	RolledBack bool
+	// OldStopped means the old container was stopped on the way, so whatever ran on
+	// its network was recreated too. Agents do not send it: it only matters to a
+	// Dozzle on that network, which updates its own host directly.
+	OldStopped bool
 }
 
 // KeepLabel set to "true" keeps a stopped container out of every clean up, for

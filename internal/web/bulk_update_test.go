@@ -41,17 +41,16 @@ func (s *recordingClientService) UpdateContainer(ctx context.Context, c containe
 	}
 	if s.rollBack[c.ID] {
 		progressCh <- container.UpdateProgress{Status: "recreating"}
-		progressCh <- container.UpdateProgress{Status: "verifying"}
-		progressCh <- container.UpdateProgress{Status: "rolled-back", Error: "replacement is unhealthy"}
+		progressCh <- container.UpdateProgress{Status: "rolled-back", Error: "replacement is unhealthy", Result: &container.UpdateResult{RolledBack: true, OldStopped: true}}
 		return false, errors.New("update rolled back: replacement is unhealthy")
 	}
 	progressCh <- container.UpdateProgress{Status: "recreating"}
 	if s.failCreate[c.ID] {
-		progressCh <- container.UpdateProgress{Status: "rolled-back", Error: "create replacement: no such network"}
+		progressCh <- container.UpdateProgress{Status: "rolled-back", Error: "create replacement: no such network", Result: &container.UpdateResult{RolledBack: true}}
 		return false, errors.New("update rolled back: create replacement: no such network")
 	}
 	progressCh <- container.UpdateProgress{Status: "verifying"}
-	progressCh <- container.UpdateProgress{Status: "done"}
+	progressCh <- container.UpdateProgress{Status: "done", Result: &container.UpdateResult{OldStopped: true}}
 	return true, nil
 }
 

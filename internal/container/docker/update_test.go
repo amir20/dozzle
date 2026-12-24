@@ -166,6 +166,7 @@ func TestUpdateContainerSwapsAndStampsLabels(t *testing.T) {
 		FromImageID: oldImageID,
 		ToImageID:   newImageID,
 		FromDigest:  "nginx@sha256:bbb",
+		OldStopped:  true,
 	}, *run.last.Result)
 }
 
@@ -203,6 +204,7 @@ func TestUpdateContainerRollbackRejoinsDependents(t *testing.T) {
 	assert.Empty(t, cli.engine.RemovedImages, "no image is cleaned up after a rollback")
 	require.NotNil(t, run.last.Result)
 	assert.True(t, run.last.Result.RolledBack)
+	assert.True(t, run.last.Result.OldStopped, "the caller can tell that dependents were moved")
 	assert.Equal(t, appID[:12], run.last.Result.NewID, "the old container runs again")
 }
 
