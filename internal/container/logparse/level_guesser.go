@@ -19,7 +19,7 @@ var logLevels = [][]string{
 	{"info", "inf", "information", "notice", "note"},
 	{"debug", "dbg", "dbug"},
 	{"trace", "trce", "verbose", "vrb", "ver", "vbs", "tracedebug", "heavydebug"},
-	{"fatal", "sev", "severe", "crit", "critical", "emerg"},
+	{"fatal", "sev", "severe", "crit", "critical", "emerg", "dpanic"},
 }
 
 // aliasToCanonical maps every alias to its canonical level name.
