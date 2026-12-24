@@ -52,7 +52,8 @@ type selfImage struct {
 	// updating itself too.
 	Labels map[string]string
 	// Host is the id of the host it runs on.
-	Host        string
+	Host string
+	// NetworkMode names a container whose network it runs on by its full id.
 	NetworkMode string
 }
 
@@ -95,6 +96,11 @@ func inspectSelf(ctx context.Context, hostService HostService, id string) (selfI
 		self := selfImage{ImageID: inspect.Image, Host: client.Host().ID}
 		if inspect.HostConfig != nil {
 			self.NetworkMode = string(inspect.HostConfig.NetworkMode)
+			if ref, ok := strings.CutPrefix(self.NetworkMode, "container:"); ok {
+				if owner, err := inspector.ContainerInspect(ctx, ref); err == nil {
+					self.NetworkMode = "container:" + owner.ID
+				}
+			}
 		}
 		if inspect.Config != nil {
 			self.Labels = inspect.Config.Labels

@@ -23,6 +23,8 @@ type recordingClientService struct {
 	order    []string
 	fail     map[string]bool
 	rollBack map[string]bool
+	// failCreate fails the swap before the old container is stopped.
+	failCreate map[string]bool
 }
 
 func (s *recordingClientService) UpdateContainer(ctx context.Context, c container.Container, progressCh chan<- container.UpdateProgress) (bool, error) {
@@ -44,6 +46,11 @@ func (s *recordingClientService) UpdateContainer(ctx context.Context, c containe
 		return false, errors.New("update rolled back: replacement is unhealthy")
 	}
 	progressCh <- container.UpdateProgress{Status: "recreating"}
+	if s.failCreate[c.ID] {
+		progressCh <- container.UpdateProgress{Status: "rolled-back", Error: "create replacement: no such network"}
+		return false, errors.New("update rolled back: create replacement: no such network")
+	}
+	progressCh <- container.UpdateProgress{Status: "verifying"}
 	progressCh <- container.UpdateProgress{Status: "done"}
 	return true, nil
 }

@@ -61,8 +61,10 @@ type bulkUpdateItem struct {
 	// last is set for the container whose network Dozzle runs on. Updating it
 	// recreates Dozzle as well, which ends this process.
 	last bool
-	// recreated is set once the swap has started, whatever became of it.
-	recreated bool
+	// replaced is set once the new container is up, so the old one was stopped and
+	// whatever ran on its network has to rejoin, even after a rollback. A swap that
+	// fails before that leaves them alone.
+	replaced bool
 
 	service *container.ContainerService
 	layers  map[string][2]int64
@@ -82,10 +84,10 @@ type bulkUpdateJob struct {
 	done chan struct{}
 }
 
-// restartsDozzle reports whether a finished job recreated the container whose
+// restartsDozzle reports whether a finished job replaced the container whose
 // network Dozzle runs on, so a helper is about to replace this process.
 func (j *bulkUpdateJob) restartsDozzle() bool {
-	return slices.ContainsFunc(j.Items, func(item *bulkUpdateItem) bool { return item.last && item.recreated })
+	return slices.ContainsFunc(j.Items, func(item *bulkUpdateItem) bool { return item.last && item.replaced })
 }
 
 type bulkUpdater struct {
@@ -95,24 +97,37 @@ type bulkUpdater struct {
 	watchers map[chan struct{}]struct{}
 }
 
-// selfContainer is Dozzle's own container, or empty when Dozzle does not know it. A
-// filter can leave it out of containers, so then the engine is asked.
+// selfContainer is Dozzle's own container, or empty when Dozzle does not know it. The
+// engine is asked when a filter leaves it out of containers, and when it runs on
+// another container's network, which it can name in a way containers do not show.
 func selfContainer(ctx context.Context, hostService HostService, containers []container.Container) container.Container {
 	selfID := setupSelfID()
 	if len(selfID) < 12 {
 		return container.Container{}
 	}
+	var self container.Container
 	for _, c := range containers {
 		if len(c.ID) >= 12 && strings.HasPrefix(selfID, c.ID) {
-			return c
+			self = c
+			break
 		}
 	}
-	self, err := selfUpdateInspect(ctx, hostService, selfID)
+	if self.ID != "" && !strings.HasPrefix(self.NetworkMode, "container:") {
+		return self
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	inspected, err := selfUpdateInspect(ctx, hostService, selfID)
 	if err != nil {
 		log.Debug().Err(err).Msg("could not inspect own container")
-		return container.Container{}
+		return self
 	}
-	return container.Container{ID: selfID[:12], Host: self.Host, NetworkMode: self.NetworkMode, Labels: self.Labels}
+	if self.ID == "" {
+		self = container.Container{ID: selfID[:12], Host: inspected.Host, Labels: inspected.Labels}
+	}
+	self.NetworkMode = cmp.Or(inspected.NetworkMode, self.NetworkMode)
+	return self
 }
 
 // isSelfContainer reports whether updating c replaces this process: it is
@@ -315,7 +330,7 @@ func (u *bulkUpdater) runItem(item *bulkUpdateItem, source string) {
 func (u *bulkUpdater) apply(item *bulkUpdateItem, p container.UpdateProgress) {
 	u.mu.Lock()
 	item.Status = p.Status
-	item.recreated = item.recreated || p.Status == container.UpdateRecreating
+	item.replaced = item.replaced || p.Status == container.UpdateVerifying
 	if p.Status == "pulling" && p.Layer != "" && p.Total > 0 {
 		if item.layers == nil {
 			item.layers = make(map[string][2]int64)

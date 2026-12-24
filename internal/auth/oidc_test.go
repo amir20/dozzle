@@ -264,8 +264,6 @@ func TestOIDCAuthRejectsAnInvalidFilter(t *testing.T) {
 	requireRejected(t, signIn(t, a))
 }
 
-// A filter that is not text names no container. Reading it as "no filter" would show
-// the user everything.
 // A session from an older version can hold a filter this one no longer reads.
 func TestOIDCAuthRejectsASessionWithAnInvalidFilter(t *testing.T) {
 	auth := oidcUserAuth(t, oidcUserServer{}, OIDCConfig{})
@@ -278,6 +276,8 @@ func TestOIDCAuthRejectsASessionWithAnInvalidFilter(t *testing.T) {
 	require.Nil(t, auth.UserFromClaims(claims))
 }
 
+// A filter that is not text names no container. Reading it as "no filter" would show
+// the user everything.
 func TestOIDCAuthRejectsAFilterThatIsNotText(t *testing.T) {
 	for _, filter := range []any{123, true, []any{123}, []any{"name=web", 123}} {
 		claims := keycloakClaims("shell")

@@ -15,6 +15,7 @@ import (
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/imagecheck"
 	"github.com/amir20/dozzle/internal/updatepolicy"
+	docker_types "github.com/moby/moby/api/types/container"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -229,6 +230,48 @@ func TestSelfContainer_HiddenByFilter(t *testing.T) {
 	assert.True(t, ownsNetworkOf(vpn, dozzle))
 }
 
+// inspectingClient answers inspects by name and by id, as the engine does.
+type inspectingClient struct {
+	container.Client
+	containers map[string]docker_types.InspectResponse
+}
+
+func (c *inspectingClient) Host() container.Host { return container.Host{ID: "local"} }
+
+func (c *inspectingClient) ContainerInspect(_ context.Context, id string) (docker_types.InspectResponse, error) {
+	if found, ok := c.containers[id]; ok {
+		return found, nil
+	}
+	return docker_types.InspectResponse{}, container.ErrContainerNotFound
+}
+
+func (c *inspectingClient) ImageRepoDigests(context.Context, string) ([]string, error) {
+	return nil, nil
+}
+
+type localHosts struct {
+	HostService
+	client container.Client
+}
+
+func (h *localHosts) LocalClients() []container.Client { return []container.Client{h.client} }
+
+// The engine keeps "container:gluetun" as typed, while the list shows the name from
+// dev.dozzle.name.
+func TestSelfContainer_NetworkOwnerWithADisplayName(t *testing.T) {
+	setupTestEnv(t, true)
+	selfUpdateInspect = inspectSelf
+	hosts := &localHosts{client: &inspectingClient{containers: map[string]docker_types.InspectResponse{
+		testSelfID: {ID: testSelfID, HostConfig: &docker_types.HostConfig{NetworkMode: "container:gluetun"}},
+		"gluetun":  {ID: "bbbbbbbbbbbb0000"},
+	}}}
+	vpn := container.Container{ID: "bbbbbbbbbbbb", Name: "VPN", Host: "local"}
+	listed := container.Container{ID: testSelfID[:12], Name: "dozzle", Host: "local", NetworkMode: "container:gluetun"}
+
+	assert.True(t, ownsNetworkOf(vpn, selfContainer(t.Context(), hosts, []container.Container{vpn, listed})))
+	assert.True(t, ownsNetworkOf(vpn, selfContainer(t.Context(), hosts, []container.Container{vpn})), "and when a filter hides Dozzle")
+}
+
 // updatingClientService checks and updates.
 type updatingClientService struct {
 	recordingClientService
@@ -242,23 +285,35 @@ func (s *updatingClientService) CheckImageUpdate(context.Context, container.Cont
 // Recreating the container whose network Dozzle runs on restarts Dozzle. Its own
 // update must not start then: stopped halfway, it would pass for a rolled back one.
 func TestAutoUpdate_SelfWaitsWhenItsNetworkIsRecreated(t *testing.T) {
-	for network, want := range map[string]int{"container:vpn": 0, "bridge": 1} {
-		t.Run(network, func(t *testing.T) {
+	vpn := map[string]bool{"bbbbbbbbbbbb": true}
+	for _, tt := range []struct {
+		name                 string
+		network              string
+		rollBack, failCreate map[string]bool
+		starts               int
+	}{
+		{"updated", "container:vpn", nil, nil, 0},
+		{"rolled back after the old one was stopped", "container:vpn", vpn, nil, 0},
+		{"failed before the old one was stopped", "container:vpn", nil, vpn, 1},
+		{"own network", "bridge", nil, nil, 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
 			setupTestEnv(t, true)
 			rec := stubAutoUpdate(t, imagecheck.StatusUpdateAvailable)
 			writeSchedule(t, "daily", "03:00")
 			writeUpdateMode(t, "all")
 			client := &updatingClientService{result: imagecheck.Result{Status: imagecheck.StatusUpdateAvailable, RemoteDigest: "sha256:vpn"}}
+			client.rollBack, client.failCreate = tt.rollBack, tt.failCreate
 			s := newTestScheduler(serverActions)
 			s.hostService = &fleetHosts{client: client, containers: []container.Container{
-				{ID: setupSelfID()[:12], Name: "dozzle", Host: "local", State: "running", NetworkMode: network},
+				{ID: setupSelfID()[:12], Name: "dozzle", Host: "local", State: "running", NetworkMode: tt.network},
 				{ID: "bbbbbbbbbbbb", Name: "vpn", Host: "local", State: "running"},
 			}}
 
 			s.tick(context.Background(), at(14, "03:00"))
 			assert.Equal(t, []string{"bbbbbbbbbbbb"}, client.order)
 			_, starts := rec.counts()
-			assert.Equal(t, want, starts)
+			assert.Equal(t, tt.starts, starts)
 		})
 	}
 }
