@@ -59,7 +59,15 @@ export interface Reading {
   used: Set<string>;
 }
 
-export function readFields(fields: Record<string, unknown>): Reading {
+/**
+ * Caddy's access and error logs, whose `duration` is in seconds. A search match
+ * in the logger's name arrives wrapped in <mark>.
+ */
+const isCaddy = ({ logger }: Record<string, unknown>) =>
+  typeof logger === "string" && /^http\.log\.(access|error)\b/.test(logger.replace(/<\/?mark>/g, ""));
+
+/** `line` is the whole line, for when `fields` leaves out the ones the user hid. */
+export function readFields(fields: Record<string, unknown>, line = fields): Reading {
   const used = new Set<string>();
   const str = (keys: string[]) => {
     for (const k of keys) {
@@ -98,7 +106,7 @@ export function readFields(fields: Record<string, unknown>): Reading {
     for (const [keys, factor] of DURATION_KEYS) {
       const d = num(keys);
       if (d) {
-        r.durationMs = d.n * factor;
+        r.durationMs = d.n * (d.k === "duration" && isCaddy(line) ? 1000 : factor);
         used.add(d.k);
         break;
       }
