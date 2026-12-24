@@ -2,7 +2,9 @@ package logparse
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/amir20/dozzle/internal/container"
 )
@@ -305,6 +307,85 @@ func TestGuessLogLevel(t *testing.T) {
 		{"Alert: disk usage is back to normal", "unknown"},
 		{"sending alert: disk usage", "unknown"},
 		{"Emergency contact updated", "unknown"},
+		// The level in the header wins over a level word in the message, whatever
+		// the header looks like.
+		{"2026-12-25 00:30:00.123 | DEBUG    | app.main:run:42 - retrying after error: timeout", "debug"},
+		{"2026-12-25 00:30:00.1234|INFO|App.Program|retrying after error: timeout", "info"},
+		{"2026-12-25 00:30:00.1234|Error|App.Program|shutting down", "error"},
+		{"[2026-12-25 00:30:00,123: WARNING/MainProcess] retrying after error: timeout", "warn"},
+		{"[2026-12-25T00:30:00Z INFO  app::server] retrying after error: timeout", "info"},
+		{"[1766622600] unbound[1:0] info: retrying after error: timeout", "info"},
+		{"Dec 25 00:30:00 imap(user)<7><abc>: Info: retrying after error: timeout", "info"},
+		{"2016-09-28 04:30:31, Info                  CBS    Warning: Unrecognized attribute.", "info"},
+		{"[ERROR|main|L42] 2026-12-25T00:30:00+0000: retrying", "error"},
+		// structlog pads the level inside its bracket.
+		{"2026-12-25T00:30:00.123456Z [info     ] request finished", "info"},
+		{"2026-12-25T00:30:00.123456Z [error    ] request failed", "error"},
+		{"[Api.Worker] [00:30:00 DBG] tick", "debug"},
+		// Logback's own status lines.
+		{"00:30:00,123 |-INFO in ch.qos.logback.classic.jul.LevelChangePropagator - Propagating ERROR level", "info"},
+		{"2026-12-25 00:30:00 (main)INFO - retrying after error: timeout", "info"},
+		// Level words that are part of something else.
+		{"    self._log(ERROR, msg, args, **kwargs)", "unknown"},
+		{"2026-12-25 00:30:00.123 UTC [61] STATEMENT:  EXPLAIN (VERBOSE, ANALYZE) select 1", "unknown"},
+		{"\u2139 fail 0", "unknown"},
+		{"    log(x, ERROR, msg)", "unknown"},
+		{"2026-12-25 00:30:00.123 UTC [61] STATEMENT:  EXPLAIN (ANALYZE, VERBOSE) select 1", "unknown"},
+		{"3 ALERT rules loaded", "unknown"},
+		// Upper case at the end of a sentence is what it talks about.
+		{"log level set to ERROR", "unknown"},
+		{"2026-12-25 07:00:00 app started with level INFO", "unknown"},
+		{"12 passed 0 FAIL", "unknown"},
+		{"healthcheck status: FAIL", "error"},
+		{"set the level (ERROR/WARN) first", "unknown"},
+		{"job returned status (ERROR)", "unknown"},
+		{"retry --ERROR x", "unknown"},
+		{"web:12: (ERROR/3) retrying", "error"},
+		// One line for each rule of the scanner that no real format above needs.
+		{"[ E ] retrying", "unknown"},
+		{"PANIC! at the disk", "unknown"},
+		{"PANIC\tdisk full", "fatal"},
+		{"- LOG-1234 closed", "unknown"},
+		{"[ERROR] debug", "error"},
+		{"[app::ERROR] retrying", "error"},
+		{"[core:alert] retrying", "unknown"},
+		{"[07:00:00] [main/error]: retrying", "unknown"},
+		{"[07:00:00] [Worker (2)/INFO]: retrying", "info"},
+		{"[note: only in v2]", "unknown"},
+		{`it is "error" now`, "unknown"},
+		{"worker INFO: retrying after error: timeout", "info"},
+		{"worker\tWARN\tretrying", "warn"},
+		{"level:error, retrying", "error"},
+		{"app:info\tretrying", "info"},
+		{"it went from WARN to ERROR now", "unknown"},
+		{"retrying. failed, stopped; WARN is not ERROR here", "unknown"},
+		{"- 1766622600 2026 12 25 node_12 CPU RAS KERNEL INFO retrying after ERROR state", "info"},
+		{"  <Debug>true</Debug>", "unknown"},
+		{`<?xml version="1.0"?><Error><Code>NoSuchKey</Code></Error>`, "unknown"},
+		{"job (try 2 [ERROR] timeout) done", "error"},
+		{"<-- [error] x -->", "error"},
+		{"[[ERROR]] x", "error"},
+		{"parse error: unexpected INFO token", "error"},
+		{"[AUDIT LOG] 2026-12-25 00:30:00.123 [W] disk almost full", "warn"},
+		{"2026-12-25 07:00:00 FTL started", "unknown"},
+		// A Rust module path is not a level, the bracket after it is.
+		{"[2026-12-25 00:30:00.123][app::error][DEBUG] tick", "debug"},
+		{"[2026-12-25][00:30:00][tower_http::trace::on_failure][ERROR] response failed", "error"},
+		{"[core:error] [pid 7] AH00094: retrying", "error"},
+		{"[core:error] [INFO] retrying", "info"},
+		{"[09:58:00 INF] [Error] is a component", "info"},
+		// A progress line is cleared with a carriage return.
+		{"[1/4] pulling\r[4/4] pulling\r\x1b[2KERROR: pull failed", "error"},
+		{"\r\x1b[KERROR: could not find a version", "error"},
+		{"2026-12-25T00:30:00Z E0806 14:55:55.980915       1 fsHandler.go:121] failed", "error"},
+		{"app:ERROR|retrying", "error"},
+		{"Thu Dec 25 07:00:00 CET 2026 worker WARN retrying, error: timeout", "warn"},
+		{"Stack trace:", "unknown"},
+		{"    err := retry()", "unknown"},
+		{"error_count 3", "unknown"},
+		{"error.log rotated", "unknown"},
+		{"the default changed (note: only in v2)", "unknown"},
+		{"it is slower \u2014 note that it retries", "unknown"},
 		// Negative tests: ordinary prose containing level words or 'fail' prefix.
 		{"ordinary prose containing notice", "unknown"},
 		{"ordinary prose containing critical", "unknown"},
@@ -333,7 +414,17 @@ func TestGuessLogLevel(t *testing.T) {
 	}
 }
 
-// Level-less lines are the slow case: every matcher runs before the guesser gives up.
+// A line can be a megabyte long, so the scan must not look for the end of the
+// line again at every bracket.
+func TestGuessLongLine(t *testing.T) {
+	start := time.Now()
+	guessFromString(strings.Repeat("[", container.MaxLogLineBytes))
+	if took := time.Since(start); took > time.Second {
+		t.Errorf("took %s", took)
+	}
+}
+
+// Level-less lines are the slow case: the guesser reads them to the end.
 func BenchmarkGuessLogLevel(b *testing.B) {
 	for _, bench := range []struct{ name, message string }{
 		{"prefix", "INFO request handled path=/v1/orders/123456 status=200 duration=12ms"},

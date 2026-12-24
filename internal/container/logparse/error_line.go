@@ -36,11 +36,7 @@ func mayBeError(line string) bool {
 	if _, after, ok := strings.Cut(line, " "); ok {
 		message = after
 	}
-
-	// klog: "E0806 14:55:55.980915 ...", glued to the letter, no separator.
-	if len(message) > 1 && (message[0] == 'E' || message[0] == 'F') && isDigit(message[1]) {
-		return true
-	}
+	message = container.StripANSI(message)
 
 	sawBrace := false
 	for i := 0; i+2 < len(message); i++ {
@@ -53,6 +49,9 @@ func mayBeError(line string) bool {
 				return true
 			}
 		case 'e':
+			if isKlog(message[i:]) {
+				return true
+			}
 			if message[i+1]|0x20 == 'r' && message[i+2]|0x20 == 'r' {
 				return true
 			}
@@ -66,6 +65,9 @@ func mayBeError(line string) bool {
 				return true
 			}
 		case 'f':
+			if isKlog(message[i:]) {
+				return true
+			}
 			if message[i+1]|0x20 == 't' && message[i+2]|0x20 == 'l' {
 				return true
 			}
@@ -112,6 +114,12 @@ func mayBeError(line string) bool {
 			strings.Contains(message, `"s":"E"`) || strings.Contains(message, `"s":"F"`)
 	}
 	return false
+}
+
+// isKlog reports whether s starts like klog's "E0806 14:55:55.980915 ...", the
+// letter glued to the date. An app's own timestamp can come before it.
+func isKlog(s string) bool {
+	return (s[0] == 'E' || s[0] == 'F') && isDigit(s[1]) && klogPrefix.MatchString(s)
 }
 
 // hasNumericErrorLevel reports whether message holds a "level" key whose
