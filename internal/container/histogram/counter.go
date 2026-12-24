@@ -26,6 +26,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"sync"
 	"time"
 
@@ -52,6 +53,10 @@ const (
 	// defaultMaxLines bounds one request. Reading and counting runs at a few
 	// million lines a second, so this is a second or two of daemon time.
 	defaultMaxLines = 4_000_000
+	// Docker and containerd store a line over 16KB as several records, and a tail
+	// counts records. A read with a line this long can return fewer lines than
+	// asked for without reaching the log's start.
+	splitLineBytes = 16 * 1024
 	// Lines are stamped by the daemon as they arrive, so the newest few seconds
 	// can still grow after a read. Only buckets older than this are cached.
 	settle = 5 * time.Second
@@ -266,16 +271,17 @@ func (c *Counter) scan(ctx context.Context, stopAt, now time.Time, width time.Du
 		limit = furthest
 	}
 
-	lines := initialLines
+	lines, previous := initialLines, ""
 	for {
-		res, read, oldest, err := countTail(ctx, tail, lines, stopAt, limit, width)
+		res, read, err := countTail(ctx, tail, lines, stopAt, limit, width)
 		if err != nil {
 			return scanResult{}, err
 		}
-		// A short read means the whole log was returned: nothing older exists.
-		if read < lines || oldest.IsZero() || oldest.Before(stopAt) {
+		oldest := read.oldest
+		if read.whole(lines, previous) || oldest.Before(stopAt) {
 			return res, nil
 		}
+		previous = read.first
 		if lines >= c.maxLines {
 			res.scannedFrom = oldest.Add(width - 1).Truncate(width)
 			return res, nil
@@ -296,13 +302,13 @@ func (c *Counter) scan(ctx context.Context, stopAt, now time.Time, width time.Du
 }
 
 // countTail reads the newest `lines` lines once and counts those in
-// [stopAt, limit). It returns how many lines it read and the oldest timestamp.
-func countTail(ctx context.Context, tail TailFunc, lines int, stopAt, limit time.Time, width time.Duration) (scanResult, int, time.Time, error) {
+// [stopAt, limit).
+func countTail(ctx context.Context, tail TailFunc, lines int, stopAt, limit time.Time, width time.Duration) (scanResult, tailRead, error) {
 	n := int(limit.Sub(stopAt) / width)
 	res := scanResult{start: stopAt, total: make([]uint32, n), errors: make([]uint32, n)}
 	from, until, step := stopAt.Unix(), limit.Unix(), int64(width/time.Second)
 
-	read, oldest, err := readTail(ctx, tail, lines, func(sec int64, line string, std container.StdType) {
+	read, err := readTail(ctx, tail, lines, func(sec int64, line string, std container.StdType) {
 		if sec >= from && sec < until {
 			i := (sec - from) / step
 			res.total[i]++
@@ -311,29 +317,45 @@ func countTail(ctx context.Context, tail TailFunc, lines int, stopAt, limit time
 			}
 		}
 	})
-	return res, read, oldest, err
+	return res, read, err
+}
+
+// tailRead says what one read of the end of a log returned.
+type tailRead struct {
+	lines  int
+	oldest time.Time // zero when no line had a timestamp
+	first  string    // the timestamp of the oldest line as written
+	split  bool      // a line was long enough to be several records
+}
+
+// whole reports whether a read that asked for this many lines returned the whole
+// log. previous is where the smaller read before it began: with split lines a
+// short read says nothing on its own, but one that gets no further back does.
+func (r tailRead) whole(asked int, previous string) bool {
+	return r.oldest.IsZero() || r.lines < asked && (!r.split || r.first == previous)
 }
 
 // readTail reads the newest `lines` lines once, handing each timestamped one to
-// visit. It returns how many lines it read and the oldest timestamp, zero when
-// no line had one.
-func readTail(ctx context.Context, tail TailFunc, lines int, visit func(sec int64, line string, std container.StdType)) (int, time.Time, error) {
+// visit.
+func readTail(ctx context.Context, tail TailFunc, lines int, visit func(sec int64, line string, std container.StdType)) (tailRead, error) {
 	reader, closer, err := tail(ctx, lines)
 	if err != nil {
-		return 0, time.Time{}, err
+		return tailRead{}, err
 	}
 	defer closer.Close()
 
-	read := 0
+	read := tailRead{}
 	var oldest int64
 	haveOldest := false
 	for {
 		line, std, err := reader.Read()
 		if line != "" {
-			read++
+			read.lines++
+			read.split = read.split || len(line) >= splitLineBytes
 			if sec, ok := lineSeconds(line); ok {
 				if !haveOldest {
 					oldest, haveOldest = sec, true
+					read.first, _, _ = strings.Cut(line, " ")
 				}
 				visit(sec, line, std)
 			}
@@ -342,16 +364,16 @@ func readTail(ctx context.Context, tail TailFunc, lines int, visit func(sec int6
 			if errors.Is(err, io.EOF) {
 				break
 			}
-			return read, time.Time{}, err
+			return read, err
 		}
 	}
 	if err := ctx.Err(); err != nil {
-		return read, time.Time{}, err
+		return read, err
 	}
-	if !haveOldest {
-		return read, time.Time{}, nil
+	if haveOldest {
+		read.oldest = time.Unix(oldest, 0).UTC()
 	}
-	return read, time.Unix(oldest, 0).UTC(), nil
+	return read, nil
 }
 
 // nearest finds the newest line before from and the oldest at or after to, for
@@ -365,11 +387,11 @@ func (c *Counter) nearest(ctx context.Context, from, to time.Time, tail TailFunc
 	defer c.scans.Release(1)
 
 	start, end := from.Unix(), to.Unix()
-	lines := initialLines
+	lines, previous := initialLines, ""
 	for {
 		var newestBefore, oldestAfter int64
 		haveBefore, haveAfter := false, false
-		read, oldest, err := readTail(ctx, tail, lines, func(sec int64, _ string, _ container.StdType) {
+		read, err := readTail(ctx, tail, lines, func(sec int64, _ string, _ container.StdType) {
 			if sec < start && (!haveBefore || sec > newestBefore) {
 				newestBefore, haveBefore = sec, true
 			}
@@ -380,10 +402,10 @@ func (c *Counter) nearest(ctx context.Context, from, to time.Time, tail TailFunc
 		if err != nil {
 			return time.Time{}, time.Time{}, err
 		}
-		whole := read < lines || oldest.IsZero()
+		whole := read.whole(lines, previous)
 		// The oldest line after the window is only known once the read reaches
 		// back into the window; before that, older ones may still be unread.
-		if haveAfter && (whole || oldest.Before(to)) {
+		if haveAfter && (whole || read.oldest.Before(to)) {
 			after = time.Unix(oldestAfter, 0).UTC()
 		}
 		if haveBefore {
@@ -392,6 +414,7 @@ func (c *Counter) nearest(ctx context.Context, from, to time.Time, tail TailFunc
 		if whole || haveBefore || lines >= c.maxLines {
 			return before, after, nil
 		}
+		previous = read.first
 		lines = min(lines*4, c.maxLines)
 	}
 }
