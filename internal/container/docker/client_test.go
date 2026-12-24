@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
@@ -103,6 +104,31 @@ func (m *mockedProxy) ContainerRemove(ctx context.Context, containerID string, o
 func (m *mockedProxy) NetworkConnect(ctx context.Context, networkID string, options client.NetworkConnectOptions) (client.NetworkConnectResult, error) {
 	args := m.Called(ctx, networkID, options)
 	return client.NetworkConnectResult{}, args.Error(0)
+}
+
+type statsProxy struct {
+	CLI
+	frames string
+}
+
+func (p statsProxy) ContainerStats(context.Context, string, client.ContainerStatsOptions) (client.ContainerStatsResult, error) {
+	return client.ContainerStatsResult{Body: io.NopCloser(strings.NewReader(p.frames))}, nil
+}
+
+func Test_dockerClient_ContainerStats_skipsFirstFrameWithoutPreviousCPU(t *testing.T) {
+	c := &Client{cli: statsProxy{frames: `
+		{"cpu_stats":{"cpu_usage":{"total_usage":500},"system_cpu_usage":1000,"online_cpus":1},"precpu_stats":{"cpu_usage":{"total_usage":0}}}
+		{"cpu_stats":{"cpu_usage":{"total_usage":510},"system_cpu_usage":1100,"online_cpus":1},"precpu_stats":{"cpu_usage":{"total_usage":500},"system_cpu_usage":1000}}`}}
+
+	stats := make(chan container.ContainerStat, 2)
+	require.ErrorIs(t, c.ContainerStats(t.Context(), "abc", stats), io.EOF)
+	close(stats)
+
+	var cpu []float64
+	for stat := range stats {
+		cpu = append(cpu, stat.CPUPercent)
+	}
+	assert.Equal(t, []float64{10}, cpu)
 }
 
 func Test_dockerClient_ListContainers_null(t *testing.T) {
