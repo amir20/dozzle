@@ -2,6 +2,7 @@ package cloud
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -259,4 +260,34 @@ func TestExecuteTool_RestartContainer_AllStopped_StillRefuses(t *testing.T) {
 	assert.Contains(t, resp.Error, "matches multiple containers")
 	mockHost.AssertNotCalled(t, "FindContainer", mock.Anything, mock.Anything, mock.Anything)
 	mockClient.AssertNotCalled(t, "ContainerAction", mock.Anything, mock.Anything, mock.Anything)
+}
+
+// manyLogsClientService emits lines 0..n-1, oldest first, as LogsBetweenDates does.
+type manyLogsClientService struct {
+	MockClientService
+	n int
+}
+
+func (c *manyLogsClientService) LogsBetweenDates(_ context.Context, _ container.Container, _ time.Time, _ time.Time, _ container.StdType) (<-chan *container.LogEvent, error) {
+	ch := make(chan *container.LogEvent, c.n)
+	for i := range c.n {
+		ch <- &container.LogEvent{Id: uint32(i), RawMessage: fmt.Sprintf("line %d", i), Timestamp: int64(i)}
+	}
+	close(ch)
+	return ch, nil
+}
+
+func TestExecuteTool_FetchLogs_KeepsNewestLines(t *testing.T) {
+	c := container.Container{ID: "abc", Name: "app", Host: "local", State: "running"}
+	mockHost := &MockHostService{}
+	withResolver(mockHost, c)
+	mockHost.On("FindContainer", "local", "abc", container.ContainerLabels(nil)).Return(container.NewContainerService(&manyLogsClientService{n: 150}, c), nil)
+
+	resp := ExecuteTool(context.Background(), "fetch_container_logs", `{"container_id":"abc"}`, ToolDeps{HostService: mockHost})
+	require.True(t, resp.Success, resp.Error)
+	entries := resp.GetFetchLogs().Entries
+	require.Len(t, entries, 100)
+	// The window is read oldest first; the answer is its newest lines, in order.
+	assert.Equal(t, "line 50", entries[0].Message)
+	assert.Equal(t, "line 149", entries[99].Message)
 }

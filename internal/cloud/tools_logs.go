@@ -72,23 +72,31 @@ func executeFetchContainerLogs(ctx context.Context, argsJSON string, deps ToolDe
 	}
 
 	const maxLines = 100
+	// Same bound as the MCP tool's maxLogsScanned, so a wide window on a chatty
+	// container is not read to its end.
+	const maxScanned = 100_000
 	entries := make([]*pb.LogEntry, 0, maxLines)
+	scanned := 0
 	for event := range logCh {
+		if scanned == maxScanned {
+			break
+		}
+		scanned++
 		msg, matches := matchesFilters(event, &args, re)
 		if !matches {
 			continue
 		}
 
+		// Newest win: lines arrive oldest first, so drop from the front.
+		if len(entries) == maxLines {
+			entries = append(entries[:0], entries[1:]...)
+		}
 		entries = append(entries, &pb.LogEntry{
 			Timestamp: event.Timestamp,
 			Message:   msg,
 			Stream:    event.Stream,
 			Level:     event.Level,
 		})
-
-		if len(entries) >= maxLines {
-			break
-		}
 	}
 
 	return &pb.CallToolResponse{
