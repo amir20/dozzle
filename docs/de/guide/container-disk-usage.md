@@ -1,7 +1,7 @@
 ---
 title: Speicherbelegung der Container
 description: Wie Dozzle den Speicherplatz jedes Docker-Containers und seiner Volumes misst, was nicht mitgezählt wird, und wie du ungenutzte Images, Volumes und Build-Cache aufräumst.
-sourceHash: 234aae217d60
+sourceHash: 0e0ab6016e57
 ---
 
 # Speicherbelegung der Container
