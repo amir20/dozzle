@@ -47,6 +47,12 @@ describe("toRelativeTime", () => {
     expect(toRelativeTime(new Date("2026-01-11T00:00:00Z"), "en")).toBe("4 days ago");
   });
 
+  test("moves to the next unit when rounding reaches it", () => {
+    expect(toRelativeTime(new Date("2026-01-14T23:00:20Z"), "en")).toBe("1 hour ago");
+    expect(toRelativeTime(new Date("2026-01-14T00:20:00Z"), "en")).toBe("yesterday");
+    expect(toRelativeTime(new Date("2026-01-14T23:59:00.400Z"), "en")).toBe("1 minute ago");
+  });
+
   test("future", () => {
     expect(toRelativeTime(new Date("2026-01-17T00:00:00Z"), "en")).toBe("in 2 days");
   });
