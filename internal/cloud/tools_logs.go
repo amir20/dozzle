@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
+	"github.com/amir20/dozzle/internal/utils"
 	pb "github.com/amir20/dozzle/proto/cloud"
 )
 
@@ -63,7 +64,8 @@ func executeFetchContainerLogs(ctx context.Context, argsJSON string, deps ToolDe
 		}
 	}
 
-	ctx, cancel := context.WithCancel(ctx)
+	// Chat calls arrive without a deadline, so the read sets its own.
+	ctx, cancel := context.WithTimeout(ctx, toolCallTimeout(toolFetchContainerLogs))
 	defer cancel()
 
 	logCh, err := cs.LogsBetweenDates(ctx, start, end, container.STDOUT|container.STDERR)
@@ -71,37 +73,30 @@ func executeFetchContainerLogs(ctx context.Context, argsJSON string, deps ToolDe
 		return nil, fmt.Errorf("failed to fetch logs: %w", err)
 	}
 
+	// Lines arrive oldest first, so the window is read to its end to keep the newest.
 	const maxLines = 100
-	// Same bound as the MCP tool's maxLogsScanned, so a wide window on a chatty
-	// container is not read to its end.
-	const maxScanned = 100_000
-	entries := make([]*pb.LogEntry, 0, maxLines)
-	scanned := 0
+	entries := utils.NewRingBuffer[*pb.LogEntry](maxLines)
 	for event := range logCh {
-		if scanned == maxScanned {
-			break
-		}
-		scanned++
 		msg, matches := matchesFilters(event, &args, re)
 		if !matches {
 			continue
 		}
 
-		// Newest win: lines arrive oldest first, so drop from the front.
-		if len(entries) == maxLines {
-			entries = append(entries[:0], entries[1:]...)
-		}
-		entries = append(entries, &pb.LogEntry{
+		entries.Push(&pb.LogEntry{
 			Timestamp: event.Timestamp,
 			Message:   msg,
 			Stream:    event.Stream,
 			Level:     event.Level,
 		})
 	}
+	// A read cut short by the timeout holds older lines, not the newest.
+	if err := ctx.Err(); err != nil {
+		return nil, fmt.Errorf("logs were not read to the end of the range, narrow start and end: %w", err)
+	}
 
 	return &pb.CallToolResponse{
 		Success: true,
-		Result:  &pb.CallToolResponse_FetchLogs{FetchLogs: &pb.FetchLogsResult{ContainerName: withResolutionNote(cs.Container.Name, note), Entries: entries}},
+		Result:  &pb.CallToolResponse_FetchLogs{FetchLogs: &pb.FetchLogsResult{ContainerName: withResolutionNote(cs.Container.Name, note), Entries: entries.Data()}},
 	}, nil
 }
 
