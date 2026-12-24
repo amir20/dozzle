@@ -52,6 +52,11 @@ export function createContainerHints(
   ];
 }
 
+/** expr only reads a plain identifier after the dot; `log.level` or `content-type` need brackets. */
+function messageField(key: string): string {
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) ? `message.${key}` : `message[${JSON.stringify(key)}]`;
+}
+
 export function createLogHints(messageKeys?: string[]): Completion[] {
   return [
     { label: "message", detail: "log message content", type: "property" },
@@ -62,6 +67,7 @@ export function createLogHints(messageKeys?: string[]): Completion[] {
     { label: "id", detail: "log entry ID", type: "property" },
     ...(messageKeys ?? []).map((key): Completion => ({
       label: `message.${key}`,
+      apply: messageField(key),
       detail: "message field",
       type: "property",
     })),
