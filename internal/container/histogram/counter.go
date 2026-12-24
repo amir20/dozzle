@@ -326,10 +326,12 @@ type tailRead struct {
 // whole reports whether a read that asked for this many records returned the
 // whole log. One that is only a little short proves nothing: the reader also joins
 // short records, like the last words of a crash with no newline, and clips very
-// long lines. The next read is at least twice as big, so it settles that, and
-// after the last one there is only the short read to go by.
+// long lines. The next read is at least twice as big, so it settles that. After
+// the last one there is no next, so a smaller margin has to do.
 func (r tailRead) whole(asked int, last bool) bool {
-	if !last {
+	if last {
+		asked -= asked / 20
+	} else {
 		asked /= 2
 	}
 	return r.oldest.IsZero() || r.records < asked

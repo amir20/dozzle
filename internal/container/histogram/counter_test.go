@@ -202,6 +202,20 @@ func TestCountDoesNotTakeASlightlyShortReadForTheWholeLog(t *testing.T) {
 	}
 }
 
+func TestCountSaysWhereTheBudgetRanOutAfterACrashWithoutANewline(t *testing.T) {
+	log := &fakeLog{}
+	now := base.Add(2 * time.Hour)
+	log.every(base, now, time.Second)
+	c := newTestCounter(now)
+	c.maxLines = 5_000
+
+	h, err := c.Count(context.Background(), "a", base, now, 10*time.Minute, func(ctx context.Context, n int) (LineReader, io.Closer, error) {
+		return log.tail(ctx, n-1)
+	})
+	require.NoError(t, err)
+	assert.Equal(t, base.Add(40*time.Minute), h.ScannedFrom)
+}
+
 func TestCountKnowsAShortLogWithALongLineIsWholeAtTheBudget(t *testing.T) {
 	log := &fakeLog{}
 	now := base.Add(24 * time.Hour)
