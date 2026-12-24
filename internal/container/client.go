@@ -115,10 +115,10 @@ type ReclaimableLister interface {
 // `docker <kind> prune`, widened to everything unused (`-a`, and named volumes
 // too) so that it frees what Reclaimable counts.
 type PruneOptions struct {
-	Images     bool `json:"images"`
-	Volumes    bool `json:"volumes"`
-	Containers bool `json:"containers"`
-	BuildCache bool `json:"buildCache"`
+	Images     bool `json:"images" yaml:"images"`
+	Volumes    bool `json:"volumes" yaml:"volumes"`
+	Containers bool `json:"containers" yaml:"containers"`
+	BuildCache bool `json:"buildCache" yaml:"buildCache"`
 }
 
 // Any reports whether at least one kind is picked.

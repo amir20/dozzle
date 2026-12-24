@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/utils"
 	"go.yaml.in/yaml/v4"
 )
@@ -37,11 +38,14 @@ type File struct {
 	// env var for it. Read at every run.
 	UpdateContainers *string `yaml:"updateContainers,omitempty"`
 	// AutoPrune is off, daily or weekly, like AutoUpdate, and read at every
-	// tick the same way. It deletes unused images, stopped containers and build
-	// cache on every host, never volumes. --auto-cleanup wins over it.
+	// tick the same way. Which kinds run is in AutoPruneKinds. --auto-cleanup
+	// wins over the schedule fields.
 	AutoPrune *string `yaml:"autoPrune,omitempty"`
 	// AutoPruneTime is "HH:MM" in the server's local time.
 	AutoPruneTime *string `yaml:"autoPruneTime,omitempty"`
+	// AutoPruneKinds picks what a scheduled clean up deletes on every host.
+	// Volumes are never scheduled; the other kinds are on unless set to false.
+	AutoPruneKinds *AutoPruneKinds `yaml:"autoPruneKinds,omitempty"`
 	// RemoteAgents are agents added from the UI, in DOZZLE_REMOTE_AGENT's
 	// endpoint form. Unlike the settings above they add to the flag or env var
 	// instead of losing to it, and they connect live, so adding or removing one
@@ -67,6 +71,32 @@ const (
 	// races a pull and deletes the images the update just replaced.
 	DefaultAutoPruneTime = "04:00"
 )
+
+var defaultAutoPruneKinds = container.PruneOptions{Images: true, Containers: true, BuildCache: true}
+
+// AutoPruneKinds is container.PruneOptions with a kind left out of dozzle.yml
+// read as its default, so turning one off does not turn off the rest.
+type AutoPruneKinds container.PruneOptions
+
+func (k *AutoPruneKinds) UnmarshalYAML(node *yaml.Node) error {
+	opts := defaultAutoPruneKinds
+	if err := node.Decode(&opts); err != nil {
+		return err
+	}
+	*k = AutoPruneKinds(opts)
+	return nil
+}
+
+// ScheduledAutoPruneKinds is what a scheduled clean up deletes, or the default.
+// Volumes are never part of a schedule.
+func (f File) ScheduledAutoPruneKinds() container.PruneOptions {
+	opts := defaultAutoPruneKinds
+	if f.AutoPruneKinds != nil {
+		opts = container.PruneOptions(*f.AutoPruneKinds)
+	}
+	opts.Volumes = false
+	return opts
+}
 
 var autoUpdateTimePattern = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)
 

@@ -1,7 +1,7 @@
 ---
 title: 容器磁盘占用
 description: Dozzle 如何测量每个 Docker 容器及其卷占用的磁盘空间、哪些内容不计算在内，以及如何清理未使用的镜像、卷和构建缓存。
-sourceHash: 02e739dd77f3
+sourceHash: dd95aa723895
 ---
 
 # 容器磁盘占用
@@ -51,9 +51,9 @@ du -sh /data/postgres
 
 ### 定时清理
 
-在同一弹出框底部的 **自动清理** 中，选择每天或每周（周日）以及一个时间，时间使用服务器的时区。默认关闭。到点后，Dozzle 会依次清理每台已连接的主机：未使用的镜像、已停止的容器和构建缓存。定时清理永远不会删除卷。弹出框会显示上次运行释放了多少空间。
+在同一弹出框底部的 **自动清理** 中，选择每天或每周（周日）以及一个时间，时间使用服务器的时区。默认关闭。勾选计划运行时在每台已连接主机上要删除的类型：未使用的镜像、已停止的容器和构建缓存。未使用的卷不属于定时计划；需要时请在上方可回收空间弹出框中删除。默认会开启这三种类型。相同设置在 **设置 → 更新** 中。弹出框会显示上次运行释放了多少空间。
 
-有意保持停止状态的容器，比如只在固定时间才启动的容器，也会和其他容器一起被删除。给它加上 `dev.dozzle.keep=true` 标签后，无论是手动清理还是定时清理都不会删除它。它的镜像也会保留，因为容器仍在使用该镜像，而且两者都不计入可回收空间。
+有意保持停止状态的容器，比如只在固定时间才启动的容器，如果勾选了已停止的容器就会被删除。给它加上 `dev.dozzle.keep=true` 标签后，无论是手动清理还是定时清理都不会删除它。它的镜像也会保留，因为容器仍在使用该镜像，而且两者都不计入可回收空间。
 
 ```yaml
 services:
@@ -63,7 +63,20 @@ services:
       dev.dozzle.keep: "true"
 ```
 
-该计划与 [自动更新](/zh/guide/updates#auto-updating-containers) 设置一起保存在 `dozzle.yml` 中，无需重启即可生效。它只在服务器模式下运行，并会先等待正在进行的容器更新完成。设置 `DOZZLE_AUTO_CLEANUP` 或 `DOZZLE_AUTO_CLEANUP_TIME` 会固定该计划，弹出框此时只显示它。
+计划以及删除的类型与 [自动更新](/zh/guide/updates#auto-updating-containers) 设置一起保存在 `dozzle.yml` 中，无需重启即可生效：
+
+```yaml
+autoPrune: weekly
+autoPruneTime: "04:00"
+autoPruneKinds:
+  images: true
+  buildCache: true
+  containers: true
+```
+
+`autoPruneKinds` 中未写出的类型保持开启。将其设为 `false` 即可不清理该类型。
+
+该计划只在服务器模式下运行，并会先等待正在进行的容器更新完成。设置 `DOZZLE_AUTO_CLEANUP` 或 `DOZZLE_AUTO_CLEANUP_TIME` 会固定计划的模式和时间；弹出框会以只读方式显示它们，包括将删除哪些类型。请在 `dozzle.yml` 的 `autoPruneKinds` 中修改类型。
 
 ## 何时更新
 

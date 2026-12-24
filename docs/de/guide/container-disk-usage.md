@@ -1,7 +1,7 @@
 ---
 title: Speicherbelegung der Container
 description: Wie Dozzle den Speicherplatz jedes Docker-Containers und seiner Volumes misst, was nicht mitgezählt wird, und wie du ungenutzte Images, Volumes und Build-Cache aufräumst.
-sourceHash: 02e739dd77f3
+sourceHash: dd95aa723895
 ---
 
 # Speicherbelegung der Container
@@ -51,9 +51,9 @@ Ein [Agent](/de/guide/agent), der älter ist als das Dozzle, an das er berichtet
 
 ### Nach Zeitplan
 
-Unter **Automatisch aufräumen** unten im selben Popover wählst du täglich oder wöchentlich (Sonntag) und eine Uhrzeit in der Zeitzone des Servers. Standard ist aus. Zu dieser Zeit räumt Dozzle alle verbundenen Hosts nacheinander auf: ungenutzte Images, gestoppte Container und Build-Cache. Volumes werden nach Zeitplan nie gelöscht. Das Popover zeigt, wie viel der letzte Lauf freigegeben hat.
+Unter **Automatisch aufräumen** unten im selben Popover wählst du täglich oder wöchentlich (Sonntag) und eine Uhrzeit in der Zeitzone des Servers. Standard ist aus. Aktiviere die Arten, die bei jedem verbundenen Host zum Zeitplan gelöscht werden: ungenutzte Images, gestoppte Container und Build-Cache. Ungenutzte Volumes sind nicht Teil des Zeitplans; entferne sie bei Bedarf im Popover „Freigebbar“ oben. Standard sind alle drei Arten an. Derselbe Zeitplan steht unter **Einstellungen → Updates**. Das Popover zeigt, wie viel der letzte Lauf freigegeben hat.
 
-Ein Container, den du absichtlich gestoppt lässt, etwa einer, den du nur zu einer festen Uhrzeit startest, würde mit dem Rest verschwinden. Gib ihm das Label `dev.dozzle.keep=true`, dann entfernt ihn kein Aufräumen, weder von Hand noch nach Zeitplan. Auch sein Image bleibt, da der Container es weiterhin nutzt, und keines von beiden zählt zum freigebbaren Speicher.
+Ein Container, den du absichtlich gestoppt lässt, etwa einer, den du nur zu einer festen Uhrzeit startest, würde verschwinden, wenn gestoppte Container dabei sind. Gib ihm das Label `dev.dozzle.keep=true`, dann entfernt ihn kein Aufräumen, weder von Hand noch nach Zeitplan. Auch sein Image bleibt, da der Container es weiterhin nutzt, und keines von beiden zählt zum freigebbaren Speicher.
 
 ```yaml
 services:
@@ -63,7 +63,20 @@ services:
       dev.dozzle.keep: "true"
 ```
 
-Der Zeitplan wird in `dozzle.yml` neben den Einstellungen für [automatische Updates](/de/guide/updates#auto-updating-containers) gespeichert und gilt ohne Neustart. Er läuft nur im Server-Modus und wartet zuerst, bis ein laufendes Container-Update fertig ist. Wer `DOZZLE_AUTO_CLEANUP` oder `DOZZLE_AUTO_CLEANUP_TIME` setzt, legt den Zeitplan fest, und das Popover zeigt ihn dann nur noch an.
+Zeitplan und Arten werden in `dozzle.yml` neben den Einstellungen für [automatische Updates](/de/guide/updates#auto-updating-containers) gespeichert und gelten ohne Neustart:
+
+```yaml
+autoPrune: weekly
+autoPruneTime: "04:00"
+autoPruneKinds:
+  images: true
+  buildCache: true
+  containers: true
+```
+
+Eine Art, die in `autoPruneKinds` fehlt, bleibt an. Setze sie auf `false`, um sie vom Aufräumen auszunehmen.
+
+Der Zeitplan läuft nur im Server-Modus und wartet zuerst, bis ein laufendes Container-Update fertig ist. Mit `DOZZLE_AUTO_CLEANUP` oder `DOZZLE_AUTO_CLEANUP_TIME` legst du Modus und Uhrzeit fest; das Popover zeigt sie nur noch an, einschließlich der Arten, die gelöscht werden. Ändere die Arten über `autoPruneKinds` in `dozzle.yml`.
 
 ## Wann der Wert aktualisiert wird
 

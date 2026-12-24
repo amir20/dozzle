@@ -18,7 +18,7 @@
         type="checkbox"
         class="toggle toggle-primary toggle-sm mt-0.5 shrink-0"
         :disabled="saving"
-        @change="save"
+        @change="onToggle"
       />
       <!-- Read only, so text: the toggle and the schedule fold into one value. -->
       <span v-else-if="schedule.mode === 'off'" class="text-base-content/60 shrink-0">
@@ -29,6 +29,15 @@
         <span class="text-base-content/60 block font-mono text-xs">{{ schedule.time }} {{ schedule.zone }}</span>
       </span>
     </component>
+
+    <div
+      v-if="!canEdit && schedule.mode !== 'off' && readOnlyKinds.length"
+      :class="panel ? 'p-4' : 'mt-2'"
+      class="text-xs"
+    >
+      <span class="text-base-content/60 block">{{ $t("reclaim.schedule-kinds-label") }}</span>
+      <span class="mt-0.5 block">{{ readOnlyKinds.join(", ") }}</span>
+    </div>
 
     <!-- The panel keeps its shape when off, like the update schedule; the popover
          only grows once there is something to set. -->
@@ -67,6 +76,22 @@
       </span>
     </div>
 
+    <div v-if="canEdit && (panel || enabled)" class="space-y-2.5" :class="panel ? 'p-4' : 'mt-3'">
+      <span class="block font-medium" :class="{ 'text-base-content/40': !enabled }">
+        {{ $t("reclaim.schedule-kinds-label") }}
+      </span>
+      <label v-for="row in kindRows" :key="row.key" class="flex items-center gap-2">
+        <input
+          type="checkbox"
+          class="checkbox checkbox-primary checkbox-sm"
+          :checked="kinds[row.key]"
+          :disabled="!enabled || saving || (kinds[row.key] && onlyKind(row.key))"
+          @change="onKind(row.key, ($event.target as HTMLInputElement).checked)"
+        />
+        <span class="min-w-0 flex-1" :class="{ 'text-base-content/40': !enabled }">{{ row.label }}</span>
+      </label>
+    </div>
+
     <div v-if="error || schedule.lastRun" :class="panel ? 'p-4' : 'mt-2'" class="space-y-1 text-xs">
       <p v-if="error" class="text-error">{{ $t("error.something-went-wrong") }}</p>
       <i18n-t v-if="schedule.lastRun" scope="global" keypath="reclaim.last-run" tag="p" class="text-base-content/40">
@@ -85,14 +110,22 @@
 </template>
 
 <script lang="ts" setup>
-import type { AutoUpdateMode } from "@/composable/setup/setup";
+import type { AutoUpdateMode, SetupAutoPrune } from "@/composable/setup/setup";
 import { setupCanEditUpdates, setupUpdateTimes } from "@/composable/setup/setup";
+
+const defaultKinds: NonNullable<SetupAutoPrune["kinds"]> = {
+  images: true,
+  volumes: false,
+  containers: true,
+  buildCache: true,
+};
 
 const { panel = false } = defineProps<{
   // Settings' divided rows instead of the popover's compact stack.
   panel?: boolean;
 }>();
 
+const { t } = useI18n();
 const { status, fetchStatus, saveConfig } = useSetup();
 if (!status.value) fetchStatus();
 
@@ -108,6 +141,21 @@ const enabled = ref(false);
 // Turning the toggle on picks weekly unless the file already had a schedule.
 const frequency = ref<Exclude<AutoUpdateMode, "off">>("weekly");
 const time = ref("04:00");
+const kinds = reactive({ ...defaultKinds });
+
+type Kind = keyof Pick<typeof kinds, "images" | "containers" | "buildCache">;
+
+const kindRows = computed(() => [
+  { key: "images" as const, label: t("label.unused-images") },
+  { key: "containers" as const, label: t("label.stopped-containers") },
+  { key: "buildCache" as const, label: t("label.build-cache") },
+]);
+
+const readOnlyKinds = computed(() => {
+  const value = schedule.value?.kinds ?? defaultKinds;
+  return kindRows.value.filter((row) => value[row.key]).map((row) => row.label);
+});
+
 // A fetch that lands after mounting, or a save from the other surface, moves the
 // controls along with it.
 function reset() {
@@ -116,6 +164,7 @@ function reset() {
   enabled.value = value.mode !== "off";
   if (value.mode !== "off") frequency.value = value.mode;
   time.value = value.time;
+  Object.assign(kinds, value.kinds ?? defaultKinds);
 }
 watch(schedule, reset, { immediate: true });
 const times = computed(() => setupUpdateTimes(schedule.value?.time ?? time.value));
@@ -123,11 +172,33 @@ const times = computed(() => setupUpdateTimes(schedule.value?.time ?? time.value
 const saving = ref(false);
 const error = ref(false);
 
+function onToggle() {
+  // The boxes are disabled while off, so with none ticked there is no way to pick one first.
+  if (enabled.value && !kindRows.value.some((row) => kinds[row.key])) Object.assign(kinds, defaultKinds);
+  save();
+}
+
+function onlyKind(key: Kind) {
+  return Object.values(kinds).filter(Boolean).length === 1 && kinds[key];
+}
+
+function onKind(key: Kind, value: boolean) {
+  if (!value && onlyKind(key)) return;
+  kinds[key] = value;
+  save();
+}
+
 async function save() {
   saving.value = true;
   error.value = false;
   try {
-    await saveConfig({ autoPrune: { mode: enabled.value ? frequency.value : "off", time: time.value } });
+    await saveConfig({
+      autoPrune: {
+        mode: enabled.value ? frequency.value : "off",
+        time: time.value,
+        kinds: { images: kinds.images, containers: kinds.containers, buildCache: kinds.buildCache, volumes: false },
+      },
+    });
   } catch {
     error.value = true;
     reset();

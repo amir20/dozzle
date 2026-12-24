@@ -1,7 +1,7 @@
 ---
 title: Utilisation du disque par conteneur
 description: Comment Dozzle mesure l'espace disque de chaque conteneur Docker et de ses volumes, ce qui n'est pas compté, et comment supprimer les images, volumes et caches de build inutilisés.
-sourceHash: 02e739dd77f3
+sourceHash: dd95aa723895
 ---
 
 # Utilisation du disque par conteneur
@@ -51,9 +51,9 @@ Un [agent](/fr/guide/agent) plus ancien que le Dozzle auquel il se rattache ne p
 
 ### Planifié
 
-Sous **Nettoyer automatiquement**, en bas de la même fenêtre, choisissez quotidien ou hebdomadaire (dimanche) et une heure dans le fuseau horaire du serveur. C'est désactivé par défaut. À cette heure, Dozzle nettoie chaque hôte connecté, l'un après l'autre : images inutilisées, conteneurs arrêtés et cache de build. Les volumes ne sont jamais supprimés par la planification. La fenêtre indique ce que le dernier passage a libéré.
+Sous **Nettoyer automatiquement**, en bas de la même fenêtre, choisissez quotidien ou hebdomadaire (dimanche) et une heure dans le fuseau horaire du serveur. C'est désactivé par défaut. Cochez les types à supprimer sur chaque hôte connecté quand la planification s'exécute : images inutilisées, conteneurs arrêtés et cache de build. Les volumes inutilisés ne font pas partie de la planification ; supprimez-les dans la fenêtre d'espace récupérable ci-dessus si besoin. Par défaut, les trois types sont activés. La même planification se trouve dans **Réglages → Mises à jour**. La fenêtre indique ce que le dernier passage a libéré.
 
-Un conteneur que vous laissez arrêté exprès, par exemple un conteneur que vous ne démarrez qu'à une heure précise, partirait avec le reste. Ajoutez-lui le label `dev.dozzle.keep=true` et aucun nettoyage ne le supprime, qu'il soit manuel ou planifié. Son image est conservée elle aussi, puisque le conteneur l'utilise encore, et aucun des deux ne compte dans l'espace récupérable.
+Un conteneur que vous laissez arrêté exprès, par exemple un conteneur que vous ne démarrez qu'à une heure précise, partirait si vous incluez les conteneurs arrêtés. Ajoutez-lui le label `dev.dozzle.keep=true` et aucun nettoyage ne le supprime, qu'il soit manuel ou planifié. Son image est conservée elle aussi, puisque le conteneur l'utilise encore, et aucun des deux ne compte dans l'espace récupérable.
 
 ```yaml
 services:
@@ -63,7 +63,20 @@ services:
       dev.dozzle.keep: "true"
 ```
 
-La planification est enregistrée dans `dozzle.yml` à côté des réglages de [mise à jour automatique](/fr/guide/updates#auto-updating-containers) et s'applique sans redémarrage. Elle ne tourne qu'en mode serveur, et attend d'abord la fin de toute mise à jour de conteneur en cours. Définir `DOZZLE_AUTO_CLEANUP` ou `DOZZLE_AUTO_CLEANUP_TIME` fixe la planification, et la popover se contente alors de l'afficher.
+La planification et les types supprimés sont enregistrés dans `dozzle.yml` à côté des réglages de [mise à jour automatique](/fr/guide/updates#auto-updating-containers) et s'appliquent sans redémarrage :
+
+```yaml
+autoPrune: weekly
+autoPruneTime: "04:00"
+autoPruneKinds:
+  images: true
+  buildCache: true
+  containers: true
+```
+
+Un type absent de `autoPruneKinds` reste activé. Mettez-le à `false` pour l'exclure du nettoyage.
+
+La planification ne tourne qu'en mode serveur, et attend d'abord la fin de toute mise à jour de conteneur en cours. Définir `DOZZLE_AUTO_CLEANUP` ou `DOZZLE_AUTO_CLEANUP_TIME` fixe le mode et l'heure dans l'interface ; la fenêtre les affiche en lecture seule, y compris les types supprimés. Modifiez les types dans `autoPruneKinds` de `dozzle.yml`.
 
 ## Quand la valeur est mise à jour
 

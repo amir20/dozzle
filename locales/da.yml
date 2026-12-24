@@ -1357,7 +1357,8 @@ reclaim:
   enable-actions: "Slå containerhandlinger til for at rydde op herfra."
   schedule-label: "Ryd op automatisk"
   scheduled-run: "Planlagt oprydning"
-  schedule-desc: "Ubrugte images, stoppede containere og build-cache på alle værter. Volumes slettes aldrig."
+  schedule-desc: "Sletter de typer, du vælger, på hver vært efter planen. Volumes slettes aldrig."
+  schedule-kinds-label: "Hvad der slettes"
   last-run: "Sidste kørsel frigjorde {size} {when}."
   last-run-failed: "{count} vært kunne ikke ryddes op, se loggene. | {count} værter kunne ikke ryddes op, se loggene."
 removed-container:
