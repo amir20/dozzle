@@ -172,7 +172,49 @@ func TestBulkUpdate_OwnerOfDozzlesNetworkRunsAfterTheRest(t *testing.T) {
 		waitDone(t, started.done)
 
 		assert.ElementsMatch(t, []string{"cccccccccccc", "dddddddddddd"}, client.order[:2])
-		assert.Equal(t, []string{"bbbbbbbbbbbb", "aaaaaaaaaaaa"}, client.order[2:], mode)
+		assert.Equal(t, []string{"bbbbbbbbbbbb"}, client.order[2:], mode)
+	}
+}
+
+// Updating the container whose network Dozzle runs on restarts Dozzle, so its own
+// update is refused rather than cut off. One that left the old container running
+// does not restart it.
+func TestBulkUpdate_SelfSkippedWhenItsNetworkIsRecreated(t *testing.T) {
+	prev := setupSelfID
+	setupSelfID = func() string { return "aaaaaaaaaaaa0000" }
+	t.Cleanup(func() { setupSelfID = prev })
+
+	vpn := map[string]bool{"bbbbbbbbbbbb": true}
+	for name, tt := range map[string]struct {
+		client  *recordingClientService
+		updated bool
+	}{
+		"updated":                          {&recordingClientService{}, false},
+		"rolled back after it was stopped": {&recordingClientService{rollBack: vpn}, false},
+		"pull failed":                      {&recordingClientService{fail: vpn}, true},
+		"failed before it was stopped":     {&recordingClientService{failCreate: vpn}, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dozzle := container.Container{ID: "aaaaaaaaaaaa", State: "running", Host: "local", Name: "dozzle", NetworkMode: "container:vpn"}
+			u := newTestUpdater()
+			started, err := u.Start([]*container.ContainerService{
+				container.NewContainerService(tt.client, dozzle),
+				container.NewContainerService(tt.client, container.Container{ID: "bbbbbbbbbbbb", State: "running", Host: "local", Name: "vpn"}),
+			}, "manual", dozzle, "", nil)
+			require.NoError(t, err)
+			waitDone(t, started.done)
+
+			job, _ := u.snapshot(nil)
+			require.NotNil(t, job.FinishedAt)
+			if tt.updated {
+				assert.Equal(t, []string{"bbbbbbbbbbbb", "aaaaaaaaaaaa"}, tt.client.order)
+				assert.Equal(t, "done", job.Items[0].Status)
+				return
+			}
+			assert.Equal(t, []string{"bbbbbbbbbbbb"}, tt.client.order)
+			assert.Equal(t, "error", job.Items[0].Status)
+			assert.Contains(t, job.Items[0].Error, "vpn was restarted")
+		})
 	}
 }
 
