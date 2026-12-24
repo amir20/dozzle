@@ -38,6 +38,33 @@ describe("useSearchFilter", () => {
     }
   });
 
+  test("letter escapes RE2 does not know are invalid", () => {
+    const { searchQueryFilter, isValidQuery } = useSearchFilter();
+    for (const pattern of ["C:\\Users\\joe", "C:\\Program Files", "C:\\xampp", "DOMAIN\\jsmith", "\\Qa\\E\\U"]) {
+      searchQueryFilter.value = pattern;
+      expect(isValidQuery.value, pattern).toBe(false);
+    }
+  });
+
+  test("letter escapes RE2 knows stay valid", () => {
+    const { searchQueryFilter, isValidQuery } = useSearchFilter();
+    for (const pattern of [
+      ..."ABDSWabdfnrstvwz".split("").map((letter) => `\\${letter}`),
+      "\\p{Lu}",
+      "\\PN",
+      "\\pl",
+      "\\x41",
+      "\\x{41}",
+      "C:\\\\Users",
+      "\\QC:\\Users\\E",
+      "(\\d?\\x41=)",
+      "(\\Qerror\\E?=ok)",
+    ]) {
+      searchQueryFilter.value = pattern;
+      expect(isValidQuery.value, pattern).toBe(true);
+    }
+  });
+
   // The other direction: inline flags are RE2 syntax the server runs happily, so the
   // box must not reject them just because JavaScript cannot parse them.
   test("RE2 syntax the server accepts is valid even though JavaScript cannot parse it", () => {
