@@ -222,3 +222,23 @@ func TestUpdateEventMatchesStarterRule(t *testing.T) {
 	event := updateEvent(container.UpdateRecord{Source: container.UpdateSourceDozzle})
 	assert.True(t, sub.MatchesEvent(types.NotificationEvent{Name: event.Name, Attributes: event.ActorAttributes}))
 }
+
+type eventsClient struct {
+	container.ClientService
+	ctx context.Context
+}
+
+func (c *eventsClient) SubscribeEvents(ctx context.Context, _ chan<- container.ContainerEvent) {
+	c.ctx = ctx
+}
+
+// An enabled event alert must not keep every container's stats streaming.
+func TestEventListenerDoesNotStartStats(t *testing.T) {
+	client := &eventsClient{}
+	l := NewContainerEventListener(t.Context(), []container.ClientService{client})
+	l.Start()
+	defer l.Stop()
+
+	require.NotNil(t, client.ctx)
+	assert.False(t, container.StatsWanted(client.ctx))
+}
