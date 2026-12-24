@@ -213,7 +213,7 @@ func TestBulkUpdate_SelfSkippedWhenItsNetworkIsRecreated(t *testing.T) {
 			}
 			assert.Equal(t, []string{"bbbbbbbbbbbb"}, tt.client.order)
 			assert.Equal(t, "error", job.Items[0].Status)
-			assert.Contains(t, job.Items[0].Error, "rejoin the network of vpn")
+			assert.Contains(t, job.Items[0].Error, "vpn was restarted")
 		})
 	}
 }

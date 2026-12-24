@@ -259,9 +259,9 @@ func (u *bulkUpdater) run(job *bulkUpdateJob) {
 		// A helper is about to stop this process, which would cut the update off.
 		u.mu.Lock()
 		self.Status = bulkError
-		self.Error = fmt.Sprintf("Dozzle is restarting to rejoin the network of %s, update it again afterwards", network.Name)
+		self.Error = fmt.Sprintf("%s was restarted and Dozzle has to rejoin its network, update Dozzle again afterwards", network.Name)
 		u.mu.Unlock()
-		log.Info().Str("network", network.Name).Msg("bulk update: dozzle not updated, it is restarting to rejoin its network")
+		log.Info().Str("network", network.Name).Msg("bulk update: dozzle not updated, it has to rejoin its network first")
 	default:
 		u.runItem(self, updateSource(job.Trigger))
 	}
