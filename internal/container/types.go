@@ -276,20 +276,25 @@ type ContainerEvent struct {
 
 type ContainerLabels map[string][]string
 
+// ParseContainerFilter parses the comma-separated filter a user carries, from
+// users.yml, a forward-proxy header or an OIDC claim. Those are written by
+// hand, so spaces around an entry or its "=" are trimmed rather than kept as
+// part of the key, where they would match nothing and hide every container.
+// Empty entries (a trailing comma) are skipped.
 func ParseContainerFilter(commaValues string) (ContainerLabels, error) {
 	filter := make(ContainerLabels)
-	if commaValues == "" {
-		return filter, nil
-	}
 
-	for val := range strings.SplitSeq(commaValues, ",") {
-		before, after, ok := strings.Cut(val, "=")
-		if !ok {
-			return nil, fmt.Errorf("invalid filter: %s", filter)
+	for entry := range strings.SplitSeq(commaValues, ",") {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
 		}
-		key := before
-		val := after
-		filter[key] = append(filter[key], val)
+		key, value, ok := strings.Cut(entry, "=")
+		key = strings.TrimSpace(key)
+		if !ok || key == "" {
+			return nil, fmt.Errorf("invalid filter: %s", entry)
+		}
+		filter[key] = append(filter[key], strings.TrimSpace(value))
 	}
 
 	return filter, nil
