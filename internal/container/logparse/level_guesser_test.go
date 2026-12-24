@@ -122,6 +122,15 @@ func TestGuessLogLevel(t *testing.T) {
 		// the level letter must be glued to a full klog timestamp, not just any capital
 		{"E0806 is not a klog line", "unknown"},
 		{"Warning0806 14:55:55.980915 not klog either", "warn"},
+		// CockroachDB's crdb-v2 prefix is klog with a two-digit year in front
+		// of the date, and only I, W, E and F severities.
+		{"I261225 06:30:00.123456 123 server/server.go:123 ⋮ [n1] 1 starting cockroach node", "info"},
+		{"W261225 06:30:00.123456 123 kv/kvserver/store.go:456 ⋮ [n1,s1] 2 slow range lease request", "warn"},
+		{"E261225 06:30:00.123456 123 sql/conn_executor.go:789 ⋮ [n1] 3 connection reset by peer", "error"},
+		{"F261225 06:30:00.123456 123 server/server.go:123 ⋮ [-] 4 store is not empty", "fatal"},
+		{"I261225 06:30:00.123456 123 server/server.go:123 ⋮ [n1] 5 retrying after error: timeout", "info"},
+		{"E261225 is not a CockroachDB line", "unknown"},
+		{"D261225 06:30:00.123456 123 server/server.go:123 ⋮ [n1] 6 not a severity CockroachDB writes", "unknown"},
 		// Tornado's format, which Jupyter uses too
 		{"[E 261224 18:28:39 web:1871] Uncaught exception GET /", "error"},
 		{"\x1b[33m[W 2026-12-24 18:28:39.123 ServerApp]\x1b[m 404 GET /api/x", "warn"},

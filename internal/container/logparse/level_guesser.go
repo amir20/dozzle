@@ -48,8 +48,12 @@ var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal",
 //
 // Used by the whole Kubernetes toolchain (kubelet, kube-*, cAdvisor, etcd
 // tooling). The full "Lmmdd hh:mm:ss.uuuuuu" shape is required so ordinary
-// prose starting with a capital letter cannot match.
-var klogPrefix = regexp.MustCompile(`^[EWIDFTV]\d{4} \d{2}:\d{2}:\d{2}\.\d{6}`)
+// prose starting with a capital letter cannot match. CockroachDB's crdb-v2
+// header is the same shape with a two-digit year in front of the date and
+// only I, W, E and F severities:
+//
+//	E261225 06:30:00.123456 123 sql/conn_executor.go:789 ⋮ [n1] 3 connection reset
+var klogPrefix = regexp.MustCompile(`^(?:[EWIDFTV]\d{4}|[IWEF]\d{6}) \d{2}:\d{2}:\d{2}\.\d{6}`)
 
 // tornadoPrefix matches the header of Tornado's log format, which Jupyter uses
 // too. The date is left out by older Jupyter versions, e.g.
@@ -106,7 +110,7 @@ func guessFromString(value string) string {
 	if stamp := timestampRegex.FindStringIndex(s); stamp != nil {
 		s = s[stamp[1]:]
 	}
-	if klogPrefix.MatchString(s) {
+	if len(s) > 1 && isDigit(s[1]) && klogPrefix.MatchString(s) {
 		return singleLetterToLevel[s[0]]
 	}
 	if tornadoPrefix.MatchString(s) {

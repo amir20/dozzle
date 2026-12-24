@@ -120,8 +120,9 @@ func mayBeError(line string) bool {
 	return false
 }
 
-// isKlog reports whether s starts like klog's "E0806 14:55:55.980915 ...", the
-// letter glued to the date. An app's own timestamp can come before it.
+// isKlog reports whether s starts like klog's "E0806 14:55:55.980915 ..." or
+// CockroachDB's "E261225 06:30:00.123456 ...", the letter glued to the date.
+// An app's own timestamp can come before it.
 func isKlog(s string) bool {
 	return (s[0] == 'E' || s[0] == 'F') && isDigit(s[1]) && klogPrefix.MatchString(s)
 }
