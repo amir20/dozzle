@@ -102,6 +102,33 @@ func TestValidateServerResolvesAliases(t *testing.T) {
 	}
 }
 
+func TestNormalizeBase(t *testing.T) {
+	tests := []struct {
+		base string
+		want string
+	}{
+		{base: "/", want: "/"},
+		{base: "/foobar", want: "/foobar"},
+		{base: "/foobar/", want: "/foobar"},
+		{base: "foobar", want: "/foobar"},
+		{base: "foobar/", want: "/foobar"},
+		{base: "", want: "/"},
+		{base: "  /foobar  ", want: "/foobar"},
+		{base: "//foobar", want: "/foobar"},
+		{base: "/a/b/", want: "/a/b"},
+	}
+	for _, tt := range tests {
+		got, err := normalizeBase(tt.base)
+		require.NoError(t, err, tt.base)
+		assert.Equal(t, tt.want, got, tt.base)
+	}
+
+	for _, base := range []string{"/foo bar", "/foobar?x=1", "/foobar#top"} {
+		_, err := normalizeBase(base)
+		assert.ErrorContains(t, err, "invalid base", base)
+	}
+}
+
 func TestParseFiltersTrimsSpaces(t *testing.T) {
 	// DOZZLE_FILTER is comma separated, and go-arg keeps the space after the
 	// comma: "label=project=web, label=tier=frontend" arrives as two entries,
