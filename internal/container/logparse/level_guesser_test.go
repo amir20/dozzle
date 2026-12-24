@@ -85,6 +85,14 @@ func TestGuessLogLevel(t *testing.T) {
 		{"[2026-10-25 07:12:03] WARNING[2271][C-0000000a]: chan_pjsip.c:2567 request: Failed to authenticate, error 401", "warn"},
 		{"[Oct 25 06:44:27] ERROR[1]: config_options.c:710 aco_process_config: Unable to load config file 'statsd.conf'", "error"},
 		{"[2026-10-25 06:44:28]     -- Reloading module 'extconfig' (Configuration)", "unknown"},
+		// ClickHouse: dotted date, thread id, query id in braces, level in angle brackets.
+		{"2026.12.24 07:00:00.123456 [ 1 ] {} <Information> Application: starting up", "info"},
+		{"2026.12.24 07:00:01.123456 [ 42 ] {a1b2c3} <Error> TCPHandler: Code: 60. DB::Exception: Table default.foo does not exist", "error"},
+		{"2026.12.24 07:00:02.123456 [ 1 ] {} <Warning> DNSResolver: Cannot resolve host", "warn"},
+		{"2026.12.24 07:00:03.123456 [ 7 ] {} <Fatal> Application: shutting down", "fatal"},
+		{"2026.12.24 07:00:04.123456 [ 9 ] {q1} <Debug> executeQuery: SELECT 1", "debug"},
+		{"2026.12.24 07:00:05.123456 [ 9 ] {q1} <Trace> ContextAccess: Access granted", "trace"},
+		{"the <error> element is not a log level", "unknown"},
 		// klog / glog format used across the Kubernetes toolchain
 		{"E0806 14:55:55.980915       1 fsHandler.go:121] failed to collect filesystem stats", "error"},
 		{"W0806 14:54:52.068675       1 info.go:52] Couldn't collect info from any of the files", "warn"},
