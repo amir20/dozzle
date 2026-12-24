@@ -28,8 +28,9 @@ var aliasToCanonical = map[string]string{}
 // upperOnlyLevels are level words that only mean a level in upper case. "LOG"
 // is the info level of Postgres and NestJS, but "log" in prose is just a word.
 // "PANIC" is Postgres's worst level, but a Go "recovered from panic: ... error:"
-// is an error, not two levels.
-var upperOnlyLevels = map[string]string{"LOG": "info", "PANIC": "fatal"}
+// is an error, not two levels. The rest are the four-letter codes of supervisord
+// and logrus.
+var upperOnlyLevels = map[string]string{"LOG": "info", "PANIC": "fatal", "ERRO": "error", "DEBG": "debug", "DEBU": "debug", "TRAC": "trace", "FATA": "fatal"}
 
 // taggedOnlyLevels are the syslog severities above critical that are also
 // everyday words. They only count as a level field ("severity":"ALERT"), as a
@@ -164,21 +165,6 @@ func clickhouseHeader(joined string) *regexp.Regexp {
 	return regexp.MustCompile(`(?i)^\d{4}\.\d{2}\.\d{2} \d{2}:\d{2}:\d{2}\.\d+ \[ \d+ \] \{[^}]*\} <(` + joined + `)>`)
 }
 
-// supervisordLevels are the level codes supervisord writes that no alias
-// covers. Its activity log spells every level as four upper-case letters
-// after a comma-millis timestamp:
-//
-//	2026-12-25 00:30:00,124 ERRO unable to clear log directory
-//	2026-12-25 00:30:00,128 DEBG 'listener_00' stderr output:
-//
-// CRIT, WARN and INFO are already in logLevels. These four are read only at
-// the start of a line (the timestamp is stripped before the tiers run), so
-// "erro" in Portuguese prose and a BLAT assay mid-line stay unknown. BLAT is
-// supervisord's "blather", below trace, so it reads as trace.
-var supervisordLevels = map[string]string{"ERRO": "error", "DEBG": "debug", "TRAC": "trace", "BLAT": "trace"}
-
-var supervisordHeader = regexp.MustCompile(`^(ERRO|DEBG|TRAC|BLAT)(?:\s|$)`)
-
 var timestampRegex = regexp.MustCompile(`^(?:\d{4}[-/]\d{2}[-/]\d{2}(?:[T ](?:\d{2}:\d{2}:\d{2}(?:[.,]\d+)?Z?|\d{2}:\d{2}(?:AM|PM)))?\s+)`)
 
 func init() {
@@ -205,7 +191,7 @@ func init() {
 	levelTiers = [][]levelMatcher{
 		{
 			{re: regexp.MustCompile(`(?i)^(` + joined + `)(?:[^a-z0-9]|\d+\s|$)`)},
-			{re: regexp.MustCompile(`^(` + upperOnly + `)(?::?\s|$)`)},
+			{re: regexp.MustCompile(`^(` + upperOnly + `)(?:\[\d|:?\s|$)`)}, // "[" for logrus's "ERRO[0000] ..."
 			{re: klogPrefix, single: true},
 			{re: bracketedHeader(joined)},
 			{re: asteriskHeader(joined)},
@@ -213,7 +199,6 @@ func init() {
 			{re: minecraftHeader(upper)},
 			{re: clickhouseHeader(joined)},
 			{re: zerologHeader},
-			{re: supervisordHeader},
 		},
 		{
 			{re: regexp.MustCompile(`(?i)\[ ?(` + joined + `) ?\]`)},
@@ -306,9 +291,6 @@ func (m levelMatcher) canonical(word string) string {
 		return level
 	}
 	if level, ok := taggedOnlyLevels[strings.ToLower(word)]; ok {
-		return level
-	}
-	if level, ok := supervisordLevels[word]; ok {
 		return level
 	}
 	return aliasToCanonical[strings.ToLower(word)]
