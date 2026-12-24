@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -113,9 +114,79 @@ func executeListAllContainers(deps ToolDeps) (*pb.CallToolResponse, error) {
 	}, nil
 }
 
-func executeGetRunningContainerStats(deps ToolDeps) (*pb.CallToolResponse, error) {
-	containers, errs := deps.scoped().ListAllContainers()
+const (
+	statsHold    = 10 * time.Second
+	statsPoll    = 500 * time.Millisecond
+	firstSamples = 2 // the network totals over 5 minutes need two
+)
+
+// containersWithStats lists the containers with their stats history. Stats only stream
+// while someone wants them, so every call subscribes to each host for a moment: that
+// starts the collector, or restarts its idle timer. Hosts that had no history yet are
+// waited for, up to statsHold.
+func containersWithStats(ctx context.Context, deps ToolDeps) []container.Container {
+	hosts := deps.scoped()
+	containers, errs := hosts.ListAllContainers()
 	logHostErrors(errs)
+
+	running := map[string]string{} // host -> one of its running containers
+	warm := map[string]bool{}
+	for _, c := range containers {
+		if c.State != "running" {
+			continue
+		}
+		running[c.Host] = c.ID
+		if c.Stats != nil && c.Stats.Len() > 0 {
+			warm[c.Host] = true
+		}
+	}
+
+	// Outlives the call: an agent needs time to open the stream, even when the history
+	// is already here to return.
+	subCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), statsHold)
+	stats := make(chan container.ContainerStat, 64)
+	go func() {
+		defer cancel()
+		for {
+			select {
+			case <-stats:
+			case <-subCtx.Done():
+				return
+			}
+		}
+	}()
+
+	cold := map[string]bool{}
+	for host, id := range running {
+		svc, err := hosts.FindContainer(host, id)
+		if err != nil {
+			log.Debug().Err(err).Str("host", host).Msg("could not start stats")
+			continue
+		}
+		svc.SubscribeStats(subCtx, stats)
+		cold[host] = !warm[host]
+	}
+
+	waiting := func(c container.Container) bool {
+		return c.State == "running" && cold[c.Host] && (c.Stats == nil || c.Stats.Len() < firstSamples)
+	}
+	ticker := time.NewTicker(statsPoll)
+	defer ticker.Stop()
+	for slices.ContainsFunc(containers, waiting) {
+		select {
+		case <-ticker.C:
+			containers, _ = hosts.ListAllContainers()
+		case <-subCtx.Done():
+			return containers
+		case <-ctx.Done():
+			return containers
+		}
+	}
+	return containers
+}
+
+func executeGetRunningContainerStats(ctx context.Context, deps ToolDeps) (*pb.CallToolResponse, error) {
+	containers := containersWithStats(ctx, deps)
 	hostNames := buildHostNameMap(deps.HostService)
 
 	result := make([]*pb.ContainerStatEntry, 0, len(containers))

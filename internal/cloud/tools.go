@@ -543,7 +543,7 @@ func executeTool(ctx context.Context, name string, argsJSON string, deps ToolDep
 	case toolListAllContainers:
 		return executeListAllContainers(deps)
 	case toolGetRunningContainerStats:
-		return executeGetRunningContainerStats(deps)
+		return executeGetRunningContainerStats(ctx, deps)
 	case toolFetchContainerLogs:
 		return executeFetchContainerLogs(ctx, argsJSON, deps)
 	case toolInspectContainer:
