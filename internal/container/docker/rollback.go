@@ -127,6 +127,7 @@ func (d *Service) RollbackContainer(ctx context.Context, c container.Container, 
 		ToImageID:   target.ID,
 		FromDigest:  fromDigest,
 		ToDigest:    swap.PreviousRef(&target, ref),
+		OldStopped:  result.OldStopped,
 	}
 
 	if rejoinErr != nil {

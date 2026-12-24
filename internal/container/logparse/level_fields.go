@@ -19,6 +19,10 @@ func guessLogLevel(logEvent *container.LogEvent) string {
 		if value == nil {
 			return "unknown"
 		}
+		// Before the keys: "Level" in a Serilog line is a property of the message.
+		if isInfoCLEF(value) {
+			return "info"
+		}
 		for _, key := range levelKeys {
 			v, ok := value.Get(key)
 			if !ok {
@@ -47,9 +51,6 @@ func guessLogLevel(logEvent *container.LogEvent) string {
 					}
 				}
 			}
-		}
-		if isInfoCLEF(value) {
-			return "info"
 		}
 		return mongoLevel(value)
 

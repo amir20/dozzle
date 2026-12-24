@@ -98,6 +98,8 @@ func TestGuessCLEFLogLevel(t *testing.T) {
 		{`{"@t":"2026-12-23T04:10:00.5612345Z","@m":"Application started","@i":"dcaefe54"}`, "info"},
 		{`{"@t":"2026-12-23T04:10:00.5612345Z","@mt":"Request failed","@l":"Error"}`, "error"},
 		{`{"@t":"2026-12-23T04:10:00.5612345Z","@mt":"Cache miss","@l":"Debug"}`, "debug"},
+		// A property of the message is not the level.
+		{`{"@t":"2026-12-23T04:10:00.5612345Z","@mt":"Log level set to {Level}","Level":"Error"}`, "info"},
 		// An unknown level is not the same as no level.
 		{`{"@t":"2026-12-23T04:10:00.5612345Z","@mt":"Custom","@l":"Audit"}`, "unknown"},
 		{`{"@t":"2026-12-23T04:10:00.5612345Z","@l":30,"@mt":"Custom"}`, "unknown"},

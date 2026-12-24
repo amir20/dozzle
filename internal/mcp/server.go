@@ -668,14 +668,10 @@ func (s *Server) handleListHosts(ctx context.Context, _ *mcp.CallToolRequest, _ 
 	}, nil, nil
 }
 
-const (
-	statsHold    = 10 * time.Second
-	firstSamples = 3
-)
+const firstSamples = 3
 
-// readStats returns the container's stats history. Stats only stream while someone
-// wants them, so every call subscribes for a moment: that starts the collector, or
-// restarts its idle timer. With no history yet, it waits for the first few samples.
+// readStats returns the container's stats history and keeps the host's stats
+// streaming for later calls. With no history yet, it waits for the first few samples.
 func readStats(ctx context.Context, svc *container.ContainerService) []container.ContainerStat {
 	var history []container.ContainerStat
 	if svc.Container.Stats != nil {
@@ -685,38 +681,22 @@ func readStats(ctx context.Context, svc *container.ContainerService) []container
 		return history
 	}
 
-	// Outlives the request: an agent needs time to open the stream, even when the
-	// history is already here to return.
-	subCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), statsHold)
-	stats := make(chan container.ContainerStat, 64)
-	own := make(chan container.ContainerStat, firstSamples)
-	svc.SubscribeStats(subCtx, stats)
-	go func() {
-		defer cancel()
-		for {
-			select {
-			case stat := <-stats:
-				if stat.ID == svc.Container.ID {
-					select {
-					case own <- stat:
-					default:
-					}
-				}
-			case <-subCtx.Done():
-				return
-			}
-		}
-	}()
-
+	samples := svc.HoldStats(ctx)
 	if len(history) > 0 {
 		return history
 	}
+	giveUp := time.After(container.FirstStatWait)
 	for len(history) < firstSamples {
 		select {
-		case stat := <-own:
+		case stat, ok := <-samples:
+			if !ok {
+				return history
+			}
 			history = append(history, stat)
-		case <-subCtx.Done():
-			return history
+		case <-giveUp:
+			if len(history) == 0 {
+				return history
+			}
 		case <-ctx.Done():
 			return history
 		}

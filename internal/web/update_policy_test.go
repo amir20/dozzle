@@ -15,6 +15,7 @@ import (
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/imagecheck"
 	"github.com/amir20/dozzle/internal/updatepolicy"
+	docker_types "github.com/moby/moby/api/types/container"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -107,7 +108,7 @@ func policyFleet() []container.Container {
 // it did before: the containers labelled for it, and nothing else.
 func TestScheduledContainers_UpgradeChangesNothing(t *testing.T) {
 	setupTestEnv(t, true)
-	got := scheduledContainers(policyFleet(), loadUpdateMode(SetupConfig{}), "")
+	got := scheduledContainers(policyFleet(), loadUpdateMode(SetupConfig{}), container.Container{})
 	assert.Equal(t, []string{"labelled", "legacy"}, names(got), "unhealthy, off, unlabelled and Dozzle itself are left out")
 }
 
@@ -115,19 +116,19 @@ func TestScheduledContainers_Modes(t *testing.T) {
 	setupTestEnv(t, true)
 
 	writeUpdateMode(t, "all")
-	got := scheduledContainers(policyFleet(), loadUpdateMode(SetupConfig{}), "")
+	got := scheduledContainers(policyFleet(), loadUpdateMode(SetupConfig{}), container.Container{})
 	assert.Equal(t, []string{"web", "Postgres", "labelled", "legacy"}, names(got), "everything but off, unhealthy and Dozzle")
 
 	writeUpdateMode(t, "off")
-	got = scheduledContainers(policyFleet(), loadUpdateMode(SetupConfig{}), "")
+	got = scheduledContainers(policyFleet(), loadUpdateMode(SetupConfig{}), container.Container{})
 	assert.Empty(t, got, "off moves no container, labelled or not")
 
 	writeUpdateMode(t, "labelled")
-	got = scheduledContainers(policyFleet(), loadUpdateMode(SetupConfig{}), "")
+	got = scheduledContainers(policyFleet(), loadUpdateMode(SetupConfig{}), container.Container{})
 	assert.Equal(t, []string{"labelled", "legacy"}, names(got))
 
 	env := "all"
-	got = scheduledContainers(policyFleet(), loadUpdateMode(SetupConfig{UpdateContainers: &env}), "")
+	got = scheduledContainers(policyFleet(), loadUpdateMode(SetupConfig{UpdateContainers: &env}), container.Container{})
 	assert.Equal(t, []string{"web", "Postgres", "labelled", "legacy"}, names(got), "the env var wins over the file")
 }
 
@@ -140,9 +141,9 @@ func TestScheduledContainers_SkipsStopped(t *testing.T) {
 		container.Container{ID: "a00000000009", Name: "parked", Host: "nas", State: "exited", Labels: map[string]string{updatepolicy.Label: "auto"}},
 	)
 	setupTestEnv(t, true)
-	got := scheduledContainers(fleet, updatepolicy.ModeAll, "")
+	got := scheduledContainers(fleet, updatepolicy.ModeAll, container.Container{})
 	assert.Equal(t, []string{"web", "Postgres", "labelled", "legacy"}, names(got))
-	got = scheduledContainers(fleet, updatepolicy.ModeLabelled, "")
+	got = scheduledContainers(fleet, updatepolicy.ModeLabelled, container.Container{})
 	assert.NotContains(t, names(got), "parked")
 }
 
@@ -215,6 +216,106 @@ func TestAutoUpdate_SkipsAgentWithActionsDisabled(t *testing.T) {
 	require.Len(t, outdated, 1)
 	assert.Equal(t, "nas-web", outdated[0].Container.Name)
 	assert.Equal(t, []string{"nnn"}, client.ids(), "the locked host is not even checked")
+}
+
+// DOZZLE_FILTER can leave Dozzle's own container out of every list.
+func TestSelfContainer_HiddenByFilter(t *testing.T) {
+	setupTestEnv(t, true)
+	selfUpdateInspect = func(context.Context, HostService, string) (selfImage, error) {
+		return selfImage{Host: "local", NetworkMode: "container:bbbbbbbbbbbb0000"}, nil
+	}
+	vpn := container.Container{ID: "bbbbbbbbbbbb", Name: "vpn", Host: "local"}
+	dozzle := selfContainer(t.Context(), nil, []container.Container{vpn})
+	assert.True(t, isSelfContainer(dozzle, dozzle))
+	assert.True(t, ownsNetworkOf(vpn, dozzle))
+}
+
+// inspectingClient answers inspects by name and by id, as the engine does.
+type inspectingClient struct {
+	container.Client
+	containers map[string]docker_types.InspectResponse
+}
+
+func (c *inspectingClient) Host() container.Host { return container.Host{ID: "local"} }
+
+func (c *inspectingClient) ContainerInspect(_ context.Context, id string) (docker_types.InspectResponse, error) {
+	if found, ok := c.containers[id]; ok {
+		return found, nil
+	}
+	return docker_types.InspectResponse{}, container.ErrContainerNotFound
+}
+
+func (c *inspectingClient) ImageRepoDigests(context.Context, string) ([]string, error) {
+	return nil, nil
+}
+
+type localHosts struct {
+	HostService
+	client container.Client
+}
+
+func (h *localHosts) LocalClients() []container.Client { return []container.Client{h.client} }
+
+// The engine keeps "container:gluetun" as typed, while the list shows the name from
+// dev.dozzle.name.
+func TestSelfContainer_NetworkOwnerWithADisplayName(t *testing.T) {
+	setupTestEnv(t, true)
+	selfUpdateInspect = inspectSelf
+	hosts := &localHosts{client: &inspectingClient{containers: map[string]docker_types.InspectResponse{
+		testSelfID: {ID: testSelfID, HostConfig: &docker_types.HostConfig{NetworkMode: "container:gluetun"}},
+		"gluetun":  {ID: "bbbbbbbbbbbb0000"},
+	}}}
+	vpn := container.Container{ID: "bbbbbbbbbbbb", Name: "VPN", Host: "local"}
+	listed := container.Container{ID: testSelfID[:12], Name: "dozzle", Host: "local", NetworkMode: "container:gluetun"}
+
+	assert.True(t, ownsNetworkOf(vpn, selfContainer(t.Context(), hosts, []container.Container{vpn, listed})))
+	assert.True(t, ownsNetworkOf(vpn, selfContainer(t.Context(), hosts, []container.Container{vpn})), "and when a filter hides Dozzle")
+}
+
+// updatingClientService checks and updates.
+type updatingClientService struct {
+	recordingClientService
+	result imagecheck.Result
+}
+
+func (s *updatingClientService) CheckImageUpdate(context.Context, container.Container, bool) (imagecheck.Result, error) {
+	return s.result, nil
+}
+
+// Recreating the container whose network Dozzle runs on restarts Dozzle. Its own
+// update must not start then: stopped halfway, it would pass for a rolled back one.
+func TestAutoUpdate_SelfWaitsWhenItsNetworkIsRecreated(t *testing.T) {
+	vpn := map[string]bool{"bbbbbbbbbbbb": true}
+	for _, tt := range []struct {
+		name                 string
+		network              string
+		rollBack, failCreate map[string]bool
+		starts               int
+	}{
+		{"updated", "container:vpn", nil, nil, 0},
+		{"rolled back after the old one was stopped", "container:vpn", vpn, nil, 0},
+		{"failed before the old one was stopped", "container:vpn", nil, vpn, 1},
+		{"own network", "bridge", nil, nil, 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			setupTestEnv(t, true)
+			rec := stubAutoUpdate(t, imagecheck.StatusUpdateAvailable)
+			writeSchedule(t, "daily", "03:00")
+			writeUpdateMode(t, "all")
+			client := &updatingClientService{result: imagecheck.Result{Status: imagecheck.StatusUpdateAvailable, RemoteDigest: "sha256:vpn"}}
+			client.rollBack, client.failCreate = tt.rollBack, tt.failCreate
+			s := newTestScheduler(serverActions)
+			s.hostService = &fleetHosts{client: client, containers: []container.Container{
+				{ID: setupSelfID()[:12], Name: "dozzle", Host: "local", State: "running", NetworkMode: tt.network},
+				{ID: "bbbbbbbbbbbb", Name: "vpn", Host: "local", State: "running"},
+			}}
+
+			s.tick(context.Background(), at(14, "03:00"))
+			assert.Equal(t, []string{"bbbbbbbbbbbb"}, client.order)
+			_, starts := rec.counts()
+			assert.Equal(t, tt.starts, starts)
+		})
+	}
 }
 
 func TestAutoUpdate_SelfLabelOffSkipsDozzle(t *testing.T) {

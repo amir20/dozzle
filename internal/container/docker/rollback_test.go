@@ -71,6 +71,7 @@ func TestRollbackContainerSwapsToPreviousImage(t *testing.T) {
 		ToImageID:   olderImage,
 		FromDigest:  "nginx@sha256:bbb",
 		ToDigest:    "nginx@sha256:older",
+		OldStopped:  true,
 	}, *run.last.Result)
 }
 

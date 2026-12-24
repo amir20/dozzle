@@ -25,7 +25,8 @@ import (
 // Hosts run in parallel and each host one container at a time, so one slow
 // registry or broken container never holds up another host and no daemon is
 // asked to pull ten images at once. Dozzle's own container always goes last,
-// because updating it ends this process.
+// because updating it ends this process, and the one whose network it runs on
+// goes right before it for the same reason.
 
 const (
 	bulkQueued   = "queued"
@@ -57,6 +58,13 @@ type bulkUpdateItem struct {
 	Total   int64  `json:"total,omitempty"`
 	Error   string `json:"error,omitempty"`
 
+	// last is set for the container whose network Dozzle runs on. Updating it
+	// recreates Dozzle as well, which ends this process.
+	last bool
+	// oldStopped is set when the old container was stopped, even if it was put back.
+	// Whatever ran on its network was then recreated.
+	oldStopped bool
+
 	service *container.ContainerService
 	layers  map[string][2]int64
 }
@@ -75,6 +83,12 @@ type bulkUpdateJob struct {
 	done chan struct{}
 }
 
+// restartsDozzle reports whether a finished job stopped the container whose
+// network Dozzle runs on, so a helper is about to replace this process.
+func (j *bulkUpdateJob) restartsDozzle() bool {
+	return slices.ContainsFunc(j.Items, func(item *bulkUpdateItem) bool { return item.last && item.oldStopped })
+}
+
 type bulkUpdater struct {
 	mu       sync.Mutex
 	job      *bulkUpdateJob
@@ -82,27 +96,56 @@ type bulkUpdater struct {
 	watchers map[chan struct{}]struct{}
 }
 
-// selfSwarmService is the swarm service Dozzle's own container belongs to, or
-// empty when it is not a swarm task or is not among containers.
-func selfSwarmService(containers []container.Container) string {
+// selfContainer is Dozzle's own container, or empty when Dozzle does not know it. The
+// engine is asked when a filter leaves it out of containers, and when it runs on
+// another container's network, which it can name in a way containers do not show.
+func selfContainer(ctx context.Context, hostService HostService, containers []container.Container) container.Container {
 	selfID := setupSelfID()
+	if len(selfID) < 12 {
+		return container.Container{}
+	}
+	var self container.Container
 	for _, c := range containers {
-		if selfID != "" && len(c.ID) >= 12 && strings.HasPrefix(selfID, c.ID) {
-			return c.Labels[container.SwarmServiceIDLabel]
+		if len(c.ID) >= 12 && strings.HasPrefix(selfID, c.ID) {
+			self = c
+			break
 		}
 	}
-	return ""
+	if self.ID != "" && !strings.HasPrefix(self.NetworkMode, "container:") {
+		return self
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	inspected, err := selfUpdateInspect(ctx, hostService, selfID)
+	if err != nil {
+		log.Debug().Err(err).Msg("could not inspect own container")
+		return self
+	}
+	if self.ID == "" {
+		self = container.Container{ID: selfID[:12], Host: inspected.Host, Labels: inspected.Labels}
+	}
+	self.NetworkMode = cmp.Or(inspected.NetworkMode, self.NetworkMode)
+	return self
 }
 
 // isSelfContainer reports whether updating c replaces this process: it is
 // Dozzle's own container, or any replica of Dozzle's swarm service, since
 // rolling one rolls them all.
-func isSelfContainer(c container.Container, selfService string) bool {
+func isSelfContainer(c, dozzle container.Container) bool {
 	selfID := setupSelfID()
 	if selfID != "" && len(c.ID) >= 12 && strings.HasPrefix(selfID, c.ID) {
 		return true
 	}
-	return selfService != "" && c.Labels[container.SwarmServiceIDLabel] == selfService
+	service := dozzle.Labels[container.SwarmServiceIDLabel]
+	return service != "" && c.Labels[container.SwarmServiceIDLabel] == service
+}
+
+// ownsNetworkOf reports whether joined runs on c's network (network_mode:
+// service:vpn in compose), so updating c recreates joined too.
+func ownsNetworkOf(c, joined container.Container) bool {
+	ref, ok := strings.CutPrefix(joined.NetworkMode, "container:")
+	return ok && c.Host == joined.Host && (ref == c.Name || len(c.ID) >= 12 && strings.HasPrefix(ref, c.ID))
 }
 
 // bulkUpdates is shared by the handler and the scheduler, which are built
@@ -111,8 +154,8 @@ var bulkUpdates = &bulkUpdater{watchers: make(map[chan struct{}]struct{})}
 
 // Start queues services and runs them in the background. The returned job's
 // done closes when every one has finished.
-// selfService is Dozzle's own swarm service, if any (see selfSwarmService).
-func (u *bulkUpdater) Start(services []*container.ContainerService, trigger, selfService, requestedBy string, flushUsage func()) (*bulkUpdateJob, error) {
+// dozzle is Dozzle's own container, if it is known (see selfContainer).
+func (u *bulkUpdater) Start(services []*container.ContainerService, trigger string, dozzle container.Container, requestedBy string, flushUsage func()) (*bulkUpdateJob, error) {
 	u.mu.Lock()
 	if u.running {
 		u.mu.Unlock()
@@ -123,7 +166,7 @@ func (u *bulkUpdater) Start(services []*container.ContainerService, trigger, sel
 	job := &bulkUpdateJob{Trigger: trigger, StartedAt: time.Now(), requestedBy: requestedBy, flushUsage: flushUsage, done: make(chan struct{})}
 	for _, service := range services {
 		c := service.Container
-		self := isSelfContainer(c, selfService)
+		self := isSelfContainer(c, dozzle)
 		// Every replica of a swarm service is the same update: the first one
 		// rolls the whole service, and the rest would roll it again. If any of
 		// them is Dozzle's, the one kept still has to go last.
@@ -141,6 +184,7 @@ func (u *bulkUpdater) Start(services []*container.ContainerService, trigger, sel
 			Name:    c.Name,
 			Image:   c.Image,
 			Self:    self,
+			last:    ownsNetworkOf(c, dozzle),
 			Status:  bulkQueued,
 			service: service,
 		}
@@ -173,11 +217,15 @@ func (u *bulkUpdater) idle() <-chan struct{} {
 }
 
 func (u *bulkUpdater) run(job *bulkUpdateJob) {
-	var self *bulkUpdateItem
+	var self, network *bulkUpdateItem
 	byHost := make(map[string][]*bulkUpdateItem)
 	for _, item := range job.Items {
 		if item.Self {
 			self = item
+			continue
+		}
+		if item.last {
+			network = item
 			continue
 		}
 		byHost[item.Host] = append(byHost[item.Host], item)
@@ -197,6 +245,10 @@ func (u *bulkUpdater) run(job *bulkUpdateJob) {
 		})
 	}
 	wg.Wait()
+
+	if network != nil {
+		u.runItem(network, updateSource(job.Trigger))
+	}
 
 	// Everything else is finished, so marking the job done here lets watchers
 	// see the full result before Dozzle goes away.
@@ -277,6 +329,7 @@ func (u *bulkUpdater) runItem(item *bulkUpdateItem, source string) {
 func (u *bulkUpdater) apply(item *bulkUpdateItem, p container.UpdateProgress) {
 	u.mu.Lock()
 	item.Status = p.Status
+	item.oldStopped = item.oldStopped || p.Result != nil && p.Result.OldStopped
 	if p.Status == "pulling" && p.Layer != "" && p.Total > 0 {
 		if item.layers == nil {
 			item.layers = make(map[string][2]int64)
@@ -419,7 +472,7 @@ func (h *handler) startBulkUpdate(w http.ResponseWriter, r *http.Request) {
 	if h.config.Authorization.Provider != NONE {
 		requestedBy = auth.UserFromContext(r.Context()).Username
 	}
-	job, err := bulkUpdates.Start(services, "manual", selfSwarmService(all), requestedBy, h.flushUsage)
+	job, err := bulkUpdates.Start(services, "manual", selfContainer(r.Context(), h.hostService, all), requestedBy, h.flushUsage)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusConflict)
 		return

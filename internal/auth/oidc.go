@@ -326,6 +326,12 @@ func (a *oidcAuthContext) UserFromClaims(claims map[string]any) *User {
 	if sub == "" {
 		return nil
 	}
+	// Checked at login, but a session can outlive an upgrade that reads filters more
+	// strictly, and no filter means every container.
+	if _, err := container.ParseContainerFilter(str("filters")); err != nil {
+		log.Warn().Err(err).Str("sub", sub).Msg("OIDC session rejected: its filter is not valid, sign in again")
+		return nil
+	}
 
 	user := a.newUser(sub, str("username"), str("email"), str("name"), str("picture"), str("roles"), str("filters"))
 

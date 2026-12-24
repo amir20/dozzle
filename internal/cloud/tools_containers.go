@@ -115,15 +115,13 @@ func executeListAllContainers(deps ToolDeps) (*pb.CallToolResponse, error) {
 }
 
 const (
-	statsHold    = 10 * time.Second
-	statsPoll    = 500 * time.Millisecond
-	firstSamples = 2 // the network totals over 5 minutes need two
+	statsPoll    = time.Second // how often a host sends a sample
+	firstSamples = 2           // the network totals over 5 minutes need two
 )
 
-// containersWithStats lists the containers with their stats history. Stats only stream
-// while someone wants them, so every call subscribes to each host for a moment: that
-// starts the collector, or restarts its idle timer. Hosts that had no history yet are
-// waited for, up to statsHold.
+// containersWithStats lists the containers with their stats history. Every call holds
+// the stats of each host for a moment, so they keep streaming for the next one. Hosts
+// that had no history yet are waited for, up to container.StatsHold.
 func containersWithStats(ctx context.Context, deps ToolDeps) []container.Container {
 	hosts := deps.scoped()
 	containers, errs := hosts.ListAllContainers()
@@ -141,21 +139,6 @@ func containersWithStats(ctx context.Context, deps ToolDeps) []container.Contain
 		}
 	}
 
-	// Outlives the call: an agent needs time to open the stream, even when the history
-	// is already here to return.
-	subCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), statsHold)
-	stats := make(chan container.ContainerStat, 64)
-	go func() {
-		defer cancel()
-		for {
-			select {
-			case <-stats:
-			case <-subCtx.Done():
-				return
-			}
-		}
-	}()
-
 	cold := map[string]bool{}
 	for host, id := range running {
 		svc, err := hosts.FindContainer(host, id)
@@ -163,7 +146,7 @@ func containersWithStats(ctx context.Context, deps ToolDeps) []container.Contain
 			log.Debug().Err(err).Str("host", host).Msg("could not start stats")
 			continue
 		}
-		svc.SubscribeStats(subCtx, stats)
+		svc.HoldStats(ctx)
 		cold[host] = !warm[host]
 	}
 
@@ -172,16 +155,32 @@ func containersWithStats(ctx context.Context, deps ToolDeps) []container.Contain
 	}
 	ticker := time.NewTicker(statsPoll)
 	defer ticker.Stop()
+	start := time.Now()
+	deadline := time.After(container.StatsHold)
 	for slices.ContainsFunc(containers, waiting) {
 		select {
 		case <-ticker.C:
+			// Read before the list, which can hang on a dead host: the others' answers
+			// are as old as its start.
+			late := time.Since(start) >= container.FirstStatWait
 			// A host that fails to list this time keeps its last entries.
 			latest, _ := hosts.ListAllContainers()
 			containers = slices.DeleteFunc(containers, func(c container.Container) bool {
 				return slices.ContainsFunc(latest, func(l container.Container) bool { return l.Host == c.Host })
 			})
 			containers = append(containers, latest...)
-		case <-subCtx.Done():
+			if late {
+				sending := map[string]bool{}
+				for _, c := range containers {
+					if c.Stats != nil && c.Stats.Len() > 0 {
+						sending[c.Host] = true
+					}
+				}
+				for host := range cold {
+					cold[host] = cold[host] && sending[host]
+				}
+			}
+		case <-deadline:
 			return containers
 		case <-ctx.Done():
 			return containers

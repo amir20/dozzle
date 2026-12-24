@@ -36,10 +36,10 @@ func hasUpperCase(pattern string) bool {
 	return text != strings.ToLower(text)
 }
 
-// CreateRegex compiles a regex pattern with optional case-insensitive flag
-func CreateRegex(pattern string, caseInsensitive bool) (*regexp.Regexp, error) {
+// ParseRegex compiles a search. It ignores case unless the search has an upper-case letter.
+func ParseRegex(pattern string) (*regexp.Regexp, error) {
 	flags := ""
-	if caseInsensitive || !hasUpperCase(pattern) {
+	if !hasUpperCase(pattern) {
 		flags = "(?i)"
 	}
 

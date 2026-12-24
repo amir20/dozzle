@@ -99,14 +99,14 @@ func (h *handler) getUpdatePolicies(w http.ResponseWriter, r *http.Request) {
 	for _, err := range errs {
 		log.Debug().Err(err).Msg("update policies: host unavailable")
 	}
-	selfService := selfSwarmService(containers)
+	dozzle := selfContainer(r.Context(), h.hostService, containers)
 
 	resp := updatePoliciesResponse{
 		Mode:       loadUpdateMode(h.config.Setup),
 		Containers: make([]containerUpdatePolicy, 0, len(containers)),
 	}
 	for _, c := range containers {
-		if !container.Updatable(c) || isSelfContainer(c, selfService) {
+		if !container.Updatable(c) || isSelfContainer(c, dozzle) {
 			continue
 		}
 		label, _ := updatepolicy.FromLabels(c.Labels)

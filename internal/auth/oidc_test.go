@@ -264,6 +264,18 @@ func TestOIDCAuthRejectsAnInvalidFilter(t *testing.T) {
 	requireRejected(t, signIn(t, a))
 }
 
+// A session from an older version can hold a filter this one no longer reads.
+func TestOIDCAuthRejectsASessionWithAnInvalidFilter(t *testing.T) {
+	auth := oidcUserAuth(t, oidcUserServer{}, OIDCConfig{})
+	claims := map[string]any{"sub": "abc-123", "roles": "all", "filters": "label=team=web"}
+	user := auth.UserFromClaims(claims)
+	require.NotNil(t, user)
+	require.True(t, user.ContainerLabels.Exists())
+
+	claims["filters"] = "=team=web"
+	require.Nil(t, auth.UserFromClaims(claims))
+}
+
 // A filter that is not text names no container. Reading it as "no filter" would show
 // the user everything.
 func TestOIDCAuthRejectsAFilterThatIsNotText(t *testing.T) {

@@ -169,4 +169,24 @@ func TestParseContainerFilter(t *testing.T) {
 
 	_, err = ParseContainerFilter("=project=a")
 	require.Error(t, err)
+
+	// No filter means every container, so a value that names nothing is refused.
+	for _, input := range []string{",", " ", ", ,"} {
+		_, err = ParseContainerFilter(input)
+		require.Error(t, err, "%q", input)
+	}
+}
+
+// --filter and DOZZLE_FILTER arrive already split.
+func TestParseFilterEntries(t *testing.T) {
+	filter, err := ParseFilterEntries([]string{"label=project=web", " label=tier=a,b", ""})
+	require.NoError(t, err)
+	assert.Equal(t, ContainerLabels{"label": {"project=web", "tier=a,b"}}, filter)
+
+	filter, err = ParseFilterEntries(nil)
+	require.NoError(t, err)
+	assert.False(t, filter.Exists())
+
+	_, err = ParseFilterEntries([]string{"label"})
+	assert.ErrorContains(t, err, "key=value")
 }
