@@ -123,8 +123,10 @@ func guessFromString(value string) string {
 		level, place := w.read()
 		switch {
 		case place == inHeader && w.words <= maxHeaderWords && message == "":
-			if next := w.nextBracketLevel(); w.bracketed() && next != "" && next != level {
-				return "unknown" // "[INFO] [DEBUG] x"
+			if w.bracketed() {
+				if next := w.nextBracketLevel(); next != "" && next != level {
+					return "unknown" // "[INFO] [DEBUG] x"
+				}
 			}
 			return level
 		case place == inHeader || place == inMessage:
@@ -216,9 +218,9 @@ func (w levelWord) read() (string, levelPlace) {
 	if inBracket && strings.TrimSpace(w.s[w.end:w.close]) == "" {
 		switch {
 		case before == ' ' && unicode.IsDigit(previous), // "[09:58:00 ERR]"
-			before == ':' && !taggedOnly && !path && w.nextBracketLevel() == "",                           // "[core:error]"
-			before == '/' && upper && w.open > 0 && w.s[0] == '[' && isDigit(w.s[1]),                      // "[07:00:00] [Server thread/INFO]"
-			before == '<' && w.words == 0 && strings.HasSuffix(strings.TrimRight(w.s[:w.open], " "), "}"): // "[ 1 ] {} <Error>", but not XML
+			before == ':' && !taggedOnly && !path && w.nextBracketLevel() == "",           // "[core:error]"
+			before == '/' && upper && w.open > 0 && w.s[0] == '[' && isDigit(w.s[1]),      // "[07:00:00] [Server thread/INFO]"
+			before == '<' && strings.HasSuffix(strings.TrimRight(w.s[:w.open], " "), "}"): // "[ 1 ] {} <Error>", but not XML
 			return level, inHeader
 		}
 	}
@@ -234,20 +236,20 @@ func (w levelWord) read() (string, levelPlace) {
 		before == '"' && after == '"' && upper: // LL="ERROR"
 		return level, inHeader
 	case w.start == 0:
-		if after == '=' || after == '.' && !w.endsSentence() { // "error=x", "error.log"
+		if after == '.' && !w.endsSentence() { // "error.log"
 			return "", notLevel
 		}
 		return level, inHeader
-	case before == '-' && upper && w.start > 1 && !isWordByte(w.s[w.start-2]): // "|-INFO in ch.qos.logback"
+	case upper && strings.HasSuffix(w.s[:w.start], "|-"): // "|-INFO in ch.qos.logback"
 		return level, inHeader
 	case strings.IndexByte(" \t|[()", before) < 0:
 		return "", notLevel
 	case before == '(':
-		if upper && (after == ')' || after == '/') { // "(ERROR)", "(ERROR/3)", but not "_log(ERROR, msg)"
+		if upper && after == '/' && w.words == 0 { // "web.1:12: (ERROR/3) x", but not "_log(ERROR, msg)"
 			return level, inHeader
 		}
 		return "", notLevel
-	case upper && strings.IndexByte(" \t:|[!/-", after) >= 0:
+	case upper && (w.end < len(w.s) || previous == ':') && strings.IndexByte(" \t:|[", after) >= 0: // not "log level set to ERROR"
 		return level, inHeader
 	}
 
@@ -274,9 +276,6 @@ func (w levelWord) runeBefore() rune {
 
 // nextBracketLevel is the level in the bracket right after the word's own.
 func (w levelWord) nextBracketLevel() string {
-	if w.start >= w.close {
-		return ""
-	}
 	tag, isBracket := strings.CutPrefix(strings.TrimLeft(w.s[w.close+1:], " "), "[")
 	tag, _, closed := strings.Cut(tag, "]")
 	level, _, taggedOnly := lookupLevel(strings.TrimSpace(tag))
