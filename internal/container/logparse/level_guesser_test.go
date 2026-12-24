@@ -93,6 +93,22 @@ func TestGuessLogLevel(t *testing.T) {
 		{"2026.12.24 07:00:04.123456 [ 9 ] {q1} <Debug> executeQuery: SELECT 1", "debug"},
 		{"2026.12.24 07:00:05.123456 [ 9 ] {q1} <Trace> ContextAccess: Access granted", "trace"},
 		{"the <error> element is not a log level", "unknown"},
+		// supervisord writes four-letter level codes after a comma-millis
+		// timestamp. CRIT, WARN and INFO are already aliases; ERRO, DEBG,
+		// TRAC and BLAT are not, so those lines guessed unknown and ERRO
+		// lines were missing from the error count.
+		{"2026-12-25 00:30:00,123 CRIT Running without any HTTP authentication checking", "fatal"},
+		{"2026-12-25 00:30:00,124 ERRO unable to clear log directory", "error"},
+		{"2026-12-25 00:30:00,125 WARN received SIGTERM indicating exit request", "warn"},
+		{"2026-12-25 00:30:00,126 INFO supervisord started with pid 27347", "info"},
+		{"2026-12-25 00:30:00,127 INFO spawned: 'listener_00' with pid 27349, retrying after error: timeout", "info"},
+		{"2026-12-25 00:30:00,128 DEBG 'listener_00' stderr output:", "debug"},
+		{"2026-12-25 00:30:00,129 TRAC XML-RPC request received", "trace"},
+		{"2026-12-25 00:30:00,130 BLAT polling for events", "trace"},
+		// The codes only count at the start of a line, in upper case:
+		// "erro" is Portuguese for an error and BLAT is an assay name.
+		{"erro de conexao com o banco de dados", "unknown"},
+		{"the BLAT assay results are ready", "unknown"},
 		// klog / glog format used across the Kubernetes toolchain
 		{"E0806 14:55:55.980915       1 fsHandler.go:121] failed to collect filesystem stats", "error"},
 		{"W0806 14:54:52.068675       1 info.go:52] Couldn't collect info from any of the files", "warn"},
