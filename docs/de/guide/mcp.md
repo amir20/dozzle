@@ -1,7 +1,7 @@
 ---
 title: MCP-Integration
 description: Aktiviere Dozzles MCP-Server, damit KI-Assistenten wie Claude und Copilot Logs und Statistiken deiner Docker-Container lesen können, und richte Clients und Authentifizierung ein.
-sourceHash: 204b763f54a4
+sourceHash: bd20890fd101
 ---
 
 # MCP-Integration
@@ -46,6 +46,8 @@ Alle Tools sind **schreibgeschützt** und verändern keine Container.
 | `get_container_stats`   | Liefert den Verlauf von CPU- und Speichernutzung eines Containers.                                                                                                     |
 
 Die Log- und Stats-Tools akzeptieren in `container_id` eine Container-ID, eine kurze ID oder einen Namen. So funktioniert ein Name auch dann weiter, wenn der Container nach einem Redeploy eine neue ID bekommt. `host` ist optional. Ohne Angabe wird der Container auf allen Hosts gesucht. Passt ein Name auf mehrere Container, gewinnt ein laufender, danach der zuletzt aktive, und das Ergebnis nennt die übrigen.
+
+`get_container_stats` liefert höchstens die letzten 5 Minuten. Statistiken werden nur gestreamt, solange sie jemand nutzt. Der erste Aufruf startet sie daher, dauert ein paar Sekunden und liefert nur wenige Datenpunkte. Nach 12 Stunden ohne Aufruf oder offenen Browser stoppen sie (6 Stunden auf einem entfernten Agent).
 
 Beide Log-Tools lesen standardmäßig die letzten 5 Minuten. `since_minutes` ändert das, oder übergib `start` und `end` (RFC 3339) für ein festes Zeitfenster. `level` behält Einträge ab einem bestimmten Level (zum Beispiel `warn`), und `limit` liefert nur die neuesten N Einträge. Antworten sind auf 1 MB begrenzt. Wird eine Antwort gekürzt, bleiben die neuesten Einträge erhalten, und ein Hinweis nennt, wie viele weggelassen wurden. ANSI-Farbcodes werden aus den Nachrichten entfernt.
 
