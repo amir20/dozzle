@@ -1357,9 +1357,8 @@ reclaim:
   enable-actions: "Abilita le azioni sui container per fare pulizia da qui."
   schedule-label: "Pulisci automaticamente"
   scheduled-run: "Pulizia programmata"
-  schedule-desc: "Elimina i tipi scelti su ogni host secondo la pianificazione."
+  schedule-desc: "Elimina i tipi scelti su ogni host secondo la pianificazione. I volumi non usati si possono rimuovere solo dal popover dello spazio recuperabile."
   schedule-kinds-label: "Cosa eliminare"
-  schedule-volumes-hint: "I volumi inutilizzati possono conservare dati tra i deploy. Attivalo solo se sei sicuro."
   last-run: "L'ultima esecuzione ha liberato {size} {when}."
   last-run-failed: "{count} host non è stato pulito, vedi i log. | {count} host non sono stati puliti, vedi i log."
 removed-container:

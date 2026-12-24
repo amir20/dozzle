@@ -81,7 +81,7 @@ func TestAutoPrune_CleansEveryAvailableHostOnce(t *testing.T) {
 	s.tick(t.Context(), at(14, "04:00"))
 	assert.Equal(t, []string{"a", "old", "broken", "b"}, hosts.pruned, "an unavailable or locked host is skipped, a failing one does not stop the rest")
 	for _, opts := range hosts.opts {
-		assert.Equal(t, container.PruneOptions{Images: true, BuildCache: true}, opts)
+		assert.Equal(t, container.PruneOptions{Images: true, Containers: true, BuildCache: true}, opts)
 	}
 	run := lastAutoPrune()
 	require.NotNil(t, run)
@@ -117,7 +117,7 @@ func TestSetup_AutoPrunePatch(t *testing.T) {
 	state := getSetupState(t, h)
 	assert.Equal(t, "off", state.AutoPrune.Mode)
 	assert.Equal(t, "04:00", state.AutoPrune.Time)
-	assert.Equal(t, container.PruneOptions{Images: true, BuildCache: true}, state.AutoPrune.Kinds)
+	assert.Equal(t, container.PruneOptions{Images: true, Containers: true, BuildCache: true}, state.AutoPrune.Kinds)
 	assert.Nil(t, state.AutoPrune.LastRun)
 
 	assert.Equal(t, http.StatusBadRequest, doSetup(h, "PATCH", "/api/setup/config", `{"autoPrune":{"mode":"hourly","time":"04:00"}}`).Code)
@@ -144,6 +144,23 @@ func TestSetup_AutoPrunePatch(t *testing.T) {
 	assert.NotEmpty(t, state.AutoPrune.Zone)
 	require.NotNil(t, state.AutoPrune.LastRun)
 	assert.Equal(t, uint64(42), state.AutoPrune.LastRun.SpaceReclaimed)
+}
+
+func TestAutoPrune_UsesKindsFromDozzleYml(t *testing.T) {
+	setupTestEnv(t, true)
+	resetAutoPruneLast(t)
+	require.NoError(t, config.Update(setupConfigPath, func(c *config.File) {
+		mode, at := "daily", "04:00"
+		c.AutoPrune = &mode
+		c.AutoPruneTime = &at
+		c.AutoPruneKinds = &container.PruneOptions{Images: false, Containers: true, BuildCache: false}
+	}))
+	hosts := &pruneHosts{hosts: []container.Host{{ID: "a", Available: true}}}
+	s := &autoPruneScheduler{hostService: hosts, now: time.Now, after: time.After}
+
+	s.tick(t.Context(), at(14, "04:00"))
+	require.Len(t, hosts.opts, 1)
+	assert.Equal(t, container.PruneOptions{Containers: true}, hosts.opts[0])
 }
 
 func TestAutoPrune_FlagWinsOverFile(t *testing.T) {

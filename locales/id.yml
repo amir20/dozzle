@@ -1369,9 +1369,8 @@ reclaim:
   enable-actions: "Aktifkan aksi kontainer untuk membersihkan dari sini."
   schedule-label: "Bersihkan otomatis"
   scheduled-run: "Pembersihan terjadwal"
-  schedule-desc: "Menghapus jenis yang Anda pilih di setiap host sesuai jadwal."
+  schedule-desc: "Menghapus jenis yang Anda pilih di setiap host sesuai jadwal. Volume yang tidak dipakai hanya bisa dihapus dari popover ruang yang bisa dibebaskan."
   schedule-kinds-label: "Yang dihapus"
-  schedule-volumes-hint: "Volume yang tidak dipakai bisa menyimpan data antar deploy. Aktifkan hanya jika Anda yakin."
   last-run: "Proses terakhir mengosongkan {size} {when}."
   last-run-failed: "{count} host tidak bisa dibersihkan, lihat log. | {count} host tidak bisa dibersihkan, lihat log."
 removed-container:

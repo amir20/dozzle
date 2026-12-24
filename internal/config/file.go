@@ -44,7 +44,8 @@ type File struct {
 	// AutoPruneTime is "HH:MM" in the server's local time.
 	AutoPruneTime *string `yaml:"autoPruneTime,omitempty"`
 	// AutoPruneKinds picks what a scheduled clean up deletes on every host.
-	// Absent defaults to unused images and build cache only.
+	// Volumes are never scheduled; absent defaults to unused images, stopped
+	// containers and build cache.
 	AutoPruneKinds *container.PruneOptions `yaml:"autoPruneKinds,omitempty"`
 	// RemoteAgents are agents added from the UI, in DOZZLE_REMOTE_AGENT's
 	// endpoint form. Unlike the settings above they add to the flag or env var
@@ -72,14 +73,17 @@ const (
 	DefaultAutoPruneTime = "04:00"
 )
 
-var defaultAutoPruneKinds = container.PruneOptions{Images: true, BuildCache: true}
+var defaultAutoPruneKinds = container.PruneOptions{Images: true, Containers: true, BuildCache: true}
 
 // ScheduledAutoPruneKinds is what a scheduled clean up deletes, or the default.
+// Volumes are never part of a schedule.
 func (f File) ScheduledAutoPruneKinds() container.PruneOptions {
-	if f.AutoPruneKinds == nil {
-		return defaultAutoPruneKinds
+	opts := defaultAutoPruneKinds
+	if f.AutoPruneKinds != nil {
+		opts = *f.AutoPruneKinds
 	}
-	return *f.AutoPruneKinds
+	opts.Volumes = false
+	return opts
 }
 
 var autoUpdateTimePattern = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)

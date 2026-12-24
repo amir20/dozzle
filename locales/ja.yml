@@ -1358,9 +1358,8 @@ reclaim:
   enable-actions: "ここからクリーンアップするには、コンテナアクションを有効にしてください。"
   schedule-label: "自動でクリーンアップ"
   scheduled-run: "スケジュールされたクリーンアップ"
-  schedule-desc: "スケジュールに従い、各ホストで選んだ種類を削除します。"
+  schedule-desc: "スケジュールに従い、各ホストで選んだ種類を削除します。未使用のボリュームは回収可能ポップオーバーからのみ削除できます。"
   schedule-kinds-label: "削除する対象"
-  schedule-volumes-hint: "未使用のボリュームには再デプロイ間のデータが残っていることがあります。十分確認してから有効にしてください。"
   last-run: "前回の実行で {size} を解放しました ({when})。"
   last-run-failed: "{count} 台のホストをクリーンアップできませんでした。ログを確認してください。 | {count} 台のホストをクリーンアップできませんでした。ログを確認してください。"
 removed-container:

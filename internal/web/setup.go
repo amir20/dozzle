@@ -541,6 +541,7 @@ func (h *handler) updateSetupConfig(w http.ResponseWriter, r *http.Request) {
 				c.AutoPruneTime = &at
 				if req.AutoPrune.Kinds != nil {
 					k := *req.AutoPrune.Kinds
+					k.Volumes = false
 					c.AutoPruneKinds = &k
 				}
 			}

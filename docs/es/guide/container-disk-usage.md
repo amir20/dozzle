@@ -1,7 +1,7 @@
 ---
 title: Uso de disco por contenedor
 description: Cómo mide Dozzle el disco que ocupa cada contenedor Docker y sus volúmenes, qué deja fuera y cómo limpiar imágenes, volúmenes y caché de compilación sin usar.
-sourceHash: 8ba09e947115
+sourceHash: 234aae217d60
 ---
 
 # Uso de disco por contenedor
@@ -51,7 +51,7 @@ Un [agente](/es/guide/agent) más antiguo que el Dozzle al que informa no puede 
 
 ### Programado
 
-En **Limpiar automáticamente**, al final de la misma ventana, elige diario o semanal (domingo) y una hora en la zona horaria del servidor. Viene desactivado. Marca qué tipos eliminar en cada host conectado cuando se ejecute el programa. El valor predeterminado son imágenes sin usar y caché de build; puedes incluir contenedores detenidos o volúmenes sin usar si lo necesitas. El mismo programa está en **Ajustes → Actualizaciones**. La ventana muestra cuánto liberó la última ejecución.
+En **Limpiar automáticamente**, al final de la misma ventana, elige diario o semanal (domingo) y una hora en la zona horaria del servidor. Viene desactivado. Marca qué tipos eliminar en cada host conectado cuando se ejecute el programa: imágenes sin usar, contenedores detenidos y caché de build. Los volúmenes sin usar no forman parte del programa; elimínalos en la ventana de espacio recuperable de arriba cuando haga falta. Por defecto los tres tipos están activados. El mismo programa está en **Ajustes → Actualizaciones**. La ventana muestra cuánto liberó la última ejecución.
 
 Un contenedor que mantienes parado a propósito, por ejemplo uno que solo arrancas a una hora fija, se borraría si incluyes contenedores detenidos. Ponle la etiqueta `dev.dozzle.keep=true` y ninguna limpieza lo eliminará, ni manual ni programada. Su imagen también se conserva, ya que el contenedor todavía la usa, y ninguno de los dos cuenta en el espacio recuperable.
 
@@ -71,11 +71,10 @@ autoPruneTime: "04:00"
 autoPruneKinds:
   images: true
   buildCache: true
-  containers: false
-  volumes: false
+  containers: true
 ```
 
-Solo funciona en modo servidor, y primero espera a que termine cualquier actualización de contenedor en curso. Definir `DOZZLE_AUTO_CLEANUP` o `DOZZLE_AUTO_CLEANUP_TIME` fija la programación, y el popover entonces solo la muestra.
+Solo funciona en modo servidor, y primero espera a que termine cualquier actualización de contenedor en curso. Si defines `DOZZLE_AUTO_CLEANUP` o `DOZZLE_AUTO_CLEANUP_TIME`, el modo y la hora del programa quedan fijados en la interfaz; la ventana solo los muestra, incluidos los tipos que se eliminarán. Cambia los tipos en `autoPruneKinds` dentro de `dozzle.yml`.
 
 ## Cuándo se actualiza
 

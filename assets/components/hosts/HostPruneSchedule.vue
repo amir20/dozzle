@@ -30,6 +30,15 @@
       </span>
     </component>
 
+    <div
+      v-if="!canEdit && schedule.mode !== 'off' && readOnlyKinds.length"
+      :class="panel ? 'p-4' : 'mt-2'"
+      class="text-xs"
+    >
+      <span class="text-base-content/60 block">{{ $t("reclaim.schedule-kinds-label") }}</span>
+      <span class="mt-0.5 block">{{ readOnlyKinds.join(", ") }}</span>
+    </div>
+
     <!-- The panel keeps its shape when off, like the update schedule; the popover
          only grows once there is something to set. -->
     <div
@@ -81,7 +90,6 @@
         />
         <span class="min-w-0 flex-1" :class="{ 'text-base-content/40': !enabled }">{{ row.label }}</span>
       </label>
-      <p v-if="kinds.volumes" class="text-base-content/40 text-xs">{{ $t("reclaim.schedule-volumes-hint") }}</p>
     </div>
 
     <div v-if="error || schedule.lastRun" :class="panel ? 'p-4' : 'mt-2'" class="space-y-1 text-xs">
@@ -108,7 +116,7 @@ import { setupCanEditUpdates, setupUpdateTimes } from "@/composable/setup/setup"
 const defaultKinds: NonNullable<SetupAutoPrune["kinds"]> = {
   images: true,
   volumes: false,
-  containers: false,
+  containers: true,
   buildCache: true,
 };
 
@@ -135,14 +143,18 @@ const frequency = ref<Exclude<AutoUpdateMode, "off">>("weekly");
 const time = ref("04:00");
 const kinds = reactive({ ...defaultKinds });
 
-type Kind = keyof typeof kinds;
+type Kind = keyof Pick<typeof kinds, "images" | "containers" | "buildCache">;
 
 const kindRows = computed(() => [
   { key: "images" as const, label: t("label.unused-images") },
   { key: "containers" as const, label: t("label.stopped-containers") },
   { key: "buildCache" as const, label: t("label.build-cache") },
-  { key: "volumes" as const, label: t("label.unused-volumes") },
 ]);
+
+const readOnlyKinds = computed(() => {
+  const value = schedule.value?.kinds ?? defaultKinds;
+  return kindRows.value.filter((row) => value[row.key]).map((row) => row.label);
+});
 
 // A fetch that lands after mounting, or a save from the other surface, moves the
 // controls along with it.
@@ -171,12 +183,16 @@ function onKind(key: Kind, value: boolean) {
 }
 
 async function save() {
-  if (enabled.value && !Object.values(kinds).some(Boolean)) return;
+  if (enabled.value && !kindRows.value.some((row) => kinds[row.key])) return;
   saving.value = true;
   error.value = false;
   try {
     await saveConfig({
-      autoPrune: { mode: enabled.value ? frequency.value : "off", time: time.value, kinds: { ...kinds } },
+      autoPrune: {
+        mode: enabled.value ? frequency.value : "off",
+        time: time.value,
+        kinds: { images: kinds.images, containers: kinds.containers, buildCache: kinds.buildCache, volumes: false },
+      },
     });
   } catch {
     error.value = true;

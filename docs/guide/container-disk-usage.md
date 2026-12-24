@@ -50,7 +50,7 @@ An [agent](/guide/agent) older than the Dozzle it reports to cannot clean up, an
 
 ### On a schedule
 
-Under **Clean up automatically** at the bottom of the same popover, pick daily or weekly (Sunday) and a time in the server's time zone. Off is the default. Tick which kinds to delete on every connected host when the schedule runs. The default is unused images and build cache only; you can also include stopped containers or unused volumes if you want. The same schedule is on **Settings → Updates**. The popover shows what the last run freed.
+Under **Clean up automatically** at the bottom of the same popover, pick daily or weekly (Sunday) and a time in the server's time zone. Off is the default. Tick which kinds to delete on every connected host when the schedule runs: unused images, stopped containers and build cache. Unused volumes are not part of the schedule; remove those from the reclaimable popover above when you need to. The default schedule keeps all three kinds on. The same schedule is on **Settings → Updates**. The popover shows what the last run freed.
 
 A container you keep stopped on purpose, say one you only start at a set hour, would go if you include stopped containers. Label it `dev.dozzle.keep=true` and no clean up removes it, by hand or on a schedule. Its image stays too, since the container still uses it, and neither counts toward reclaimable space.
 
@@ -70,11 +70,10 @@ autoPruneTime: "04:00"
 autoPruneKinds:
   images: true
   buildCache: true
-  containers: false
-  volumes: false
+  containers: true
 ```
 
-It runs in server mode only, and waits for any container update in progress to finish first. Setting `DOZZLE_AUTO_CLEANUP` or `DOZZLE_AUTO_CLEANUP_TIME` fixes the schedule, and the popover then only shows it.
+It runs in server mode only, and waits for any container update in progress to finish first. Setting `DOZZLE_AUTO_CLEANUP` or `DOZZLE_AUTO_CLEANUP_TIME` fixes the schedule mode and time from the UI; the popover then shows them read-only, including which kinds will be deleted. Change those kinds in `autoPruneKinds` in `dozzle.yml` instead.
 
 ## When it updates
 

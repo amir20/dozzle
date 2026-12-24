@@ -7,7 +7,7 @@ import { ref } from "vue";
 import { createI18n } from "vue-i18n";
 import type { SetupStatus } from "@/composable/setup/setup";
 
-const defaultKinds = { images: true, volumes: false, containers: false, buildCache: true };
+const defaultKinds = { images: true, volumes: false, containers: true, buildCache: true };
 import HostPruneSchedule from "./HostPruneSchedule.vue";
 
 const setup = vi.hoisted(() => ({
@@ -30,8 +30,14 @@ const i18n = createI18n({
       reclaim: {
         "schedule-label": "Clean up automatically",
         "schedule-desc": "Never volumes.",
+        "schedule-kinds-label": "What to delete",
         "last-run": "Last run freed {size} {when}.",
         "last-run-failed": "{count} host failed. | {count} hosts failed.",
+      },
+      label: {
+        "unused-images": "Unused images",
+        "stopped-containers": "Stopped containers",
+        "build-cache": "Build cache",
       },
       setup: {
         actions: { locked: "Set by {env}" },
@@ -108,6 +114,25 @@ describe("<HostPruneSchedule />", () => {
     expect(wrapper.find("input").exists()).toBe(false);
     expect(wrapper.text()).toContain("Daily");
     expect(wrapper.text()).toContain("05:00 UTC");
+    expect(wrapper.text()).toContain("Unused images");
+    expect(wrapper.text()).toContain("Stopped containers");
+  });
+
+  test("ticking a kind checkbox saves it", async () => {
+    const wrapper = mountIt();
+    await wrapper.find("input.toggle").setValue(true);
+    await flushPromises();
+    const kindBoxes = wrapper.findAll("input.checkbox");
+    expect(kindBoxes).toHaveLength(3);
+    await kindBoxes[0].setValue(false);
+    await flushPromises();
+    expect(setup.saveConfig).toHaveBeenLastCalledWith({
+      autoPrune: {
+        mode: "weekly",
+        time: "04:00",
+        kinds: { images: false, containers: true, buildCache: true, volumes: false },
+      },
+    });
   });
 
   test("is text naming the variable when an env var fixes it", () => {
@@ -121,6 +146,7 @@ describe("<HostPruneSchedule />", () => {
     expect(wrapper.find("input").exists()).toBe(false);
     expect(wrapper.text()).toContain("Daily");
     expect(wrapper.text()).toContain("Set by \u2068DOZZLE_AUTO_CLEANUP / --auto-cleanup\u2069");
+    expect(wrapper.text()).toContain("Build cache");
   });
 
   test("says what the last run did", () => {
