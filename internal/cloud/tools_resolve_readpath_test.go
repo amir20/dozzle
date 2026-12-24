@@ -2,10 +2,12 @@ package cloud
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
+	pb "github.com/amir20/dozzle/proto/cloud"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -259,4 +261,57 @@ func TestExecuteTool_RestartContainer_AllStopped_StillRefuses(t *testing.T) {
 	assert.Contains(t, resp.Error, "matches multiple containers")
 	mockHost.AssertNotCalled(t, "FindContainer", mock.Anything, mock.Anything, mock.Anything)
 	mockClient.AssertNotCalled(t, "ContainerAction", mock.Anything, mock.Anything, mock.Anything)
+}
+
+// manyLogsClientService emits lines 0..n-1, oldest first, as LogsBetweenDates does.
+type manyLogsClientService struct {
+	MockClientService
+	n       int
+	onRead  func()
+	bounded bool
+}
+
+func (c *manyLogsClientService) LogsBetweenDates(ctx context.Context, _ container.Container, _ time.Time, _ time.Time, _ container.StdType) (<-chan *container.LogEvent, error) {
+	_, c.bounded = ctx.Deadline()
+	ch := make(chan *container.LogEvent, c.n)
+	for i := range c.n {
+		ch <- &container.LogEvent{Id: uint32(i), RawMessage: fmt.Sprintf("line %d", i), Timestamp: int64(i)}
+	}
+	close(ch)
+	if c.onRead != nil {
+		c.onRead()
+	}
+	return ch, nil
+}
+
+func TestExecuteTool_FetchLogs_KeepsNewestLines(t *testing.T) {
+	// Past 100k lines too: a cap on the read would keep the oldest part of the range.
+	for _, n := range []int{150, 100_150} {
+		t.Run(fmt.Sprint(n), func(t *testing.T) {
+			svc := &manyLogsClientService{n: n}
+			resp := fetchManyLogs(context.Background(), svc)
+			require.True(t, resp.Success, resp.Error)
+			assert.True(t, svc.bounded, "a caller without a deadline must not get an endless read")
+			entries := resp.GetFetchLogs().Entries
+			require.Len(t, entries, 100)
+			assert.Equal(t, fmt.Sprintf("line %d", n-100), entries[0].Message)
+			assert.Equal(t, fmt.Sprintf("line %d", n-1), entries[99].Message)
+		})
+	}
+}
+
+func TestExecuteTool_FetchLogs_CutShortIsAnError(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	resp := fetchManyLogs(ctx, &manyLogsClientService{n: 150, onRead: cancel})
+	assert.False(t, resp.Success)
+	assert.Contains(t, resp.Error, "narrow start and end")
+}
+
+func fetchManyLogs(ctx context.Context, svc *manyLogsClientService) *pb.CallToolResponse {
+	c := container.Container{ID: "abc", Name: "app", Host: "local", State: "running"}
+	mockHost := &MockHostService{}
+	withResolver(mockHost, c)
+	mockHost.On("FindContainer", "local", "abc", container.ContainerLabels(nil)).Return(container.NewContainerService(svc, c), nil)
+	return ExecuteTool(ctx, "fetch_container_logs", `{"container_id":"abc"}`, ToolDeps{HostService: mockHost})
 }

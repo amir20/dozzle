@@ -312,7 +312,7 @@ func AvailableTools(deps ToolDeps) []*pb.ToolDefinition {
 		},
 		{
 			Name:           toolFetchContainerLogs,
-			Description:    "Fetch raw logs from a running Docker container. Identify the container by name or ID via container_id; host_id is optional unless the name is ambiguous. Optionally filter by time range, log level, text search, or regex pattern. Returns up to 100 matching log lines.",
+			Description:    "Fetch raw logs from a running Docker container. Identify the container by name or ID via container_id; host_id is optional unless the name is ambiguous. Optionally filter by time range, log level, text search, or regex pattern. Returns the newest 100 matching log lines in the range.",
 			ParametersJson: fetchLogsParams,
 			Scope:          pb.ToolScope_TOOL_SCOPE_CONTAINER,
 			ReadOnly:       true,
