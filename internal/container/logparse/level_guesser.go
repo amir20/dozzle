@@ -277,9 +277,9 @@ func (w levelWord) runeBefore() rune {
 // nextBracketLevel is the level in the bracket right after the word's own.
 func (w levelWord) nextBracketLevel() string {
 	tag, isBracket := strings.CutPrefix(strings.TrimLeft(w.s[w.close+1:], " "), "[")
-	tag, _, closed := strings.Cut(tag, "]")
+	tag, _, _ = strings.Cut(tag, "]")
 	level, _, taggedOnly := lookupLevel(strings.TrimSpace(tag))
-	if !isBracket || !closed || taggedOnly {
+	if !isBracket || taggedOnly {
 		return ""
 	}
 	return level

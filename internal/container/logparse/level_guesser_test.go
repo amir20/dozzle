@@ -343,6 +343,7 @@ func TestGuessLogLevel(t *testing.T) {
 		{"web:12: (ERROR/3) retrying", "error"},
 		// One line for each rule of the scanner that no real format above needs.
 		{"[ E ] retrying", "unknown"},
+		{"[ERROR] debug", "error"},
 		{"[app::ERROR] retrying", "error"},
 		{"[core:alert] retrying", "unknown"},
 		{"[07:00:00] [main/error]: retrying", "unknown"},
