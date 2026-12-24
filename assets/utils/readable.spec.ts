@@ -54,6 +54,18 @@ describe("readFields", () => {
     expect(readFields({ msg: "order created", method: "POST", path: "/api/orders" }).titleRepeatsRequest).toBe(false);
   });
 
+  it("reads Caddy's duration as seconds", () => {
+    const caddy = { logger: "http.log.access.log0", msg: "handled request", duration: 1.5, status: 200 };
+    expect(readFields(caddy).durationMs).toBe(1500);
+    expect(readFields({ ...caddy, logger: "http.log.access" }).durationMs).toBe(1500);
+    expect(readFields({ ...caddy, logger: "http.log.error.log0" }).durationMs).toBe(1500);
+    // A search match in the logger's name.
+    expect(readFields({ ...caddy, logger: "http.log.<mark>access</mark>.log0" }).durationMs).toBe(1500);
+    // Any other line's bare duration is still milliseconds.
+    expect(readFields({ ...caddy, logger: "api" }).durationMs).toBe(1.5);
+    expect(readFields({ ...caddy, logger: "http.log.access", duration_ms: 35 }).durationMs).toBe(35);
+  });
+
   it("lifts the error", () => {
     expect(readFields({ msg: "payment failed", error: "card declined" }).error).toBe("card declined");
   });

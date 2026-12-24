@@ -88,7 +88,7 @@ const validValues = computed(() => {
 // message, error or request reads best as it is.
 const reading = computed(() => {
   if (lineStyle.value !== "readable") return undefined;
-  const r = readFields(validValues.value);
+  const r = readFields(validValues.value, logEntry.unfilteredMessage);
   const lead = r.title ?? r.error ?? r.method ?? r.status;
   return lead === undefined ? undefined : r;
 });
