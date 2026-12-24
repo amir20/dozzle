@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -57,6 +59,23 @@ func (f *fakeLog) every(start, end time.Time, step time.Duration) {
 		f.lines = append(f.lines, fmt.Sprintf("%s %s %d", t.UTC().Format(time.RFC3339Nano), msg, i))
 		i++
 	}
+}
+
+// splitTail serves the log like tail, but counts a line over 16KB as the several
+// records Docker stores it in, and returns the end of one the cut lands in.
+func (f *fakeLog) splitTail(_ context.Context, n int) (LineReader, io.Closer, error) {
+	const record = 16 * 1024
+	f.reads = append(f.reads, n)
+	var lines []string
+	for i := len(f.lines) - 1; i >= 0 && n > 0; i-- {
+		stamp, message, _ := strings.Cut(f.lines[i], " ")
+		records := max(1, (len(message)+record-1)/record)
+		message = message[max(0, records-n)*record:]
+		n -= records
+		lines = append(lines, stamp+" "+message)
+	}
+	slices.Reverse(lines)
+	return &sliceReader{lines: lines}, io.NopCloser(nil), nil
 }
 
 var base = time.Date(2026, 10, 2, 12, 0, 0, 0, time.UTC)
@@ -124,6 +143,108 @@ func TestCountSizesTheNextReadFromTheRate(t *testing.T) {
 	// sized to cover it, rather than doubling its way there.
 	assert.Len(t, log.reads, 2)
 	assert.Less(t, log.linesRead(), 72_000*2)
+}
+
+func TestCountReadsPastLinesStoredAsSeveralRecords(t *testing.T) {
+	log := &fakeLog{}
+	now := base.Add(time.Hour)
+	log.every(base, now, time.Second)
+	for i := 0; i < len(log.lines); i += 2 {
+		log.lines[i] += strings.Repeat("x", 20*1024) // two records
+	}
+
+	h, err := newTestCounter(now).Count(context.Background(), "a", base, now, time.Minute, log.splitTail)
+	require.NoError(t, err)
+	assert.True(t, h.ScannedFrom.IsZero())
+	for i, n := range h.Total {
+		assert.Equal(t, uint32(60), n, "minute %d", i)
+	}
+}
+
+func TestCountStopsOnceALogWithLongLinesReturnsNoMore(t *testing.T) {
+	log := &fakeLog{}
+	now := base.Add(time.Hour)
+	log.every(base.Add(30*time.Minute), now, time.Second)
+	log.lines[0] += strings.Repeat("x", 20*1024)
+	// The container writes on between the reads.
+	tail := func(ctx context.Context, n int) (LineReader, io.Closer, error) {
+		log.every(now, now.Add(time.Second), time.Second)
+		return log.splitTail(ctx, n)
+	}
+
+	h, err := newTestCounter(now).Count(context.Background(), "a", base, now, time.Minute, tail)
+	require.NoError(t, err)
+	assert.True(t, h.ScannedFrom.IsZero())
+	assert.Equal(t, uint32(60), h.Total[30])
+	assert.Len(t, log.reads, 1, "fewer records than asked for, so nothing older exists")
+}
+
+func TestCountDoesNotTakeASlightlyShortReadForTheWholeLog(t *testing.T) {
+	for name, missing := range map[string]int{
+		"a crash without a newline is joined to the next line": 1,
+		"a 3MB line is clipped to 1MB by the reader":           191,
+		"CRI-O splits short lines too":                         50,
+	} {
+		t.Run(name, func(t *testing.T) {
+			log := &fakeLog{}
+			now := base.Add(2 * time.Hour)
+			log.every(base, now, time.Second)
+			tail := func(ctx context.Context, n int) (LineReader, io.Closer, error) {
+				return log.tail(ctx, n-missing)
+			}
+
+			h, err := newTestCounter(now).Count(context.Background(), "a", base, now, 10*time.Minute, tail)
+			require.NoError(t, err)
+			for i, n := range h.Total {
+				assert.Equal(t, uint32(600), n, "bucket %d", i)
+			}
+		})
+	}
+}
+
+func TestCountSaysWhereTheBudgetRanOutAfterACrashWithoutANewline(t *testing.T) {
+	log := &fakeLog{}
+	now := base.Add(2 * time.Hour)
+	log.every(base, now, time.Second)
+	c := newTestCounter(now)
+	c.maxLines = 5_000
+
+	h, err := c.Count(context.Background(), "a", base, now, 10*time.Minute, func(ctx context.Context, n int) (LineReader, io.Closer, error) {
+		return log.tail(ctx, n-1)
+	})
+	require.NoError(t, err)
+	assert.Equal(t, base.Add(40*time.Minute), h.ScannedFrom)
+}
+
+func TestCountKnowsAShortLogWithALongLineIsWholeAtTheBudget(t *testing.T) {
+	log := &fakeLog{}
+	now := base.Add(24 * time.Hour)
+	log.every(now.Add(-20*time.Minute), now, 100*time.Millisecond)
+	log.lines[len(log.lines)-100] += strings.Repeat("x", 20*1024)
+
+	// The first read covers so little of the day that the second asks for the budget.
+	c := newTestCounter(now)
+	c.maxLines = 15_000
+	h, err := c.Count(context.Background(), "a", base, now, time.Hour, log.splitTail)
+	require.NoError(t, err)
+	assert.Equal(t, []int{initialLines, 15_000}, log.reads)
+	assert.True(t, h.ScannedFrom.IsZero())
+	assert.Equal(t, uint32(12_000), h.Total[23])
+}
+
+func TestCountFindsTheNearestLinePastLinesStoredAsSeveralRecords(t *testing.T) {
+	log := &fakeLog{}
+	now := base.Add(2 * time.Hour)
+	log.every(base, base.Add(time.Second), time.Second)
+	log.every(base.Add(time.Hour), now, time.Second)
+	for i := 1; i < len(log.lines); i++ {
+		log.lines[i] += strings.Repeat("x", 20*1024)
+	}
+
+	h, err := newTestCounter(now).Count(context.Background(), "a", base.Add(10*time.Minute), base.Add(20*time.Minute), time.Minute, log.splitTail)
+	require.NoError(t, err)
+	assert.Equal(t, base, h.Before)
+	assert.Equal(t, base.Add(time.Hour), h.After)
 }
 
 func TestCountStopsAtTheBudget(t *testing.T) {
