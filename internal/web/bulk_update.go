@@ -1,10 +1,12 @@
 package web
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -184,6 +186,11 @@ func (u *bulkUpdater) run(job *bulkUpdateJob) {
 	var wg sync.WaitGroup
 	for _, items := range byHost {
 		wg.Go(func() {
+			// Updating a container recreates the ones on its network under new
+			// ids, so those go first, while the id queued here still finds them.
+			slices.SortStableFunc(items, func(a, b *bulkUpdateItem) int {
+				return cmp.Compare(networkOrder(a), networkOrder(b))
+			})
 			for _, item := range items {
 				u.runItem(item, updateSource(job.Trigger))
 			}
@@ -203,6 +210,15 @@ func (u *bulkUpdater) run(job *bulkUpdateJob) {
 	u.running = false
 	u.mu.Unlock()
 	u.notify()
+}
+
+// networkOrder puts a container that joined another's network (network_mode:
+// service:vpn in compose) ahead of the rest.
+func networkOrder(item *bulkUpdateItem) int {
+	if strings.HasPrefix(item.service.Container.NetworkMode, "container:") {
+		return 0
+	}
+	return 1
 }
 
 // updateSource is what the update record says started a job's updates.
