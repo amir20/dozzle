@@ -1,7 +1,9 @@
 name: "Lint PR"
 
 on:
-  pull_request_target:
+  # Not pull_request_target: GitHub blocks it on public repos, and reading a title
+  # works with the read-only token a fork PR gets.
+  pull_request:
     types:
       - opened
       - edited
