@@ -136,7 +136,7 @@ func containersWithStats(ctx context.Context, deps ToolDeps) []container.Contain
 			continue
 		}
 		running[c.Host] = c.ID
-		if c.Stats != nil && c.Stats.Len() > 0 {
+		if c.Stats != nil && c.Stats.Len() >= firstSamples {
 			warm[c.Host] = true
 		}
 	}
@@ -175,7 +175,13 @@ func containersWithStats(ctx context.Context, deps ToolDeps) []container.Contain
 	for slices.ContainsFunc(containers, waiting) {
 		select {
 		case <-ticker.C:
-			containers, _ = hosts.ListAllContainers()
+			// Updated in place: a host that fails to list this time keeps its entries.
+			latest, _ := hosts.ListAllContainers()
+			for _, l := range latest {
+				if i := slices.IndexFunc(containers, func(c container.Container) bool { return c.Host == l.Host && c.ID == l.ID }); i >= 0 {
+					containers[i] = l
+				}
+			}
 		case <-subCtx.Done():
 			return containers
 		case <-ctx.Done():

@@ -1,7 +1,7 @@
 ---
 title: Preguntas frecuentes
 description: Soluciones a problemas comunes de Dozzle, como actualizar, hacer copia de /data, logs que nunca cargan detrás de nginx o Traefik e IDs de host duplicados.
-sourceHash: 9737618d238f
+sourceHash: 87448e515f47
 ---
 
 # Preguntas frecuentes
@@ -193,7 +193,7 @@ Si necesitas una experiencia más cerrada con integraciones más ricas (por ejem
 
 ## ¿Por qué Dozzle mantiene dockerd y containerd con la CPU algo elevada aunque no haya ningún navegador conectado?
 
-Dozzle mantiene el streaming de estadísticas de los contenedores hasta 6 horas (2 horas en Kubernetes) después de que se desconecte el último navegador, y luego apaga el recolector de estadísticas por su cuenta. Es intencionado. Las estadísticas se transmiten de forma continua para que, al volver a abrir la interfaz, veas el histórico de CPU y memoria en lugar de un gráfico vacío. Con [MCP](/es/guide/mcp) activado, ambos límites son de 12 horas, y una llamada a `get_container_stats` cuenta como un navegador abierto. Los agentes mantienen sus propias 6 horas. Si el streaming se detuviera al cerrar la pestaña, no habría histórico que mostrar.
+Dozzle mantiene el streaming de estadísticas de los contenedores hasta 6 horas (2 horas en Kubernetes) después de que se desconecte el último navegador, y luego apaga el recolector de estadísticas por su cuenta. Es intencionado. Las estadísticas se transmiten de forma continua para que, al volver a abrir la interfaz, veas el histórico de CPU y memoria en lugar de un gráfico vacío. Con [MCP](/es/guide/mcp) activado, ambos límites son de 12 horas, y una llamada a `get_container_stats` cuenta como un navegador abierto. Los agentes mantienen sus propias 6 horas. Cuando Dozzle Cloud pide las estadísticas de los contenedores, también cuenta como un navegador abierto. Si el streaming se detuviera al cerrar la pestaña, no habría histórico que mostrar.
 
 El coste es una cantidad de CPU pequeña y constante en dockerd y containerd, ya que la API de estadísticas de Docker se basa en sondeo. Reiniciar el contenedor de Dozzle reinicia el temporizador de inmediato, y por eso un reinicio devuelve el host al reposo. Esto no es configurable por diseño. Un tiempo de espera corto rompería otras funciones que asumen que las estadísticas siguen llegando, así que reducirlo anularía el sentido del histórico de estadísticas.
 

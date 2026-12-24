@@ -2,6 +2,7 @@ package cloud
 
 import (
 	"context"
+	"errors"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -18,9 +19,14 @@ type coldHost struct {
 	c          container.Container
 	subscribed atomic.Int32
 	silent     bool
+	// onSubscribe runs instead of filling the history in place
+	onSubscribe func()
 }
 
 func (h *coldHost) SubscribeStats(_ context.Context, _ chan<- container.ContainerStat) {
+	if h.onSubscribe != nil {
+		h.onSubscribe()
+	}
 	if h.subscribed.Add(1) > 1 || h.silent {
 		return
 	}
@@ -83,4 +89,33 @@ func TestGetRunningContainerStatsStopsWaitingWithTheCall(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, resp.GetContainerStats().Stats)
 	assert.Less(t, time.Since(start), statsHold/2)
+}
+
+// flakyHosts leaves the first host out of every list after the first one.
+type flakyHosts struct {
+	coldHosts
+	lists atomic.Int32
+}
+
+func (f *flakyHosts) ListAllContainers(labels container.ContainerLabels) ([]container.Container, []error) {
+	if f.lists.Add(1) > 1 {
+		all, _ := f.coldHosts[1:].ListAllContainers(labels)
+		return all, []error{errors.New("host a timed out")}
+	}
+	return f.coldHosts.ListAllContainers(labels)
+}
+
+func TestGetRunningContainerStatsKeepsAHostThatFailsWhileWaiting(t *testing.T) {
+	warm, slow := newColdHost("a", "running"), newColdHost("b", "running")
+	warm.SubscribeStats(t.Context(), nil)
+	slow.silent = true
+	// the history of b shows up only in a later list
+	late := utils.RingBufferFrom(300, []container.ContainerStat{{CPUPercent: 1}, {CPUPercent: 2}})
+	hosts := &flakyHosts{coldHosts: coldHosts{warm, slow}}
+	hosts.coldHosts[1].onSubscribe = func() { slow.c.Stats = late }
+
+	resp := ExecuteTool(t.Context(), toolGetRunningContainerStats, "{}", ToolDeps{HostService: hosts})
+	require.True(t, resp.Success, resp.Error)
+	assert.Len(t, resp.GetContainerStats().Stats, 2)
+	assert.Greater(t, hosts.lists.Load(), int32(1), "it had to wait for b")
 }
