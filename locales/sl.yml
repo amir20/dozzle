@@ -1362,7 +1362,9 @@ reclaim:
   enable-actions: "Omogočite dejanja vsebnikov, da lahko počistite od tukaj."
   schedule-label: "Samodejno počisti"
   scheduled-run: "Načrtovano čiščenje"
-  schedule-desc: "Neuporabljene slike, ustavljeni vsebniki in predpomnilnik gradnje na vseh gostiteljih. Nosilci se nikoli ne izbrišejo."
+  schedule-desc: "Po razporedu izbriše vrste, ki jih izberete, na vsakem gostitelju."
+  schedule-kinds-label: "Kaj izbrisati"
+  schedule-volumes-hint: "Neuporabljeni nosilci lahko hranijo podatke med uvajanji. Vklopite le, če ste prepričani."
   last-run: "Zadnji zagon je sprostil {size} {when}."
   last-run-failed: "{count} gostitelja ni bilo mogoče počistiti, poglejte dnevnike. | {count} gostiteljev ni bilo mogoče počistiti, poglejte dnevnike."
 removed-container:

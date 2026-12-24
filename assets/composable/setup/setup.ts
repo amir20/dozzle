@@ -33,6 +33,7 @@ export interface SetupAutoPrune {
   mode: AutoUpdateMode;
   time: string;
   zone: string;
+  kinds?: { images: boolean; volumes: boolean; containers: boolean; buildCache: boolean };
   lastRun?: AutoPruneRun;
 }
 
@@ -454,7 +455,7 @@ export function useSetup() {
     enableActions?: boolean;
     enableShell?: boolean;
     autoUpdate?: { mode: AutoUpdateMode; time: string };
-    autoPrune?: { mode: AutoUpdateMode; time: string };
+    autoPrune?: { mode: AutoUpdateMode; time: string; kinds: NonNullable<SetupAutoPrune["kinds"]> };
     updateContainers?: UpdateContainersMode;
   }) {
     if (Object.keys(patch).length === 0) return;

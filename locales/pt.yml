@@ -1357,7 +1357,9 @@ reclaim:
   enable-actions: "Ative as ações de contêiner para limpar a partir daqui."
   schedule-label: "Limpar automaticamente"
   scheduled-run: "Limpeza agendada"
-  schedule-desc: "Imagens não usadas, containers parados e cache de build em todos os hosts. Volumes nunca são apagados."
+  schedule-desc: "Apaga os tipos que escolheres em cada host conforme o agendamento."
+  schedule-kinds-label: "O que apagar"
+  schedule-volumes-hint: "Volumes não usados podem guardar dados entre deploys. Ativa isto só se tiveres a certeza."
   last-run: "A última execução liberou {size} {when}."
   last-run-failed: "{count} host não pôde ser limpo, veja os logs. | {count} hosts não puderam ser limpos, veja os logs."
 removed-container:

@@ -1359,7 +1359,9 @@ reclaim:
   enable-actions: "Włącz akcje kontenerów, aby sprzątać stąd."
   schedule-label: "Sprzątaj automatycznie"
   scheduled-run: "Zaplanowane sprzątanie"
-  schedule-desc: "Nieużywane obrazy, zatrzymane kontenery i cache budowania na wszystkich hostach. Wolumeny nigdy nie są usuwane."
+  schedule-desc: "Usuwa wybrane typy na każdym hoście według harmonogramu."
+  schedule-kinds-label: "Co usuwać"
+  schedule-volumes-hint: "Nieużywane wolumeny mogą przechowywać dane między wdrożeniami. Włącz tylko, jeśli masz pewność."
   last-run: "Ostatnie uruchomienie zwolniło {size} {when}."
   last-run-failed: "Nie udało się wyczyścić {count} hosta, sprawdź logi. | Nie udało się wyczyścić {count} hostów, sprawdź logi."
 removed-container:

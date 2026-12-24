@@ -1357,7 +1357,9 @@ reclaim:
   enable-actions: "Activez les actions de conteneur pour nettoyer depuis ici."
   schedule-label: "Nettoyer automatiquement"
   scheduled-run: "Nettoyage planifié"
-  schedule-desc: "Images inutilisées, conteneurs arrêtés et cache de build sur tous les hôtes. Les volumes ne sont jamais supprimés."
+  schedule-desc: "Supprime les types que vous choisissez sur chaque hôte selon la planification."
+  schedule-kinds-label: "Quoi supprimer"
+  schedule-volumes-hint: "Les volumes inutilisés peuvent contenir des données entre déploiements. Activez ceci seulement si vous êtes sûr."
   last-run: "Le dernier passage a libéré {size} {when}."
   last-run-failed: "{count} hôte n'a pas pu être nettoyé, voir les logs. | {count} hôtes n'ont pas pu être nettoyés, voir les logs."
 removed-container:

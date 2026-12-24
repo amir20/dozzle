@@ -1353,7 +1353,9 @@ reclaim:
   enable-actions: "Aktivera containeråtgärder för att rensa härifrån."
   schedule-label: "Rensa automatiskt"
   scheduled-run: "Schemalagd rensning"
-  schedule-desc: "Oanvända avbildningar, stoppade containrar och byggcache på varje värd. Volymer tas aldrig bort."
+  schedule-desc: "Tar bort de typer du väljer på varje värd enligt schemat."
+  schedule-kinds-label: "Vad som tas bort"
+  schedule-volumes-hint: "Oanvända volymer kan lagra data mellan utrullningar. Aktivera bara om du är säker."
   last-run: "Senaste körningen frigjorde {size} {when}."
   last-run-failed: "{count} värd kunde inte rensas, se loggarna. | {count} värdar kunde inte rensas, se loggarna."
 removed-container:

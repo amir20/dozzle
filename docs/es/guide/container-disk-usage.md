@@ -1,7 +1,7 @@
 ---
 title: Uso de disco por contenedor
 description: Cómo mide Dozzle el disco que ocupa cada contenedor Docker y sus volúmenes, qué deja fuera y cómo limpiar imágenes, volúmenes y caché de compilación sin usar.
-sourceHash: 02e739dd77f3
+sourceHash: eaca306bf3c8
 ---
 
 # Uso de disco por contenedor
@@ -51,9 +51,9 @@ Un [agente](/es/guide/agent) más antiguo que el Dozzle al que informa no puede 
 
 ### Programado
 
-En **Limpiar automáticamente**, al final de la misma ventana, elige diario o semanal (domingo) y una hora en la zona horaria del servidor. Viene desactivado. A esa hora Dozzle limpia cada host conectado, uno tras otro: imágenes sin usar, contenedores detenidos y caché de build. Los volúmenes nunca se eliminan de forma programada. La ventana muestra cuánto liberó la última ejecución.
+En **Limpiar automáticamente**, al final de la misma ventana, elige diario o semanal (domingo) y una hora en la zona horaria del servidor. Viene desactivado. Marca qué tipos eliminar en cada host conectado cuando se ejecute el programa. El valor predeterminado son imágenes sin usar y caché de build; puedes incluir contenedores detenidos o volúmenes sin usar si lo necesitas. El mismo programa está en **Ajustes → Actualizaciones**. La ventana muestra cuánto liberó la última ejecución.
 
-Un contenedor que mantienes parado a propósito, por ejemplo uno que solo arrancas a una hora fija, se borraría con el resto. Ponle la etiqueta `dev.dozzle.keep=true` y ninguna limpieza lo eliminará, ni manual ni programada. Su imagen también se conserva, ya que el contenedor todavía la usa, y ninguno de los dos cuenta en el espacio recuperable.
+Un contenedor que mantienes parado a propósito, por ejemplo uno que solo arrancas a una hora fija, se borraría si incluyes contenedores detenidos. Ponle la etiqueta `dev.dozzle.keep=true` y ninguna limpieza lo eliminará, ni manual ni programada. Su imagen también se conserva, ya que el contenedor todavía la usa, y ninguno de los dos cuenta en el espacio recuperable.
 
 ```yaml
 services:
@@ -63,7 +63,19 @@ services:
       dev.dozzle.keep: "true"
 ```
 
-La programación se guarda en `dozzle.yml` junto a los ajustes de [actualización automática](/es/guide/updates#auto-updating-containers) y se aplica sin reiniciar. Solo funciona en modo servidor, y primero espera a que termine cualquier actualización de contenedor en curso. Definir `DOZZLE_AUTO_CLEANUP` o `DOZZLE_AUTO_CLEANUP_TIME` fija la programación, y el popover entonces solo la muestra.
+La programación y los tipos que elimina se guardan en `dozzle.yml` junto a los ajustes de [actualización automática](/es/guide/updates#auto-updating-containers) y se aplican sin reiniciar:
+
+```yaml
+autoPrune: weekly
+autoPruneTime: "04:00"
+autoPruneKinds:
+  images: true
+  buildCache: true
+  containers: false
+  volumes: false
+```
+
+Solo funciona en modo servidor, y primero espera a que termine cualquier actualización de contenedor en curso. Definir `DOZZLE_AUTO_CLEANUP` o `DOZZLE_AUTO_CLEANUP_TIME` fija la programación, y el popover entonces solo la muestra.
 
 ## Cuándo se actualiza
 

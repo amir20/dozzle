@@ -50,9 +50,9 @@ An [agent](/guide/agent) older than the Dozzle it reports to cannot clean up, an
 
 ### On a schedule
 
-Under **Clean up automatically** at the bottom of the same popover, pick daily or weekly (Sunday) and a time in the server's time zone. Off is the default. At that time Dozzle cleans up every connected host, one after another: unused images, stopped containers and build cache. Volumes are never deleted on a schedule. The popover shows what the last run freed.
+Under **Clean up automatically** at the bottom of the same popover, pick daily or weekly (Sunday) and a time in the server's time zone. Off is the default. Tick which kinds to delete on every connected host when the schedule runs. The default is unused images and build cache only; you can also include stopped containers or unused volumes if you want. The same schedule is on **Settings → Updates**. The popover shows what the last run freed.
 
-A container you keep stopped on purpose, say one you only start at a set hour, would go with the rest. Label it `dev.dozzle.keep=true` and no clean up removes it, by hand or on a schedule. Its image stays too, since the container still uses it, and neither counts toward reclaimable space.
+A container you keep stopped on purpose, say one you only start at a set hour, would go if you include stopped containers. Label it `dev.dozzle.keep=true` and no clean up removes it, by hand or on a schedule. Its image stays too, since the container still uses it, and neither counts toward reclaimable space.
 
 ```yaml
 services:
@@ -62,7 +62,19 @@ services:
       dev.dozzle.keep: "true"
 ```
 
-The schedule is saved in `dozzle.yml` next to the [auto-update](/guide/updates#auto-updating-containers) settings and applies without a restart. It runs in server mode only, and waits for any container update in progress to finish first. Setting `DOZZLE_AUTO_CLEANUP` or `DOZZLE_AUTO_CLEANUP_TIME` fixes the schedule, and the popover then only shows it.
+The schedule and which kinds it deletes are saved in `dozzle.yml` next to the [auto-update](/guide/updates#auto-updating-containers) settings and apply without a restart:
+
+```yaml
+autoPrune: weekly
+autoPruneTime: "04:00"
+autoPruneKinds:
+  images: true
+  buildCache: true
+  containers: false
+  volumes: false
+```
+
+It runs in server mode only, and waits for any container update in progress to finish first. Setting `DOZZLE_AUTO_CLEANUP` or `DOZZLE_AUTO_CLEANUP_TIME` fixes the schedule, and the popover then only shows it.
 
 ## When it updates
 

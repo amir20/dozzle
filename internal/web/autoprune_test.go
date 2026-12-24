@@ -81,7 +81,7 @@ func TestAutoPrune_CleansEveryAvailableHostOnce(t *testing.T) {
 	s.tick(t.Context(), at(14, "04:00"))
 	assert.Equal(t, []string{"a", "old", "broken", "b"}, hosts.pruned, "an unavailable or locked host is skipped, a failing one does not stop the rest")
 	for _, opts := range hosts.opts {
-		assert.Equal(t, container.PruneOptions{Images: true, Containers: true, BuildCache: true}, opts, "never volumes")
+		assert.Equal(t, container.PruneOptions{Images: true, BuildCache: true}, opts)
 	}
 	run := lastAutoPrune()
 	require.NotNil(t, run)
@@ -117,24 +117,30 @@ func TestSetup_AutoPrunePatch(t *testing.T) {
 	state := getSetupState(t, h)
 	assert.Equal(t, "off", state.AutoPrune.Mode)
 	assert.Equal(t, "04:00", state.AutoPrune.Time)
+	assert.Equal(t, container.PruneOptions{Images: true, BuildCache: true}, state.AutoPrune.Kinds)
 	assert.Nil(t, state.AutoPrune.LastRun)
 
 	assert.Equal(t, http.StatusBadRequest, doSetup(h, "PATCH", "/api/setup/config", `{"autoPrune":{"mode":"hourly","time":"04:00"}}`).Code)
 	assert.Equal(t, http.StatusBadRequest, doSetup(h, "PATCH", "/api/setup/config", `{"autoPrune":{"mode":"daily","time":"4:00"}}`).Code)
 	require.Equal(t, http.StatusNoContent, doSetup(h, "PATCH", "/api/setup/config", `{"autoPrune":{"mode":"weekly","time":"05:00"}}`).Code)
+	require.Equal(t, http.StatusNoContent, doSetup(h, "PATCH", "/api/setup/config", `{"autoPrune":{"mode":"daily","time":"04:00","kinds":{"images":true,"buildCache":true}}}`).Code)
+	assert.Equal(t, http.StatusBadRequest, doSetup(h, "PATCH", "/api/setup/config", `{"autoPrune":{"mode":"daily","time":"04:00","kinds":{}}}`).Code)
 
 	file, err := config.Load(setupConfigPath)
 	require.NoError(t, err)
-	assert.Equal(t, "weekly", *file.AutoPrune)
-	assert.Equal(t, "05:00", *file.AutoPruneTime)
+	assert.Equal(t, "daily", *file.AutoPrune)
+	assert.Equal(t, "04:00", *file.AutoPruneTime)
+	require.NotNil(t, file.AutoPruneKinds)
+	assert.True(t, file.AutoPruneKinds.Images)
+	assert.False(t, file.AutoPruneKinds.Containers)
 	assert.Nil(t, file.AutoUpdate, "the update schedule is left alone")
 
 	autoPruneLast.Lock()
 	autoPruneLast.run = &autoPruneRun{SpaceReclaimed: 42}
 	autoPruneLast.Unlock()
 	state = getSetupState(t, h)
-	assert.Equal(t, "weekly", state.AutoPrune.Mode)
-	assert.Equal(t, "05:00", state.AutoPrune.Time)
+	assert.Equal(t, "daily", state.AutoPrune.Mode)
+	assert.False(t, state.AutoPrune.Kinds.Containers)
 	assert.NotEmpty(t, state.AutoPrune.Zone)
 	require.NotNil(t, state.AutoPrune.LastRun)
 	assert.Equal(t, uint64(42), state.AutoPrune.LastRun.SpaceReclaimed)

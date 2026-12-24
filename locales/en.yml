@@ -1365,7 +1365,9 @@ reclaim:
   enable-actions: "Enable container actions to clean up from here."
   schedule-label: "Clean up automatically"
   scheduled-run: "Scheduled clean up"
-  schedule-desc: "Unused images, stopped containers and build cache on every host. Volumes are never deleted."
+  schedule-desc: "Delete the kinds you pick on every host on a schedule."
+  schedule-kinds-label: "What to delete"
+  schedule-volumes-hint: "Unused volumes can hold data between redeploys. Only turn this on if you are sure."
   last-run: "Last run freed {size} {when}."
   last-run-failed: "{count} host could not be cleaned up, see the logs. | {count} hosts could not be cleaned up, see the logs."
 removed-container:

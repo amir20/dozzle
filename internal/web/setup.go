@@ -80,10 +80,11 @@ type setupAutoUpdate struct {
 // setupAutoPrune is the clean up schedule, which the reclaimable popover shows
 // and changes unless --auto-cleanup or --auto-cleanup-time fixes it.
 type setupAutoPrune struct {
-	Mode    string        `json:"mode"`
-	Time    string        `json:"time"`
-	Zone    string        `json:"zone"`
-	LastRun *autoPruneRun `json:"lastRun,omitempty"`
+	Mode    string                 `json:"mode"`
+	Time    string                 `json:"time"`
+	Zone    string                 `json:"zone"`
+	Kinds   container.PruneOptions `json:"kinds"`
+	LastRun *autoPruneRun          `json:"lastRun,omitempty"`
 }
 
 type setupState struct {
@@ -269,6 +270,7 @@ func (h *handler) getSetup(w http.ResponseWriter, r *http.Request) {
 			Mode:    prune.Mode,
 			Time:    prune.Time,
 			Zone:    serverZone(time.Now()),
+			Kinds:   file.ScheduledAutoPruneKinds(),
 			LastRun: lastAutoPrune(),
 		},
 		Agents:       agents,
@@ -458,12 +460,16 @@ type setupAutoUpdateRequest struct {
 	Time string `json:"time"`
 }
 
+type setupAutoPruneRequest struct {
+	setupAutoUpdateRequest
+	Kinds *container.PruneOptions `json:"kinds,omitempty"`
+}
+
 type setupConfigRequest struct {
 	EnableActions *bool                   `json:"enableActions"`
 	EnableShell   *bool                   `json:"enableShell"`
 	AutoUpdate    *setupAutoUpdateRequest `json:"autoUpdate"`
-	// AutoPrune takes the same mode and time as AutoUpdate.
-	AutoPrune *setupAutoUpdateRequest `json:"autoPrune"`
+	AutoPrune     *setupAutoPruneRequest  `json:"autoPrune"`
 	// UpdateContainers is off, labelled or all. Like the schedule it applies at
 	// the next run.
 	UpdateContainers *string `json:"updateContainers"`
@@ -509,6 +515,10 @@ func (h *handler) updateSetupConfig(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid clean up schedule", http.StatusBadRequest)
 		return
 	}
+	if req.AutoPrune != nil && req.AutoPrune.Kinds != nil && req.AutoPrune.Mode != config.AutoUpdateOff && !req.AutoPrune.Kinds.Any() {
+		http.Error(w, "invalid clean up kinds", http.StatusBadRequest)
+		return
+	}
 
 	if req.UpdateContainers != nil && !updatepolicy.ValidMode(*req.UpdateContainers) {
 		http.Error(w, "invalid container mode", http.StatusBadRequest)
@@ -529,6 +539,10 @@ func (h *handler) updateSetupConfig(w http.ResponseWriter, r *http.Request) {
 				mode, at := req.AutoPrune.Mode, req.AutoPrune.Time
 				c.AutoPrune = &mode
 				c.AutoPruneTime = &at
+				if req.AutoPrune.Kinds != nil {
+					k := *req.AutoPrune.Kinds
+					c.AutoPruneKinds = &k
+				}
 			}
 			if req.EnableActions != nil {
 				c.EnableActions = req.EnableActions

@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { ref } from "vue";
 import { createI18n } from "vue-i18n";
 import type { SetupStatus } from "@/composable/setup/setup";
+
+const defaultKinds = { images: true, volumes: false, containers: false, buildCache: true };
 import HostPruneSchedule from "./HostPruneSchedule.vue";
 
 const setup = vi.hoisted(() => ({
@@ -48,7 +50,7 @@ function status(extra: Partial<SetupStatus> = {}): SetupStatus {
     canWrite: true,
     canWriteUpdates: true,
     locked: { authProvider: false, enableActions: false, enableShell: false },
-    autoPrune: { mode: "off", time: "04:00", zone: "UTC" },
+    autoPrune: { mode: "off", time: "04:00", zone: "UTC", kinds: { ...defaultKinds } },
     ...extra,
   } as SetupStatus;
 }
@@ -68,12 +70,16 @@ describe("<HostPruneSchedule />", () => {
 
     await wrapper.find("input[type=checkbox]").setValue(true);
     await flushPromises();
-    expect(setup.saveConfig).toHaveBeenLastCalledWith({ autoPrune: { mode: "weekly", time: "04:00" } });
+    expect(setup.saveConfig).toHaveBeenLastCalledWith({
+      autoPrune: { mode: "weekly", time: "04:00", kinds: { ...defaultKinds } },
+    });
     expect(wrapper.text()).toContain("UTC");
 
     await wrapper.find("select").setValue("daily");
     await flushPromises();
-    expect(setup.saveConfig).toHaveBeenLastCalledWith({ autoPrune: { mode: "daily", time: "04:00" } });
+    expect(setup.saveConfig).toHaveBeenLastCalledWith({
+      autoPrune: { mode: "daily", time: "04:00", kinds: { ...defaultKinds } },
+    });
   });
 
   test("the panel keeps its When row while off, disabled", () => {
@@ -95,7 +101,7 @@ describe("<HostPruneSchedule />", () => {
   test("is text for someone who can't change it", () => {
     setup.status.value = status({
       canWriteUpdates: false,
-      autoPrune: { mode: "daily", time: "05:00", zone: "UTC" },
+      autoPrune: { mode: "daily", time: "05:00", zone: "UTC", kinds: { ...defaultKinds } },
     });
     const wrapper = mountIt();
     expect(wrapper.find("select").exists()).toBe(false);
@@ -108,7 +114,7 @@ describe("<HostPruneSchedule />", () => {
     setup.status = ref(
       status({
         locked: { authProvider: false, enableActions: false, enableShell: false, autoPruneMode: true },
-        autoPrune: { mode: "daily", time: "04:00", zone: "UTC" },
+        autoPrune: { mode: "daily", time: "04:00", zone: "UTC", kinds: { ...defaultKinds } },
       }),
     );
     const wrapper = mountIt();
@@ -123,6 +129,7 @@ describe("<HostPruneSchedule />", () => {
         mode: "daily",
         time: "04:00",
         zone: "UTC",
+        kinds: { ...defaultKinds },
         lastRun: { at: new Date().toISOString(), spaceReclaimed: 3 * 1024 ** 3, failed: 2 },
       },
     });

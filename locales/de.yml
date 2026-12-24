@@ -1357,7 +1357,9 @@ reclaim:
   enable-actions: "Aktiviere Container-Aktionen, um hier aufzuräumen."
   schedule-label: "Automatisch aufräumen"
   scheduled-run: "Geplantes Aufräumen"
-  schedule-desc: "Ungenutzte Images, gestoppte Container und Build-Cache auf allen Hosts. Volumes werden nie gelöscht."
+  schedule-desc: "Löscht die ausgewählten Arten planmäßig auf jedem Host."
+  schedule-kinds-label: "Was löschen"
+  schedule-volumes-hint: "Ungenutzte Volumes können Daten zwischen Deployments halten. Nur aktivieren, wenn du sicher bist."
   last-run: "Letzter Lauf hat {size} freigegeben, {when}."
   last-run-failed: "{count} Host konnte nicht aufgeräumt werden, siehe Logs. | {count} Hosts konnten nicht aufgeräumt werden, siehe Logs."
 removed-container:

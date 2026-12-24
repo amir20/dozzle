@@ -11,11 +11,6 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// autoPruneOptions is what a scheduled clean up deletes. Never volumes: an
-// unused named volume can be a database between redeploys, and the popover
-// only deletes one after someone ticks a box nobody is there to tick at 4am.
-var autoPruneOptions = container.PruneOptions{Images: true, Containers: true, BuildCache: true}
-
 // autoPruneRun is the last scheduled clean up, kept in memory for the
 // reclaimable popover. It is gone after a restart, which is fine: it only
 // says the schedule is doing something.
@@ -104,6 +99,10 @@ func (s *autoPruneScheduler) tick(ctx context.Context, now time.Time) {
 	if !autoPruneFrom(s.setup, file).due(now) {
 		return
 	}
+	opts := file.ScheduledAutoPruneKinds()
+	if !opts.Any() {
+		return
+	}
 	day := now.Format("2006-01-02")
 	if s.lastRun == day {
 		return
@@ -118,7 +117,7 @@ func (s *autoPruneScheduler) tick(ctx context.Context, now time.Time) {
 		return
 	}
 
-	run := s.pruneAll(ctx)
+	run := s.pruneAll(ctx, opts)
 	run.At = now
 	autoPruneLast.Lock()
 	autoPruneLast.run = &run
@@ -127,7 +126,7 @@ func (s *autoPruneScheduler) tick(ctx context.Context, now time.Time) {
 
 // pruneAll cleans every available host in turn and adds up what they freed. A
 // host that fails is logged and counted, and the rest still run.
-func (s *autoPruneScheduler) pruneAll(ctx context.Context) autoPruneRun {
+func (s *autoPruneScheduler) pruneAll(ctx context.Context, opts container.PruneOptions) autoPruneRun {
 	var run autoPruneRun
 	pruner, ok := s.hostService.(hostPruner)
 	if !ok {
@@ -142,7 +141,7 @@ func (s *autoPruneScheduler) pruneAll(ctx context.Context) autoPruneRun {
 			continue
 		}
 		pruneCtx, cancel := context.WithTimeout(ctx, pruneTimeout)
-		result, _, err := pruner.PruneHost(pruneCtx, host.ID, autoPruneOptions)
+		result, _, err := pruner.PruneHost(pruneCtx, host.ID, opts)
 		cancel()
 		switch {
 		case errors.Is(err, errors.ErrUnsupported):
