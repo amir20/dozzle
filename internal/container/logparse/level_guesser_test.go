@@ -332,6 +332,10 @@ func TestGuessLogLevel(t *testing.T) {
 		{"    log(x, ERROR, msg)", "unknown"},
 		{"2026-12-25 00:30:00.123 UTC [61] STATEMENT:  EXPLAIN (ANALYZE, VERBOSE) select 1", "unknown"},
 		{"3 ALERT rules loaded", "unknown"},
+		{"job (try 2 [ERROR] timeout) done", "error"},
+		{"<-- [error] x -->", "error"},
+		{"[[ERROR]] x", "error"},
+		{"parse error: unexpected INFO token", "error"},
 		{"[AUDIT LOG] 2026-12-25 00:30:00.123 [W] disk almost full", "warn"},
 		{"2026-12-25 07:00:00 FTL started", "unknown"},
 		// A Rust module path is not a level, the bracket after it is.

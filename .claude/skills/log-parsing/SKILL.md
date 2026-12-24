@@ -72,7 +72,7 @@ you have a real line for, and change nothing else.
 ## Rules
 
 - **Never use severity to break a tie.** The first level in the header wins. Without
-  one, two different levels in the message mean `unknown`.
+  one, two different levels written the same way in the message mean `unknown`.
 - **Don't change an existing expected value to make a test pass.** Each one is a format
   somebody reported. If it has to change, say so in the PR.
 - **`unknown` is a fine answer.** A missing level is a small annoyance, a wrong one sets

@@ -106,7 +106,7 @@ func guessFromString(value string) string {
 	message, messagePlace, tagged := "", notLevel, ""
 	for i := 0; i < len(s); {
 		if !isWordByte(s[i]) {
-			if b := strings.IndexByte("[({<", s[i]); b >= 0 && i >= w.close {
+			if b := strings.IndexByte("[({<", s[i]); b >= 0 && (i >= w.close || s[i] == '[') { // "(try 2 [ERROR] ...)"
 				if n := strings.IndexByte(s[i:min(len(s), i+maxBracketBytes)], "])}>"[b]); n > 0 {
 					w.open, w.close = i, i+n
 				}
@@ -122,7 +122,7 @@ func guessFromString(value string) string {
 
 		level, place := w.read()
 		switch {
-		case place == inHeader && w.words <= maxHeaderWords:
+		case place == inHeader && w.words <= maxHeaderWords && message == "":
 			if next := w.nextBracketLevel(); w.bracketed() && next != "" && next != level {
 				return "unknown" // "[INFO] [DEBUG] x"
 			}
