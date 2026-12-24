@@ -122,6 +122,13 @@ func TestGuessLogLevel(t *testing.T) {
 		// the level letter must be glued to a full klog timestamp, not just any capital
 		{"E0806 is not a klog line", "unknown"},
 		{"Warning0806 14:55:55.980915 not klog either", "warn"},
+		// Tornado's format, which Jupyter uses too
+		{"[E 261224 18:28:39 web:1871] Uncaught exception GET /", "error"},
+		{"\x1b[33m[W 2026-12-24 18:28:39.123 ServerApp]\x1b[m 404 GET /api/x", "warn"},
+		{"[I 18:28:39.123 NotebookApp] Serving notebooks", "info"},
+		{"[D 261224 18:28:39 autoreload:1] error: is only a word here", "debug"},
+		{"[C 2026-12-24 18:28:39.123 ServerApp] Bad config encountered", "fatal"},
+		{"[I 3 of 5] not a time", "unknown"},
 		{"2026-01-05 12:13:24,566 - retry.api                        (7fd8ad34eb30) :  WARNING (api:40) - HTTPSConnectionPool(host='podnapisi.net', port=443): Max retries exceeded", "warn"},
 		{"2026-01-05 08:21:16,511 - root                             (7fd8bf822b30) :  INFO (get_providers:408) - Throttling podnapisi for 10 minutes", "info"},
 		{container.Fields[string]{

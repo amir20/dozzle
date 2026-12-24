@@ -54,6 +54,8 @@ var errorLineCorpus = []string{
 	"[\x1b[31mE\x1b[0m] colored letter",
 	"\x1b[31mE0806 14:55:55.980915       1 fsHandler.go:121] colored klog",
 	"2026-12-25T00:30:00Z E0806 14:55:55.980915       1 fsHandler.go:121] klog after a timestamp",
+	"[E 261224 18:28:39 web:1871] Uncaught exception GET /",
+	"[C 2026-12-24 18:28:39.123 ServerApp] Bad config encountered",
 	"PANIC:  could not locate a valid checkpoint record",
 	"2026.12.24 07:00:01.123456 [ 42 ] {a1b2c3} <Error> TCPHandler: Code: 60. DB::Exception: no such table",
 	"2026.12.24 07:00:03.123456 [ 7 ] {} <Fatal> Application: shutting down",

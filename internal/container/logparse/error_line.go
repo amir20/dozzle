@@ -100,6 +100,10 @@ func mayBeError(line string) bool {
 			if message[i] == '[' && (message[i+1] == 'E' || message[i+1] == 'F') && message[i+2] == ']' {
 				return true
 			}
+			// Tornado's "[E 261224 18:28:39 web:1871]", where C is critical.
+			if message[i] == '[' && strings.IndexByte("EC", message[i+1]) >= 0 && message[i+2] == ' ' {
+				return true
+			}
 			if message[i] == '{' {
 				sawBrace = true
 			}
