@@ -51,6 +51,9 @@ type selfImage struct {
 	// Labels are the container's, so dev.dozzle.update=off can stop Dozzle
 	// updating itself too.
 	Labels map[string]string
+	// Host is the id of the host it runs on.
+	Host        string
+	NetworkMode string
 }
 
 // Seams for tests, so nothing here reaches docker or a registry.
@@ -89,7 +92,10 @@ func inspectSelf(ctx context.Context, hostService HostService, id string) (selfI
 			lastErr = err
 			continue
 		}
-		self := selfImage{ImageID: inspect.Image}
+		self := selfImage{ImageID: inspect.Image, Host: client.Host().ID}
+		if inspect.HostConfig != nil {
+			self.NetworkMode = string(inspect.HostConfig.NetworkMode)
+		}
 		if inspect.Config != nil {
 			self.Labels = inspect.Config.Labels
 			self.Ref = swap.ImageRef(inspect.Config)
@@ -288,7 +294,12 @@ func (s *autoUpdateScheduler) tick(ctx context.Context, now time.Time) {
 	}
 
 	// Other containers first: updating Dozzle ends this process.
-	s.updateScheduledContainers(ctx)
+	if s.updateScheduledContainers(ctx) {
+		// Stopped during the pull, the attempt recorded below would look like one that
+		// was rolled back, and this version would never be tried again.
+		log.Info().Msg("auto update: dozzle is restarting to rejoin its network, its own update waits for the next run")
+		return
+	}
 
 	support := checkAutoUpdateSupport(ctx, s.config, s.hostService)
 	if !support.Supported {
@@ -356,12 +367,13 @@ func (s *autoUpdateScheduler) tick(ctx context.Context, now time.Time) {
 }
 
 // updateScheduledContainers updates every container on the schedule whose
-// registry serves a newer image, and waits for them to finish. Nothing is
-// pulled for a container that is up to date: the check is a HEAD request that
-// does not count against Docker Hub's rate limit, and a pull does.
-func (s *autoUpdateScheduler) updateScheduledContainers(ctx context.Context) {
+// registry serves a newer image, waits for them to finish, and reports whether
+// that restarts Dozzle. Nothing is pulled for a container that is up to date: the
+// check is a HEAD request that does not count against Docker Hub's rate limit,
+// and a pull does.
+func (s *autoUpdateScheduler) updateScheduledContainers(ctx context.Context) (restarting bool) {
 	if s.hostService == nil {
-		return
+		return false
 	}
 	// A manual update that is running is waited out rather than costing the
 	// scheduled containers a whole day. The list is only taken afterwards: that
@@ -371,39 +383,41 @@ func (s *autoUpdateScheduler) updateScheduledContainers(ctx context.Context) {
 		select {
 		case <-bulkUpdates.idle():
 		case <-ctx.Done():
-			return
+			return false
 		}
-		outdated, selfService := s.outdatedScheduledContainers(ctx)
+		outdated, dozzle := s.outdatedScheduledContainers(ctx)
 		if len(outdated) == 0 {
-			return
+			return false
 		}
-		job, err := bulkUpdates.Start(outdated, "schedule", selfService, "", s.flushUsage)
+		job, err := bulkUpdates.Start(outdated, "schedule", dozzle, "", s.flushUsage)
 		if errors.Is(err, errBulkUpdateBusy) {
 			continue
 		}
 		if err != nil {
 			log.Warn().Err(err).Msg("auto update: skipped containers")
-			return
+			return false
 		}
 		log.Info().Int("count", len(outdated)).Msg("auto update: updating containers")
 		select {
 		case <-job.done:
+			return job.restartsDozzle()
 		case <-ctx.Done():
+			return false
 		}
-		return
 	}
 	log.Warn().Msg("auto update: skipped containers, other updates kept running")
+	return false
 }
 
 // scheduledContainers picks the containers the schedule may update under
 // mode: auto by their label or by the mode, running and healthy. Dozzle itself is left
 // out; it follows the schedule on its own, last.
-func scheduledContainers(containers []container.Container, mode updatepolicy.Mode, selfService string) []container.Container {
+func scheduledContainers(containers []container.Container, mode updatepolicy.Mode, dozzle container.Container) []container.Container {
 	picked := make([]container.Container, 0, len(containers))
 	for _, c := range containers {
 		// A replica of Dozzle's own swarm service would roll this one too, in
 		// the middle of everything else.
-		if isSelfContainer(c, selfService) {
+		if isSelfContainer(c, dozzle) {
 			continue
 		}
 		if updatepolicy.Resolve(c.Labels, mode) != updatepolicy.Auto {
@@ -464,16 +478,16 @@ func rolledBackFrom(c container.Container, remote string) bool {
 }
 
 // outdatedScheduledContainers returns the scheduled containers with a newer
-// image, and Dozzle's own swarm service for Start.
-func (s *autoUpdateScheduler) outdatedScheduledContainers(ctx context.Context) ([]*container.ContainerService, string) {
+// image, and Dozzle's own container for Start.
+func (s *autoUpdateScheduler) outdatedScheduledContainers(ctx context.Context) ([]*container.ContainerService, container.Container) {
 	containers, errs := s.hostService.ListAllContainers(s.config.Labels)
 	for _, err := range errs {
 		log.Warn().Err(err).Msg("auto update: host unavailable, its containers are skipped")
 	}
 
-	selfService := selfSwarmService(containers)
+	dozzle := selfContainer(ctx, s.hostService, containers)
 	containers = onActionHosts(containers, s.hostService.Hosts())
-	scheduled := scheduledContainers(containers, loadUpdateMode(s.config.Setup), selfService)
+	scheduled := scheduledContainers(containers, loadUpdateMode(s.config.Setup), dozzle)
 
 	var outdated []*container.ContainerService
 	// Forced, for the same reason as Dozzle's own check below. Pinned digests,
@@ -490,7 +504,7 @@ func (s *autoUpdateScheduler) outdatedScheduledContainers(ctx context.Context) (
 		}
 		outdated = append(outdated, u.Service)
 	}
-	return outdated, selfService
+	return outdated, dozzle
 }
 
 // autoUpdateAttemptPath holds the remote digest of the last scheduled update

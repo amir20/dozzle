@@ -277,14 +277,20 @@ type ContainerEvent struct {
 type ContainerLabels map[string][]string
 
 // ParseContainerFilter parses the comma-separated filter a user carries, from
-// users.yml, a forward-proxy header or an OIDC claim. Those are written by
-// hand, so spaces around an entry or its "=" are trimmed rather than kept as
-// part of the key, where they would match nothing and hide every container.
-// Empty entries (a trailing comma) are skipped.
+// users.yml, a forward-proxy header or an OIDC claim.
 func ParseContainerFilter(commaValues string) (ContainerLabels, error) {
+	return ParseFilterEntries(strings.Split(commaValues, ","))
+}
+
+// ParseFilterEntries parses key=value entries. They are written by hand, so
+// spaces around an entry or its "=" are trimmed rather than kept as part of the
+// key, where they would match nothing and hide every container. Empty entries (a
+// trailing comma) are skipped, but a value with nothing else in it, like ",", is
+// refused: no filter means every container.
+func ParseFilterEntries(entries []string) (ContainerLabels, error) {
 	filter := make(ContainerLabels)
 
-	for entry := range strings.SplitSeq(commaValues, ",") {
+	for _, entry := range entries {
 		entry = strings.TrimSpace(entry)
 		if entry == "" {
 			continue
@@ -292,11 +298,14 @@ func ParseContainerFilter(commaValues string) (ContainerLabels, error) {
 		key, value, ok := strings.Cut(entry, "=")
 		key = strings.TrimSpace(key)
 		if !ok || key == "" {
-			return nil, fmt.Errorf("invalid filter: %s", entry)
+			return nil, fmt.Errorf("invalid filter %q, expected key=value", entry)
 		}
 		filter[key] = append(filter[key], strings.TrimSpace(value))
 	}
 
+	if raw := strings.Join(entries, ","); raw != "" && !filter.Exists() {
+		return nil, fmt.Errorf("invalid filter %q, expected key=value", raw)
+	}
 	return filter, nil
 }
 

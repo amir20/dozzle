@@ -595,7 +595,8 @@ describe("<ContainerEventSource />", () => {
     });
   });
 
-  describe("update marker after a trim", () => {
+  // 600 lines through the whole view: under a second alone, past 5 on a busy machine.
+  describe("update marker after a trim", { timeout: 30_000 }, () => {
     const at = "2019-06-12T10:55:40.000Z";
     const updatedAt = Date.parse(at);
     const line = (id: number, ts: number) => ({ ts, m: `line ${id}`, id, rm: `line ${id}`, c: "abc" });

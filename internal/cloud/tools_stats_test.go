@@ -5,6 +5,7 @@ import (
 	"errors"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
@@ -88,7 +89,71 @@ func TestGetRunningContainerStatsStopsWaitingWithTheCall(t *testing.T) {
 	resp, err := executeGetRunningContainerStats(ctx, ToolDeps{HostService: coldHosts{silent}})
 	require.NoError(t, err)
 	assert.Empty(t, resp.GetContainerStats().Stats)
-	assert.Less(t, time.Since(start), statsHold/2)
+	assert.Less(t, time.Since(start), container.FirstStatWait)
+}
+
+// A host that never sends a sample, like Kubernetes without metrics-server, costs
+// FirstStatWait and not the whole StatsHold. One that did send some is waited for.
+func TestGetRunningContainerStatsGivesUpOnASilentHost(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		samples []container.ContainerStat
+		want    time.Duration
+	}{
+		{"silent", nil, container.FirstStatWait},
+		{"slow", []container.ContainerStat{{CPUPercent: 1}}, container.StatsHold},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				host := newColdHost("a", "running")
+				host.silent = true
+				host.c.Stats = utils.RingBufferFrom(300, tt.samples)
+
+				start := time.Now()
+				_, err := executeGetRunningContainerStats(t.Context(), ToolDeps{HostService: coldHosts{host}})
+				require.NoError(t, err)
+				assert.Equal(t, tt.want, time.Since(start))
+				time.Sleep(container.StatsHold) // HoldStats outlives the call
+			})
+		})
+	}
+}
+
+// staleHosts answers late, with what it saw when it was asked, as a list does while
+// another host is unreachable.
+type staleHosts struct {
+	coldHosts
+	lists int
+}
+
+func (s *staleHosts) ListAllContainers(labels container.ContainerLabels) ([]container.Container, []error) {
+	s.lists++
+	var all []container.Container
+	for _, h := range s.coldHosts {
+		c := h.c
+		c.Stats = utils.RingBufferFrom(300, h.c.Stats.Data())
+		all = append(all, c)
+	}
+	if s.lists > 1 {
+		time.Sleep(6 * time.Second)
+	}
+	return all, nil
+}
+
+func TestGetRunningContainerStatsDoesNotGiveUpOnAnOldList(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		host := newColdHost("a", "running")
+		host.silent = true
+		time.AfterFunc(2*time.Second, func() {
+			host.c.Stats.Push(container.ContainerStat{CPUPercent: 1})
+			host.c.Stats.Push(container.ContainerStat{CPUPercent: 2})
+		})
+
+		resp, err := executeGetRunningContainerStats(t.Context(), ToolDeps{HostService: &staleHosts{coldHosts: coldHosts{host}}})
+		require.NoError(t, err)
+		assert.Len(t, resp.GetContainerStats().Stats, 1)
+		time.Sleep(container.StatsHold)
+	})
 }
 
 // flakyHosts leaves the first host out of every list after the first one.
@@ -145,5 +210,5 @@ func TestGetRunningContainerStatsDoesNotWaitForARemovedContainer(t *testing.T) {
 	stats := resp.GetContainerStats().Stats
 	require.Len(t, stats, 1)
 	assert.Equal(t, "a-c", stats[0].Id)
-	assert.Less(t, time.Since(start), statsHold/2)
+	assert.Less(t, time.Since(start), container.FirstStatWait)
 }

@@ -128,24 +128,3 @@ func TestNormalizeBase(t *testing.T) {
 		assert.ErrorContains(t, err, "invalid base", base)
 	}
 }
-
-func TestParseFiltersTrimsSpaces(t *testing.T) {
-	// DOZZLE_FILTER is comma separated, and go-arg keeps the space after the
-	// comma: "label=project=web, label=tier=frontend" arrives as two entries,
-	// the second with a leading space. Untrimmed, its key is " label", which
-	// matches no container and fails silently.
-	filter, err := parseFilters([]string{"label=project=web", " label=tier=frontend"})
-	require.NoError(t, err)
-	assert.Equal(t, map[string][]string{
-		"label": {"project=web", "tier=frontend"},
-	}, filter)
-
-	// A trailing comma in the env var leaves an empty entry, which used to
-	// stop Dozzle from starting at all.
-	filter, err = parseFilters([]string{"label=color", ""})
-	require.NoError(t, err)
-	assert.Equal(t, map[string][]string{"label": {"color"}}, filter)
-
-	_, err = parseFilters([]string{"label"})
-	assert.ErrorContains(t, err, "key=value")
-}

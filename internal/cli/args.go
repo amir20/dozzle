@@ -12,6 +12,7 @@ import (
 	"unicode"
 
 	"github.com/alexflint/go-arg"
+	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/imagecheck"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
@@ -125,7 +126,7 @@ func ParseArgs() (Args, any) {
 		loadConfigFile(&args)
 	}
 
-	filter, err := parseFilters(args.FilterStrings)
+	filter, err := container.ParseFilterEntries(args.FilterStrings)
 	if err != nil {
 		parser.Fail(err.Error())
 	}
@@ -257,29 +258,4 @@ func (args *Args) validateServer() error {
 	}
 
 	return nil
-}
-
-// parseFilters turns --filter and DOZZLE_FILTER entries into the map handed to
-// Docker. DOZZLE_FILTER is comma separated and go-arg keeps the space after
-// the comma, so "label=project=web, label=tier=frontend" arrives with a
-// leading space on the second entry. Every other comma separated setting
-// trims its entries; untrimmed here, the key was " label", which matches no
-// container and fails silently, and a trailing comma left an empty entry
-// that stopped Dozzle from starting. ParseContainerFilter already trims the
-// per-user form of the same filter.
-func parseFilters(values []string) (map[string][]string, error) {
-	filter := make(map[string][]string)
-	for _, value := range values {
-		entry := strings.TrimSpace(value)
-		if entry == "" {
-			continue
-		}
-		key, val, ok := strings.Cut(entry, "=")
-		key = strings.TrimSpace(key)
-		if !ok || key == "" {
-			return nil, fmt.Errorf("each filter should be of the form key=value: %q", entry)
-		}
-		filter[key] = append(filter[key], strings.TrimSpace(val))
-	}
-	return filter, nil
 }
