@@ -51,6 +51,14 @@ var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal",
 // prose starting with a capital letter cannot match.
 var klogPrefix = regexp.MustCompile(`^[EWIDFTV]\d{4} \d{2}:\d{2}:\d{2}\.\d{6}`)
 
+// tornadoPrefix matches the header of Tornado's log format, which Jupyter uses
+// too. The date is left out by older Jupyter versions, e.g.
+//
+//	[E 261224 18:28:39 web:1871] Uncaught exception GET /
+//	[W 2026-12-24 18:28:39.123 ServerApp] 404 GET /api/x
+//	[I 18:28:39.123 NotebookApp] Serving notebooks
+var tornadoPrefix = regexp.MustCompile(`^\[[EWIDC] (?:(?:\d{6}|\d{4}-\d{2}-\d{2}) )?\d{2}:\d{2}:\d{2}`)
+
 // zerologTime is the default time of zerolog's console writer, the only one
 // after which a taggedOnlyLevels word is a level: "7:00AM FTL cannot start".
 var zerologTime = regexp.MustCompile(`^\d{1,2}:\d{2}(?:AM|PM) $`)
@@ -100,6 +108,9 @@ func guessFromString(value string) string {
 	}
 	if klogPrefix.MatchString(s) {
 		return singleLetterToLevel[s[0]]
+	}
+	if tornadoPrefix.MatchString(s) {
+		return cmp.Or(singleLetterToLevel[s[1]], "fatal") // C is critical
 	}
 
 	w := levelWord{s: s}
