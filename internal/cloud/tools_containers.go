@@ -175,13 +175,12 @@ func containersWithStats(ctx context.Context, deps ToolDeps) []container.Contain
 	for slices.ContainsFunc(containers, waiting) {
 		select {
 		case <-ticker.C:
-			// Updated in place: a host that fails to list this time keeps its entries.
+			// A host that fails to list this time keeps its last entries.
 			latest, _ := hosts.ListAllContainers()
-			for _, l := range latest {
-				if i := slices.IndexFunc(containers, func(c container.Container) bool { return c.Host == l.Host && c.ID == l.ID }); i >= 0 {
-					containers[i] = l
-				}
-			}
+			containers = slices.DeleteFunc(containers, func(c container.Container) bool {
+				return slices.ContainsFunc(latest, func(l container.Container) bool { return l.Host == c.Host })
+			})
+			containers = append(containers, latest...)
 		case <-subCtx.Done():
 			return containers
 		case <-ctx.Done():

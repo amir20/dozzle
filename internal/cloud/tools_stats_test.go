@@ -119,3 +119,31 @@ func TestGetRunningContainerStatsKeepsAHostThatFailsWhileWaiting(t *testing.T) {
 	assert.Len(t, resp.GetContainerStats().Stats, 2)
 	assert.Greater(t, hosts.lists.Load(), int32(1), "it had to wait for b")
 }
+
+// removingHosts loses one container after the first list.
+type removingHosts struct {
+	coldHosts
+	gone  container.Container
+	lists atomic.Int32
+}
+
+func (r *removingHosts) ListAllContainers(labels container.ContainerLabels) ([]container.Container, []error) {
+	all, errs := r.coldHosts.ListAllContainers(labels)
+	if r.lists.Add(1) == 1 {
+		all = append(all, r.gone)
+	}
+	return all, errs
+}
+
+func TestGetRunningContainerStatsDoesNotWaitForARemovedContainer(t *testing.T) {
+	hosts := &removingHosts{coldHosts: coldHosts{newColdHost("a", "running")}, gone: newColdHost("a", "running").c}
+	hosts.gone.ID = "gone"
+
+	start := time.Now()
+	resp := ExecuteTool(t.Context(), toolGetRunningContainerStats, "{}", ToolDeps{HostService: hosts})
+	require.True(t, resp.Success, resp.Error)
+	stats := resp.GetContainerStats().Stats
+	require.Len(t, stats, 1)
+	assert.Equal(t, "a-c", stats[0].Id)
+	assert.Less(t, time.Since(start), statsHold/2)
+}
