@@ -212,6 +212,7 @@ func (w levelWord) read() (string, levelPlace) {
 		return level, inHeader
 	}
 
+	_, upperOnly := upperOnlyLevels[word]
 	previous := w.runeBefore()
 	inBracket := w.start < w.close
 	path := inBracket && !upper && strings.HasSuffix(w.s[:w.start], "::") // "[tower_http::trace::on_failure]"
@@ -235,6 +236,8 @@ func (w levelWord) read() (string, levelPlace) {
 	case before == ':' && !path && strings.IndexByte(" \t:|,", after) >= 0, // "Zigbee2MQTT:info ", "::INFO::"
 		before == '"' && after == '"' && upper: // LL="ERROR"
 		return level, inHeader
+	case upperOnly && strings.IndexByte(" \t:[", after) < 0: // "PANIC! at the disk"
+		return "", notLevel
 	case w.start == 0:
 		if after == '.' && !w.endsSentence() { // "error.log"
 			return "", notLevel

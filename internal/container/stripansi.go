@@ -12,7 +12,7 @@ var re = regexp.MustCompile(ansi)
 func StripANSI(str string) string {
 	// Every sequence starts with ESC or CSI, and almost no line has either, so the
 	// regex only runs on the lines that can match.
-	if !strings.ContainsAny(str, "\u001B\u009B") {
+	if strings.IndexByte(str, 0x1B) < 0 && !strings.Contains(str, "\u009B") {
 		return str
 	}
 	return re.ReplaceAllString(str, "")
