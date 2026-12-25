@@ -129,6 +129,21 @@ func TestGuessLogLevel(t *testing.T) {
 		{"[D 261224 18:28:39 autoreload:1] error: is only a word here", "debug"},
 		{"[C 2026-12-24 18:28:39.123 ServerApp] Bad config encountered", "fatal"},
 		{"[I 3 of 5] not a time", "unknown"},
+		// Redis and Valkey write the level as one character after the pid,
+		// role letter and timestamp: . debug, - verbose, * notice, # warning.
+		// Verbose and notice both sit at info, as in their syslog mapping.
+		{"1:M 25 Dec 2026 07:30:00.123 * Ready to accept connections tcp", "info"},
+		{"1:M 25 Dec 2026 07:30:00.124 * DB loaded from disk: 0.001 seconds", "info"},
+		{"123:S 25 Dec 2026 07:30:00.125 - Accepted 127.0.0.1:6379", "info"},
+		{"124:C 25 Dec 2026 07:30:00.126 * RDB: 0 MB of memory used by copy-on-write", "info"},
+		{"1:M 25 Dec 2026 07:30:00.127 . error: is only a word here", "debug"},
+		{"1:M 25 Dec 2026 07:30:00.128 # Could not create server TCP listening socket *:6379: bind: Address already in use", "warn"},
+		{"125:X 25 Dec 2026 07:30:00.129 # +sdown master mymaster 127.0.0.1 6379", "warn"},
+		// Valkey can also stamp the same header in ISO 8601 or epoch millis.
+		{"1:M 2026-12-25T07:30:00.123+08:00 * Ready to accept connections tcp", "info"},
+		{"1:M 1766629800123 # WARNING: The TCP backlog setting of 511 cannot be enforced", "warn"},
+		{"1:Q 25 Dec 2026 07:30:00.123 * not a Redis role", "unknown"},
+		{"1:M 25 Dec 2026 07:30:00.123 ? not a Redis level", "unknown"},
 		{"2026-01-05 12:13:24,566 - retry.api                        (7fd8ad34eb30) :  WARNING (api:40) - HTTPSConnectionPool(host='podnapisi.net', port=443): Max retries exceeded", "warn"},
 		{"2026-01-05 08:21:16,511 - root                             (7fd8bf822b30) :  INFO (get_providers:408) - Throttling podnapisi for 10 minutes", "info"},
 		{container.Fields[string]{

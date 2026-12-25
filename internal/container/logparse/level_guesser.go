@@ -59,6 +59,21 @@ var klogPrefix = regexp.MustCompile(`^[EWIDFTV]\d{4} \d{2}:\d{2}:\d{2}\.\d{6}`)
 //	[I 18:28:39.123 NotebookApp] Serving notebooks
 var tornadoPrefix = regexp.MustCompile(`^\[[EWIDC] (?:(?:\d{6}|\d{4}-\d{2}-\d{2}) )?\d{2}:\d{2}:\d{2}`)
 
+// redisPrefix matches the header Redis and Valkey write, where the level is a
+// single character after the pid, role letter and timestamp, e.g.
+//
+//	1:M 25 Dec 2026 07:30:00.123 * Ready to accept connections tcp
+//	1:M 25 Dec 2026 07:30:00.128 # Could not create server TCP listening socket
+//
+// The role is X (sentinel), C (RDB/AOF child), S (replica) or M (primary).
+// Valkey can stamp the same header in ISO 8601 or epoch millis instead of the
+// legacy date. The character is "." debug, "-" verbose, "*" notice or "#"
+// warning; verbose and notice both map to info, as in the syslog levels Redis
+// itself maps them to (LOG_INFO and LOG_NOTICE). There is no error level.
+var redisPrefix = regexp.MustCompile(`^\d+:[XCSM] (?:\d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2}\.\d{3}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}|\d{13}) ([.\-*#]) `)
+
+var redisLevels = map[byte]string{'.': "debug", '-': "info", '*': "info", '#': "warn"}
+
 // zerologTime is the default time of zerolog's console writer, the only one
 // after which a taggedOnlyLevels word is a level: "7:00AM FTL cannot start".
 var zerologTime = regexp.MustCompile(`^\d{1,2}:\d{2}(?:AM|PM) $`)
@@ -112,6 +127,9 @@ func guessFromString(value string) string {
 	if tornadoPrefix.MatchString(s) {
 		return cmp.Or(singleLetterToLevel[s[1]], "fatal") // C is critical
 	}
+	if level := redisLevel(s); level != "" {
+		return level
+	}
 
 	w := levelWord{s: s}
 	message, messagePlace, tagged := "", notLevel, ""
@@ -154,6 +172,23 @@ func guessFromString(value string) string {
 		}
 	}
 	return cmp.Or(message, tagged, "unknown")
+}
+
+// redisLevel returns the level of a Redis or Valkey line, or "" when the line
+// does not start with their header. The pid and role check runs first so the
+// regexp only sees lines that could match.
+func redisLevel(s string) string {
+	i := 0
+	for i < len(s) && isDigit(s[i]) {
+		i++
+	}
+	if i == 0 || i+2 >= len(s) || s[i] != ':' || strings.IndexByte("XCSM", s[i+1]) < 0 || s[i+2] != ' ' {
+		return ""
+	}
+	if m := redisPrefix.FindStringIndex(s); m != nil {
+		return redisLevels[s[m[1]-2]] // the level character, before the trailing space
+	}
+	return ""
 }
 
 type levelPlace int
