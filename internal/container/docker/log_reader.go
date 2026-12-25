@@ -4,12 +4,15 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/binary"
+	"errors"
+	"fmt"
 	"io"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
+	"github.com/moby/moby/api/pkg/stdcopy"
 )
 
 type StdType int
@@ -34,6 +37,8 @@ type LogReader struct {
 	// partial is the start of a line per stream (stdout, stderr). Docker splits a
 	// long line into frames, and frames of the other stream can come in between.
 	partial [2]string
+	// daemonError is whether the last frame was an error of the daemon, not a log.
+	daemonError bool
 	// err is why the log ended, kept until every partial line is returned.
 	err error
 }
@@ -131,6 +136,48 @@ func (d *LogReader) takePartial() (string, container.StdType, error) {
 	return "", container.STDOUT, d.err
 }
 
+// copyLines writes the log to w as it is, without the frames: every line whole and
+// with one timestamp. Read clips a line at container.MaxLogLineBytes. This keeps all
+// of it, and only past that size can the other stream still end up inside a line.
+func (d *LogReader) copyLines(w io.Writer) error {
+	out := bufio.NewWriterSize(w, 32*1024)
+	var open [2]string // the time of each stream's unfinished line
+	for {
+		message, stream, err := d.readEvent()
+		if d.daemonError {
+			message, err = "", fmt.Errorf("error from daemon in stream: %s", message)
+		}
+		if message != "" {
+			// Every frame of a line repeats its time. Another time is a new line, after
+			// a container that exited without a newline was started again.
+			stamp, rest, _ := strings.Cut(message, " ")
+			if stamp == open[stream] {
+				message = rest
+			}
+			open[stream] = stamp
+			if strings.HasSuffix(message, "\n") {
+				open[stream] = ""
+			}
+			message = d.partial[stream] + message
+			d.partial[stream] = ""
+			if open[stream] != "" && len(message) < container.MaxLogLineBytes {
+				d.partial[stream] = message
+			} else if _, err := out.WriteString(message); err != nil {
+				return err
+			}
+		}
+		if err != nil {
+			for _, partial := range d.partial {
+				out.WriteString(partial) // Flush returns the error
+			}
+			if err == io.EOF {
+				err = nil
+			}
+			return errors.Join(err, out.Flush())
+		}
+	}
+}
+
 func (d *LogReader) readEvent() (string, StdType, error) {
 	header := []byte{0, 0, 0, 0, 0, 0, 0, 0}
 	buffer := d.pool.Get().(*bytes.Buffer)
@@ -148,6 +195,7 @@ func (d *LogReader) readEvent() (string, StdType, error) {
 			return "", streamType, err
 		}
 
+		d.daemonError = header[0] == byte(stdcopy.Systemerr)
 		switch header[0] {
 		case 1:
 			streamType = stdout

@@ -125,7 +125,7 @@ func (d *Service) RawLogs(ctx context.Context, container container.Container, fr
 				log.Error().Err(err).Msgf("error copying logs for container %s", container.ID)
 			}
 		} else {
-			if _, err := stdcopy.StdCopy(out, out, reader); err != nil {
+			if err := NewLogReader(reader, false).copyLines(out); err != nil {
 				log.Error().Err(err).Msgf("error copying logs for container %s", container.ID)
 			}
 		}
