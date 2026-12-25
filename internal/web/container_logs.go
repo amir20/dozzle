@@ -393,8 +393,20 @@ func writeLogsZip(w http.ResponseWriter, r *http.Request, services []*container.
 	filtered := !filter.empty()
 	entryCounts := make(map[string]int, len(services))
 
-	// Errors from here on are logged only, since the response has started. A
-	// container whose logs cannot be read is skipped; a failed write ends the zip.
+	// The response has started, so errors from here on cannot change its status. A
+	// container whose logs cannot be read does not stop the others; a failed write
+	// ends the zip.
+	//
+	// goOn puts the error in the container's file, as in a copy: without it a log cut
+	// short looks whole, and one that did not open looks empty. It reports whether the
+	// zip can still be written.
+	goOn := func(f io.Writer, err error) bool {
+		if r.Context().Err() != nil {
+			return false
+		}
+		_, err = fmt.Fprintf(f, "\nerror: %v\n", err)
+		return err == nil
+	}
 	for i, service := range services {
 		id := service.Container.ID
 		// Container and host names can carry path separators or "..".
@@ -422,15 +434,15 @@ func writeLogsZip(w http.ResponseWriter, r *http.Request, services []*container.
 
 		if !filtered {
 			reader, err := service.RawLogs(r.Context(), from, to, stdTypes)
-			if err != nil {
-				log.Error().Err(err).Msgf("error getting logs for container %s", id)
-				continue
+			if err == nil {
+				_, err = io.Copy(f, reader)
+				reader.Close()
 			}
-			_, err = io.Copy(f, reader)
-			reader.Close()
 			if err != nil {
 				log.Error().Err(err).Msgf("error copying logs for container %s", id)
-				return
+				if !goOn(f, err) {
+					return
+				}
 			}
 			continue
 		}
@@ -438,6 +450,9 @@ func writeLogsZip(w http.ResponseWriter, r *http.Request, services []*container.
 		events, err := service.LogsBetweenDates(r.Context(), from, to, stdTypes)
 		if err != nil {
 			log.Error().Err(err).Msgf("error getting logs for container %s", id)
+			if !goOn(f, err) {
+				return
+			}
 			continue
 		}
 		for event := range events {

@@ -229,36 +229,74 @@ func Test_handler_download_logs_sanitizes_entry_names(t *testing.T) {
 
 // A container whose logs cannot be read is skipped, not the end of the download.
 func Test_handler_download_logs_skips_failing_container(t *testing.T) {
-	mockedClient := new(MockedClient)
-	for _, id := range []string{"aaa111", "bbb222"} {
-		mockedClient.On("FindContainer", mock.Anything, id).Return(container.Container{ID: id, Name: id}, nil)
-	}
-	mockedClient.On("ContainerLogsBetweenDates", mock.Anything, "aaa111", mock.Anything, mock.Anything, container.STDOUT).
-		Return(io.NopCloser(bytes.NewReader(nil)), errors.New("engine went away"))
-	mockedClient.On("ContainerLogsBetweenDates", mock.Anything, "bbb222", mock.Anything, mock.Anything, container.STDOUT).
-		Return(io.NopCloser(bytes.NewReader(makeMessage("2020-05-13T18:55:37.772853839Z from bbb\n", container.STDOUT))), nil)
-	mockedClient.On("Host").Return(container.Host{ID: "localhost"})
-	mockedClient.On("ContainerEvents", mock.Anything, mock.AnythingOfType("chan<- container.ContainerEvent")).Return(nil)
-	mockedClient.On("ListContainers", mock.Anything, mock.Anything).Return([]container.Container{
-		{ID: "aaa111", Name: "aaa111", State: "running"},
-		{ID: "bbb222", Name: "bbb222", State: "running"},
-	}, nil)
+	for _, filter := range []string{"", "&filter=from"} {
+		t.Run(filter, func(t *testing.T) {
+			mockedClient := new(MockedClient)
+			for _, id := range []string{"aaa111", "bbb222"} {
+				mockedClient.On("FindContainer", mock.Anything, id).Return(container.Container{ID: id, Name: id}, nil)
+			}
+			mockedClient.On("ContainerLogsBetweenDates", mock.Anything, "aaa111", mock.Anything, mock.Anything, container.STDOUT).
+				Return(io.NopCloser(bytes.NewReader(nil)), errors.New("engine went away"))
+			mockedClient.On("ContainerLogsBetweenDates", mock.Anything, "bbb222", mock.Anything, mock.Anything, container.STDOUT).
+				Return(io.NopCloser(bytes.NewReader(makeMessage("2020-05-13T18:55:37.772853839Z from bbb\n", container.STDOUT))), nil)
+			mockedClient.On("Host").Return(container.Host{ID: "localhost"})
+			mockedClient.On("ContainerEvents", mock.Anything, mock.AnythingOfType("chan<- container.ContainerEvent")).Return(nil)
+			mockedClient.On("ListContainers", mock.Anything, mock.Anything).Return([]container.Container{
+				{ID: "aaa111", Name: "aaa111", State: "running"},
+				{ID: "bbb222", Name: "bbb222", State: "running"},
+			}, nil)
 
-	req, err := containerLogsRequest("format=zip&stdout=1&container=localhost/aaa111&container=localhost/bbb222")
+			req, err := containerLogsRequest("format=zip&stdout=1&container=localhost/aaa111&container=localhost/bbb222" + filter)
+			require.NoError(t, err)
+			rr := httptest.NewRecorder()
+			createDefaultHandler(mockedClient).ServeHTTP(rr, req)
+			require.Equal(t, http.StatusOK, rr.Code)
+
+			body := rr.Body.Bytes()
+			zr, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
+			require.NoError(t, err)
+			require.Len(t, zr.File, 2)
+			for i, want := range []string{"error: engine went away", "from bbb"} {
+				f, err := zr.File[i].Open()
+				require.NoError(t, err)
+				content, err := io.ReadAll(f)
+				require.NoError(t, err)
+				require.Contains(t, string(content), want)
+			}
+		})
+	}
+}
+
+// A log the engine fails to read to its end says so in its file, and the containers
+// after it are still in the zip.
+func Test_handler_download_logs_says_when_a_log_is_cut_short(t *testing.T) {
+	daemonError := makeMessage("Error grabbing logs: unexpected EOF\n", container.STDOUT)
+	daemonError[0] = 3 // the stream of the daemon's own errors
+	handler := jsonlHandler(t, map[string][]byte{
+		"aaa111": append(makeMessage("2020-05-13T18:55:37.772853839Z from aaa\n", container.STDOUT), daemonError...),
+		"bbb222": makeMessage("2020-05-13T18:55:37.772853839Z from bbb\n", container.STDOUT),
+	})
+	req, err := containerLogsRequest("format=zip&stdout=1&stderr=1&container=localhost/aaa111&container=localhost/bbb222")
 	require.NoError(t, err)
 	rr := httptest.NewRecorder()
-	createDefaultHandler(mockedClient).ServeHTTP(rr, req)
-	require.Equal(t, http.StatusOK, rr.Code)
+	handler.ServeHTTP(rr, req)
 
 	body := rr.Body.Bytes()
 	zr, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
 	require.NoError(t, err)
 	require.Len(t, zr.File, 2)
-	f, err := zr.File[1].Open()
-	require.NoError(t, err)
-	content, err := io.ReadAll(f)
-	require.NoError(t, err)
-	require.Contains(t, string(content), "from bbb")
+	var contents []string
+	for _, file := range zr.File {
+		f, err := file.Open()
+		require.NoError(t, err)
+		content, err := io.ReadAll(f)
+		require.NoError(t, err)
+		contents = append(contents, string(content))
+	}
+	require.Contains(t, contents[0], "from aaa")
+	require.Contains(t, contents[0], "error: error from daemon in stream: Error grabbing logs: unexpected EOF")
+	require.Contains(t, contents[1], "from bbb")
+	require.NotContains(t, contents[1], "error:")
 }
 
 // textHandler serves the given containers, all on localhost, each with one line of logs.
