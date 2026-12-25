@@ -295,6 +295,11 @@ func (w levelWord) read() (string, levelPlace) {
 		}
 	}
 	switch {
+	case before == '=':
+		if w.isLogfmtLevel() {
+			return level, inHeader
+		}
+		return "", notLevel
 	case before == '.' && upper && after == ':' && w.words == 0: // "production.ERROR: ..."
 		return level, inHeader
 	case taggedOnly:
@@ -323,6 +328,8 @@ func (w levelWord) read() (string, levelPlace) {
 		return "", notLevel
 	case word == "ERR" && after == '!' && w.words <= 1: // "npm ERR! code ELIFECYCLE", right after the tool name
 		return level, inHeader
+	case w.s[:w.start] == "npm " && !upper && (after == ' ' || after == '\t'): // "npm error code ELIFECYCLE", since npm 10
+		return level, inHeader
 	case upper && (w.end < len(w.s) || previous == ':') && strings.IndexByte(" \t:|[", after) >= 0: // not "log level set to ERROR"
 		return level, inHeader
 	}
@@ -339,6 +346,25 @@ func (w levelWord) read() (string, levelPlace) {
 		return level, inMessage
 	}
 	return "", notLevel
+}
+
+// isLogfmtLevel reports whether the word is the value of a logfmt level key, in a line
+// ParseLogFmt refused for something else in it, such as a key with a space:
+//
+//	time="2025-05-06T23:24:23Z" level=info msg="Workflow to be dehydrated" Workflow Size=1119
+//	[safeline-tengine] level=ERROR msg="exec cmd failed"
+//
+// Another pair has to follow and no ordinary word may come before, so the settings
+// in "set level=debug to see more" and "Server started level=error port=80" are not.
+func (w levelWord) isLogfmtLevel() bool {
+	head, isKey := strings.CutSuffix(w.s[:w.start], "level=")
+	if !isKey {
+		head, isKey = strings.CutSuffix(head, "lvl=")
+	}
+	rest, isValue := strings.CutPrefix(w.s[w.end:], " ")
+	key, _, isPair := strings.Cut(rest, "=")
+	return isKey && w.words == 0 && (head == "" || strings.HasSuffix(head, " ")) &&
+		isValue && isPair && key != "" && !strings.ContainsAny(key, " \t\"")
 }
 
 // runeBefore is the last character before the word that is not a space, or

@@ -196,9 +196,28 @@ func TestGuessLevelKeys(t *testing.T) {
 		{`{"EventId":1,"LogLevel":"Error","Category":"App","Message":"dotnet"}`, "error"},
 		{`{"log_level":"debug"}`, "debug"},
 		{`{"loglevel":"warn"}`, "warn"},
+		// go-hclog, as in Terraform's -json output.
+		{`{"@level":"info","@message":"Terraform 0.15.4","@module":"terraform.ui"}`, "info"},
+		{`{"@level":"error","@message":"x","@module":"terraform.ui"}`, "error"},
+		{`{"timestamp":"2026-10-30T10:33:19.426Z","logLevel":"error","serviceName":"x","message":"Getting form"}`, "error"},
+		// Kibana's JSON layout, which nests the ECS keys.
+		{`{"@timestamp":"2026-12-25T10:00:00.000Z","message":"x","log":{"level":"ERROR","logger":"plugins.x"},"process":{"pid":7}}`, "error"},
+		{`{"@timestamp":"2026-12-25T10:00:00.000Z","message":"error: x","log":{"level":"INFO","logger":"plugins.x"}}`, "info"},
+		{`{"level":"info","log":{"level":"ERROR"}}`, "info"},
+		{`{"log":"error","message":"x"}`, "unknown"},
+		{`{"log":{"level":3},"message":"x"}`, "unknown"},
 		// The established keys keep their priority.
 		{`{"LogLevel":"Error","level":"info"}`, "info"},
 		{`{"Level":"5","player":"x"}`, "unknown"},
+		// GELF: the level is a syslog severity.
+		{`{"version":"1.1","host":"example.org","short_message":"A short message","level":1,"_some_info":"foo"}`, "fatal"},
+		{`{"version":"1.1","host":"foo","short_message":"x","level":3}`, "error"},
+		{`{"version":"1.1","host":"host","short_message":"A Message","timestamp":1490637666,"level":4}`, "warn"},
+		{`{"version":"1.1","host":"foo","timestamp":1771349856.12,"level":6,"short_message":"error: x"}`, "info"},
+		{`{"version":"1.1","host":"foo","short_message":"x","level":7}`, "debug"},
+		{`{"version":"1.1","host":"example.org","short_message":"A short message","level":"DEBUG"}`, "debug"},
+		{`{"version":"1.1","host":"foo","short_message":"x","level":50}`, "error"},
+		{`{"level":3,"msg":"not gelf"}`, "unknown"},
 		// slog levels between the named ones.
 		{`{"level":"DEBUG-4","msg":"x"}`, "debug"},
 		{`{"level":"ERROR+4","msg":"x"}`, "error"},

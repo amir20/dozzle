@@ -318,7 +318,11 @@ func canStartGroup(current, next *container.LogEvent) bool {
 // as the group also continue it (e.g. repeated error lines in a stack trace), and
 // so does a Python traceback, which loggers print after a message of any level.
 // The other crash headers are only printed when the program dies.
+// A line of the other stream is a different message, however close in time.
 func canContinueGroup(prev, next *container.LogEvent, groupLevel string) bool {
+	if prev.Stream != next.Stream {
+		return false
+	}
 	message, _ := next.Message.(string)
 	return (!next.HasLevel() || next.Level == groupLevel || strings.HasPrefix(message, traceback)) && prev.IsCloseToTime(next)
 }

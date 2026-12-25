@@ -712,3 +712,20 @@ func TestEventGenerator_LevellessLineIsNotHeldBack(t *testing.T) {
 		assert.Equal(t, time.Second, time.Since(start))
 	})
 }
+
+func TestEventGenerator_GroupStaysInOneStream(t *testing.T) {
+	const at = "2026-12-25T10:00:00.000000000Z "
+	reader := &mockLogReader{
+		messages: []string{at + "ERROR db failed\n", at + "  at foo()\n", at + "GET /health 200\n"},
+		types:    []container.StdType{container.STDERR, container.STDERR, container.STDOUT},
+	}
+	var events []*container.LogEvent
+	for event := range NewEventGenerator(context.Background(), reader, container.Container{}).Events {
+		events = append(events, event)
+	}
+	require.Len(t, events, 2)
+	assert.Equal(t, container.LogTypeGroup, events[0].Type)
+	assert.Equal(t, "GET /health 200", events[1].Message)
+	assert.Equal(t, "unknown", events[1].Level)
+	assert.Equal(t, "stdout", events[1].Stream)
+}

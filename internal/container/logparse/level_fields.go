@@ -46,11 +46,17 @@ func guessLogLevel(logEvent *container.LogEvent) string {
 					return normalizeLogLevel(trimSlogOffset(s))
 				}
 				if n, ok := v.(float64); ok && key == "level" {
+					if _, isGELF := value.Get("short_message"); isGELF && syslogLevel(n) != "" {
+						return syslogLevel(n)
+					}
 					if level, ok := numericLevels[n]; ok {
 						return level
 					}
 				}
 			}
+		}
+		if level := ecsLevel(value); level != "" {
+			return level
 		}
 		return mongoLevel(value)
 
@@ -93,6 +99,8 @@ var levelKeys = []string{
 	"Level",     // Serilog's JsonFormatter
 	"LogLevel",  // .NET's JSON console
 	"log_level", "loglevel",
+	"@level", // HashiCorp's go-hclog
+	"logLevel",
 }
 
 // Numeric "level" values: Pino's defaults (10-60) and Monolog's RFC 5424
@@ -112,6 +120,27 @@ var numericLevels = map[float64]string{
 	500: "fatal", // critical
 	550: "fatal", // alert
 	600: "fatal", // emergency
+}
+
+// syslogLevel maps a syslog severity, which GELF writes as its numeric level:
+//
+//	{"version":"1.1","host":"example.org","short_message":"x","level":3}
+//
+// See https://go2docs.graylog.org/current/getting_in_log_data/gelf_format.html
+func syslogLevel(n float64) string {
+	switch n {
+	case 0, 1, 2:
+		return "fatal"
+	case 3:
+		return "error"
+	case 4:
+		return "warn"
+	case 5, 6:
+		return "info"
+	case 7:
+		return "debug"
+	}
+	return ""
 }
 
 // otelSeverityLevel maps an OpenTelemetry severityNumber to a canonical level.
@@ -165,6 +194,20 @@ func otelSeverityText(s string) string {
 		return normalizeLogLevel(s[:n-1])
 	}
 	return "unknown"
+}
+
+// ecsLevel returns the level of an Elastic Common Schema line that nests its keys,
+// as Kibana's JSON layout does, or "" when there is none:
+//
+//	{"@timestamp":"...","message":"...","log":{"level":"ERROR","logger":"plugins.x"}}
+func ecsLevel(fields container.Fields[any]) string {
+	v, _ := fields.Get("log")
+	nested, _ := v.(container.Fields[any])
+	level, _ := nested.Get("level")
+	if s, ok := level.(string); ok {
+		return normalizeLogLevel(s)
+	}
+	return ""
 }
 
 // mongoSeverities maps the severity codes of MongoDB's structured logs (4.4 and
