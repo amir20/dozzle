@@ -365,6 +365,14 @@ func TestGuessLogLevel(t *testing.T) {
 		{"web:12: (ERROR/3) retrying", "error"},
 		// One line for each rule of the scanner that no real format above needs.
 		{"[ E ] retrying", "unknown"},
+		// npm up to v9 and node-gyp write their level as "ERR!".
+		{"npm ERR! code ELIFECYCLE", "error"},
+		{"npm ERR! app@1.0.0 start: `node index.js`", "error"},
+		{"\x1b[37;40mnpm\x1b[0m \x1b[0m\x1b[31;40mERR!\x1b[0m \x1b[0m\x1b[35merrno\x1b[0m 1", "error"},
+		{"gyp ERR! build error", "error"},
+		{"npm WARN deprecated x@1", "warn"},
+		{"STDERR! nothing to see", "unknown"},
+		{"the worker got ERR! from upstream", "unknown"},
 		{"PANIC! at the disk", "unknown"},
 		{"PANIC\tdisk full", "fatal"},
 		{"- LOG-1234 closed", "unknown"},
