@@ -110,11 +110,12 @@ func mayBeError(line string) bool {
 		}
 	}
 
-	// Numeric levels and MongoDB's codes only mean anything inside JSON. The object does not have
+	// Numeric levels, GELF's included, and MongoDB's codes only mean anything inside JSON. The object does not have
 	// to open the line: parsePrefixedJSON also reads one after a text prefix,
 	// and a plain object may carry leading whitespace.
 	if sawBrace {
 		return hasNumericErrorLevel(message) || strings.Contains(message, `"severityNumber"`) ||
+			strings.Contains(message, `"short_message"`) ||
 			strings.Contains(message, `"s":"E"`) || strings.Contains(message, `"s":"F"`)
 	}
 	return false

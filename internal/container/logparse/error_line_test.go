@@ -39,6 +39,8 @@ var errorLineCorpus = []string{
 	`{"level":"error","msg":"json"}`,
 	`{"level":50,"msg":"pino error"}`,
 	`{"level":60,"msg":"pino fatal"}`,
+	`{"version":"1.1","host":"example.org","short_message":"gelf","level":3}`,
+	`{"version":"1.1","host":"example.org","short_message":"gelf alert","level":1}`,
 	`{"level": 50,"msg":"spaced pino"}`,
 	`{"message":"boom","level":400,"level_name":"ERROR"}`,
 	`{"msg":"no level_name","level":400}`,
