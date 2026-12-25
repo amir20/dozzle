@@ -304,6 +304,18 @@ func TestGuessLogLevel(t *testing.T) {
 		// Lower-case panic is not a level: the line's own error wins.
 		{"panic: runtime error: index out of range [3] with length 3", "error"},
 		{"http: recovered from panic: runtime error: invalid memory address", "error"},
+		// What Go, Python, Java and Rust print when an error is not caught.
+		{"panic: boom", "error"},
+		{"panic: assignment to entry in nil map", "error"},
+		{"Traceback (most recent call last):", "error"},
+		{"2026-12-23 07:00:00 Traceback (most recent call last):", "error"},
+		{"Exception in thread Thread-1 (<lambda>):", "error"},
+		{"Exception in thread \"main\" java.lang.RuntimeException: start failed", "error"},
+		{"thread 'main' (55204075) panicked at m.rs:1:156:", "error"},
+		{"thread '<unnamed>' panicked at src/main.rs:2:5:", "error"},
+		{"thread 'main' has panicked before", "unknown"},
+		{"INFO recovered, see Traceback (most recent call last):", "info"},
+		{"Don't panic: it is only a drill", "unknown"},
 		// zap's console encoder, at DPanic.
 		{"2026-12-23T07:00:00.000Z\tDPANIC\tmain.go:12\tboom", "fatal"},
 		// MariaDB notes.

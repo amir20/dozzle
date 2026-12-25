@@ -134,6 +134,9 @@ func guessFromString(value string) string {
 	if level := redisLevel(s); level != "" {
 		return level
 	}
+	if isCrashHeader(s) {
+		return "error"
+	}
 
 	w := levelWord{s: s}
 	message, messagePlace, tagged := "", notLevel, ""
@@ -193,6 +196,22 @@ func redisLevel(s string) string {
 		return redisLevels[s[m[1]-2]] // the level character, before the trailing space
 	}
 	return ""
+}
+
+const traceback = "Traceback (most recent call last):"
+
+// isCrashHeader reports whether s is the first line a runtime prints when a program
+// dies of an error nobody caught. The lines after it have no level and join it.
+//
+//	Traceback (most recent call last):
+//	Exception in thread "main" java.lang.RuntimeException: start failed
+//	panic: boom
+//	thread 'main' (55204075) panicked at m.rs:1:156:
+func isCrashHeader(s string) bool {
+	return strings.HasPrefix(s, traceback) ||
+		strings.HasPrefix(s, "Exception in thread ") ||
+		strings.HasPrefix(s, "panic: ") ||
+		strings.HasPrefix(s, "thread '") && strings.Contains(s, " panicked at ")
 }
 
 type levelPlace int

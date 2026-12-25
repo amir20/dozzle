@@ -670,6 +670,38 @@ func TestEventGenerator_StopsOnCancel(t *testing.T) {
 	}
 }
 
+func TestEventGenerator_CrashHeaders(t *testing.T) {
+	const at = "2026-12-25T10:00:00.000000000Z "
+	python := []string{"Traceback (most recent call last):", `  File "a.py", line 4, in <module>`, `    int("x")`, "ValueError: invalid literal for int() with base 10: 'x'"}
+	golang := []string{"panic: boom", "", "goroutine 1 [running]:", "main.main()", "\t/a/main.go:3 +0x4c", "exit status 2"}
+	for _, test := range []struct {
+		name   string
+		lines  []string
+		levels []string // of the entries that come out
+	}{
+		{"python", python, []string{"error"}},
+		{"go", golang, []string{"error"}},
+		{"crash right after an info line", append([]string{"INFO starting"}, golang...), []string{"info", "error"}},
+		{"traceback logged with an error", append([]string{"ERROR job failed"}, python...), []string{"error"}},
+		{"traceback logged with a warning", append([]string{"WARNING job failed"}, python...), []string{"warn"}},
+		{"traceback logged at debug", append([]string{"DEBUG retry 1 failed"}, python...), []string{"debug"}},
+		{"crash right after a warning", append([]string{"WARN disk low"}, golang...), []string{"warn", "error"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			reader := &mockLogReader{}
+			for _, line := range test.lines {
+				reader.messages = append(reader.messages, at+line+"\n")
+				reader.types = append(reader.types, container.STDERR)
+			}
+			var levels []string
+			for event := range NewEventGenerator(context.Background(), reader, container.Container{}).Events {
+				levels = append(levels, event.Level)
+			}
+			assert.Equal(t, test.levels, levels)
+		})
+	}
+}
+
 func TestEventGenerator_LevellessLineIsNotHeldBack(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		// Near the container start, so skipOrphanedLines does not peek either.

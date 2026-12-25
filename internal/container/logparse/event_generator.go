@@ -315,9 +315,12 @@ func canStartGroup(current, next *container.LogEvent) bool {
 
 // canContinueGroup checks if next can be appended after prev in a group.
 // Lines without a level always continue the group. Lines with the same level
-// as the group also continue it (e.g. repeated error lines in a stack trace).
+// as the group also continue it (e.g. repeated error lines in a stack trace), and
+// so does a Python traceback, which loggers print after a message of any level.
+// The other crash headers are only printed when the program dies.
 func canContinueGroup(prev, next *container.LogEvent, groupLevel string) bool {
-	return (!next.HasLevel() || next.Level == groupLevel) && prev.IsCloseToTime(next)
+	message, _ := next.Message.(string)
+	return (!next.HasLevel() || next.Level == groupLevel || strings.HasPrefix(message, traceback)) && prev.IsCloseToTime(next)
 }
 
 func (g *EventGenerator) consumeReader() {
