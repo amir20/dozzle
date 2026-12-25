@@ -316,7 +316,11 @@ func canStartGroup(current, next *container.LogEvent) bool {
 // canContinueGroup checks if next can be appended after prev in a group.
 // Lines without a level always continue the group. Lines with the same level
 // as the group also continue it (e.g. repeated error lines in a stack trace).
+// A line of the other stream is a different message, however close in time.
 func canContinueGroup(prev, next *container.LogEvent, groupLevel string) bool {
+	if prev.Stream != next.Stream {
+		return false
+	}
 	return (!next.HasLevel() || next.Level == groupLevel) && prev.IsCloseToTime(next)
 }
 
