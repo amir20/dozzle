@@ -1,7 +1,7 @@
 ---
 title: MCP-Integration
 description: Aktiviere Dozzles MCP-Server, damit KI-Assistenten wie Claude und Copilot Logs und Statistiken deiner Docker-Container lesen können, und richte Clients und Authentifizierung ein.
-sourceHash: bd20890fd101
+sourceHash: f03983a15776
 ---
 
 # MCP-Integration
@@ -50,6 +50,16 @@ Die Log- und Stats-Tools akzeptieren in `container_id` eine Container-ID, eine k
 `get_container_stats` liefert höchstens die letzten 5 Minuten. Statistiken werden nur gestreamt, solange sie jemand nutzt. Der erste Aufruf startet sie daher, dauert ein paar Sekunden und liefert nur wenige Datenpunkte. Nach 12 Stunden ohne Aufruf oder offenen Browser stoppen sie (6 Stunden auf einem entfernten Agent).
 
 Beide Log-Tools lesen standardmäßig die letzten 5 Minuten. `since_minutes` ändert das, oder übergib `start` und `end` (RFC 3339) für ein festes Zeitfenster. `level` behält Einträge ab einem bestimmten Level (zum Beispiel `warn`), und `limit` liefert nur die neuesten N Einträge. Antworten sind auf 1 MB begrenzt. Wird eine Antwort gekürzt, bleiben die neuesten Einträge erhalten, und ein Hinweis nennt, wie viele weggelassen wurden. ANSI-Farbcodes werden aus den Nachrichten entfernt.
+
+Ein Assistent kann dir einen Link auf genau die Zeile geben, über die er spricht. Jeder Log-Eintrag hat eine `id`, und eine Antwort mit Einträgen enthält ein gemeinsames Link-Muster für alle:
+
+```
+https://dozzle.example.com/container/abc123def456/time/{timestamp}?logId={id}
+```
+
+Setzt man `timestamp` und `id` des jeweiligen Eintrags ein, öffnet der Link Dozzle an dieser Zeile. `list_containers` liefert außerdem für jeden Container eine `url`.
+
+Die Links verwenden die Adresse, über die sich der MCP-Client verbindet, einschließlich des Basispfads. Hinter einem Reverse Proxy musst du `Host` (oder `X-Forwarded-Host`) und `X-Forwarded-Proto` weiterreichen. Verbindet sich der Client über eine Adresse, die dein Browser nicht erreicht, etwa `http://dozzle:8080` innerhalb eines Docker-Netzwerks, zeigen auch die Links dorthin.
 
 ## MCP-Clients konfigurieren
 

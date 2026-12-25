@@ -1,7 +1,7 @@
 ---
 title: Integración con MCP
 description: Activa el servidor MCP de Dozzle para que asistentes de IA como Claude y Copilot lean los logs y estadísticas de tus contenedores de Docker, y configura clientes y autenticación.
-sourceHash: bd20890fd101
+sourceHash: f03983a15776
 ---
 
 # Integración con MCP
@@ -50,6 +50,16 @@ Las herramientas de logs y estadísticas aceptan en `container_id` el ID del con
 `get_container_stats` devuelve como máximo los últimos 5 minutos. Las estadísticas solo se transmiten mientras algo las usa, así que la primera llamada las inicia, tarda unos segundos y devuelve solo unos pocos puntos. Se detienen tras 12 horas sin llamadas ni navegadores abiertos (6 horas en un agente remoto).
 
 Por defecto, ambas herramientas de logs leen los últimos 5 minutos. `since_minutes` cambia ese intervalo, o puedes pasar `start` y `end` (RFC 3339) para una ventana fija. `level` conserva las entradas de ese nivel o superior (por ejemplo `warn`), y `limit` devuelve solo las N entradas más recientes. Las respuestas tienen un límite de 1 MB. Cuando una respuesta se recorta, se conservan las entradas más recientes y una nota indica cuántas se omitieron. Los códigos de color ANSI se eliminan de los mensajes.
+
+Un asistente puede enlazarte a la línea exacta de la que habla. Cada entrada de log tiene un `id`, y una respuesta con entradas lleva un único patrón de enlace para todas ellas:
+
+```
+https://dozzle.example.com/container/abc123def456/time/{timestamp}?logId={id}
+```
+
+Al rellenarlo con el `timestamp` y el `id` de la propia entrada, abre Dozzle en esa línea. `list_containers` también devuelve una `url` para cada contenedor.
+
+Los enlaces usan la dirección a la que se conecta el cliente MCP, incluida la ruta base. Detrás de un proxy inverso, reenvía `Host` (o `X-Forwarded-Host`) y `X-Forwarded-Proto`. Si el cliente se conecta a una dirección a la que tu navegador no puede llegar, como `http://dozzle:8080` dentro de una red de Docker, los enlaces también apuntarán ahí.
 
 ## Configurar clientes MCP
 

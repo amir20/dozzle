@@ -1,7 +1,7 @@
 ---
 title: Intégration MCP
 description: Activez le serveur MCP de Dozzle pour que des assistants IA comme Claude et Copilot lisent les logs et statistiques de vos conteneurs Docker, et configurez clients et authentification.
-sourceHash: bd20890fd101
+sourceHash: f03983a15776
 ---
 
 # Intégration MCP
@@ -50,6 +50,16 @@ Les outils de logs et de statistiques acceptent dans `container_id` un ID de con
 `get_container_stats` renvoie au plus les 5 dernières minutes. Les statistiques ne sont streamées que lorsqu'elles sont utilisées : le premier appel les démarre, prend quelques secondes et ne renvoie que quelques points. Elles s'arrêtent après 12 heures sans appel ni navigateur ouvert (6 heures sur un agent distant).
 
 Par défaut, les deux outils de logs lisent les 5 dernières minutes. `since_minutes` modifie cette durée, ou passez `start` et `end` (RFC 3339) pour une fenêtre fixe. `level` conserve les entrées de ce niveau ou d'un niveau supérieur (par exemple `warn`), et `limit` ne renvoie que les N entrées les plus récentes. Les réponses sont limitées à 1 Mo. Quand une réponse est tronquée, les entrées les plus récentes sont conservées et une note indique combien ont été omises. Les codes couleur ANSI sont retirés des messages.
+
+Un assistant peut vous donner un lien vers la ligne exacte dont il parle. Chaque entrée de log a un `id`, et une réponse qui contient des entrées fournit un seul modèle de lien valable pour toutes :
+
+```
+https://dozzle.example.com/container/abc123def456/time/{timestamp}?logId={id}
+```
+
+Une fois complété avec le `timestamp` et l'`id` de l'entrée, il ouvre Dozzle sur cette ligne. `list_containers` renvoie aussi une `url` pour chaque conteneur.
+
+Les liens utilisent l'adresse à laquelle le client MCP se connecte, chemin de base compris. Derrière un reverse proxy, transmettez `Host` (ou `X-Forwarded-Host`) et `X-Forwarded-Proto`. Si le client se connecte à une adresse que votre navigateur ne peut pas atteindre, comme `http://dozzle:8080` dans un réseau Docker, les liens pointent eux aussi vers cette adresse.
 
 ## Configurer les clients MCP
 

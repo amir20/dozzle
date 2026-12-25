@@ -1,7 +1,7 @@
 ---
 title: MCP 集成
 description: 启用 Dozzle 的 MCP 服务器，让 Claude、Copilot 等 AI 助手读取 Docker 容器日志和统计数据，并配置客户端与认证。
-sourceHash: bd20890fd101
+sourceHash: f03983a15776
 ---
 
 # MCP 集成
@@ -50,6 +50,16 @@ services:
 `get_container_stats` 最多返回最近 5 分钟的数据。统计数据只在有人使用时才会采集，所以第一次调用会启动采集，需要几秒钟，并且只返回少量数据点。如果 12 小时内没有调用，也没有打开的浏览器，采集就会停止（远程 Agent 上是 6 小时）。
 
 两个日志工具默认读取最近 5 分钟的日志。可以用 `since_minutes` 修改这个时长，或者传入 `start` 和 `end`（RFC 3339 格式）指定一个固定的时间窗口。`level` 只保留等于或高于某个级别的条目（例如 `warn`），`limit` 只返回最新的 N 条。返回结果最大为 1 MB。结果被截断时，会保留最新的条目，并附上一条说明，指出省略了多少条。消息中的 ANSI 颜色代码会被去除。
+
+助手可以直接给你一个链接，指向它正在谈论的那一行日志。每个日志条目都有一个 `id`，包含条目的返回结果会附带一个适用于所有条目的链接模板：
+
+```
+https://dozzle.example.com/container/abc123def456/time/{timestamp}?logId={id}
+```
+
+填入条目自身的 `timestamp` 和 `id` 后，链接会打开 Dozzle 并定位到那一行。`list_containers` 也会为每个容器返回一个 `url`。
+
+链接使用 MCP 客户端所连接的地址，包括基础路径。在反向代理之后，请转发 `Host`（或 `X-Forwarded-Host`）和 `X-Forwarded-Proto`。如果客户端连接的是你的浏览器无法访问的地址，例如 Docker 网络内部的 `http://dozzle:8080`，链接也会指向那个地址。
 
 ## 配置 MCP 客户端
 

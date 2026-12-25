@@ -2,8 +2,10 @@ package mcp
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync/atomic"
@@ -410,7 +412,7 @@ func TestNewServerRegistersTools(t *testing.T) {
 // serves that version over a stateless handler.
 func TestHandlerServesLatestProtocol(t *testing.T) {
 	s := NewServer(&mockHostService{}, nil, "v1.0.0")
-	srv := httptest.NewServer(s.Handler())
+	srv := httptest.NewServer(s.Handler(""))
 	defer srv.Close()
 
 	ctx := context.Background()
@@ -917,4 +919,98 @@ func TestSearchFindsLargeNumbersInJSONLogs(t *testing.T) {
 	text := messageToSearchString(fields)
 	assert.Contains(t, text, "1234567")
 	assert.Contains(t, text, `say "hi"`)
+}
+
+// withHeaders plays a reverse proxy that adds headers to every request.
+type withHeaders map[string]string
+
+func (h withHeaders) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	for k, v := range h {
+		r.Header.Set(k, v)
+	}
+	return http.DefaultTransport.RoundTrip(r)
+}
+
+// Links are built from the HTTP request, so these go through the HTTP handler.
+func TestLinks(t *testing.T) {
+	at := time.Date(2026, 10, 28, 4, 20, 0, 123_000_000, time.UTC)
+	svc := &mockHostService{
+		containers: []container.Container{
+			{ID: "abc123def456", Name: "web", State: "running", Host: "local"},
+			{ID: "ns/pod", Name: "db", State: "running", Host: "local"},
+		},
+		logEvents: []*container.LogEvent{
+			{Id: 4294967295, Type: container.LogTypeSingle, RawMessage: "hello", Timestamp: at.UnixMilli()},
+			{Type: container.LogTypeSingle, RawMessage: "hello without an id", Timestamp: at.UnixMilli()},
+		},
+	}
+	proxy := withHeaders{"X-Forwarded-Proto": "https", "X-Forwarded-Host": "logs.example.com"}
+
+	for _, tt := range []struct {
+		name, base string
+		headers    withHeaders
+		want       string // "" is the test server's own address
+	}{
+		{"root", "", nil, ""},
+		{"base path", "/dozzle", nil, ""},
+		{"behind a proxy", "", proxy, "https://logs.example.com"},
+		{"behind a proxy with a base path", "/dozzle", proxy, "https://logs.example.com"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(NewServer(svc, nil, "test").Handler(tt.base))
+			defer srv.Close()
+			client := mcp.NewClient(&mcp.Implementation{Name: "test-client", Version: "v0.0.1"}, nil)
+			session, err := client.Connect(context.Background(), &mcp.StreamableClientTransport{
+				Endpoint: srv.URL, HTTPClient: &http.Client{Transport: tt.headers},
+			}, nil)
+			require.NoError(t, err)
+			defer session.Close()
+
+			want := tt.want
+			if want == "" {
+				want = srv.URL
+			}
+			want += tt.base
+
+			text, _ := callText(t, session, "list_containers", map[string]any{})
+			assert.Contains(t, text, `"url":"`+want+`/container/abc123def456"`)
+			assert.Contains(t, text, `"url":"`+want+`/container/ns%2Fpod"`)
+
+			for tool, args := range map[string]map[string]any{
+				"get_container_logs":    {"container_id": "web"},
+				"search_container_logs": {"container_id": "web", "query": "hello"},
+			} {
+				text, isErr := callText(t, session, tool, args)
+				require.False(t, isErr, text)
+				assert.Equal(t, 1, strings.Count(text, "://"), "one pattern for the whole answer")
+
+				var entry struct {
+					ID        json.Number `json:"id"`
+					Timestamp string      `json:"timestamp"`
+				}
+				var pattern string
+				for line := range strings.Lines(text) {
+					if strings.Contains(line, `"message":"hello"`) {
+						require.NoError(t, json.Unmarshal([]byte(line), &entry))
+					}
+					if strings.Contains(line, "without an id") {
+						assert.NotContains(t, line, `"id"`)
+					}
+					if i := strings.Index(line, "http"); i >= 0 {
+						pattern = strings.TrimSpace(line[i:])
+					}
+				}
+				link := strings.NewReplacer("{timestamp}", entry.Timestamp, "{id}", entry.ID.String()).Replace(pattern)
+				assert.Equal(t, want+"/container/abc123def456/time/2026-10-28T04:20:00.123Z?logId=4294967295", link, tool)
+			}
+
+			text, _ = callText(t, session, "search_container_logs", map[string]any{"container_id": "web", "query": "nope"})
+			assert.Contains(t, text, "no matches")
+			assert.NotContains(t, text, "/container/")
+			text, _ = callText(t, session, "get_container_logs", map[string]any{"container_id": "web", "level": "error"})
+			assert.Contains(t, text, "no logs")
+			assert.NotContains(t, text, "/container/")
+		})
+	}
 }
