@@ -147,6 +147,7 @@ export function createEventHints(): Completion[] {
     { label: '"restart"', detail: "container restarted", type: "string" },
     { label: '"kill"', detail: "container killed by signal", type: "string" },
     { label: '"oom"', detail: "container out of memory", type: "string" },
+    { label: '"destroy"', detail: "container removed", type: "string" },
     { label: '"health_status"', detail: "health check changed", type: "string" },
     { label: '"update"', detail: "Dozzle updated the container to a new image", type: "string" },
     { label: '"update_available"', detail: "a newer image is available upstream", type: "string" },

@@ -618,6 +618,7 @@ var previewEventCatalog = []types.NotificationEvent{
 	{Name: "restart"},
 	{Name: "kill", Attributes: map[string]string{"signal": "SIGKILL"}},
 	{Name: "oom"},
+	{Name: "destroy"},
 	{Name: "health_status", Attributes: map[string]string{"healthStatus": "healthy"}},
 	{Name: "health_status", Attributes: map[string]string{"healthStatus": "unhealthy"}},
 	{Name: notification.UpdateEventName, Attributes: map[string]string{"source": container.UpdateSourceSchedule, "rolledBack": "false"}},

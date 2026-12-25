@@ -272,6 +272,9 @@ type ContainerEvent struct {
 	ActorAttributes map[string]string `json:"actorAttributes,omitempty"`
 	Time            time.Time         `json:"time"`
 	Container       *Container        `json:"-"`
+
+	// replayed marks an event the store made up for a change it missed.
+	replayed bool
 }
 
 type ContainerLabels map[string][]string

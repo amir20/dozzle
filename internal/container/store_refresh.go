@@ -161,6 +161,7 @@ func (s *Store) ensureFresh(ctx context.Context) error {
 func (s *Store) replay(missed []ContainerEvent) {
 	for _, event := range missed {
 		log.Debug().Str("event", event.Name).Str("id", event.ActorID).Msg("replaying event missed while the stream was down")
+		event.replayed = true
 		select {
 		case s.events <- event:
 		case <-s.ctx.Done():
@@ -235,13 +236,16 @@ func (s *Store) applyList(previous map[string]*Container, containers []Container
 		// Only drop the entry the snapshot saw. If the loop changed it during the list,
 		// the container came back after the list was taken (a k8s StatefulSet pod keeps
 		// its ID across a recreate) and deleting it would lose it for good.
-		_, kept := s.containers.Compute(id, func(c *Container, loaded bool) (*Container, xsync.ComputeOp) {
+		// One already gone had its destroy handled during the list.
+		removed := false
+		s.containers.Compute(id, func(c *Container, loaded bool) (*Container, xsync.ComputeOp) {
 			if loaded && !touchedByLoop(before, c) {
+				removed = true
 				return nil, xsync.DeleteOp
 			}
 			return c, xsync.CancelOp
 		})
-		if !kept {
+		if removed {
 			diff.removed = append(diff.removed, before)
 		}
 	}
