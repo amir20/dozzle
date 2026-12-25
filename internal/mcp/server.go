@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -70,10 +71,27 @@ func (s *Server) resolveLabels(ctx context.Context) container.ContainerLabels {
 // It is stateless because the SDK only serves the 2026-07-28 protocol (and its
 // server/discover probe) without sessions. Every tool here is a plain
 // request/response, so nothing needs a session or an SSE stream.
-func (s *Server) Handler() http.Handler {
-	return mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
+//
+// base is the path Dozzle is served under, "" at the root. With the request's
+// origin it is where the links in tool results point.
+func (s *Server) Handler(base string) http.Handler {
+	handler := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
 		return s.mcpServer
 	}, &mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), baseURLKey{}, auth.Origin(r)+base)
+		handler.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+type baseURLKey struct{}
+
+// containerURL is the page of one container, at the address the client reached
+// Dozzle on.
+func containerURL(ctx context.Context, id string) string {
+	baseURL, _ := ctx.Value(baseURLKey{}).(string)
+	return baseURL + "/container/" + url.PathEscape(id)
 }
 
 // --- Tool Parameter Types ---
@@ -115,19 +133,19 @@ type getContainerStatsParams struct {
 func (s *Server) registerTools() {
 	mcp.AddTool(s.mcpServer, &mcp.Tool{
 		Name:        "list_containers",
-		Description: "List all Docker containers across all hosts. Returns container ID, name, image, state, host, and created time. Labels are only included with include_labels.",
+		Description: "List all Docker containers across all hosts. Returns container ID, name, image, state, host, created time, and url, which opens the container in Dozzle. Labels are only included with include_labels.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, s.handleListContainers)
 
 	mcp.AddTool(s.mcpServer, &mcp.Tool{
 		Name:        "get_container_logs",
-		Description: "Fetch processed logs from a Docker container. Returns structured log entries with detected log levels, JSON parsing, and multi-line grouping.",
+		Description: "Fetch processed logs from a Docker container. Returns structured log entries with detected log levels, JSON parsing, and multi-line grouping. Each entry has an id, and a line after the entries gives the link pattern that opens Dozzle on one of them, like https://dozzle.example.com/container/abc123/time/{timestamp}?logId={id}: replace {timestamp} and {id} with that entry's values.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, s.handleGetContainerLogs)
 
 	mcp.AddTool(s.mcpServer, &mcp.Tool{
 		Name:        "search_container_logs",
-		Description: "Search container logs for a keyword or phrase. Returns only matching log entries, making it efficient for finding specific errors or events without downloading large volumes of logs.",
+		Description: "Search container logs for a keyword or phrase. Returns only matching log entries, making it efficient for finding specific errors or events without downloading large volumes of logs. Each entry has an id, and a line after the entries gives the link pattern that opens Dozzle on one of them, like https://dozzle.example.com/container/abc123/time/{timestamp}?logId={id}: replace {timestamp} and {id} with that entry's values.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, s.handleSearchContainerLogs)
 
@@ -175,6 +193,7 @@ func (s *Server) handleListContainers(ctx context.Context, _ *mcp.CallToolReques
 		Created time.Time         `json:"created"`
 		Labels  map[string]string `json:"labels,omitempty"`
 		Group   string            `json:"group,omitempty"`
+		URL     string            `json:"url"`
 	}
 
 	includeLabels := params.IncludeLabels != nil && *params.IncludeLabels
@@ -198,6 +217,7 @@ func (s *Server) handleListContainers(ctx context.Context, _ *mcp.CallToolReques
 			Host:    c.Host,
 			Created: c.Created,
 			Group:   c.Group,
+			URL:     containerURL(ctx, c.ID),
 		}
 		if includeLabels {
 			info.Labels = c.Labels
@@ -224,6 +244,7 @@ const maxLogsScanned = 100_000
 
 // mcpLogEntry is the JSON shape returned by the log tools.
 type mcpLogEntry struct {
+	ID        uint32 `json:"id,omitempty"`
 	Timestamp string `json:"timestamp"`
 	Level     string `json:"level,omitempty"`
 	Stream    string `json:"stream,omitempty"`
@@ -335,28 +356,30 @@ func (s *Server) findContainer(ctx context.Context, host, ref string) (*containe
 }
 
 // fetchLogs finds the container and returns its log events between from and
-// to, plus the resolver's note. On a user-facing
-// failure it returns a non-nil error result; otherwise the caller must call
-// cancel when done.
-func (s *Server) fetchLogs(ctx context.Context, host, ref string, stream *string, from, to time.Time) (<-chan *container.LogEvent, string, context.CancelFunc, *mcp.CallToolResult) {
+// to, plus the resolver's note and the container's link pattern. On a
+// user-facing failure it returns a non-nil error result; otherwise the caller
+// must call cancel when done.
+func (s *Server) fetchLogs(ctx context.Context, host, ref string, stream *string, from, to time.Time) (<-chan *container.LogEvent, string, string, context.CancelFunc, *mcp.CallToolResult) {
 	stdType, errResult := parseStream(stream)
 	if errResult != nil {
-		return nil, "", nil, errResult
+		return nil, "", "", nil, errResult
 	}
 
 	containerSvc, note, errResult := s.findContainer(ctx, host, ref)
 	if errResult != nil {
-		return nil, "", nil, errResult
+		return nil, "", "", nil, errResult
 	}
 
 	logCtx, cancel := context.WithCancel(ctx)
 	events, err := containerSvc.LogsBetweenDates(logCtx, from, to, stdType)
 	if err != nil {
 		cancel()
-		return nil, "", nil, errorResult(fmt.Sprintf("failed to read logs: %v", err))
+		return nil, "", "", nil, errorResult(fmt.Sprintf("failed to read logs: %v", err))
 	}
 
-	return events, note, cancel, nil
+	// The route of assets/pages/container/[id].time.[datetime].vue.
+	link := containerURL(ctx, containerSvc.Container.ID) + "/time/{timestamp}?logId={id}"
+	return events, note, link, cancel, nil
 }
 
 // withNote puts the resolver's note on its own line ahead of text.
@@ -390,6 +413,7 @@ func eventMessage(event *container.LogEvent) any {
 
 func newLogEntry(event *container.LogEvent) mcpLogEntry {
 	return mcpLogEntry{
+		ID:        event.Id,
 		Timestamp: time.UnixMilli(event.Timestamp).UTC().Format(time.RFC3339Nano),
 		Level:     event.Level,
 		Stream:    event.Stream,
@@ -440,6 +464,8 @@ func collectLogEntries(events <-chan *container.LogEvent, keep func(mcpLogEntry)
 type logRead struct {
 	entries          []mcpLogEntry
 	scanned, matched int
+	// link is the pattern of a URL to one entry.
+	link string
 	// tailFrom is set when the range was too big to read whole, and only the
 	// part from tailFrom to its end was read.
 	tailFrom time.Time
@@ -454,12 +480,12 @@ type logRead struct {
 // almost always after.
 func (s *Server) readLogs(ctx context.Context, host, ref string, stream *string, from, to time.Time, keep func(mcpLogEntry) bool, limit int) (logRead, string, *mcp.CallToolResult) {
 	read := func(from time.Time) (logRead, string, *mcp.CallToolResult) {
-		events, note, cancel, errResult := s.fetchLogs(ctx, host, ref, stream, from, to)
+		events, note, link, cancel, errResult := s.fetchLogs(ctx, host, ref, stream, from, to)
 		if errResult != nil {
 			return logRead{}, "", errResult
 		}
 		defer cancel()
-		var r logRead
+		r := logRead{link: link}
 		r.entries, r.scanned, r.matched, r.stoppedAt = collectLogEntries(events, keep, limit)
 		return r, note, nil
 	}
@@ -476,10 +502,13 @@ func (s *Server) readLogs(ctx context.Context, host, ref string, stream *string,
 	return r, note, errResult
 }
 
-// notes are the lines that follow the entries: how much was cut, and how much
-// of the range was read.
+// notes are the lines that follow the entries: how to link to one, how much was
+// cut, and how much of the range was read.
 func (r logRead) notes() []string {
 	var notes []string
+	if len(r.entries) > 0 {
+		notes = append(notes, "Link to an entry (replace {timestamp} and {id} with that entry's values): "+r.link)
+	}
 	if !r.stoppedAt.IsZero() {
 		// The entries are the oldest of the tail, not the newest.
 		notes = append(notes, fmt.Sprintf("(the range holds more than %d entries; read %d from %s, and it continues from %s, so narrow it)",

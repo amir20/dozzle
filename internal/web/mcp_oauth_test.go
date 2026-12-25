@@ -16,10 +16,12 @@ import (
 	"time"
 
 	"github.com/amir20/dozzle/internal/auth"
+	"github.com/amir20/dozzle/internal/container"
 	mcpauth "github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/oauth2"
 )
@@ -597,4 +599,40 @@ func Test_mcpOAuth_staticTokenUnderOIDC(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, mcpInitialize(t, server.URL+"/api/mcp", staticMCPToken))
 	assert.Equal(t, http.StatusUnauthorized, mcpInitialize(t, server.URL+"/api/mcp", "wrong"))
+}
+
+// The two /mcp mounts, open and behind OAuth, both link under the base path.
+func Test_mcp_linksUseBasePath(t *testing.T) {
+	simple := Authorization{Provider: SIMPLE, Authorizer: auth.NewSimpleAuth(auth.UserDatabase{}, time.Hour, testSecret)}
+
+	for _, base := range []string{"/", "/dozzle"} {
+		for _, authorization := range []Authorization{{Provider: NONE}, simple} {
+			t.Run(string(authorization.Provider)+" "+base, func(t *testing.T) {
+				client := new(MockedClient)
+				web := container.Container{ID: "abc123", Name: "web", Host: "localhost"}
+				client.On("ListContainers", mock.Anything, mock.Anything).Return([]container.Container{web}, nil)
+				client.On("FindContainer", mock.Anything, web.ID).Return(web, nil)
+				client.On("Host").Return(container.Host{ID: "localhost"})
+				client.On("ContainerEvents", mock.Anything, mock.AnythingOfType("chan<- container.ContainerEvent")).Return(nil)
+
+				server := httptest.NewServer(createHandler(client, nil, Config{
+					Base: base, EnableMCP: true, MCPToken: staticMCPToken, Authorization: authorization,
+				}))
+				defer server.Close()
+				root := strings.TrimSuffix(server.URL+base, "/")
+
+				ctx := context.Background()
+				cs, err := mcp.NewClient(&mcp.Implementation{Name: "t", Version: "1"}, nil).Connect(ctx, &mcp.StreamableClientTransport{
+					Endpoint:   root + "/api/mcp",
+					HTTPClient: oauth2.NewClient(ctx, oauth2.StaticTokenSource(&oauth2.Token{AccessToken: staticMCPToken})),
+				}, nil)
+				require.NoError(t, err)
+				defer cs.Close()
+
+				res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "list_containers"})
+				require.NoError(t, err)
+				assert.Contains(t, res.Content[0].(*mcp.TextContent).Text, `"url":"`+root+`/container/abc123"`)
+			})
+		}
+	}
 }

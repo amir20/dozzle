@@ -456,7 +456,7 @@ func createRouter(h *handler) *chi.Mux {
 				// MCP (Model Context Protocol) endpoint
 				if h.config.EnableMCP && mcpOAuth == nil {
 					mcpServer := dozzle_mcp.NewServer(h.hostService, h.config.Labels, h.config.Version)
-					r.Mount("/mcp", mcpServer.Handler())
+					r.Mount("/mcp", mcpServer.Handler(basePrefix(h.config.Base)))
 				}
 
 				// What the consent page asks and answers.
@@ -471,7 +471,7 @@ func createRouter(h *handler) *chi.Mux {
 			// client needs to start signing in.
 			if mcpOAuth != nil {
 				mcpServer := dozzle_mcp.NewServer(h.hostService, h.config.Labels, h.config.Version)
-				r.With(mcpoauth.CORS, mcpOAuth.Middleware).Mount("/mcp", mcpServer.Handler())
+				r.With(mcpoauth.CORS, mcpOAuth.Middleware).Mount("/mcp", mcpServer.Handler(basePrefix(h.config.Base)))
 
 				// Public: they are how an MCP client gets a token in the first place.
 				r.With(mcpoauth.CORS).Post("/oauth/register", mcpOAuth.Register)

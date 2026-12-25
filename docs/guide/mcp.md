@@ -50,6 +50,16 @@ The log and stats tools take a container ID, short ID or name in `container_id`,
 
 Both log tools read the last 5 minutes by default. `since_minutes` changes that, or pass `start` and `end` (RFC 3339) for a fixed window. `level` keeps entries at or above a level (for example `warn`), and `limit` returns only the newest N entries. Answers are capped at 1 MB. When an answer is cut, the newest entries are kept and a note says how many were left out. ANSI colour codes are stripped from messages.
 
+An assistant can link you to the exact line it is talking about. Each log entry has an `id`, and an answer with entries carries one link pattern for all of them:
+
+```
+https://dozzle.example.com/container/abc123def456/time/{timestamp}?logId={id}
+```
+
+With the entry's own `timestamp` and `id` filled in, it opens Dozzle on that line. `list_containers` also returns a `url` for each container.
+
+Links use the address the MCP client connects to, including the base path. Behind a reverse proxy, forward `Host` (or `X-Forwarded-Host`) and `X-Forwarded-Proto`. If the client connects to an address your browser can't reach, such as `http://dozzle:8080` inside a Docker network, the links point there too.
+
 ## Configuring MCP Clients
 
 ### VS Code (GitHub Copilot / Copilot Chat)
