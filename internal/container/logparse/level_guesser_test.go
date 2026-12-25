@@ -372,6 +372,7 @@ func TestGuessLogLevel(t *testing.T) {
 		{"gyp ERR! build error", "error"},
 		{"npm WARN deprecated x@1", "warn"},
 		{"STDERR! nothing to see", "unknown"},
+		{"the worker got ERR! from upstream", "unknown"},
 		{"PANIC! at the disk", "unknown"},
 		{"PANIC\tdisk full", "fatal"},
 		{"- LOG-1234 closed", "unknown"},

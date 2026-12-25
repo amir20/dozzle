@@ -298,7 +298,7 @@ func (w levelWord) read() (string, levelPlace) {
 			return level, inHeader
 		}
 		return "", notLevel
-	case word == "ERR" && after == '!': // "npm ERR! code ELIFECYCLE", "gyp ERR! build error"
+	case word == "ERR" && after == '!' && w.words <= 1: // "npm ERR! code ELIFECYCLE", right after the tool name
 		return level, inHeader
 	case upper && (w.end < len(w.s) || previous == ':') && strings.IndexByte(" \t:|[", after) >= 0: // not "log level set to ERROR"
 		return level, inHeader
