@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"regexp"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -122,6 +123,9 @@ const maxBracketBytes = 256
 // are ambiguous.
 func guessFromString(value string) string {
 	s := container.StripANSI(value)
+	if level := telegrafLevel(s); level != "" {
+		return level
+	}
 	if stamp := timestampRegex.FindStringIndex(s); stamp != nil {
 		s = s[stamp[1]:]
 	}
@@ -179,6 +183,21 @@ func guessFromString(value string) string {
 		}
 	}
 	return cmp.Or(message, tagged, "unknown")
+}
+
+// telegrafLevel returns the level of a Telegraf line, or "" when it is not one. The
+// level is a letter and "!" right after an RFC 3339 time:
+//
+//	2022-02-26T23:03:30Z E! [inputs.ping] Error in plugin: ping6: illegal option -- x
+func telegrafLevel(s string) string {
+	stamp, rest, _ := strings.Cut(s[:min(len(s), 40)], " ")
+	if len(rest) < 3 || rest[1:3] != "! " || strings.IndexByte("EWIDT", rest[0]) < 0 {
+		return ""
+	}
+	if _, err := time.Parse(time.RFC3339, stamp); err != nil {
+		return ""
+	}
+	return singleLetterToLevel[rest[0]]
 }
 
 // redisLevel returns the level of a Redis or Valkey line, or "" when the line

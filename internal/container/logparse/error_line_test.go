@@ -52,6 +52,8 @@ var errorLineCorpus = []string{
 	`{"severityNumber":21,"body":"otel fatal number"}`,
 	`{"@l":"Error","@m":"serilog compact"}`,
 	"level=error msg=logfmt",
+	`2026-10-02T15:04:12Z E! [outputs.http] received status code: 400. body: {"message":"bad"}`,
+	"2022-02-26T23:03:30Z E! [inputs.ping] host 2001:db8::1: ping6: illegal option -- x",
 	`[safeline-tengine] level=ERROR msg="exec cmd failed" module=client`,
 	`grafana_1   | t=2019-04-16T08:08:32+0000 lvl=eror msg="Server shutdown" logger=server`,
 	"\x1b[31mERROR\x1b[0m colored",
