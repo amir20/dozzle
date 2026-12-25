@@ -62,6 +62,7 @@ var errorLineCorpus = []string{
 	"2026.12.24 07:00:00.123456 [ 1 ] {} <Information> Application: starting up",
 	"2026-12-25 00:30:00,124 ERRO unable to clear log directory",
 	"2026-12-25 00:30:00,128 DEBG 'listener_00' stderr output:",
+	"npm ERR! code ELIFECYCLE",
 	"ERRO[0000] failed to start listener",
 	"FATA[0001] cannot open database",
 	"2026-10-08 19:37:00.681 UTC [61] PANIC:  could not write to file",
