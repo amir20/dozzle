@@ -203,3 +203,50 @@ func TestRead_reopenDoesNotRepeatALineThatEndedLate(t *testing.T) {
 	assert.Equal(t, []string{t2 + "ERROR db down\n", t1 + "long start, long end\n"}, messages)
 	assert.Equal(t, []string{"2020-05-13T18:55:37.2Z", "2020-05-13T18:55:37.2Z", "2020-05-13T18:55:37.2Z"}, since)
 }
+
+func TestCopyLines(t *testing.T) {
+	const stamp = "2020-05-13T18:55:37.772853839Z "
+	const later = "2020-05-13T18:56:00.000000000Z "
+	huge := strings.Repeat("a", container.MaxLogLineBytes)
+	for _, test := range []struct {
+		name   string
+		frames []string // the first byte is the stream
+		want   string
+	}{
+		{"whole lines", []string{"1" + stamp + "one\n", "2" + stamp + "two\n"}, stamp + "one\n" + stamp + "two\n"},
+		{"a line in two frames", []string{"1" + stamp + `{"a":`, "1" + stamp + "1}\n"}, stamp + `{"a":1}` + "\n"},
+		{
+			"the other stream between two frames",
+			[]string{"1" + stamp + `{"a":`, "2" + stamp + "ERROR\n", "1" + stamp + "1}\n"},
+			stamp + "ERROR\n" + stamp + `{"a":1}` + "\n",
+		},
+		{"no newline at the end", []string{"1" + stamp + "one\n", "1" + stamp + "two"}, stamp + "one\n" + stamp + "two"},
+		{
+			"started again after an exit without a newline",
+			[]string{"1" + stamp + "bye", "1" + later + "hello\n"},
+			stamp + "bye" + later + "hello\n",
+		},
+		{"longer than the cap", []string{"1" + stamp + huge, "1" + stamp + huge, "1" + stamp + "end\n"}, stamp + huge + huge + "end\n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			in, out := &bytes.Buffer{}, &strings.Builder{}
+			for _, frame := range test.frames {
+				writeFrame(in, frame[0]-'0', frame[1:])
+			}
+			assert.NoError(t, NewLogReader(in, false).copyLines(out))
+			assert.True(t, test.want == out.String(), "got %d bytes, want %d", out.Len(), len(test.want))
+		})
+	}
+}
+
+func TestCopyLines_daemonErrorIsNotALogLine(t *testing.T) {
+	const stamp = "2020-05-13T18:55:37.772853839Z "
+	in, out := &bytes.Buffer{}, &strings.Builder{}
+	writeFrame(in, 1, stamp+"one\n")
+	writeFrame(in, 1, stamp+"cut ")
+	writeFrame(in, 3, "Error grabbing logs: unexpected EOF\n")
+
+	err := NewLogReader(in, false).copyLines(out)
+	assert.ErrorContains(t, err, "Error grabbing logs: unexpected EOF")
+	assert.Equal(t, stamp+"one\n"+stamp+"cut ", out.String())
+}
