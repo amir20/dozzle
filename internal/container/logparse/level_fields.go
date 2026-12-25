@@ -46,6 +46,9 @@ func guessLogLevel(logEvent *container.LogEvent) string {
 					return normalizeLogLevel(trimSlogOffset(s))
 				}
 				if n, ok := v.(float64); ok && key == "level" {
+					if _, isGELF := value.Get("short_message"); isGELF && syslogLevel(n) != "" {
+						return syslogLevel(n)
+					}
 					if level, ok := numericLevels[n]; ok {
 						return level
 					}
@@ -112,6 +115,27 @@ var numericLevels = map[float64]string{
 	500: "fatal", // critical
 	550: "fatal", // alert
 	600: "fatal", // emergency
+}
+
+// syslogLevel maps a syslog severity, which GELF writes as its numeric level:
+//
+//	{"version":"1.1","host":"example.org","short_message":"x","level":3}
+//
+// See https://go2docs.graylog.org/current/getting_in_log_data/gelf_format.html
+func syslogLevel(n float64) string {
+	switch n {
+	case 0, 1, 2:
+		return "fatal"
+	case 3:
+		return "error"
+	case 4:
+		return "warn"
+	case 5, 6:
+		return "info"
+	case 7:
+		return "debug"
+	}
+	return ""
 }
 
 // otelSeverityLevel maps an OpenTelemetry severityNumber to a canonical level.

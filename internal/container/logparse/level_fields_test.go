@@ -199,6 +199,15 @@ func TestGuessLevelKeys(t *testing.T) {
 		// The established keys keep their priority.
 		{`{"LogLevel":"Error","level":"info"}`, "info"},
 		{`{"Level":"5","player":"x"}`, "unknown"},
+		// GELF: the level is a syslog severity.
+		{`{"version":"1.1","host":"example.org","short_message":"A short message","level":1,"_some_info":"foo"}`, "fatal"},
+		{`{"version":"1.1","host":"foo","short_message":"x","level":3}`, "error"},
+		{`{"version":"1.1","host":"host","short_message":"A Message","timestamp":1490637666,"level":4}`, "warn"},
+		{`{"version":"1.1","host":"foo","timestamp":1771349856.12,"level":6,"short_message":"error: x"}`, "info"},
+		{`{"version":"1.1","host":"foo","short_message":"x","level":7}`, "debug"},
+		{`{"version":"1.1","host":"example.org","short_message":"A short message","level":"DEBUG"}`, "debug"},
+		{`{"version":"1.1","host":"foo","short_message":"x","level":50}`, "error"},
+		{`{"level":3,"msg":"not gelf"}`, "unknown"},
 		// slog levels between the named ones.
 		{`{"level":"DEBUG-4","msg":"x"}`, "debug"},
 		{`{"level":"ERROR+4","msg":"x"}`, "error"},
