@@ -41,6 +41,10 @@ var upperOnlyLevels = map[string]string{"LOG": "info", "PANIC": "fatal", "ERRO":
 // is a token.
 var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal", "ftl": "fatal", "pnc": "fatal", "trc": "trace"}
 
+// fieldOnlyLevels are the winston (npm) levels that are ordinary words in text,
+// so they only count as a level field.
+var fieldOnlyLevels = map[string]string{"http": "info", "silly": "trace"}
+
 // klogPrefix matches the Kubernetes klog/glog header, where the single-letter
 // level is glued straight onto the timestamp with no separator, e.g.
 //

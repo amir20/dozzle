@@ -218,3 +218,15 @@ func TestGuessLevelKeys(t *testing.T) {
 		})
 	}
 }
+
+func TestNormalizeWinstonNpmLevels(t *testing.T) {
+	assert.Equal(t, "info", normalizeLogLevel("http"))
+	assert.Equal(t, "trace", normalizeLogLevel("silly"))
+	assert.Equal(t, "unknown", guessFromString("http server is silly"))
+
+	data, ok := parsePrefixedJSON(`http {"port":80}`, 0)
+	if ok {
+		level, _ := data.Get("level")
+		assert.NotEqual(t, "info", level)
+	}
+}

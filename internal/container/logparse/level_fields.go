@@ -236,6 +236,9 @@ func normalizeLogLevel(level string) string {
 	if canonical, ok := taggedOnlyLevels[level]; ok {
 		return canonical
 	}
+	if canonical, ok := fieldOnlyLevels[level]; ok {
+		return canonical
+	}
 	if _, ok := SupportedLogLevels[level]; ok {
 		return level
 	}
