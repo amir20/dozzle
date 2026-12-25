@@ -715,6 +715,18 @@ func (d *Client) ContainerLogs(ctx context.Context, id string, since time.Time, 
 	return reader, nil
 }
 
+// FollowLogs follows a container's log from since on. Unlike ContainerLogs it has no
+// limit on the lines already written, so a stream opened again skips none.
+func (d *Client) FollowLogs(ctx context.Context, id string, since time.Time, stdType container.StdType) (io.ReadCloser, error) {
+	return d.cli.ContainerLogs(ctx, id, client.ContainerLogsOptions{
+		ShowStdout: stdType&container.STDOUT != 0,
+		ShowStderr: stdType&container.STDERR != 0,
+		Follow:     true,
+		Timestamps: true,
+		Since:      since.Format(time.RFC3339Nano),
+	})
+}
+
 func (d *Client) ContainerEvents(ctx context.Context, messages chan<- container.ContainerEvent) error {
 	eventsResult := d.cli.Events(ctx, client.EventsListOptions{})
 	dockerMessages := eventsResult.Messages

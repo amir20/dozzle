@@ -110,10 +110,8 @@ func (k *Service) RawLogs(ctx context.Context, container container.Container, fr
 	return k.client.ContainerLogsBetweenDates(ctx, container.ID, from, to, stdTypes)
 }
 
-// reopenWait is how long a container has to still be running after its log stream ends
-// before the stream counts as dropped. A container that exited can read as running
-// until the kubelet reports it.
-var reopenWait = 3 * time.Second
+// reopenWait is a variable so tests can shorten it.
+var reopenWait = container.ReopenWait
 
 // StreamLogs follows one run of a container. The API server and the kubelet both drop
 // a follow now and then while the container runs on, and nothing would announce it
@@ -127,59 +125,30 @@ func (k *Service) StreamLogs(ctx context.Context, c container.Container, from ti
 	if err != nil {
 		return err
 	}
+	reopener := container.LogReopener{
+		Container: c,
+		Wait:      reopenWait,
+		Stored:    func(ctx context.Context) (container.Container, error) { return k.store.FindContainer(ctx, c.ID, nil) },
+		Current:   func(ctx context.Context) (container.Container, error) { return k.client.FindContainer(ctx, c.ID) },
+		Open: func(ctx context.Context, last time.Time) (io.ReadCloser, error) {
+			if last.IsZero() {
+				return k.client.ContainerLogs(ctx, c.ID, from, stdTypes)
+			}
+			return k.client.followLogs(ctx, c.ID, last, nil)
+		},
+	}
+	reopener.Opened()
 	logs := NewLogReader(reader)
-	wait, reached, opened := reopenWait, time.Time{}, time.Now()
 	logs.reopen = func(last time.Time) io.Reader {
 		reader.Close()
-		// A stream that ends at once with nothing new backs off like one that won't open.
-		// One that was only quiet does not: a crash during the wait loses its last lines.
-		if last.After(reached) || time.Since(opened) > time.Minute {
-			wait, reached = reopenWait, last
+		next := reopener.Reopen(ctx, last)
+		if next == nil {
+			return nil // not a nil ReadCloser in a non-nil Reader
 		}
-		for k.stillRunning(ctx, c, wait) {
-			wait = container.NextBackoff(wait, 30*time.Second)
-			// Asked for directly: after an outage the store can still show the old run,
-			// and the logs would be the next one's.
-			now, err := k.client.FindContainer(ctx, c.ID)
-			if err == nil && !sameRun(now, c) {
-				return nil
-			}
-			if err == nil {
-				if last.IsZero() {
-					reader, err = k.client.ContainerLogs(ctx, c.ID, from, stdTypes)
-				} else {
-					reader, err = k.client.followLogs(ctx, c.ID, last, nil)
-				}
-			}
-			if err == nil {
-				opened = time.Now()
-				return reader
-			}
-			log.Debug().Err(err).Str("container", c.Name).Msg("could not reopen log stream, retrying")
-		}
-		return nil
+		reader = next
+		return reader
 	}
 	return follow(ctx, logs, c, events)
-}
-
-func sameRun(now, c container.Container) bool {
-	return now.State == "running" && now.StartedAt.Equal(c.StartedAt)
-}
-
-// stillRunning waits out wait and reports whether c is on the same run all along.
-func (k *Service) stillRunning(ctx context.Context, c container.Container, wait time.Duration) bool {
-	for deadline := time.Now().Add(wait); ; {
-		now, err := k.store.FindContainer(ctx, c.ID, nil)
-		if err != nil || !sameRun(now, c) {
-			return false
-		}
-		if !time.Now().Before(deadline) {
-			return true
-		}
-		if !container.SleepOrDone(ctx, min(500*time.Millisecond, wait)) {
-			return false
-		}
-	}
 }
 
 func follow(ctx context.Context, k8sReader *LogReader, c container.Container, events chan<- *container.LogEvent) error {

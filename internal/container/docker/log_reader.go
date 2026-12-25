@@ -7,6 +7,7 @@ import (
 	"io"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/amir20/dozzle/internal/container"
 )
@@ -22,6 +23,14 @@ type LogReader struct {
 	reader *bufio.Reader
 	tty    bool
 	pool   *sync.Pool
+	// reopen returns the stream to go on with after this one ended, given the time of
+	// the last whole line, or nil when the log is over. Nil never reopens.
+	reopen func(last time.Time) io.Reader
+	// after drops lines up to and including this time in a reopened stream, because
+	// the daemon's since includes the line written at that time.
+	after time.Time
+	// last is when the newest whole line was written.
+	last time.Time
 }
 
 func NewLogReader(r io.Reader, tty bool) *LogReader {
@@ -37,6 +46,32 @@ func NewLogReader(r io.Reader, tty bool) *LogReader {
 }
 
 func (d *LogReader) Read() (string, container.StdType, error) {
+	for {
+		message, std, err := d.readLine()
+		if err != nil {
+			if d.reopen != nil {
+				if next := d.reopen(d.last); next != nil {
+					// A line cut short by the drop comes again, whole.
+					d.reader, d.after = bufio.NewReader(next), d.last
+					continue
+				}
+			}
+			return message, std, err
+		}
+		stamp, _, _ := strings.Cut(message, " ")
+		at, err := time.Parse(time.RFC3339Nano, stamp)
+		// Without a time it is an error from the daemon, not a line of the log.
+		if !d.after.IsZero() && (err != nil || !at.After(d.after)) {
+			continue
+		}
+		if err == nil {
+			d.last, d.after = at, time.Time{}
+		}
+		return message, std, nil
+	}
+}
+
+func (d *LogReader) readLine() (string, container.StdType, error) {
 	message, stdType, err := d.readEvent()
 
 	var std container.StdType
