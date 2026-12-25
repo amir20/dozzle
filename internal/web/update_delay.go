@@ -26,6 +26,11 @@ func loadUpdateDelay(setup SetupConfig) int {
 	file, err := config.Load(setupConfigPath)
 	if err != nil {
 		log.Warn().Err(err).Msg("auto update: could not read the delay from dozzle.yml")
+		if setup.AutoUpdateDelay == nil && updateDelayFrom(setup, file) == 0 {
+			// The file may say to wait, and a value that does not parse reads as 0.
+			// Installing what is held back is the worse mistake.
+			return config.MaxAutoUpdateDelay
+		}
 	}
 	return updateDelayFrom(setup, file)
 }

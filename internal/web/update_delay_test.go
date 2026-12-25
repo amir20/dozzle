@@ -66,6 +66,33 @@ func TestUpdateDelay_DozzleWaitsToo(t *testing.T) {
 	}
 }
 
+// A file nobody can read may say to wait, so it must not let held updates through.
+func TestUpdateDelay_BrokenFileKeepsWaiting(t *testing.T) {
+	zero, daily, three := 0, "daily", "03:00"
+	for name, tc := range map[string]struct {
+		yaml  string
+		env   *int
+		waits bool
+	}{
+		"bad delay":          {yaml: "autoUpdateDelay: 3 days\n", waits: true},
+		"bad syntax":         {yaml: "autoUpdateDelay: 3\n\t: [", waits: true},
+		"env var still wins": {yaml: "autoUpdateDelay: 3 days\n", env: &zero},
+		"no delay set":       {yaml: "enableActions: true\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			setupTestEnv(t, true)
+			rec := stubAutoUpdate(t, imagecheck.StatusUpdateAvailable)
+			require.NoError(t, os.WriteFile(setupConfigPath, []byte(tc.yaml), 0644))
+			setup := serverActions
+			setup.Setup.LockedAutoUpdate, setup.Setup.AutoUpdateMode, setup.Setup.AutoUpdateTime = true, &daily, &three
+			setup.Setup.AutoUpdateDelay = tc.env
+			newTestScheduler(setup).tick(context.Background(), at(14, "03:00"))
+			_, starts := rec.counts()
+			assert.Equal(t, tc.waits, starts == 0)
+		})
+	}
+}
+
 // Off must stay exactly what it was: nothing waits and nothing is written.
 func TestUpdateDelay_OffWritesNothing(t *testing.T) {
 	setupTestEnv(t, true)
