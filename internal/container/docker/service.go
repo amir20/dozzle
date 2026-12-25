@@ -36,6 +36,7 @@ type UpdateClient interface {
 	NetworkDependents(ctx context.Context, id string, name string) ([]string, error)
 	container.ServiceUpdater
 	ContainerLogsTail(ctx context.Context, id string, lines int) (io.ReadCloser, error)
+	FollowLogs(ctx context.Context, id string, since time.Time, stdType container.StdType) (io.ReadCloser, error)
 	// SwapAPI is the engine client UpdateContainer swaps containers, and
 	// cleans up images, with.
 	SwapAPI() swap.API
@@ -157,13 +158,45 @@ func (d *Service) LogHistogram(ctx context.Context, c container.Container, from 
 	})
 }
 
+// reopenWait is a variable so tests can shorten it.
+var reopenWait = container.ReopenWait
+
+// StreamLogs follows one run of a container. A follow can end while the container runs
+// on: a socket proxy cuts one that was quiet for some minutes, and a daemon restart with
+// live-restore ends them all. Nothing would announce the container again, so log alerts
+// stayed silent until its next restart. The stream is opened again from its last line.
 func (d *Service) StreamLogs(ctx context.Context, c container.Container, from time.Time, stdTypes container.StdType, events chan<- *container.LogEvent) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel() // closes the open stream
+
 	reader, err := d.client.ContainerLogs(ctx, c.ID, from, stdTypes)
 	if err != nil {
 		return err
 	}
 
+	reopener := container.LogReopener{
+		Container: c,
+		Wait:      reopenWait,
+		Stored:    func(ctx context.Context) (container.Container, error) { return d.store.FindContainer(ctx, c.ID, nil) },
+		Current:   func(ctx context.Context) (container.Container, error) { return d.client.FindContainer(ctx, c.ID) },
+		Open: func(ctx context.Context, last time.Time) (io.ReadCloser, error) {
+			if last.IsZero() {
+				last = from
+			}
+			return d.client.FollowLogs(ctx, c.ID, last, stdTypes)
+		},
+	}
+	reopener.Opened()
 	dockerReader := NewLogReader(reader, c.Tty)
+	dockerReader.reopen = func(last time.Time) io.Reader {
+		reader.Close()
+		next := reopener.Reopen(ctx, last)
+		if next == nil {
+			return nil // not a nil ReadCloser in a non-nil Reader
+		}
+		reader = next
+		return reader
+	}
 	g := logparse.NewEventGenerator(ctx, dockerReader, c)
 	for event := range g.Events {
 		select {

@@ -116,6 +116,11 @@ func (m *MockedClient) ContainerLogsBetweenDates(ctx context.Context, id string,
 	return args.Get(0).(io.ReadCloser), args.Error(1)
 }
 
+func (m *MockedClient) FollowLogs(ctx context.Context, id string, since time.Time, stdType container.StdType) (io.ReadCloser, error) {
+	args := m.Called(ctx, id, since, stdType)
+	return args.Get(0).(io.ReadCloser), args.Error(1)
+}
+
 func (m *MockedClient) ContainerLogsTail(ctx context.Context, id string, lines int) (io.ReadCloser, error) {
 	args := m.Called(ctx, id, lines)
 	return args.Get(0).(io.ReadCloser), args.Error(1)
