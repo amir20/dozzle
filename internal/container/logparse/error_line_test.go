@@ -50,6 +50,8 @@ var errorLineCorpus = []string{
 	`{"severityNumber":21,"body":"otel fatal number"}`,
 	`{"@l":"Error","@m":"serilog compact"}`,
 	"level=error msg=logfmt",
+	`[safeline-tengine] level=ERROR msg="exec cmd failed" module=client`,
+	`grafana_1   | t=2019-04-16T08:08:32+0000 lvl=eror msg="Server shutdown" logger=server`,
 	"\x1b[31mERROR\x1b[0m colored",
 	"[\x1b[31mE\x1b[0m] colored letter",
 	"\x1b[31mE0806 14:55:55.980915       1 fsHandler.go:121] colored klog",
