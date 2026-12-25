@@ -32,7 +32,7 @@ var aliasToCanonical = map[string]string{}
 // "PANIC" is Postgres's worst level, but a Go "recovered from panic: ... error:"
 // is an error, not two levels. The rest are the four-letter codes of supervisord
 // and logrus.
-var upperOnlyLevels = map[string]string{"LOG": "info", "PANIC": "fatal", "ERRO": "error", "DEBG": "debug", "DEBU": "debug", "TRAC": "trace", "FATA": "fatal", "PANI": "fatal"}
+var upperOnlyLevels = map[string]string{"LOG": "info", "PANIC": "fatal", "ERRO": "error", "DEBG": "debug", "DEBU": "debug", "TRAC": "trace", "BLAT": "trace", "FATA": "fatal", "PANI": "fatal"}
 
 // taggedOnlyLevels are the syslog severities above critical that are also
 // everyday words. They only count as a level field ("severity":"ALERT"), as a

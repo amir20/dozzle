@@ -120,17 +120,17 @@ func (d *Service) RawLogs(ctx context.Context, container container.Container, fr
 	in, out := io.Pipe()
 
 	go func() {
+		var err error
 		if container.Tty {
-			if _, err := io.Copy(out, reader); err != nil {
-				log.Error().Err(err).Msgf("error copying logs for container %s", container.ID)
-			}
+			_, err = io.Copy(out, reader)
 		} else {
-			if err := NewLogReader(reader, false).copyLines(out); err != nil {
-				log.Error().Err(err).Msgf("error copying logs for container %s", container.ID)
-			}
+			err = NewLogReader(reader, false).copyLines(out)
 		}
-
-		out.Close()
+		if err != nil {
+			log.Error().Err(err).Msgf("error copying logs for container %s", container.ID)
+		}
+		// The reader sees the error, so a log cut short does not pass for a whole one.
+		out.CloseWithError(err)
 	}()
 
 	return in, nil

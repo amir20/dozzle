@@ -103,6 +103,7 @@ func TestGuessLogLevel(t *testing.T) {
 		{"2026-12-25 00:30:00,127 INFO spawned: 'listener_00' with pid 27349, retrying after error: timeout", "info"},
 		{"2026-12-25 00:30:00,128 DEBG 'listener_00' stderr output:", "debug"},
 		{"2026-12-25 00:30:00,129 TRAC XML-RPC request received", "trace"},
+		{"2026-12-25 00:30:00,130 BLAT read event caused by <POutputDispatcher>", "trace"},
 		// The codes only count in upper case: "erro" is Portuguese for an error.
 		{"erro de conexao com o banco de dados", "unknown"},
 		// logrus cuts levels to four letters on a TTY and glues on the elapsed
