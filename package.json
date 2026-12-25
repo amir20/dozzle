@@ -67,12 +67,12 @@
     "unplugin-auto-import": "^21.1.0",
     "unplugin-icons": "^24.0.1",
     "unplugin-vue-components": "^32.1.0",
-    "vite": "8.4.5",
+    "vite": "8.4.6",
     "vite-plugin-vue-layouts-next": "^3.3.3",
     "vite-svg-loader": "^5.1.3",
     "vitepress": "1.6.4",
     "vue": "^3.5.48",
-    "vue-i18n": "^11.5.3",
+    "vue-i18n": "^11.6.0",
     "vue-router": "^5.7.6"
   },
   "devDependencies": {
