@@ -1,7 +1,7 @@
 ---
 title: Speicherbelegung der Container
 description: Wie Dozzle den Speicherplatz jedes Docker-Containers und seiner Volumes misst, was nicht mitgezählt wird, und wie du ungenutzte Images, Volumes und Build-Cache aufräumst.
-sourceHash: dd95aa723895
+sourceHash: c752f7a4fa99
 ---
 
 # Speicherbelegung der Container
@@ -74,7 +74,7 @@ autoPruneKinds:
   containers: true
 ```
 
-Eine Art, die in `autoPruneKinds` fehlt, bleibt an. Setze sie auf `false`, um sie vom Aufräumen auszunehmen.
+Eine Art, die in `autoPruneKinds` fehlt, bleibt an. Setze sie auf `false`, um sie vom Aufräumen auszunehmen. Steht dort ein Name, den Dozzle nicht kennt, etwa `container`, löscht der Zeitplan nichts, bis du ihn korrigierst.
 
 Der Zeitplan läuft nur im Server-Modus und wartet zuerst, bis ein laufendes Container-Update fertig ist. Mit `DOZZLE_AUTO_CLEANUP` oder `DOZZLE_AUTO_CLEANUP_TIME` legst du Modus und Uhrzeit fest; das Popover zeigt sie nur noch an, einschließlich der Arten, die gelöscht werden. Ändere die Arten über `autoPruneKinds` in `dozzle.yml`.
 

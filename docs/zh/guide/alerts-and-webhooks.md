@@ -1,7 +1,7 @@
 ---
 title: 警报
 description: 为 Docker 容器日志、CPU 和内存指标以及生命周期事件设置 Dozzle 警报，并发送到 webhook、Slack、Discord 或 ntfy。
-sourceHash: 39cab65351ba
+sourceHash: fc1835f471a8
 ---
 
 # 警报
@@ -300,7 +300,7 @@ Metric:    any(mounts, .destination == "/var/lib/postgresql/data" && .availableB
 | `attributes` | 映射   | 来自 Docker 的事件属性（随事件类型不同而不同） |
 | `timestamp`  | 时间   | 事件发生的时间                                 |
 
-常见的 Docker 事件名称有 `start`、`stop`、`die`、`kill`、`oom`、`restart`、`destroy` 和 `health_status`。
+常见的 Docker 事件名称有 `start`、`stop`、`die`、`kill`、`oom`、`restart`、`destroy` 和 `health_status`。更新或重新创建容器时会删除旧容器，因此这时也会触发 `destroy`，而且名称往往是临时的，例如 `web-dozzle-old-<id>`。
 
 对于 `health_status` 事件，Dozzle 会把当前状态放在 `attributes["healthStatus"]` 中（`healthy` 或 `unhealthy`）。
 

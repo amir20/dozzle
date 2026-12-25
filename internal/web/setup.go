@@ -544,7 +544,7 @@ func (h *handler) updateSetupConfig(w http.ResponseWriter, r *http.Request) {
 				c.AutoPrune = &mode
 				c.AutoPruneTime = &at
 				if req.AutoPrune.Kinds != nil {
-					c.AutoPruneKinds = (*config.AutoPruneKinds)(req.AutoPrune.Kinds)
+					c.AutoPruneKinds = &config.AutoPruneKinds{PruneOptions: *req.AutoPrune.Kinds}
 				}
 			}
 			if req.EnableActions != nil {

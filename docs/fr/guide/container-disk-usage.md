@@ -1,7 +1,7 @@
 ---
 title: Utilisation du disque par conteneur
 description: Comment Dozzle mesure l'espace disque de chaque conteneur Docker et de ses volumes, ce qui n'est pas compté, et comment supprimer les images, volumes et caches de build inutilisés.
-sourceHash: dd95aa723895
+sourceHash: c752f7a4fa99
 ---
 
 # Utilisation du disque par conteneur
@@ -74,7 +74,7 @@ autoPruneKinds:
   containers: true
 ```
 
-Un type absent de `autoPruneKinds` reste activé. Mettez-le à `false` pour l'exclure du nettoyage.
+Un type absent de `autoPruneKinds` reste activé. Mettez-le à `false` pour l'exclure du nettoyage. Si un nom est inconnu de Dozzle, comme `container`, la planification ne supprime rien tant que vous ne l'avez pas corrigé.
 
 La planification ne tourne qu'en mode serveur, et attend d'abord la fin de toute mise à jour de conteneur en cours. Définir `DOZZLE_AUTO_CLEANUP` ou `DOZZLE_AUTO_CLEANUP_TIME` fixe le mode et l'heure dans l'interface ; la fenêtre les affiche en lecture seule, y compris les types supprimés. Modifiez les types dans `autoPruneKinds` de `dozzle.yml`.
 

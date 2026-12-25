@@ -16,6 +16,7 @@ import (
 
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/utils"
+	"github.com/rs/zerolog/log"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -76,23 +77,33 @@ var defaultAutoPruneKinds = container.PruneOptions{Images: true, Containers: tru
 
 // AutoPruneKinds is container.PruneOptions with a kind left out of dozzle.yml
 // read as its default, so turning one off does not turn off the rest.
-type AutoPruneKinds container.PruneOptions
+type AutoPruneKinds struct {
+	container.PruneOptions `yaml:",inline"`
+	// Unknown holds names that are no kind, so that saving another setting keeps them.
+	Unknown map[string]any `yaml:",inline"`
+}
 
 func (k *AutoPruneKinds) UnmarshalYAML(node *yaml.Node) error {
-	opts := defaultAutoPruneKinds
-	if err := node.Decode(&opts); err != nil {
+	type plain AutoPruneKinds // without this method
+	kinds := plain{PruneOptions: defaultAutoPruneKinds}
+	if err := node.Decode(&kinds); err != nil {
 		return err
 	}
-	*k = AutoPruneKinds(opts)
+	*k = AutoPruneKinds(kinds)
 	return nil
 }
 
 // ScheduledAutoPruneKinds is what a scheduled clean up deletes, or the default.
-// Volumes are never part of a schedule.
+// Volumes are never part of a schedule. With a name it does not know it is nothing: a
+// typo like "container: false" would delete what it was meant to keep.
 func (f File) ScheduledAutoPruneKinds() container.PruneOptions {
 	opts := defaultAutoPruneKinds
 	if f.AutoPruneKinds != nil {
-		opts = container.PruneOptions(*f.AutoPruneKinds)
+		if len(f.AutoPruneKinds.Unknown) > 0 {
+			log.Warn().Interface("unknown", f.AutoPruneKinds.Unknown).Msg("unknown name in autoPruneKinds in dozzle.yml, the scheduled clean up deletes nothing until it is fixed")
+			return container.PruneOptions{}
+		}
+		opts = f.AutoPruneKinds.PruneOptions
 	}
 	opts.Volumes = false
 	return opts

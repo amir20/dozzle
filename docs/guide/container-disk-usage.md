@@ -73,7 +73,7 @@ autoPruneKinds:
   containers: true
 ```
 
-A kind you leave out of `autoPruneKinds` stays on. Set it to `false` to keep it out of the clean up.
+A kind you leave out of `autoPruneKinds` stays on. Set it to `false` to keep it out of the clean up. If a name in the list is not one Dozzle knows, such as `container`, the schedule deletes nothing until you fix it.
 
 The schedule runs in server mode only, and waits for any container update in progress to finish first. Setting `DOZZLE_AUTO_CLEANUP` or `DOZZLE_AUTO_CLEANUP_TIME` fixes the schedule, and the popover then only shows it, along with the kinds it deletes. Change the kinds with `autoPruneKinds` in `dozzle.yml` instead.
 
