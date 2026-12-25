@@ -90,7 +90,7 @@ func (k *Service) LogsBetweenDates(ctx context.Context, c container.Container, f
 	}
 
 	k8sReader := NewLogReader(reader)
-	g := logparse.NewEventGenerator(ctx, k8sReader, c)
+	g := logparse.NewEventGeneratorSince(ctx, k8sReader, c, from)
 	return g.Events, nil
 }
 
