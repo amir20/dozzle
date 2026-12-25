@@ -397,6 +397,23 @@ describe("<ContainerEventSource />", () => {
     wrapper.unmount();
   });
 
+  test("keeps the digits of a large integer in a search's backfill", async () => {
+    const wrapper = createLogEventSource({ searchFilter: "line" });
+    await vi.advanceTimersByTimeAsync(1000);
+    const url = Object.keys(sources).find((k) => k.includes("filter=line"))!;
+    sources[url].emitOpen();
+    sources[url].emit("logs-backfill", {
+      data: '[{"t":"complex","ts":1560336942459,"id":1,"c":"abc","m":{"order_id":1872934567890123457}}]',
+    });
+    await vi.advanceTimersByTimeAsync(1100);
+
+    // @ts-ignore
+    expect(wrapper.vm.messages.at(-1).message.order_id).toBe(1872934567890123457n);
+    search.searchQueryFilter.value = "";
+    search.showSearch.value = false;
+    wrapper.unmount();
+  });
+
   test("puts a search's backfill below the load-more row, in time order", async () => {
     const wrapper = createLogEventSource({ searchFilter: "line" });
     await vi.advanceTimersByTimeAsync(1000);

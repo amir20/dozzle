@@ -1,6 +1,9 @@
+/** @vitest-environment jsdom */
+import { createPinia, setActivePinia } from "pinia";
 import { describe, expect, test, vi } from "vitest";
 
-import { alertTargetFor } from "./alertForm";
+import { Container } from "@/models/Container";
+import { alertTargetFor, useAlertForm } from "./alertForm";
 
 vi.mock("@/stores/config", () => ({
   __esModule: true,
@@ -45,5 +48,32 @@ describe("alertTargetFor", () => {
       name: "nginx",
       expression: 'name contains "nginx"',
     });
+  });
+});
+
+describe("useAlertForm", () => {
+  test("previews a large integer as logged and leaves container numbers as numbers", async () => {
+    const body =
+      '{"matchedContainers":[{"id":"a","name":"web","labels":{},"stats":[],"memoryLimit":9223372036854771712}],' +
+      '"matchedLogs":[{"ts":1,"m":{"order_id":1872934567890123457}}]}';
+    vi.stubGlobal("fetch", async () => new Response(body));
+    vi.stubGlobal(
+      "EventSource",
+      class {
+        addEventListener() {}
+      },
+    );
+    setActivePinia(createPinia());
+    vi.spyOn(Container, "fromJSON").mockImplementation((c) => c as unknown as Container);
+    const form = useAlertForm({ close: () => {} } as Parameters<typeof useAlertForm>[0]);
+    form.containerExpression.value = "true";
+
+    const { data } = await form.validatePreview();
+    expect(form.containerResult.value?.error).toBeUndefined();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+
+    expect(data?.matchedLogs?.[0].m).toEqual({ order_id: 1872934567890123457n });
+    expect(data?.matchedContainers?.[0]).toHaveProperty("memoryLimit", 9223372036854771712);
   });
 });

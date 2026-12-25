@@ -356,6 +356,7 @@ func TestTemplatesPrintLargeNumbersAsDigits(t *testing.T) {
 	data := newTemplateData(types.Notification{
 		Log: &types.NotificationLog{Message: map[string]any{
 			"id": 1234567.0, "req": map[string]any{"ts": 1766456789012.0}, "sizes": []any{1048576.0}, "none": nil,
+			"order": int64(1872934567890123457),
 		}},
 		Stat: &types.NotificationStat{CPUPercent: 91.5, MemoryUsage: 134217728},
 	})
@@ -364,6 +365,11 @@ func TestTemplatesPrintLargeNumbersAsDigits(t *testing.T) {
 		`{{ .Log.Message.req.ts }}`:                         "1766456789012",
 		`{{ .Log.Message.sizes }}`:                          "[1048576]",
 		`{{ print .Log.Message.id }}`:                       "1234567",
+		`{{ .Log.Message.order }}`:                          "1872934567890123457",
+		`{{ printf "%d" .Log.Message.order }}`:              "1872934567890123457",
+		`{{ printf "%.0f" .Log.Message.order }}`:            "1872934567890123520",
+		`{{ printf "%s" .Log.Message.order }}`:              "1872934567890123457",
+		`{{ printf "%q" .Log.Message.order }}`:              `"1872934567890123457"`,
 		`{{ printf "%.1f" .Log.Message.id }}`:               "1234567.0",
 		`{{ if gt .Log.Message.id 5.0 }}yes{{ end }}`:       "yes",
 		`{{ if eq .Log.Message.id 1234567.0 }}yes{{ end }}`: "yes",
