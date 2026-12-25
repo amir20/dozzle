@@ -22,7 +22,7 @@ const parsed = computed(() => {
   const trimmed = value.trim();
   if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return value;
   try {
-    return JSON.parse(trimmed);
+    return parseLogJson(trimmed);
   } catch {
     return value;
   }

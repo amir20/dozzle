@@ -42,7 +42,7 @@ export function hitToLogEvent(hit: CloudLogHit, id: number): LogEvent {
   const trimmed = hit.message.trim();
   if (trimmed.startsWith("{")) {
     try {
-      const parsed = JSON.parse(trimmed);
+      const parsed = parseLogJson(trimmed);
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
         return { ...base, t: "complex", m: escapeValues(parsed) as LogEvent["m"] };
     } catch {

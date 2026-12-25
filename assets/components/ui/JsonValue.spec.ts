@@ -33,6 +33,12 @@ describe("<JsonValue /> primitives", () => {
     expect(wrapper.find(".json-number").exists()).toBe(true);
   });
 
+  test("integer above 2^53", () => {
+    const wrapper = inline(1872934567890123457n);
+    expect(wrapper.text()).toBe("1872934567890123457");
+    expect(wrapper.find(".json-number").exists()).toBe(true);
+  });
+
   test("string is quoted", () => {
     const wrapper = inline("hi");
     expect(wrapper.text()).toBe('"hi"');

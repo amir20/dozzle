@@ -350,7 +350,7 @@ function summaryOf(hit: CloudLogHit) {
   if (!summary) {
     summary = { text: hit.message };
     if (isJson(hit.message)) {
-      const fields = JSON.parse(hit.message.trim()) as Record<string, unknown>;
+      const fields = parseLogJson(hit.message.trim()) as Record<string, unknown>;
       const key = Array.isArray(fields) ? undefined : messageKeyOf(fields);
       if (key) {
         const { [key]: text, ...rest } = fields;

@@ -921,6 +921,16 @@ func TestSearchFindsLargeNumbersInJSONLogs(t *testing.T) {
 	assert.Contains(t, text, `say "hi"`)
 }
 
+func TestLogEntryKeepsTheDigitsOfLargeIntegers(t *testing.T) {
+	fields, err := container.ParseFields([]byte(`{"msg":"order paid","order_id":1872934567890123457}`))
+	require.NoError(t, err)
+	entry := newLogEntry(&container.LogEvent{Type: container.LogTypeComplex, Message: fields})
+	assert.Contains(t, messageToSearchString(entry.Message), "1872934567890123457")
+	text, err := encodeLogEntries([]mcpLogEntry{entry})
+	require.NoError(t, err)
+	assert.Contains(t, text, `"order_id":1872934567890123457`)
+}
+
 // withHeaders plays a reverse proxy that adds headers to every request.
 type withHeaders map[string]string
 

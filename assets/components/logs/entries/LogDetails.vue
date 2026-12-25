@@ -143,7 +143,7 @@
                   <span
                     dir="auto"
                     class="field-dim min-w-0 truncate max-md:hidden rtl:text-right"
-                    :title="JSON.stringify(value)"
+                    :title="stringifyLogJson(value)"
                   >
                     <!-- A string is shown as the string it is: JsonFormatted would parse
                          "{\"id\":1}" into an object and disagree with the Raw JSON above. -->
@@ -206,7 +206,8 @@ const firstSeenText = computed(() =>
   firstSeen.value?.toLocaleString(locale.value, { dateStyle: "medium", timeStyle: "short" }),
 );
 
-const isChartable = (value: unknown) => typeof value === "number" && Number.isFinite(value);
+const isChartable = (value: unknown) =>
+  typeof value === "bigint" || (typeof value === "number" && Number.isFinite(value));
 
 function chartField(key: string[]) {
   if (!container.value) return;
@@ -218,7 +219,7 @@ const { useSortable } = await import("@vueuse/integrations/useSortable");
 function downloadJSON() {
   let content = entry.rawMessage;
   try {
-    content = JSON.stringify(JSON.parse(content), null, 2);
+    content = stringifyLogJson(parseLogJson(content), 2);
   } catch {
     // not valid JSON, download as is
   }
@@ -247,7 +248,7 @@ function toggleField(key: string[]) {
 const fields = computed({
   get() {
     const fieldsWithValue: { key: string[]; value: any; enabled: boolean }[] = [];
-    const rawFields = JSON.parse(entry.rawMessage);
+    const rawFields = parseLogJson(entry.rawMessage);
     const allFields = flattenJSONToMap(rawFields);
     if (visibleKeys.value.size === 0) {
       for (const [key, value] of allFields) {

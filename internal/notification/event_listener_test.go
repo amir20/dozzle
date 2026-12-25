@@ -154,10 +154,10 @@ func (r *removedContainerClient) SubscribeEvents(_ context.Context, events chan<
 
 func TestDestroyEventIsRaisedForARemovedContainer(t *testing.T) {
 	web := &container.Container{ID: "aaaaaaaaaaaa", Name: "web", Host: "local"}
-	other := &removedContainerClient{updateHostClient: updateHostClient{host: "other"}, event: container.ContainerEvent{Name: "create"}}
+	other := &removedContainerClient{host: "other", event: container.ContainerEvent{Name: "create"}}
 	local := &removedContainerClient{
-		updateHostClient: updateHostClient{host: "local"},
-		event:            container.ContainerEvent{Name: "destroy", ActorID: web.ID, Host: "local", Container: web},
+		host:  "local",
+		event: container.ContainerEvent{Name: "destroy", ActorID: web.ID, Host: "local", Container: web},
 	}
 
 	l := NewContainerEventListener(t.Context(), []container.ClientService{other, local})
@@ -178,8 +178,8 @@ func TestDestroyEventIsRaisedForARemovedContainer(t *testing.T) {
 // removal that was announced already. The cache can still know it from its die.
 func TestDestroyEventWithoutItsContainerIsDropped(t *testing.T) {
 	client := &removedContainerClient{
-		updateHostClient: updateHostClient{host: "local"},
-		event:            container.ContainerEvent{Name: "destroy", ActorID: "aaaaaaaaaaaa", Host: "local"},
+		host:  "local",
+		event: container.ContainerEvent{Name: "destroy", ActorID: "aaaaaaaaaaaa", Host: "local"},
 	}
 
 	l := NewContainerEventListener(t.Context(), []container.ClientService{client})
