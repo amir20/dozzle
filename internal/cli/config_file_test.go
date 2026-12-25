@@ -152,6 +152,18 @@ func TestApplyConfigFileAutoUpdate(t *testing.T) {
 	applyConfigFile(&args, file, nil, lookupFrom(map[string]string{"DOZZLE_UPDATE_CONTAINERS": "all"}))
 	assert.Equal(t, "all", args.UpdateContainers)
 	assert.Equal(t, Locked{UpdateContainers: true}, args.Locked)
+
+	file = config.File{AutoUpdateDelay: new(3)}
+	args = Args{}
+	applyConfigFile(&args, file, nil, lookupFrom(nil))
+	assert.Equal(t, 3, args.AutoUpdateDelay)
+	assert.Equal(t, Locked{}, args.Locked)
+
+	// 0 from the operator still wins over the file.
+	args = Args{AutoUpdateDelay: 0}
+	applyConfigFile(&args, file, nil, lookupFrom(map[string]string{"DOZZLE_AUTO_UPDATE_DELAY": "0"}))
+	assert.Equal(t, 0, args.AutoUpdateDelay)
+	assert.Equal(t, Locked{AutoUpdateDelay: true}, args.Locked)
 }
 
 func TestApplyConfigFileAutoCleanup(t *testing.T) {
@@ -172,6 +184,10 @@ func TestValidateAutoUpdate(t *testing.T) {
 	assert.NoError(t, validateAutoUpdate(Args{UpdateContainers: "everything"}), "file values are not fatal")
 	assert.NoError(t, validateAutoUpdate(Args{UpdateContainers: "all", Locked: Locked{UpdateContainers: true}}))
 	assert.Error(t, validateAutoUpdate(Args{UpdateContainers: "everything", Locked: Locked{UpdateContainers: true}}))
+	assert.NoError(t, validateAutoUpdate(Args{AutoUpdateDelay: 99}), "file values are not fatal")
+	assert.NoError(t, validateAutoUpdate(Args{AutoUpdateDelay: 30, Locked: Locked{AutoUpdateDelay: true}}))
+	assert.Error(t, validateAutoUpdate(Args{AutoUpdateDelay: 31, Locked: Locked{AutoUpdateDelay: true}}))
+	assert.Error(t, validateAutoUpdate(Args{AutoUpdateDelay: -1, Locked: Locked{AutoUpdateDelay: true}}))
 	assert.Error(t, validateAutoUpdate(Args{AutoCleanup: "hourly", Locked: Locked{AutoCleanup: true}}))
 	assert.Error(t, validateAutoUpdate(Args{AutoCleanupTime: "4:00", Locked: Locked{AutoCleanupTime: true}}))
 	assert.NoError(t, validateAutoUpdate(Args{AutoCleanup: "hourly"}), "file values are not fatal")

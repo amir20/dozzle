@@ -118,7 +118,8 @@ describe("SetupAutoUpdateForm", () => {
     const s = status({ locked: { authProvider: false, enableActions: false, enableShell: false, autoUpdate: true } });
     const wrapper = mountForm(s);
     expect(wrapper.find("input[type=checkbox]").exists()).toBe(false);
-    expect(wrapper.find("select").exists()).toBe(false);
+    // Only the wait's: like which containers, it has its own env var.
+    expect(wrapper.findAll("select")).toHaveLength(1);
     expect(wrapper.text()).toContain("setup.actions.locked");
     // Which containers has its own env var, so this lock does not hold it.
     expect(wrapper.findAll("input[type=radio]")).toHaveLength(3);
@@ -205,6 +206,25 @@ describe("SetupAutoUpdateForm", () => {
 
     await wrapper.find("input[type=radio][value=labelled]").setValue(true);
     expect(wrapper.text()).not.toContain("auto-update.risky");
+  });
+
+  test("Settings saves the wait, and offers a number of days set in dozzle.yml", async () => {
+    const wrapper = mountForm(status({ autoUpdate: { ...status().autoUpdate!, delay: 5 } }), true);
+    const select = wrapper.findAll("select")[2];
+    expect(select.findAll("option").map((o) => (o.element as HTMLOptionElement).value)).toEqual(["0", "3", "5", "7"]);
+    expect((select.element as HTMLSelectElement).value).toBe("5");
+    await select.setValue(3);
+    await flushPromises();
+    expect(patches()).toEqual([{ autoUpdateDelay: 3 }]);
+  });
+
+  test("a wait pinned by DOZZLE_AUTO_UPDATE_DELAY is read-only text and says so", () => {
+    const s = status({
+      locked: { authProvider: false, enableActions: false, enableShell: false, autoUpdateDelay: true },
+    });
+    const wrapper = mountForm(s);
+    expect(wrapper.findAll("select")).toHaveLength(2);
+    expect(wrapper.text()).toContain("setup.actions.locked");
   });
 
   test("without a volume nothing can be changed", () => {

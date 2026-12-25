@@ -1,7 +1,7 @@
 ---
 title: 设置向导
 description: Dozzle 设置向导如何在全新的 Docker 安装中开启登录、容器操作、终端访问、远程主机、Dozzle Cloud 和自动更新。
-sourceHash: 14db8f2c1ce6
+sourceHash: ca87df47f5a4
 ---
 
 # 设置向导
@@ -105,6 +105,7 @@ privateAgents:
 | `autoUpdate`       | `off`, `daily`, `weekly`                                                       | `DOZZLE_AUTO_UPDATE`       |
 | `autoUpdateTime`   | `HH:MM`，服务器本地时间                                                        | `DOZZLE_AUTO_UPDATE_TIME`  |
 | `updateContainers` | `off`（仅 Dozzle）、`labelled`、`all`。计划更新哪些容器。未设置时为 `labelled` | `DOZZLE_UPDATE_CONTAINERS` |
+| `autoUpdateDelay`  | `0` 到 `30`，单位为天。更新的镜像要等待多久，计划才会安装它。未设置时为 `0`    | `DOZZLE_AUTO_UPDATE_DELAY` |
 | `remoteAgents`     | 代理地址列表                                                                   | `DOZZLE_REMOTE_AGENT`      |
 | `privateAgents`    | `remoteAgents` 中使用[私有证书](/zh/guide/agent#private-certificate)的代理     | 无                         |
 

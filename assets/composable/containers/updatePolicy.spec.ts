@@ -21,7 +21,9 @@ import {
   riskyContainers,
   willAutoUpdate,
   useUpdatePolicies,
+  waitDays,
 } from "./updatePolicy";
+import type { ImageUpdateResult } from "./imageUpdate";
 
 const entry = (over: Partial<ContainerUpdatePolicy>): ContainerUpdatePolicy => ({
   host: "nas",
@@ -116,5 +118,21 @@ describe("useUpdatePolicies", () => {
     expect(global.fetch).toHaveBeenCalledWith("/api/updates/policy");
     expect(policies.value?.mode).toBe("all");
     expect(policies.value?.containers.map((c) => c.name)).toEqual(["web"]);
+  });
+});
+
+describe("waitDays", () => {
+  const inHours = (hours: number) =>
+    ({
+      status: "update-available",
+      waitsUntil: new Date(Date.now() + hours * 3_600_000).toISOString(),
+    }) as ImageUpdateResult;
+
+  test("rounds up, and an update that is done waiting is plainly available", () => {
+    expect(waitDays(inHours(71))).toBe(3);
+    expect(waitDays(inHours(1))).toBe(1);
+    expect(imageStatusKind(inHours(1))).toBe("waiting");
+    expect(imageStatusKind(inHours(-1))).toBe("available");
+    expect(imageStatusKind({ ...inHours(1), waitsUntil: undefined })).toBe("available");
   });
 });

@@ -38,6 +38,9 @@ type File struct {
 	// Dozzle: off, labelled or all. Absent is labelled. There is no flag or
 	// env var for it. Read at every run.
 	UpdateContainers *string `yaml:"updateContainers,omitempty"`
+	// AutoUpdateDelay is how many days a newer image waits before the schedule
+	// installs it. Absent is 0. Read at every run.
+	AutoUpdateDelay *int `yaml:"autoUpdateDelay,omitempty"`
 	// AutoPrune is off, daily or weekly, like AutoUpdate, and read at every
 	// tick the same way. Which kinds run is in AutoPruneKinds. --auto-cleanup
 	// wins over the schedule fields.
@@ -71,6 +74,8 @@ const (
 	// DefaultAutoPruneTime is an hour after the update, so a clean up never
 	// races a pull and deletes the images the update just replaced.
 	DefaultAutoPruneTime = "04:00"
+	// MaxAutoUpdateDelay is the longest AutoUpdateDelay, in days.
+	MaxAutoUpdateDelay = 30
 )
 
 var defaultAutoPruneKinds = container.PruneOptions{Images: true, Containers: true, BuildCache: true}
@@ -119,6 +124,11 @@ func ValidAutoUpdateMode(mode string) bool {
 // ValidAutoUpdateTime reports whether t is a 24h "HH:MM".
 func ValidAutoUpdateTime(t string) bool {
 	return autoUpdateTimePattern.MatchString(t)
+}
+
+// ValidAutoUpdateDelay reports whether days is a delay the schedule accepts.
+func ValidAutoUpdateDelay(days int) bool {
+	return days >= 0 && days <= MaxAutoUpdateDelay
 }
 
 var mu sync.Mutex

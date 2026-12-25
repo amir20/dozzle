@@ -1,7 +1,7 @@
 ---
 title: Umgebungsvariablen und Unterbefehle
 description: Alle Umgebungsvariablen und Optionen von Dozzle, einschließlich der Authentifizierung, dazu die Unterbefehle generate, agent, generate-certs und healthcheck.
-sourceHash: 32aa0c06ac9b
+sourceHash: 45cc29630d47
 ---
 
 # Umgebungsvariablen
@@ -55,6 +55,7 @@ DOZZLE_REMOTE_AGENT=167.99.1.1:7007,167.99.1.2:7007
 | `DOZZLE_IMAGE_CHECK_INTERVAL`<br>`--image-check-interval` | Wie oft [`update_available`-Alarme](/de/guide/alerts-and-webhooks#update-verfugbar) Registries nach neueren Images durchsuchen. Mindestens `1h`.                                                                                                            | eine Dauer, z. B. `6h`       | `24h`                           |
 | `DOZZLE_AUTO_UPDATE`<br>`--auto-update`                   | Aktualisiert Dozzle und die Container, die automatisch aktualisiert werden sollen, nach Zeitplan. `weekly` läuft am Sonntag. Setzt `DOZZLE_ENABLE_ACTIONS` voraus. Siehe [Container automatisch aktualisieren](/de/guide/updates#auto-updating-containers). | `off`, `daily`, `weekly`     | `off`                           |
 | `DOZZLE_AUTO_UPDATE_TIME`<br>`--auto-update-time`         | Uhrzeit, zu der das automatische Update läuft, in der lokalen Zeit des Servers. Es startet zufällig 1–10 Minuten später, nicht zur vollen Stunde.                                                                                                           | `HH:MM`, z. B. `04:30`       | `03:00`                         |
+| `DOZZLE_AUTO_UPDATE_DELAY`<br>`--auto-update-delay`       | Wie viele Tage ein neueres Image wartet, bevor das automatische Update es einspielt. Beim Aktualisieren von Hand wird nie gewartet. Siehe [Vor dem Aktualisieren warten](/de/guide/updates#waiting-before-updating).                                        | `0` bis `30`                 | `0`                             |
 | `DOZZLE_AUTO_CLEANUP`<br>`--auto-cleanup`                 | Räumt jeden Host nach Zeitplan auf, nie Volumes. `weekly` läuft am Sonntag. Erfordert `DOZZLE_ENABLE_ACTIONS`. Siehe [Speicherplatz](/de/guide/container-disk-usage).                                                                                       | `off`, `daily`, `weekly`     | `off`                           |
 | `DOZZLE_AUTO_CLEANUP_TIME`<br>`--auto-cleanup-time`       | Uhrzeit, zu der das geplante Aufräumen läuft, in der lokalen Zeit des Servers.                                                                                                                                                                              | `HH:MM`, z. B. `05:00`       | `04:00`                         |
 | `DOZZLE_UPDATE_CONTAINERS`<br>`--update-containers`       | Welche Container das automatische Update neben Dozzle aktualisiert: `off` nur Dozzle, `labelled` die mit `dev.dozzle.update=auto` markierten, `all` jeden Container ohne `dev.dozzle.update=off`.                                                           | `off`, `labelled`, `all`     | `labelled`                      |

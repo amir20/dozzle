@@ -51,7 +51,7 @@
           </div>
         </div>
         <span class="status-pill shrink-0" :class="pill(statusOf(row))" :title="resultFor(row)?.reason">
-          {{ $t(`auto-update.status-${statusOf(row)}`) }}
+          {{ $t(`auto-update.status-${statusOf(row)}`, waitDays(resultFor(row))) }}
         </span>
       </div>
       <p v-if="!rows.length && mode === 'off'" class="text-base-content/60 p-4 text-sm">
@@ -110,6 +110,7 @@ import {
   type ContainerUpdatePolicy,
   type ImageStatusKind,
   imageStatusKind,
+  waitDays,
   willAutoUpdate,
 } from "@/composable/containers/updatePolicy";
 

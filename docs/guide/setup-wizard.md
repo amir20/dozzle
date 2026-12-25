@@ -104,6 +104,7 @@ privateAgents:
 | `autoUpdate`       | `off`, `daily`, `weekly`                                                                            | `DOZZLE_AUTO_UPDATE`       |
 | `autoUpdateTime`   | `HH:MM`, server local time                                                                          | `DOZZLE_AUTO_UPDATE_TIME`  |
 | `updateContainers` | `off` (Dozzle only), `labelled`, `all`. Which containers the schedule updates. Absent is `labelled` | `DOZZLE_UPDATE_CONTAINERS` |
+| `autoUpdateDelay`  | `0` to `30`, in days. How long a newer image waits before the schedule installs it. Absent is `0`   | `DOZZLE_AUTO_UPDATE_DELAY` |
 | `remoteAgents`     | list of agent addresses                                                                             | `DOZZLE_REMOTE_AGENT`      |
 | `privateAgents`    | agents in `remoteAgents` that use the [private certificate](/guide/agent#private-certificate)       | none                       |
 

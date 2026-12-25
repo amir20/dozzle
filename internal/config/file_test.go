@@ -79,7 +79,7 @@ func TestLoadInvalidYAMLFails(t *testing.T) {
 // Update writes every field so Load reads back exactly what was set.
 func TestUpdateRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "dozzle.yml")
-	provider, enabled, mode, at, which := "simple", true, AutoUpdateWeekly, "23:15", "all"
+	provider, enabled, mode, at, which, delay := "simple", true, AutoUpdateWeekly, "23:15", "all", 3
 	started := time.Date(2026, 5, 6, 7, 8, 9, 0, time.UTC)
 	want := File{
 		AuthProvider:         &provider,
@@ -88,6 +88,7 @@ func TestUpdateRoundTrip(t *testing.T) {
 		AutoUpdate:           &mode,
 		AutoUpdateTime:       &at,
 		UpdateContainers:     &which,
+		AutoUpdateDelay:      &delay,
 		RemoteAgents:         []string{"a:7007"},
 		PrivateAgents:        []string{"a:7007"},
 		SetupWindowStartedAt: &started,

@@ -18,6 +18,8 @@ export interface ImageUpdateResult {
   latestVersion?: string;
   // Why an available update has no latestVersion.
   versionReason?: ImageVersionReason;
+  // When the auto-update schedule may install an available update. Absent when it need not wait.
+  waitsUntil?: string;
 }
 
 export type ImageVersionReason = "undeclared" | "rate-limited" | "auth" | "failed";

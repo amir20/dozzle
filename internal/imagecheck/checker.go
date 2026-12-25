@@ -78,6 +78,9 @@ type Result struct {
 	// VersionReason says why an available update has no LatestVersion: one
 	// of the Version* constants.
 	VersionReason string `json:"versionReason,omitempty"`
+	// WaitsUntil is when the auto-update schedule may install an available
+	// update. The web layer sets it, and only while updates are made to wait.
+	WaitsUntil *time.Time `json:"waitsUntil,omitempty"`
 }
 
 // UpdateAvailable is a convenience for callers that only care about the alert.

@@ -67,6 +67,28 @@
         </span>
       </div>
 
+      <div class="flex items-start justify-between gap-3 p-4">
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-medium" :class="{ 'text-base-content/40': canEditDelay && mode === 'off' }">
+            {{ $t("auto-update.delay-label") }}
+          </span>
+          <span class="text-base-content/60 mt-0.5 block text-xs">{{ $t("auto-update.delay-desc") }}</span>
+          <SetupLocked v-if="status.locked.autoUpdateDelay" env="DOZZLE_AUTO_UPDATE_DELAY" class="mt-1" />
+        </span>
+        <select
+          v-if="canEditDelay"
+          v-model="delay"
+          class="select select-sm w-auto shrink-0"
+          :aria-label="$t('auto-update.delay-label')"
+          :disabled="mode === 'off' || saving"
+        >
+          <option v-for="days in delays" :key="days" :value="days">{{ delayName(days) }}</option>
+        </select>
+        <span v-else class="shrink-0 text-end text-sm" :class="{ 'text-base-content/60': !savedDelay }">
+          {{ delayName(savedDelay) }}
+        </span>
+      </div>
+
       <fieldset v-if="canEditContainers" class="p-4" :disabled="saving">
         <legend class="contents">
           <span class="block text-sm font-medium">{{ $t("auto-update.which-label") }}</span>
@@ -196,6 +218,11 @@ const savedContainers = computed<UpdateContainersMode>(
   () => autoUpdate.value.containers ?? DEFAULT_UPDATE_CONTAINERS_MODE,
 );
 const containers = ref<UpdateContainersMode>(savedContainers.value);
+const savedDelay = computed(() => autoUpdate.value.delay ?? 0);
+const delay = ref(savedDelay.value);
+// dozzle.yml can hold any number of days, so a saved one of its own is offered too.
+const delays = computed(() => [...new Set([0, 3, 7, savedDelay.value])].sort((a, b) => a - b));
+const delayName = (days: number) => (days ? t("auto-update.delay-days", days) : t("setup.restart.off"));
 const times = computed(() => setupUpdateTimes(autoUpdate.value.time));
 
 const saving = ref(false);
@@ -230,11 +257,13 @@ const editable = computed(() => setupCanEditUpdates(status));
 const canEdit = computed(() => editable.value && scheduleEditable.value);
 const canEditSchedule = computed(() => canEdit.value && !status.locked.autoUpdate);
 const canEditContainers = computed(() => canEdit.value && !status.locked.updateContainers);
+const canEditDelay = computed(() => canEdit.value && !status.locked.autoUpdateDelay);
 
 // What the access notice points at instead: the env vars that would still change something.
 const unlockedEnvs = computed(() => [
   ...(status.locked.autoUpdate ? [] : ["DOZZLE_AUTO_UPDATE"]),
   ...(status.locked.updateContainers ? [] : ["DOZZLE_UPDATE_CONTAINERS"]),
+  ...(status.locked.autoUpdateDelay ? [] : ["DOZZLE_AUTO_UPDATE_DELAY"]),
 ]);
 
 // The schedule has two variables; name the ones that fixed it. An older server only says
@@ -252,9 +281,13 @@ const mode = computed<AutoUpdateMode>(() => (enabled.value ? schedule.value : "o
 const scheduleChanged = () =>
   mode.value !== autoUpdate.value.mode || (enabled.value && time.value !== autoUpdate.value.time);
 const containersChanged = () => containers.value !== savedContainers.value;
+const delayChanged = () => delay.value !== savedDelay.value;
 
 const dirty = computed(
-  () => (canEditSchedule.value && scheduleChanged()) || (canEditContainers.value && containersChanged()),
+  () =>
+    (canEditSchedule.value && scheduleChanged()) ||
+    (canEditContainers.value && containersChanged()) ||
+    (canEditDelay.value && delayChanged()),
 );
 
 async function save(): Promise<boolean> {
@@ -268,6 +301,7 @@ async function save(): Promise<boolean> {
     const patch: Parameters<typeof saveConfig>[0] = {};
     if (canEditSchedule.value && scheduleChanged()) patch.autoUpdate = { mode: mode.value, time: time.value };
     if (canEditContainers.value && containersChanged()) patch.updateContainers = containers.value;
+    if (canEditDelay.value && delayChanged()) patch.autoUpdateDelay = delay.value;
     await saveConfig(patch);
     return true;
   } catch (e) {
@@ -280,7 +314,7 @@ async function save(): Promise<boolean> {
   }
 }
 
-if (autosave) watch([enabled, schedule, time, containers], () => save());
+if (autosave) watch([enabled, schedule, time, containers, delay], () => save());
 
 // What the server says now, unless something here is still waiting to be saved.
 function reset(saved: SetupAutoUpdate) {
@@ -288,6 +322,7 @@ function reset(saved: SetupAutoUpdate) {
   if (saved.mode !== "off") schedule.value = saved.mode;
   time.value = saved.time || "03:00";
   containers.value = saved.containers ?? DEFAULT_UPDATE_CONTAINERS_MODE;
+  delay.value = saved.delay ?? 0;
 }
 
 watch(autoUpdate, (saved) => {

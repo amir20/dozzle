@@ -161,7 +161,7 @@ func TestAutoUpdate_OutdatedFollowsPolicy(t *testing.T) {
 	client := &countingCheckService{results: checked}
 	s := &autoUpdateScheduler{config: &serverActions, hostService: &fleetHosts{containers: policyFleet(), client: client}}
 
-	outdated, _ := s.outdatedScheduledContainers(context.Background())
+	outdated, _ := s.outdatedScheduledContainers(context.Background(), time.Now())
 	require.Len(t, outdated, 1)
 	assert.Equal(t, "Postgres", outdated[0].Container.Name)
 	assert.ElementsMatch(t, []string{"a00000000001", "a00000000002", "a00000000003", "a00000000004"}, client.ids(), "off, unhealthy and Dozzle are never checked")
@@ -182,7 +182,7 @@ func TestAutoUpdate_SkipsImageRolledBackFrom(t *testing.T) {
 	}}
 	s := &autoUpdateScheduler{config: &serverActions, hostService: &fleetHosts{containers: []container.Container{immich, redis}, client: client}}
 	outdatedNames := func() []string {
-		outdated, _ := s.outdatedScheduledContainers(context.Background())
+		outdated, _ := s.outdatedScheduledContainers(context.Background(), time.Now())
 		var out []string
 		for _, cs := range outdated {
 			out = append(out, cs.Container.Name)
@@ -212,7 +212,7 @@ func TestAutoUpdate_SkipsAgentWithActionsDisabled(t *testing.T) {
 		hosts:      []container.Host{{ID: "edge", ActionsDisabled: true}, {ID: "nas"}},
 	}}
 
-	outdated, _ := s.outdatedScheduledContainers(context.Background())
+	outdated, _ := s.outdatedScheduledContainers(context.Background(), time.Now())
 	require.Len(t, outdated, 1)
 	assert.Equal(t, "nas-web", outdated[0].Container.Name)
 	assert.Equal(t, []string{"nnn"}, client.ids(), "the locked host is not even checked")
