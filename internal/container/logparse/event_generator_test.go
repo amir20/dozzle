@@ -518,6 +518,43 @@ func TestEventGenerator_OrphanNotSkipped_NearContainerStart(t *testing.T) {
 	assert.Equal(t, "at line 99", fragments[1].Message)
 }
 
+// A slow app prints its first lines long after the start, and a restarted
+// container's log begins long before it. A read from the start keeps them both.
+func TestEventGeneratorSince_KeepsTheStartOfTheLog(t *testing.T) {
+	created := time.Date(2020, 5, 13, 10, 0, 0, 0, time.UTC)
+	restarted := created.Add(24 * time.Hour)
+	const firstLine = "Welcome to the app"
+
+	tests := []struct {
+		name string
+		from time.Time
+		at   time.Time // when the first line was printed
+		want string
+	}{
+		{"whole log", time.Time{}, created.Add(8 * time.Second), firstLine},
+		{"from creation", created, created.Add(8 * time.Second), firstLine},
+		{"from the current run", restarted, restarted.Add(8 * time.Second), firstLine},
+		{"from just before the current run", restarted.Add(-time.Millisecond), restarted.Add(8 * time.Second), firstLine},
+		{"from the first run into the current one", restarted.Add(-time.Hour), restarted.Add(-time.Minute), "INFO ready"},
+		{"from the middle of the first run", created.Add(time.Hour), created.Add(2 * time.Hour), "INFO ready"},
+		{"from the middle of the current run", restarted.Add(time.Hour), restarted.Add(2 * time.Hour), "INFO ready"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			at := tt.at.Format(time.RFC3339Nano)
+			reader := &mockLogReader{
+				messages: []string{at + " " + firstLine, at + " INFO ready"},
+				types:    []container.StdType{container.STDOUT, container.STDOUT},
+			}
+			c := container.Container{Created: created, StartedAt: restarted}
+
+			event := <-NewEventGeneratorSince(t.Context(), reader, c, tt.from).Events
+			require.NotNil(t, event)
+			assert.Equal(t, tt.want, event.Message)
+		})
+	}
+}
+
 // Tests for orphan NOT skipped: leading levelless lines are emitted when no real logs follow.
 func TestEventGenerator_OrphanNotSkipped_AllLevellessLines(t *testing.T) {
 	baseTime := "2020-05-13T18:55:37.772853839Z"

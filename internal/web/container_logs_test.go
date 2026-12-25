@@ -51,6 +51,49 @@ func Test_handler_download_logs(t *testing.T) {
 	mockedClient.AssertExpectations(t)
 }
 
+// The app takes 8 seconds to print anything. Its first lines have no level, and
+// every way of reading the log from the start has to return them.
+func Test_handler_container_logs_keeps_late_first_lines(t *testing.T) {
+	id := "123456"
+	created := time.Date(2026, 5, 13, 10, 0, 0, 0, time.UTC)
+	data := concatMessages(
+		"2026-05-13T10:00:08.000Z Welcome to the app\n",
+		"2026-05-13T10:00:08.001Z version 1.2.3\n",
+		"2026-05-13T10:00:08.002Z INFO listening on :8080\n",
+	)
+	window := "&min=100&from=" + created.Format(time.RFC3339) + "&to=" + created.Add(time.Minute).Format(time.RFC3339)
+
+	for name, query := range map[string]string{
+		"older page in the viewer": "format=jsonl&levels=info&levels=unknown" + window,
+		"copy with a level filter": "format=text&levels=info&levels=unknown",
+	} {
+		t.Run(name, func(t *testing.T) {
+			mockedClient := new(MockedClient)
+			mockedClient.On("FindContainer", mock.Anything, id).Return(container.Container{ID: id, Created: created, StartedAt: created}, nil)
+			for range 2 {
+				mockedClient.On("ContainerLogsBetweenDates", mock.Anything, id, mock.Anything, mock.Anything, container.STDOUT).
+					Return(io.NopCloser(bytes.NewReader(data)), nil).Once()
+			}
+			mockedClient.On("Host").Return(container.Host{ID: "localhost"})
+			mockedClient.On("ContainerEvents", mock.Anything, mock.AnythingOfType("chan<- container.ContainerEvent")).Return(nil)
+			mockedClient.On("ListContainers", mock.Anything, mock.Anything).Return([]container.Container{
+				{ID: id, Name: "test", State: "running"},
+			}, nil)
+
+			req, err := containerLogsRequest(query + "&container=localhost/" + id + "&stdout=1")
+			require.NoError(t, err)
+			rr := httptest.NewRecorder()
+			createDefaultHandler(mockedClient).ServeHTTP(rr, req)
+
+			require.Equal(t, http.StatusOK, rr.Code)
+			body := rr.Body.String()
+			require.Contains(t, body, "listening on :8080")
+			require.Contains(t, body, "Welcome to the app")
+			require.Contains(t, body, "version 1.2.3")
+		})
+	}
+}
+
 func Test_handler_download_logs_duplicate_container_names(t *testing.T) {
 	mockedClient := new(MockedClient)
 	mockedClient.On("Host").Return(container.Host{ID: "localhost"})

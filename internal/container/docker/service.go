@@ -143,7 +143,7 @@ func (d *Service) LogsBetweenDates(ctx context.Context, c container.Container, f
 	}
 
 	dockerReader := NewLogReader(reader, c.Tty)
-	g := logparse.NewEventGenerator(ctx, dockerReader, c)
+	g := logparse.NewEventGeneratorSince(ctx, dockerReader, c, from)
 	return g.Events, nil
 }
 
