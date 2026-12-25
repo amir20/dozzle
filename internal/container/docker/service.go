@@ -17,9 +17,11 @@ import (
 	"github.com/amir20/dozzle/internal/imagecheck"
 	"github.com/amir20/dozzle/internal/selfupdate"
 
+	cerrdefs "github.com/containerd/errdefs"
 	"github.com/moby/moby/api/pkg/stdcopy"
 	docker_types "github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/image"
+	"github.com/moby/moby/client"
 	"github.com/rs/zerolog/log"
 )
 
@@ -492,7 +494,7 @@ func shortContainerID(id string) string {
 func (d *Service) rejoinDependents(ctx context.Context, ids []string, oldID, newID string) error {
 	var errs []error
 	// The helper stops this process within seconds, so Dozzle goes last:
-	// stopped between a remove and a create, a dependent would be lost.
+	// a dependent must not be left halfway through its recreate.
 	var self *docker_types.InspectResponse
 	var selfMode string
 	for _, id := range ids {
@@ -521,28 +523,11 @@ func (d *Service) rejoinDependents(ctx context.Context, ids []string, oldID, new
 
 		log.Info().Str("container", name).Str("networkMode", mode).Msg("recreating container that shares the updated container's network")
 		wasRunning := inspect.State != nil && inspect.State.Running
-		if wasRunning {
-			if err := d.client.ContainerActions(ctx, container.Stop, inspect.ID); err != nil {
-				errs = append(errs, fmt.Errorf("stop %s failed: %w", name, err))
-				continue
-			}
-		}
-		if err := d.client.ContainerRemove(ctx, inspect.ID); err != nil {
-			errs = append(errs, fmt.Errorf("remove %s failed: %w", name, err))
-			continue
-		}
 		hc := *inspect.HostConfig
 		hc.NetworkMode = docker_types.NetworkMode(mode)
 		inspect.HostConfig = &hc
-		depID, err := d.client.ContainerCreate(ctx, inspect, name)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("create %s failed: %w", name, err))
-			continue
-		}
-		if wasRunning {
-			if err := d.client.ContainerActions(ctx, container.Start, depID); err != nil {
-				errs = append(errs, fmt.Errorf("start %s failed: %w", name, err))
-			}
+		if err := d.recreateDependent(ctx, inspect, name, wasRunning); err != nil {
+			errs = append(errs, err)
 		}
 	}
 	if self != nil {
@@ -551,6 +536,53 @@ func (d *Service) rejoinDependents(ctx context.Context, ids []string, oldID, new
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// recreateDependent replaces a container with one created from inspect. The
+// old one is only stopped and removed once the new one exists, so a failed
+// create loses nothing, and the anonymous volumes of a --rm container, which
+// the engine removes on stop, stay referenced and survive.
+func (d *Service) recreateDependent(ctx context.Context, inspect docker_types.InspectResponse, name string, wasRunning bool) error {
+	rename := func(to string) error {
+		_, err := d.client.SwapAPI().ContainerRename(ctx, inspect.ID, client.ContainerRenameOptions{NewName: to})
+		return err
+	}
+	if err := rename(swap.OldName(name, inspect.ID)); err != nil {
+		return fmt.Errorf("rename %s failed: %w", name, err)
+	}
+	restoreName := func() {
+		if err := rename(name); err != nil {
+			log.Warn().Err(err).Str("container", name).Str("id", shortContainerID(inspect.ID)).Msg("unable to give the container its name back")
+		}
+	}
+
+	newID, err := d.client.ContainerCreate(ctx, inspect, name)
+	if err != nil {
+		restoreName()
+		return fmt.Errorf("create %s failed: %w", name, err)
+	}
+	if wasRunning {
+		if err := d.client.ContainerActions(ctx, container.Stop, inspect.ID); err != nil && !cerrdefs.IsNotFound(err) {
+			if rmErr := d.client.ContainerRemove(ctx, newID); rmErr != nil {
+				log.Warn().Err(rmErr).Str("container", name).Str("id", shortContainerID(newID)).Msg("unable to remove the unused replacement")
+			} else {
+				restoreName()
+			}
+			return fmt.Errorf("stop %s failed: %w", name, err)
+		}
+	}
+	// A --rm container that ran is removed by the engine on stop.
+	if !wasRunning || !inspect.HostConfig.AutoRemove {
+		if err := d.client.ContainerRemove(ctx, inspect.ID); err != nil && !cerrdefs.IsNotFound(err) {
+			log.Warn().Err(err).Str("container", swap.OldName(name, inspect.ID)).Msg("unable to remove the old container, remove it by hand")
+		}
+	}
+	if wasRunning {
+		if err := d.client.ContainerActions(ctx, container.Start, newID); err != nil {
+			return fmt.Errorf("start %s failed: %w", name, err)
+		}
+	}
+	return nil
 }
 
 func (d *Service) ListContainers(ctx context.Context, labels container.ContainerLabels) ([]container.Container, error) {
