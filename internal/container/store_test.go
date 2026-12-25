@@ -531,6 +531,25 @@ func findByID(containers []Container, id string) (Container, bool) {
 	return Container{}, false
 }
 
+// Kubernetes sends the container along for every deleted pod, whatever the filter says.
+func TestStore_destroyOfAHiddenContainerCarriesNothing(t *testing.T) {
+	client := new(mockedClient)
+	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{loadedContainer("shown", "running")}, nil)
+	client.On("Host").Return(Host{ID: "localhost"})
+	feed := feedEvents(client)
+
+	store := NewStore(t.Context(), client, newCaptureStatsCollector(), ContainerLabels{"owner.kind": {"Job"}})
+	events := make(chan ContainerEvent, 16)
+	store.SubscribeEvents(t.Context(), events)
+
+	for _, id := range []string{"hidden", "shown"} {
+		c := loadedContainer(id, "running")
+		feed <- ContainerEvent{Name: "destroy", ActorID: id, Container: &c}
+	}
+	assert.Nil(t, waitForEvent(t, events, "destroy").Container)
+	assert.NotNil(t, waitForEvent(t, events, "destroy").Container)
+}
+
 // captureStatsCollector hands the store's stats channel to the test. Start reports
 // false so no background Clear races with a test that pushes stats itself.
 type captureStatsCollector struct {
@@ -1482,6 +1501,23 @@ func TestStore_storeListedSkipsDestroyedDuringList(t *testing.T) {
 	assert.False(t, stored)
 	_, ok := store.containers.Load("1")
 	assert.False(t, ok)
+}
+
+// A destroy the loop handled during the list was announced then, so the refresh
+// must not report it again.
+func TestStore_refreshSkipsDestroyHandledDuringList(t *testing.T) {
+	client := new(mockedClient)
+	client.On("Host").Return(Host{ID: "localhost"})
+	store := bareStore(t, client)
+	gone := loadedContainer("gone", "running")
+	store.containers.Store(gone.ID, &gone)
+	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{}, nil).Run(func(mock.Arguments) {
+		store.handleEvent(ContainerEvent{Name: "destroy", ActorID: "gone"})
+	})
+
+	missed, err := store.refresh(true)
+	assert.NoError(t, err)
+	assert.Empty(t, missed)
 }
 
 // applyMountStats swaps the pointer every minute. That is not the loop changing the

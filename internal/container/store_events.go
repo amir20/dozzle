@@ -148,9 +148,15 @@ func (s *Store) run() {
 			log.Trace().Str("event", event.Name).Str("id", event.ActorID).Msg("received container event")
 			// The engine's destroy names nothing but the id, and the container is gone
 			// from the map once handled, so it carries the last state the store held
-			// for whoever remembers removed containers (RemovedRecords.Follow).
-			if event.Name == "destroy" && event.Container == nil {
-				if c, ok := s.containers.Load(event.ActorID); ok {
+			// for whoever remembers removed containers (RemovedRecords.Follow) or
+			// alerts on them. A k8s destroy brings its own, also for a pod the filter
+			// hides, so one the store never held goes without.
+			if event.Name == "destroy" && !event.replayed {
+				// Taken out in one step, so a refresh can't announce the removal too.
+				c, known := s.containers.LoadAndDelete(event.ActorID)
+				if !known {
+					event.Container = nil
+				} else if event.Container == nil {
 					last := *c
 					event.Container = &last
 				}
