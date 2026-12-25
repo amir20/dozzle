@@ -177,6 +177,21 @@ func TestParseFieldsManyKeysIsLinear(t *testing.T) {
 	assert.Equal(t, Field[any]{Key: "k0", Value: 2.0}, f[0])
 }
 
+func TestParseFieldsKeepsNumbersAsLogged(t *testing.T) {
+	in := `{"price":10.50,"ratio":1.0,"big":1e3,"neg":-5,"f":0.1,"list":[2.00]}`
+	f, err := ParseFields([]byte(in))
+	require.NoError(t, err)
+
+	out, err := json.Marshal(f)
+	require.NoError(t, err)
+	assert.Equal(t, in, string(out))
+
+	// Expressions still compare plain numbers.
+	assert.Equal(t, map[string]any{
+		"price": 10.5, "ratio": 1.0, "big": 1000.0, "neg": -5.0, "f": 0.1, "list": []any{2.0},
+	}, f.Map())
+}
+
 func TestParseFieldsKeepsEveryDigitOfANumber(t *testing.T) {
 	in := `{"id":1872934567890123457,"neg":-1872934567890123457,"trace":340282366920938463463374607431768211455,"ts":1766665713.123456789,"ids":[9007199254740993],"n":1234567,"f":0.1}`
 	f, err := ParseFields([]byte(in))

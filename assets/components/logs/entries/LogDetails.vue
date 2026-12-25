@@ -143,7 +143,7 @@
                   <span
                     dir="auto"
                     class="field-dim min-w-0 truncate max-md:hidden rtl:text-right"
-                    :title="stringifyLogJson(value)"
+                    :title="JSON.stringify(value)"
                   >
                     <!-- A string is shown as the string it is: JsonFormatted would parse
                          "{\"id\":1}" into an object and disagree with the Raw JSON above. -->
@@ -154,7 +154,7 @@
                     v-if="isChartable(value) && container"
                     class="chart-btn"
                     :title="$t('log-details.chart-field', { field: key.join('.') })"
-                    @click="chartField(key)"
+                    @click="chartField(key, Number(value))"
                   >
                     <ph:chart-line-up class="size-3.5" />
                   </button>
@@ -207,11 +207,11 @@ const firstSeenText = computed(() =>
 );
 
 const isChartable = (value: unknown) =>
-  typeof value === "bigint" || (typeof value === "number" && Number.isFinite(value));
+  (typeof value === "number" || value instanceof Number) && Number.isFinite(Number(value));
 
-function chartField(key: string[]) {
+function chartField(key: string[], value: number) {
   if (!container.value) return;
-  showDrawer(LogAnalytics, { containers: [container.value], initialQuery: numericFieldQuery(key) }, "lg");
+  showDrawer(LogAnalytics, { containers: [container.value], initialQuery: numericFieldQuery(key, value) }, "lg");
 }
 
 const { useSortable } = await import("@vueuse/integrations/useSortable");
@@ -219,7 +219,7 @@ const { useSortable } = await import("@vueuse/integrations/useSortable");
 function downloadJSON() {
   let content = entry.rawMessage;
   try {
-    content = stringifyLogJson(parseLogJson(content), 2);
+    content = JSON.stringify(parseLogJson(content), null, 2);
   } catch {
     // not valid JSON, download as is
   }

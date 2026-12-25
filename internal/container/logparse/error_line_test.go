@@ -39,6 +39,8 @@ var errorLineCorpus = []string{
 	`{"level":"error","msg":"json"}`,
 	`{"level":50,"msg":"pino error"}`,
 	`{"level":60,"msg":"pino fatal"}`,
+	`{"level":50.0,"msg":"pino error as a decimal"}`,
+	`{"severityNumber":17.0,"body":"otel number as a decimal"}`,
 	`{"version":"1.1","host":"example.org","short_message":"gelf","level":3}`,
 	`{"version":"1.1","host":"example.org","short_message":"gelf alert","level":1}`,
 	`{"level": 50,"msg":"spaced pino"}`,

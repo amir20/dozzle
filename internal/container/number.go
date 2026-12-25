@@ -27,10 +27,12 @@ func (n Integer) Format(s fmt.State, verb rune) {
 	}
 }
 
-// ReadableNumbers copies v, as Fields.Map returns it, with every float64 as a Number
+// ReadableNumbers copies v, a Fields or what its Map returns, with every float64 as a Number
 // and every int64 as an Integer.
 func ReadableNumbers(v any) any {
 	switch v := v.(type) {
+	case Fields[any]:
+		return ReadableNumbers(v.Map())
 	case float64:
 		return Number(v)
 	case int64:

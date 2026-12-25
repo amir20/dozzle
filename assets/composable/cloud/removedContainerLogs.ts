@@ -14,7 +14,7 @@ interface BrowseResponse {
 function escapeValues(value: unknown): unknown {
   if (typeof value === "string") return escapeHtml(value);
   if (Array.isArray(value)) return value.map(escapeValues);
-  if (value && typeof value === "object") {
+  if (isObject(value)) {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, escapeValues(v)]));
   }
   return value;

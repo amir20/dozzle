@@ -251,6 +251,11 @@ describe("useRemovedContainerLogs", () => {
 });
 
 describe("hitToLogEvent", () => {
+  test("keeps numbers as they were logged", () => {
+    const line = '{"id":1872934567890123457,"price":10.50}';
+    expect(JSON.stringify(hitToLogEvent(hit(1, line), 1).m)).toBe(line);
+  });
+
   test("a JSON line renders as a structured entry and a plain one as text", () => {
     expect(asLogEntry(hitToLogEvent(hit(1, '{"msg":"hi","level":"warn"}'), 1))).toBeInstanceOf(ComplexLogEntry);
     const plain = asLogEntry(hitToLogEvent({ ...hit(1, "plain"), level: "ERROR", stream: "stderr" }, 1));

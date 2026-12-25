@@ -428,14 +428,20 @@ func newTemplateData(n types.Notification) templateData {
 func executeJSONTemplate(templateText string, data any) ([]byte, error) {
 	limits := &templateLimits{bytes: maxTemplateBytes, steps: maxTemplateSteps, text: maxTemplateText, until: time.Now().Add(maxTemplateTime)}
 
-	var structure any
-	if err := json.Unmarshal([]byte(templateText), &structure); err != nil {
+	if !json.Valid([]byte(templateText)) {
 		// Not valid JSON — fall back to raw text/template execution
 		out, err := limits.render(templateText, data)
 		if err != nil {
 			return nil, err
 		}
 		return []byte(out), nil
+	}
+
+	var structure any
+	dec := json.NewDecoder(strings.NewReader(templateText))
+	dec.UseNumber() // a number is sent as it was typed: a float64 changes a 19-digit id
+	if err := dec.Decode(&structure); err != nil {
+		return nil, err
 	}
 
 	resolved, err := resolveTemplateValues(structure, data, limits)

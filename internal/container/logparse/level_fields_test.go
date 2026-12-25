@@ -13,6 +13,7 @@ func TestGuessPinoLogLevel(t *testing.T) {
 		expected string
 	}{
 		{`{"level":10,"msg":"trace message"}`, "trace"},
+		{`{"level":50.0,"msg":"level as a decimal"}`, "error"},
 		{`{"level":20,"msg":"debug message"}`, "debug"},
 		{`{"level":30,"time":1788571152988,"pid":1,"hostname":"example","msg":"Service started"}`, "info"},
 		{`{"level":40,"msg":"warning message"}`, "warn"},
@@ -121,6 +122,7 @@ func TestGuessOtelLogLevel(t *testing.T) {
 		expected string
 	}{
 		// severityText follows the OpenTelemetry Log Data Model.
+		{`{"severityNumber":17.0,"body":"number as a decimal"}`, "error"},
 		{`{"severityText":"TRACE","body":"trace message"}`, "trace"},
 		{`{"severityText":"DEBUG","body":"debug message"}`, "debug"},
 		{`{"severityText":"INFO","body":"info message"}`, "info"},

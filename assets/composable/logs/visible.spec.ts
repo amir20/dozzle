@@ -55,7 +55,7 @@ describe("visible log fields", () => {
     );
     const filtered = useVisibleFilter(ref<VisibleKeysSource>(new Map())).filteredPayload(shallowRef([large, line]));
     expect(filtered.value).toHaveLength(2);
-    expect(filtered.value[0].message).toHaveProperty("id", 1872934567890123457n);
+    expect(String((filtered.value[0].message as Record<string, unknown>).id)).toBe("1872934567890123457");
   });
 
   test("preserves the existing shared-map mode and non-JSON entries", () => {
