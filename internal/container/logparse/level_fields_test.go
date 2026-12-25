@@ -207,6 +207,10 @@ func TestGuessLevelKeys(t *testing.T) {
 		// zap's DPanic, which panics in development builds.
 		{`{"level":"dpanic","ts":1766473200.5,"caller":"main.go:12","msg":"x"}`, "fatal"},
 		{`level=dpanic msg=x`, "fatal"},
+		// winston's npm levels count as a level field.
+		{`{"level":"http","message":"GET /api/users 200 12ms"}`, "info"},
+		{`{"level":"silly","message":"cache lookup key=user:1"}`, "trace"},
+		{`level=http msg=x`, "info"},
 	}
 	for _, test := range tests {
 		t.Run(test.input, func(t *testing.T) {
@@ -224,9 +228,9 @@ func TestNormalizeWinstonNpmLevels(t *testing.T) {
 	assert.Equal(t, "trace", normalizeLogLevel("silly"))
 	assert.Equal(t, "unknown", guessFromString("http server is silly"))
 
+	// A leading "http" before JSON is part of the message, not a level field.
 	data, ok := parsePrefixedJSON(`http {"port":80}`, 0)
-	if ok {
-		level, _ := data.Get("level")
-		assert.NotEqual(t, "info", level)
-	}
+	assert.True(t, ok)
+	_, found := data.Get("level")
+	assert.False(t, found)
 }
