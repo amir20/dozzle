@@ -13,7 +13,9 @@ import (
 // costs more than reading the log. Most lines carry none of the words an error
 // level is spelled with, so a single byte scan rules them out and only the few
 // that remain pay for the real guess. That keeps the answer identical to the
-// level the same line gets in the viewer.
+// level the line gets on its own. The viewer can show another one when it groups
+// the line: a traceback after a warning is part of the warning there, and an
+// error here.
 func IsErrorLine(line string, std container.StdType) bool {
 	if !mayBeError(line) {
 		return false
@@ -57,6 +59,9 @@ func mayBeError(line string) bool {
 				return true
 			}
 			if message[i+1]|0x20 == 'r' && message[i+2]|0x20 == 'r' {
+				return true
+			}
+			if message[i+1] == '!' { // Telegraf's "E! "
 				return true
 			}
 			// log15's "eror".
