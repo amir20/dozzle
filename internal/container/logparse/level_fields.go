@@ -52,6 +52,9 @@ func guessLogLevel(logEvent *container.LogEvent) string {
 				}
 			}
 		}
+		if level := ecsLevel(value); level != "" {
+			return level
+		}
 		return mongoLevel(value)
 
 	case container.Fields[string]:
@@ -93,6 +96,8 @@ var levelKeys = []string{
 	"Level",     // Serilog's JsonFormatter
 	"LogLevel",  // .NET's JSON console
 	"log_level", "loglevel",
+	"@level", // HashiCorp's go-hclog
+	"logLevel",
 }
 
 // Numeric "level" values: Pino's defaults (10-60) and Monolog's RFC 5424
@@ -165,6 +170,20 @@ func otelSeverityText(s string) string {
 		return normalizeLogLevel(s[:n-1])
 	}
 	return "unknown"
+}
+
+// ecsLevel returns the level of an Elastic Common Schema line that nests its keys,
+// as Kibana's JSON layout does, or "" when there is none:
+//
+//	{"@timestamp":"...","message":"...","log":{"level":"ERROR","logger":"plugins.x"}}
+func ecsLevel(fields container.Fields[any]) string {
+	v, _ := fields.Get("log")
+	nested, _ := v.(container.Fields[any])
+	level, _ := nested.Get("level")
+	if s, ok := level.(string); ok {
+		return normalizeLogLevel(s)
+	}
+	return ""
 }
 
 // mongoSeverities maps the severity codes of MongoDB's structured logs (4.4 and
