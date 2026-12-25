@@ -196,6 +196,16 @@ func TestGuessLevelKeys(t *testing.T) {
 		{`{"EventId":1,"LogLevel":"Error","Category":"App","Message":"dotnet"}`, "error"},
 		{`{"log_level":"debug"}`, "debug"},
 		{`{"loglevel":"warn"}`, "warn"},
+		// go-hclog, as in Terraform's -json output.
+		{`{"@level":"info","@message":"Terraform 0.15.4","@module":"terraform.ui"}`, "info"},
+		{`{"@level":"error","@message":"x","@module":"terraform.ui"}`, "error"},
+		{`{"timestamp":"2026-10-30T10:33:19.426Z","logLevel":"error","serviceName":"x","message":"Getting form"}`, "error"},
+		// Kibana's JSON layout, which nests the ECS keys.
+		{`{"@timestamp":"2026-12-25T10:00:00.000Z","message":"x","log":{"level":"ERROR","logger":"plugins.x"},"process":{"pid":7}}`, "error"},
+		{`{"@timestamp":"2026-12-25T10:00:00.000Z","message":"error: x","log":{"level":"INFO","logger":"plugins.x"}}`, "info"},
+		{`{"level":"info","log":{"level":"ERROR"}}`, "info"},
+		{`{"log":"error","message":"x"}`, "unknown"},
+		{`{"log":{"level":3},"message":"x"}`, "unknown"},
 		// The established keys keep their priority.
 		{`{"LogLevel":"Error","level":"info"}`, "info"},
 		{`{"Level":"5","player":"x"}`, "unknown"},

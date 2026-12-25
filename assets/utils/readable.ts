@@ -41,6 +41,8 @@ export const LEVEL_KEYS = [
   "LogLevel",
   "log_level",
   "loglevel",
+  "@level",
+  "logLevel",
 ];
 
 export interface Reading {
