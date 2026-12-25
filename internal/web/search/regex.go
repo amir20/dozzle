@@ -29,10 +29,21 @@ func NewPatternMatcher(re *regexp.Regexp, markerStart, markerEnd string) *Patter
 // and not text. The class name in `\p{Lu}` stays, since it can ask for upper case.
 var escapeSequence = regexp.MustCompile(`\\.`)
 
+// quotedLiteral is a \Q...\E span, where everything is literal text.
+var quotedLiteral = regexp.MustCompile(`(?s)\\Q.*?(?:\\E|$)`)
+
+// posixCaseClass is a POSIX class that asks for one case. It has no upper-case
+// letter of its own, but (?i) folds it to both cases, the same way it would
+// fold `\p{Lu}`.
+var posixCaseClass = regexp.MustCompile(`\[\[:\^?(?:upper|lower):\]\]`)
+
 // hasUpperCase reports whether the text a pattern looks for has an upper-case
 // letter. The S in `timeout\S+` is not one.
 func hasUpperCase(pattern string) bool {
 	text := escapeSequence.ReplaceAllString(pattern, "")
+	if posixCaseClass.MatchString(escapeSequence.ReplaceAllString(quotedLiteral.ReplaceAllString(pattern, ""), "")) {
+		return true
+	}
 	return text != strings.ToLower(text)
 }
 

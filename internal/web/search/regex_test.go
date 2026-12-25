@@ -19,6 +19,13 @@ func TestParseRegexIgnoresCaseOfEscapes(t *testing.T) {
 		{`\p{Lu}{3}`, "error", false},
 		{`Timeout\S*`, "timeout after 5s", false},
 		{`\\Users`, `c:\users`, false},
+		{`error [[:upper:]]+`, "error ABC", true},
+		{`error [[:upper:]]+`, "error abc", false},
+		{`error [[:lower:]]+`, "error abc", true},
+		{`error [[:lower:]]+`, "ERROR abc", false},
+		{`error [[:^upper:]]+`, "error abc", true},
+		{`\[\[:upper:\]\]`, "[[:UPPER:]]", true},
+		{`\Q[[:upper:]]\E`, "[[:UPPER:]]", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.pattern, func(t *testing.T) {
