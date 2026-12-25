@@ -176,7 +176,7 @@ export function useAlertForm(options: AlertFormOptions) {
       }
       const text = await res.text();
       const data: PreviewResult = JSON.parse(text);
-      // Only the lines: a container's numbers are calculated with, which a bigint breaks.
+      // Only the lines: a container's numbers are calculated with, which a LoggedNumber breaks.
       if (data.matchedLogs) data.matchedLogs = parseLogJson(text).matchedLogs;
       containerResult.value = containerExpression.value
         ? {

@@ -85,7 +85,7 @@ export function readFields(fields: Record<string, unknown>, line = fields): Read
     for (const k of keys) {
       const v = fields[k];
       const numeric =
-        typeof v === "number" || typeof v === "bigint" || (typeof v === "string" && /^\d+(\.\d+)?$/.test(v));
+        typeof v === "number" || v instanceof Number || (typeof v === "string" && /^\d+(\.\d+)?$/.test(v));
       const n = numeric ? Number(v) : NaN;
       if (Number.isFinite(n)) return { k, n };
     }

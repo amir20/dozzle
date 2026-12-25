@@ -4,24 +4,35 @@ declare global {
   }
 }
 
+/**
+ * A logged number that JavaScript would print differently, as 1872934567890123457,
+ * 10.50 or 1e3. It prints, and goes back to JSON, as it was logged. Number(n) is its value.
+ */
+export class LoggedNumber extends Number {
+  readonly #text: string;
+  constructor(text: string) {
+    super(text);
+    this.#text = text;
+  }
+  override toString() {
+    return this.#text;
+  }
+  toJSON() {
+    return JSON.rawJSON(this.#text);
+  }
+}
+
 type Reviver = (key: string, value: unknown, context?: { source?: string }) => unknown;
 
-const reviveLargeInteger: Reviver = (_, value, context) =>
-  typeof value === "number" && !Number.isSafeInteger(value) && /^-?\d+$/.test(context?.source ?? "")
-    ? BigInt(context!.source!)
+const reviveNumber: Reviver = (_, value, context) =>
+  typeof value === "number" && context?.source !== undefined && String(value) !== context.source
+    ? new LoggedNumber(context.source)
     : value;
 
 /**
- * JSON.parse for log lines. A number loses digits past 2^53, so a larger integer
- * comes back as a bigint, printed as it was logged. A browser that does not pass
- * the source text to a reviver still rounds it.
+ * JSON.parse for log lines, where a number has to read as it was logged: see
+ * LoggedNumber. A browser that does not pass the source text to a reviver gets plain numbers.
  */
 export function parseLogJson(text: string): any {
-  // Most lines have no number this long, and a reviver makes parsing slower.
-  return /\d{16}/.test(text) ? JSON.parse(text, reviveLargeInteger as Parameters<JSON["parse"]>[1]) : JSON.parse(text);
-}
-
-/** JSON.stringify for what parseLogJson returns: on its own it throws on a bigint. */
-export function stringifyLogJson(value: unknown, space?: number): string {
-  return JSON.stringify(value, (_, v) => (typeof v === "bigint" ? JSON.rawJSON(String(v)) : v), space);
+  return JSON.parse(text, reviveNumber as Parameters<JSON["parse"]>[1]);
 }

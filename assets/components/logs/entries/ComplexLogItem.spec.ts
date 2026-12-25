@@ -7,6 +7,7 @@ import { ref } from "vue";
 import ComplexLogItem from "./ComplexLogItem.vue";
 import { ComplexLogEntry, type JSONObject } from "@/models/LogEntry";
 import { lineStyle } from "@/stores/settings";
+import { parseLogJson } from "@/utils";
 
 vi.mock("@/stores/config", () => ({
   __esModule: true,
@@ -33,6 +34,11 @@ describe("<ComplexLogItem />", () => {
     expect(wrapper.text()).toContain("bar");
     expect(wrapper.text()).toContain("n=");
     expect(wrapper.text()).toContain("1");
+  });
+
+  test("prints numbers as they were logged", () => {
+    const text = mountItem(parseLogJson('{"price":10.50,"req":{"cost":1e3},"list":[2.00]}')).text();
+    for (const number of ["10.50", "1e3", "2.00"]) expect(text).toContain(number);
   });
 
   test("dims the line's own time and level, but not nested ones", () => {

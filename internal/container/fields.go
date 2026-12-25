@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"encoding/json/jsontext"
 	"errors"
+	"strings"
 )
 
 // Field is one key of a structured log message.
@@ -177,9 +178,9 @@ func decodeValue(dec *jsontext.Decoder) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		// A float64 keeps any 15 digits. Past that it can change them, as in a
-		// 19-digit id, so the number stays as it was logged.
-		if s := tok.String(); len(s) > 15 && s != jsontext.Float(f).String() {
+		// A number a float64 would print differently, as 10.50 or a 19-digit id,
+		// stays as it was logged. Up to 15 plain digits always print the same.
+		if s := tok.String(); (len(s) > 15 || strings.ContainsAny(s, "-.eE")) && s != jsontext.Float(f).String() {
 			return json.Number(s), nil
 		}
 		return f, nil

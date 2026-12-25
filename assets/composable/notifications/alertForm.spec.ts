@@ -73,7 +73,7 @@ describe("useAlertForm", () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
 
-    expect(data?.matchedLogs?.[0].m).toEqual({ order_id: 1872934567890123457n });
+    expect(JSON.stringify(data?.matchedLogs?.[0].m)).toBe('{"order_id":1872934567890123457}');
     expect(data?.matchedContainers?.[0]).toHaveProperty("memoryLimit", 9223372036854771712);
   });
 });

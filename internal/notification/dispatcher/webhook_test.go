@@ -382,3 +382,9 @@ func TestTemplatesPrintLargeNumbersAsDigits(t *testing.T) {
 		assert.Equal(t, want, string(out), template)
 	}
 }
+
+func TestJSONTemplateSendsNumbersAsTyped(t *testing.T) {
+	out, err := executeJSONTemplate(`{"channel":1872934567890123457,"price":10.50,"text":"{{ . }}"}`, "hi")
+	require.NoError(t, err)
+	assert.Equal(t, `{"channel":1872934567890123457,"price":10.50,"text":"hi"}`, string(out))
+}

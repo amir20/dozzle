@@ -108,3 +108,13 @@ func TestSearchMatchesLargeIntegerAsLogged(t *testing.T) {
 	ids, _ := fields.Get("ids")
 	assert.Equal(t, []any{"187293456<7890123458>"}, ids)
 }
+
+func TestSearchMatchesDecimalAsLogged(t *testing.T) {
+	fields, err := container.ParseFields([]byte(`{"price":10.50}`))
+	require.NoError(t, err)
+	re, err := ParseRegex(`10\.50`)
+	require.NoError(t, err)
+	require.True(t, NewPatternMatcher(re, "<", ">").MarkInLogEvent(&container.LogEvent{Type: container.LogTypeComplex, Message: fields}))
+	price, _ := fields.Get("price")
+	assert.Equal(t, "<10.50>", price)
+}

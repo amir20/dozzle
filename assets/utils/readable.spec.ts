@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LoggedNumber } from "./json";
 import { formatDuration, readFields, repeatKey } from "./readable";
 
 describe("readFields", () => {
@@ -21,8 +22,11 @@ describe("readFields", () => {
     expect(r.used.has("client.ip")).toBe(false);
   });
 
-  it("reads a duration above 2^53, which parses to a bigint", () => {
-    expect(readFields({ status: 200, duration_ns: 9007199254740993n }).durationMs).toBeCloseTo(9007199254.74, 1);
+  it("reads a duration above 2^53, which parses to a LoggedNumber", () => {
+    expect(readFields({ status: 200, duration_ns: new LoggedNumber("9007199254740993") }).durationMs).toBeCloseTo(
+      9007199254.74,
+      1,
+    );
   });
 
   it("leaves path and duration as fields on a line that isn't a request", () => {

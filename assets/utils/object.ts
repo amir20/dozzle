@@ -3,7 +3,7 @@ export function getDeep(obj: Record<string, any>, path: string[]) {
 }
 
 export function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Number);
 }
 
 export function flattenJSON(obj: Record<string, any>, path: string[] = []) {

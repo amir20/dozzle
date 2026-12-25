@@ -1,6 +1,7 @@
 package logparse
 
 import (
+	"encoding/json"
 	"math"
 	"strconv"
 	"strings"
@@ -45,7 +46,7 @@ func guessLogLevel(logEvent *container.LogEvent) string {
 				if s, ok := v.(string); ok {
 					return normalizeLogLevel(trimSlogOffset(s))
 				}
-				if n, ok := v.(float64); ok && key == "level" {
+				if n, ok := jsonFloat(v); ok && key == "level" {
 					if _, isGELF := value.Get("short_message"); isGELF && syslogLevel(n) != "" {
 						return syslogLevel(n)
 					}
@@ -170,15 +171,26 @@ func otelSeverityLevel(n float64) string {
 // number from JSON logs and as a string from logfmt-style maps (some JSON
 // emitters quote it too). Returns "" when it is not a usable severity.
 func otelSeverityNumber(v any) string {
-	switch n := v.(type) {
-	case float64:
+	if n, ok := jsonFloat(v); ok {
 		return otelSeverityLevel(n)
-	case string:
-		if i, err := strconv.Atoi(strings.TrimSpace(n)); err == nil {
+	}
+	if s, ok := v.(string); ok {
+		if i, err := strconv.Atoi(strings.TrimSpace(s)); err == nil {
 			return otelSeverityLevel(float64(i))
 		}
 	}
 	return ""
+}
+
+// jsonFloat reads a number as container.ParseFields decodes it: a json.Number when
+// its text is not what a float64 prints, as in 30.0.
+func jsonFloat(v any) (float64, bool) {
+	if n, ok := v.(json.Number); ok {
+		f, err := n.Float64()
+		return f, err == nil
+	}
+	f, ok := v.(float64)
+	return f, ok
 }
 
 // otelSeverityText normalizes an OTel severityText. On top of the usual aliases

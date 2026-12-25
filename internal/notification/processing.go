@@ -81,13 +81,20 @@ func (m *Manager) processLogEvent(logEvent *container.LogEvent) {
 
 		log.Debug().Str("containerID", notificationContainer.ID).Interface("log", notificationLog.Message).Msg("Matched subscription")
 
+		// The expression needed plain numbers. What is sent keeps
+		// them, and the order of the keys, as logged.
+		sent := notificationLog
+		if fields, ok := logEvent.Message.(container.Fields[any]); ok {
+			sent.Message = fields
+		}
+
 		// Create notification
 		notification := types.Notification{
 			ID:        fmt.Sprintf("%s-%d", c.ID, time.Now().UnixNano()),
 			Type:      types.LogNotification,
-			Detail:    formatLogMessage(notificationLog.Message),
+			Detail:    formatLogMessage(sent.Message),
 			Container: notificationContainer,
-			Log:       &notificationLog,
+			Log:       &sent,
 			Subscription: types.SubscriptionConfig{
 				ID:                  sub.ID,
 				Name:                sub.Name,

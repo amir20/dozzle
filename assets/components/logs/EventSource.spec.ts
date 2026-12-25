@@ -408,7 +408,7 @@ describe("<ContainerEventSource />", () => {
     await vi.advanceTimersByTimeAsync(1100);
 
     // @ts-ignore
-    expect(wrapper.vm.messages.at(-1).message.order_id).toBe(1872934567890123457n);
+    expect(String(wrapper.vm.messages.at(-1).message.order_id)).toBe("1872934567890123457");
     search.searchQueryFilter.value = "";
     search.showSearch.value = false;
     wrapper.unmount();
