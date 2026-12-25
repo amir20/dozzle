@@ -1,12 +1,12 @@
 ---
 title: v11.6 新变化
-description: Dozzle v11.6 会把已删除的容器留在侧边栏，并从 Dozzle Cloud 打开它们的日志；Dozzle Cloud iPhone 应用进入公开测试；日志行新增易读样式和折叠。
-sourceHash: 76af35cd7df9
+description: Dozzle v11.6 会把已删除的容器留在侧边栏，并从 Dozzle Cloud 打开它们的日志；Dozzle Cloud iPhone 应用已在 App Store 上架；日志行新增易读样式和折叠。
+sourceHash: 6e4f6aa73d59
 ---
 
 # <Icon icon="mdi:party-popper" inline /> v11.6 新变化
 
-v11.6 的重点是容器消失之后会发生什么。被删除的容器现在会留在侧边栏里，只要 Dozzle Cloud 存有它的日志行，你仍然可以读它的日志。Dozzle Cloud 的 iPhone 应用也已向所有人开放，进入公开测试。
+v11.6 的重点是容器消失之后会发生什么。被删除的容器现在会留在侧边栏里，只要 Dozzle Cloud 存有它的日志行，你仍然可以读它的日志。Dozzle Cloud 的 iPhone 和 iPad 应用也已在 App Store 上架。
 
 ## 已删除的容器保留日志
 
@@ -23,9 +23,9 @@ v11.6 的重点是容器消失之后会发生什么。被删除的容器现在�
 
 **显示所有容器** 现在也作用于 Swarm 的 stack、服务和分组，开启后已停止的任务也会显示在那里。
 
-## Dozzle Cloud iPhone 应用进入公开测试
+## Dozzle Cloud iPhone 应用已在 App Store 上架
 
-iPhone 应用通过 TestFlight 向所有人开放，无需排队等候。在 iPhone 上打开 [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios?from=dozzle_docs_whats_new)，它会直接带你进入 TestFlight。任何 Dozzle Cloud 账号都可以免费使用。
+应用已在 App Store 上架，支持 iPhone 和 iPad。在 iPhone 上打开 [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios?from=dozzle_docs_whats_new)，它会直接带你前往下载。任何 Dozzle Cloud 账号都可以免费使用。
 
 - **可以直接处理的推送告警。** 长按告警即可 **Restart** 重启容器，或 **Mute** 静音这类告警，不用打开应用。
 - 任意容器的**实时日志**，向上滚动时会加载更早的存储日志行。

@@ -1,12 +1,12 @@
 ---
 title: Nouveautés de la v11.6
-description: Dozzle v11.6 garde les conteneurs supprimés dans la barre latérale et ouvre leurs logs depuis Dozzle Cloud, l'app iPhone Dozzle Cloud passe en bêta publique, et les lignes de log gagnent un style lisible et le regroupement.
-sourceHash: 76af35cd7df9
+description: Dozzle v11.6 garde les conteneurs supprimés dans la barre latérale et ouvre leurs logs depuis Dozzle Cloud, l'app iPhone Dozzle Cloud est sur l'App Store, et les lignes de log gagnent un style lisible et le regroupement.
+sourceHash: 6e4f6aa73d59
 ---
 
 # <Icon icon="mdi:party-popper" inline /> Nouveautés de la v11.6
 
-Le point fort de la v11.6, c'est ce qui se passe une fois qu'un conteneur a disparu. Un conteneur supprimé reste maintenant dans la barre latérale, et si Dozzle Cloud a ses lignes, vous pouvez toujours lire ses logs. Dozzle Cloud pour iPhone est aussi ouvert à tous, en bêta publique.
+Le point fort de la v11.6, c'est ce qui se passe une fois qu'un conteneur a disparu. Un conteneur supprimé reste maintenant dans la barre latérale, et si Dozzle Cloud a ses lignes, vous pouvez toujours lire ses logs. Dozzle Cloud pour iPhone et iPad est aussi désormais sur l'App Store.
 
 ## Les conteneurs supprimés gardent leurs logs
 
@@ -23,9 +23,9 @@ Sans Cloud, un conteneur supprimé apparaît toujours dans la barre latérale av
 
 **Afficher tous les conteneurs** s'applique désormais aussi aux stacks, services et groupes Swarm : les tâches arrêtées y apparaissent quand l'option est activée.
 
-## Dozzle Cloud pour iPhone, désormais en bêta publique
+## Dozzle Cloud pour iPhone, désormais sur l'App Store
 
-L'app iPhone est ouverte à tous via TestFlight, sans liste d'attente. Ouvrez [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios?from=dozzle_docs_whats_new) sur votre iPhone et vous arrivez directement sur TestFlight. Elle est gratuite avec n'importe quel compte Dozzle Cloud.
+L'app est sur l'App Store pour iPhone et iPad. Ouvrez [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios?from=dozzle_docs_whats_new) sur votre iPhone et vous y arrivez directement. Elle est gratuite avec n'importe quel compte Dozzle Cloud.
 
 - **Des alertes push sur lesquelles agir.** Appuyez longuement sur une alerte pour **Restart** le conteneur ou **Mute** ce type d'alerte, sans ouvrir l'app.
 - **Logs en direct** pour n'importe quel conteneur, avec les lignes conservées plus anciennes qui se chargent quand vous remontez.

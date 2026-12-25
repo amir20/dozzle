@@ -1,12 +1,12 @@
 ---
 title: Neu in v11.6
-description: Dozzle v11.6 behält entfernte Container in der Seitenleiste und öffnet ihre Logs aus Dozzle Cloud, die iPhone-App von Dozzle Cloud ist als öffentliche Beta verfügbar, und Log-Zeilen bekommen einen lesbaren Stil und Zusammenfassen.
-sourceHash: 76af35cd7df9
+description: Dozzle v11.6 behält entfernte Container in der Seitenleiste und öffnet ihre Logs aus Dozzle Cloud, die iPhone-App von Dozzle Cloud ist im App Store, und Log-Zeilen bekommen einen lesbaren Stil und Zusammenfassen.
+sourceHash: 6e4f6aa73d59
 ---
 
 # <Icon icon="mdi:party-popper" inline /> Neu in v11.6
 
-Das Wichtigste in v11.6 ist, was passiert, nachdem ein Container weg ist. Ein entfernter Container bleibt jetzt in der Seitenleiste, und wenn Dozzle Cloud seine Zeilen hat, kannst du seine Logs weiterhin lesen. Außerdem steht Dozzle Cloud für iPhone jetzt allen offen, als öffentliche Beta.
+Das Wichtigste in v11.6 ist, was passiert, nachdem ein Container weg ist. Ein entfernter Container bleibt jetzt in der Seitenleiste, und wenn Dozzle Cloud seine Zeilen hat, kannst du seine Logs weiterhin lesen. Außerdem gibt es Dozzle Cloud für iPhone und iPad jetzt im App Store.
 
 ## Entfernte Container behalten ihre Logs
 
@@ -23,9 +23,9 @@ Ohne Cloud erscheint ein entfernter Container trotzdem in der Seitenleiste, samt
 
 **Zeige alle Container** gilt jetzt auch in Swarm-Stacks, Services und Gruppen, gestoppte Tasks erscheinen dort also, wenn es eingeschaltet ist.
 
-## Dozzle Cloud für iPhone, jetzt als öffentliche Beta
+## Dozzle Cloud für iPhone, jetzt im App Store
 
-Die iPhone-App steht über TestFlight allen offen, ohne Warteliste. Öffne [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios?from=dozzle_docs_whats_new) auf deinem iPhone, und die Seite bringt dich direkt zu TestFlight. Sie ist mit jedem Dozzle-Cloud-Konto kostenlos.
+Die App gibt es im App Store für iPhone und iPad. Öffne [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios?from=dozzle_docs_whats_new) auf deinem iPhone, und die Seite bringt dich direkt dorthin. Sie ist mit jedem Dozzle-Cloud-Konto kostenlos.
 
 - **Push-Alarme, auf die du reagieren kannst.** Drück lange auf einen Alarm, um den Container mit **Restart** neu zu starten oder diese Art von Alarm mit **Mute** stummzuschalten, ohne die App zu öffnen.
 - **Live-Logs** für jeden Container, wobei ältere gespeicherte Zeilen nachladen, während du nach oben scrollst.
