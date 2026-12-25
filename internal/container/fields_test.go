@@ -176,3 +176,21 @@ func TestParseFieldsManyKeysIsLinear(t *testing.T) {
 	require.Len(t, f, 100_000)
 	assert.Equal(t, Field[any]{Key: "k0", Value: 2.0}, f[0])
 }
+
+func TestParseFieldsKeepsEveryDigitOfANumber(t *testing.T) {
+	in := `{"id":1872934567890123457,"neg":-1872934567890123457,"trace":340282366920938463463374607431768211455,"ts":1766665713.123456789,"ids":[9007199254740993],"n":1234567,"f":0.1}`
+	f, err := ParseFields([]byte(in))
+	require.NoError(t, err)
+
+	out, err := json.Marshal(LogEvent{Message: f})
+	require.NoError(t, err)
+	assert.Contains(t, string(out), in)
+
+	// What a float64 holds exactly stays one.
+	n, _ := f.Get("n")
+	assert.Equal(t, 1234567.0, n)
+
+	m := f.Map()
+	assert.Equal(t, int64(1872934567890123457), m["id"])
+	assert.Equal(t, 340282366920938463463374607431768211455.0, m["trace"])
+}

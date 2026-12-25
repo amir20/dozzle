@@ -6,7 +6,7 @@
  *   const on = typedEvents<EventsStream>(es);
  *   on("container-stat", (stat) => ...);
  */
-export function typedEvents<M>(es: EventSource) {
+export function typedEvents<M>(es: EventSource, parse: (text: string) => any = JSON.parse) {
   return <K extends keyof M & string>(name: K, listener: (data: M[K]) => void) =>
-    es.addEventListener(name, (e) => listener(JSON.parse((e as MessageEvent).data) as M[K]));
+    es.addEventListener(name, (e) => listener(parse((e as MessageEvent).data) as M[K]));
 }

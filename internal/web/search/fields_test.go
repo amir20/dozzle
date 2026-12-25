@@ -95,3 +95,16 @@ func TestLargeNumbersAreSearchedAsShown(t *testing.T) {
 		})
 	}
 }
+
+func TestSearchMatchesLargeIntegerAsLogged(t *testing.T) {
+	fields, err := container.ParseFields([]byte(`{"id":1872934567890123457,"ids":[1872934567890123458]}`))
+	require.NoError(t, err)
+	event := &container.LogEvent{Type: container.LogTypeComplex, Message: fields}
+	re, err := ParseRegex("789012345[78]")
+	require.NoError(t, err)
+	require.True(t, NewPatternMatcher(re, "<", ">").MarkInLogEvent(event))
+	id, _ := fields.Get("id")
+	assert.Equal(t, "187293456<7890123457>", id)
+	ids, _ := fields.Get("ids")
+	assert.Equal(t, []any{"187293456<7890123458>"}, ids)
+}

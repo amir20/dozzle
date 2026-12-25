@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ref, shallowRef } from "vue";
 import { ComplexLogEntry, SimpleLogEntry, type JSONObject } from "@/models/LogEntry";
+import { parseLogJson } from "@/utils";
 import { useSearchFilter } from "./search";
 import { useVisibleFilter, type VisibleKeysSource } from "./visible";
 
@@ -36,6 +37,25 @@ describe("visible log fields", () => {
     source.value = new Map([[["message"], false]]);
     expect(filtered.value[0].message).not.toHaveProperty("message");
     expect(filtered.value[1].message).toEqual({ secret: "two" });
+  });
+
+  test("searches a line that holds an integer above 2^53", () => {
+    const search = useSearchFilter();
+    search.searchQueryFilter.value = "paid";
+    search.showSearch.value = true;
+    const line = entry("a", { msg: "<mark>paid</mark>" });
+    const large = new ComplexLogEntry(
+      parseLogJson('{"id":1872934567890123457,"msg":"<mark>paid</mark>"}'),
+      "a",
+      2,
+      new Date(),
+      "info",
+      "stdout",
+      "",
+    );
+    const filtered = useVisibleFilter(ref<VisibleKeysSource>(new Map())).filteredPayload(shallowRef([large, line]));
+    expect(filtered.value).toHaveLength(2);
+    expect(filtered.value[0].message).toHaveProperty("id", 1872934567890123457n);
   });
 
   test("preserves the existing shared-map mode and non-JSON entries", () => {

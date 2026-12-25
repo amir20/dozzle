@@ -296,6 +296,7 @@ declare global {
   const orderHosts: typeof import('./composable/nav/hostOrder').orderHosts
   const ownerMembershipLabel: typeof import('./stores/k8s').ownerMembershipLabel
   const ownsViewContext: typeof import('@/composable/logs/viewContext').ownsViewContext
+  const parseLogJson: typeof import('./utils/index').parseLogJson
   const parseMessage: typeof import('./composable/logs/loadBetween').parseMessage
   const parseRange: typeof import('./composable/logs/timeRange').parseRange
   const parseSince: typeof import('./composable/logs/timeRange').parseSince
@@ -395,6 +396,7 @@ declare global {
   const startCloudLink: typeof import('./composable/cloud/cloudLink').startCloudLink
   const startUsageReporting: typeof import('./composable/app/usage').startUsageReporting
   const storeToRefs: typeof import('pinia').storeToRefs
+  const stringifyLogJson: typeof import('./utils/index').stringifyLogJson
   const stripImageDigest: typeof import('./utils/index').stripImageDigest
   const stripVersion: typeof import('./utils/index').stripVersion
   const syncRef: typeof import('@vueuse/core').syncRef
@@ -1152,6 +1154,7 @@ declare module 'vue' {
     readonly onWatcherCleanup: UnwrapRef<typeof import('vue')['onWatcherCleanup']>
     readonly orderHosts: UnwrapRef<typeof import('./composable/nav/hostOrder')['orderHosts']>
     readonly ownerMembershipLabel: UnwrapRef<typeof import('./stores/k8s')['ownerMembershipLabel']>
+    readonly parseLogJson: UnwrapRef<typeof import('./utils/index')['parseLogJson']>
     readonly parseMessage: UnwrapRef<typeof import('./composable/logs/loadBetween')['parseMessage']>
     readonly parseRange: UnwrapRef<typeof import('./composable/logs/timeRange')['parseRange']>
     readonly parseSince: UnwrapRef<typeof import('./composable/logs/timeRange')['parseSince']>
@@ -1250,6 +1253,7 @@ declare module 'vue' {
     readonly startCloudLink: UnwrapRef<typeof import('./composable/cloud/cloudLink')['startCloudLink']>
     readonly startUsageReporting: UnwrapRef<typeof import('./composable/app/usage')['startUsageReporting']>
     readonly storeToRefs: UnwrapRef<typeof import('pinia')['storeToRefs']>
+    readonly stringifyLogJson: UnwrapRef<typeof import('./utils/index')['stringifyLogJson']>
     readonly stripImageDigest: UnwrapRef<typeof import('./utils/index')['stripImageDigest']>
     readonly stripVersion: UnwrapRef<typeof import('./utils/index')['stripVersion']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>

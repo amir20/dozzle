@@ -29,7 +29,7 @@ export function useVisibleFilter(visibleKeys: Ref<VisibleKeysSource>) {
         })
         .filter((d) => {
           if (isSearching.value && d instanceof ComplexLogEntry) {
-            const hasMark = Object.values(d.message).some((v) => JSON.stringify(v)?.includes("<mark>"));
+            const hasMark = Object.values(d.message).some((v) => stringifyLogJson(v)?.includes("<mark>"));
             return inverseFilter.value ? !hasMark : hasMark;
           } else {
             return true;

@@ -3,7 +3,7 @@ import { type LogEvent, type LogMessage, LogEntry, asLogEntry } from "@/models/L
 import { Container } from "@/models/Container";
 
 export function parseMessage(data: string): LogEntry<LogMessage> {
-  const e = JSON.parse(data) as LogEvent;
+  const e = parseLogJson(data) as LogEvent;
   return asLogEntry(e);
 }
 

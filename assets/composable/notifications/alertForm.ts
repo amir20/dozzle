@@ -174,7 +174,10 @@ export function useAlertForm(options: AlertFormOptions) {
         const errData = await res.json();
         throw new Error(errData.error || "Preview failed");
       }
-      const data: PreviewResult = await res.json();
+      const text = await res.text();
+      const data: PreviewResult = JSON.parse(text);
+      // Only the lines: a container's numbers are calculated with, which a bigint breaks.
+      if (data.matchedLogs) data.matchedLogs = parseLogJson(text).matchedLogs;
       containerResult.value = containerExpression.value
         ? {
             error: data.containerError ?? undefined,

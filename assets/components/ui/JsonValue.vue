@@ -5,7 +5,7 @@
   <template v-else-if="typeof value === 'boolean'">
     <span class="json-boolean">{{ String(value) }}</span>
   </template>
-  <template v-else-if="typeof value === 'number'">
+  <template v-else-if="typeof value === 'number' || typeof value === 'bigint'">
     <span class="json-number">{{ value }}</span>
   </template>
   <template v-else-if="typeof value === 'string'">

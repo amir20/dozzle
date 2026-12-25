@@ -582,3 +582,19 @@ func TestFromContainerMounts(t *testing.T) {
 		assert.Nil(t, FromContainerMounts(container.Container{}))
 	})
 }
+
+func TestLogExpressionComparesLargeIntegers(t *testing.T) {
+	fields, err := container.ParseFields([]byte(`{"id":1872934567890123457,"trace":18446744073709551615}`))
+	require.NoError(t, err)
+	log := FromLogEvent(container.LogEvent{Message: fields, Type: container.LogTypeComplex})
+	for expression, want := range map[string]bool{
+		`message.id == 1872934567890123457`:           true,
+		`message.id == 1872934567890123458`:           false,
+		`message.id > 5 && message.trace > 5`:         true,
+		`string(message.id) == "1872934567890123457"`: true,
+	} {
+		s := &Subscription{LogExpression: expression}
+		require.NoError(t, s.CompileExpressions(), expression)
+		assert.Equal(t, want, s.MatchesLog(log), expression)
+	}
+}

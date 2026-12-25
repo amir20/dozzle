@@ -1,6 +1,7 @@
 package search
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -135,7 +136,7 @@ func (pm *PatternMatcher) markMapAny(fields container.Fields[any]) bool {
 				found = true
 			}
 
-		case int, float64, bool:
+		case int, float64, json.Number, bool:
 			formatted := fmt.Sprintf("%v", container.ReadableNumbers(value))
 			if pm.Regex.MatchString(formatted) {
 				fields[i].Value = pm.Regex.ReplaceAllString(formatted, pm.MarkerStart+"$0"+pm.MarkerEnd)
@@ -169,7 +170,7 @@ func (pm *PatternMatcher) markMap(data map[string]any) bool {
 				found = true
 			}
 
-		case int, float64, bool:
+		case int, float64, json.Number, bool:
 			formatted := fmt.Sprintf("%v", container.ReadableNumbers(value))
 			if pm.Regex.MatchString(formatted) {
 				data[key] = pm.Regex.ReplaceAllString(formatted, pm.MarkerStart+"$0"+pm.MarkerEnd)
@@ -203,7 +204,7 @@ func (pm *PatternMatcher) markArray(data []any) bool {
 				found = true
 				data[i] = replaced
 			}
-		case int, float64, bool:
+		case int, float64, json.Number, bool:
 			formatted := fmt.Sprintf("%v", container.ReadableNumbers(value))
 			if pm.Regex.MatchString(formatted) {
 				data[i] = pm.Regex.ReplaceAllString(formatted, pm.MarkerStart+"$0"+pm.MarkerEnd)

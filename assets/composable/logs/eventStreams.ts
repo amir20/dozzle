@@ -303,7 +303,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
     error.value = false;
     searchStatus.value = { active: isSearching.value, done: false, matches: 0 };
     es = new EventSource(urlWithParams.value);
-    const on = typedEvents<LogStream>(es);
+    const on = typedEvents<LogStream>(es, parseLogJson);
     on("container-event", (event) => {
       const containerEvent = new ContainerEventLogEntry(
         event.name == "container-started" ? "Container started" : "Container stopped",

@@ -21,6 +21,10 @@ describe("readFields", () => {
     expect(r.used.has("client.ip")).toBe(false);
   });
 
+  it("reads a duration above 2^53, which parses to a bigint", () => {
+    expect(readFields({ status: 200, duration_ns: 9007199254740993n }).durationMs).toBeCloseTo(9007199254.74, 1);
+  });
+
   it("leaves path and duration as fields on a line that isn't a request", () => {
     const r = readFields({ message: "retro review done", path: "/x", took: 2923 });
     expect(r.path).toBeUndefined();
