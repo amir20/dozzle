@@ -1,7 +1,7 @@
 ---
 title: Alarme
 description: Richte in Dozzle Alarme für Docker-Container-Logs, CPU- und Speichermetriken sowie Lebenszyklus-Ereignisse ein und sende sie an einen Webhook, Slack, Discord oder ntfy.
-sourceHash: 39cab65351ba
+sourceHash: fc1835f471a8
 ---
 
 # Alarme
@@ -300,7 +300,7 @@ Verfügbare Eigenschaften:
 | `attributes` | map    | Ereignisattribute von Docker (je nach Ereignistyp verschieden) |
 | `timestamp`  | time   | Zeitpunkt des Ereignisses                                      |
 
-Gängige Docker-Ereignisnamen sind `start`, `stop`, `die`, `kill`, `oom`, `restart`, `destroy` und `health_status`.
+Gängige Docker-Ereignisnamen sind `start`, `stop`, `die`, `kill`, `oom`, `restart`, `destroy` und `health_status`. Beim Aktualisieren oder Neuerstellen eines Containers wird der alte entfernt. `destroy` wird also auch dann ausgelöst, oft unter einem temporären Namen wie `web-dozzle-old-<id>`.
 
 Bei `health_status`-Ereignissen stellt Dozzle den aktuellen Zustand als `attributes["healthStatus"]` bereit (`healthy` oder `unhealthy`).
 

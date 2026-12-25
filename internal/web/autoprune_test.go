@@ -155,7 +155,7 @@ func TestAutoPrune_UsesKindsFromDozzleYml(t *testing.T) {
 		mode, at := "daily", "04:00"
 		c.AutoPrune = &mode
 		c.AutoPruneTime = &at
-		c.AutoPruneKinds = &config.AutoPruneKinds{Images: false, Containers: true, BuildCache: false}
+		c.AutoPruneKinds = &config.AutoPruneKinds{Containers: true}
 	}))
 	hosts := &pruneHosts{hosts: []container.Host{{ID: "a", Available: true}}}
 	s := &autoPruneScheduler{hostService: hosts, now: time.Now, after: time.After}
@@ -176,6 +176,7 @@ func TestAutoPrune_PartialAndMalformedKinds(t *testing.T) {
 		"volumes":   {"{volumes: true}", []container.PruneOptions{{Images: true, Containers: true, BuildCache: true}}},
 		"all off":   {"{images: false, containers: false, buildCache: false}", nil},
 		"typo":      {"{images: true, containers: flase}", nil},
+		"bad name":  {"{container: false}", nil},
 		"not a map": {"[images]", nil},
 		"bad file":  {"{containers: false}\nremoteAgents: [", nil},
 	} {

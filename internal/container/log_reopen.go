@@ -64,8 +64,11 @@ func (r *LogReopener) Reopen(ctx context.Context, last time.Time) io.ReadCloser 
 	return nil
 }
 
+// sameRun takes a missing start time as unknown, not as another run: the store holds a
+// bare list entry while the inspect after a daemon restart is failing.
 func (r *LogReopener) sameRun(now Container) bool {
-	return (now.State == "running" || now.State == "paused") && now.StartedAt.Equal(r.Container.StartedAt)
+	return (now.State == "running" || now.State == "paused") &&
+		(now.StartedAt.IsZero() || r.Container.StartedAt.IsZero() || now.StartedAt.Equal(r.Container.StartedAt))
 }
 
 // stillRunning waits out wait and reports whether the container is on the same run all
@@ -73,13 +76,20 @@ func (r *LogReopener) sameRun(now Container) bool {
 func (r *LogReopener) stillRunning(ctx context.Context, wait time.Duration) bool {
 	for deadline := time.Now().Add(wait); ; {
 		now, err := r.Stored(ctx)
+		if r.Container.StartedAt.IsZero() {
+			r.Container.StartedAt = now.StartedAt // so that a later run is told apart
+		}
 		if err != nil || !r.sameRun(now) {
 			return false
 		}
 		if !time.Now().Before(deadline) {
 			return true
 		}
-		if !SleepOrDone(ctx, min(50*time.Millisecond, wait)) {
+		look := 50 * time.Millisecond
+		if now.StartedAt.IsZero() {
+			look = ReopenWait // still a bare list entry, so every look is a failing inspect
+		}
+		if !SleepOrDone(ctx, min(look, wait)) {
 			return false
 		}
 	}

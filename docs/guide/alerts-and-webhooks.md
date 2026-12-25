@@ -299,7 +299,7 @@ Available properties:
 | `attributes` | map    | Event attributes from Docker (varies by event type) |
 | `timestamp`  | time   | When the event occurred                             |
 
-Common Docker event names include `start`, `stop`, `die`, `kill`, `oom`, `restart`, `destroy`, and `health_status`.
+Common Docker event names include `start`, `stop`, `die`, `kill`, `oom`, `restart`, `destroy`, and `health_status`. Updating or recreating a container removes the old one, so `destroy` fires then too, often under a temporary name such as `web-dozzle-old-<id>`.
 
 For `health_status` events, Dozzle exposes the current state as `attributes["healthStatus"]` (`healthy` or `unhealthy`).
 

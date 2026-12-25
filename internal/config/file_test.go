@@ -106,3 +106,17 @@ func TestUpdateRoundTrip(t *testing.T) {
 	assert.Equal(t, want.PrivateAgents, got.PrivateAgents)
 	assert.Equal(t, provider, *got.AuthProvider)
 }
+
+// Saving another setting rewrites the file. A misspelled kind must survive that, or the
+// clean up would stay off with nothing left to show why.
+func TestUpdateKeepsUnknownAutoPruneKind(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "dozzle.yml")
+	require.NoError(t, os.WriteFile(path, []byte("autoPruneKinds: {container: false}\n"), 0o644))
+	require.NoError(t, Update(path, func(f *File) { f.RemoteAgents = append(f.RemoteAgents, "nas:7007") }))
+
+	file, err := Load(path)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"nas:7007"}, file.RemoteAgents)
+	assert.Equal(t, map[string]any{"container": false}, file.AutoPruneKinds.Unknown)
+	assert.False(t, file.ScheduledAutoPruneKinds().Any(), "nothing is deleted until it is fixed")
+}
