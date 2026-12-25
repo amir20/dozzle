@@ -21,7 +21,9 @@ import {
   riskyContainers,
   willAutoUpdate,
   useUpdatePolicies,
+  waitDays,
 } from "./updatePolicy";
+import type { ImageUpdateResult } from "./imageUpdate";
 
 const entry = (over: Partial<ContainerUpdatePolicy>): ContainerUpdatePolicy => ({
   host: "nas",
@@ -116,5 +118,29 @@ describe("useUpdatePolicies", () => {
     expect(global.fetch).toHaveBeenCalledWith("/api/updates/policy");
     expect(policies.value?.mode).toBe("all");
     expect(policies.value?.containers.map((c) => c.name)).toEqual(["web"]);
+  });
+});
+
+describe("waitDays", () => {
+  const seen = (days: number): ImageUpdateResult => ({
+    status: "update-available",
+    image: "a:latest",
+    checkedAt: "",
+    firstSeen: new Date(Date.now() - days * 86_400_000).toISOString(),
+  });
+
+  test("counts down from when the image was first seen", () => {
+    expect(waitDays(seen(0), 3)).toBe(3);
+    expect(waitDays(seen(2.5), 3)).toBe(1);
+    expect(waitDays(seen(3), 3)).toBe(0);
+    expect(imageStatusKind(seen(2.5), 3)).toBe("waiting");
+    expect(imageStatusKind(seen(3), 3)).toBe("available");
+  });
+
+  test("follows the setting without a new check", () => {
+    expect(waitDays(seen(1), 7)).toBe(6);
+    expect(waitDays(seen(1), 0)).toBe(0);
+    expect(waitDays({ ...seen(1), firstSeen: undefined }, 3)).toBe(3);
+    expect(waitDays({ ...seen(1), status: "up-to-date" }, 3)).toBe(0);
   });
 });

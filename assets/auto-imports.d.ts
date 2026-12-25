@@ -701,6 +701,7 @@ declare global {
   const useWindowSize: typeof import('@vueuse/core').useWindowSize
   const visibleKeysForContainer: typeof import('./composable/app/storage').visibleKeysForContainer
   const volumeColumns: typeof import('./composable/cloud/searchVolume').volumeColumns
+  const waitDays: typeof import('./composable/containers/updatePolicy').waitDays
   const watch: typeof import('vue').watch
   const watchArray: typeof import('@vueuse/core').watchArray
   const watchAtMost: typeof import('@vueuse/core').watchAtMost
@@ -1549,6 +1550,7 @@ declare module 'vue' {
     readonly useWindowSize: UnwrapRef<typeof import('@vueuse/core')['useWindowSize']>
     readonly visibleKeysForContainer: UnwrapRef<typeof import('./composable/app/storage')['visibleKeysForContainer']>
     readonly volumeColumns: UnwrapRef<typeof import('./composable/cloud/searchVolume')['volumeColumns']>
+    readonly waitDays: UnwrapRef<typeof import('./composable/containers/updatePolicy')['waitDays']>
     readonly watch: UnwrapRef<typeof import('vue')['watch']>
     readonly watchArray: UnwrapRef<typeof import('@vueuse/core')['watchArray']>
     readonly watchAtMost: UnwrapRef<typeof import('@vueuse/core')['watchAtMost']>

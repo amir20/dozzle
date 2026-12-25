@@ -78,6 +78,9 @@ type Result struct {
 	// VersionReason says why an available update has no LatestVersion: one
 	// of the Version* constants.
 	VersionReason string `json:"versionReason,omitempty"`
+	// FirstSeen is when Dozzle first saw an available update. The web layer sets
+	// it, and only while the auto-update schedule makes updates wait.
+	FirstSeen *time.Time `json:"firstSeen,omitempty"`
 }
 
 // UpdateAvailable is a convenience for callers that only care about the alert.

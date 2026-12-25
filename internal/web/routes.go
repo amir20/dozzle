@@ -89,6 +89,9 @@ type SetupConfig struct {
 	// UpdateContainers is the mode from --update-containers or its env var, nil
 	// when dozzle.yml decides.
 	UpdateContainers *string
+	// AutoUpdateDelay is the days from --auto-update-delay or its env var, nil
+	// when dozzle.yml decides.
+	AutoUpdateDelay *int
 	// AutoPruneMode and AutoPruneTime are the clean up schedule from
 	// --auto-cleanup and --auto-cleanup-time, each nil when dozzle.yml decides.
 	AutoPruneMode *string

@@ -22,6 +22,8 @@ export interface SetupAutoUpdate {
   currentVersion: string;
   // Which containers the schedule updates besides Dozzle. Absent from an older server.
   containers?: UpdateContainersMode;
+  // Days a newer image waits before the schedule installs it. Absent from an older server.
+  delay?: number;
   // The time zone time is in, e.g. "UTC". Absent from an older server.
   zone?: string;
 }
@@ -120,6 +122,7 @@ export interface SetupStatus {
     autoUpdateMode?: boolean;
     autoUpdateTime?: boolean;
     updateContainers?: boolean;
+    autoUpdateDelay?: boolean;
     // Which of the clean up schedule's two settings is fixed. Absent from an older server.
     autoPruneMode?: boolean;
     autoPruneTime?: boolean;
@@ -457,6 +460,7 @@ export function useSetup() {
     autoUpdate?: { mode: AutoUpdateMode; time: string };
     autoPrune?: { mode: AutoUpdateMode; time: string; kinds: NonNullable<SetupAutoPrune["kinds"]> };
     updateContainers?: UpdateContainersMode;
+    autoUpdateDelay?: number;
   }) {
     if (Object.keys(patch).length === 0) return;
     await request("/api/setup/config", { method: "PATCH", body: JSON.stringify(patch) });

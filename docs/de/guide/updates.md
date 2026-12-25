@@ -1,7 +1,7 @@
 ---
 title: Container-Updates
 description: Wie Dozzle Docker-Container auf neuere Images prüft und sie von Hand oder nach Zeitplan aktualisiert, mit automatischem Zurückrollen und Aufräumen alter Images.
-sourceHash: ea4bd2072f17
+sourceHash: 9243c7b55ed1
 ---
 
 # Container-Updates
@@ -212,6 +212,7 @@ Dozzle kann Container nach Zeitplan aktualisieren. Eingerichtet wird das unter *
 
 - **Wann:** aus, täglich oder wöchentlich am Sonntag, zu einer Uhrzeit. Entspricht `DOZZLE_AUTO_UPDATE` und `DOZZLE_AUTO_UPDATE_TIME`.
 - **Welche Container:** **Nur Dozzle**, **Container mit Label** (Standard) oder **Alles**. Dozzle selbst folgt dem Zeitplan in allen drei Fällen. Entspricht `DOZZLE_UPDATE_CONTAINERS` (`off`, `labelled` oder `all`).
+- **Vor dem Aktualisieren warten:** aus (Standard), 3 Tage oder 7 Tage. Siehe [Vor dem Aktualisieren warten](#waiting-before-updating). Entspricht `DOZZLE_AUTO_UPDATE_DELAY`, in Tagen.
 
 Ein Label am Container entscheidet den Rest:
 
@@ -237,6 +238,17 @@ Zur geplanten Zeit prüft Dozzle jeden Container im Zeitplan gegen seine Registr
 Bei **Alles** kann eine Datenbank auf einem beweglichen Tag wie `postgres:latest` auf eine Hauptversion springen, deren Datendateien sie nicht lesen kann. Wählst du **Alles**, werden die Container aufgelistet, die Daten in benannten Volumes halten. Gib ihnen das Label `dev.dozzle.update: off`, um sie herauszunehmen.
 
 **Welche Container** wird als `updateContainers` in der [`dozzle.yml`](/de/guide/setup-wizard#dozzle-yml) gespeichert. Eine Änderung in der Oberfläche braucht deshalb `/data` auf einem Volume. Automatische Updates laufen im Servermodus, auch für Container auf [Remote-Agents](/de/guide/agent), und setzen eingeschaltete Aktionen voraus. Du kommst von Watchtower? Siehe [Umstieg von Watchtower](/de/guide/moving-from-watchtower).
+
+### Vor dem Aktualisieren warten {#waiting-before-updating}
+
+Eine fehlerhafte Version wird oft innerhalb weniger Tage bemerkt und zurückgezogen. Ist **Vor dem Aktualisieren warten** eingestellt, rührt der Zeitplan ein neueres Image erst an, wenn Dozzle es seit so vielen Tagen kennt. **Einstellungen → Aktualisierungen** zeigt, wie lange jeder Container noch wartet. Auch das Update von Dozzle selbst wartet.
+
+- Die Wartezeit beginnt, wenn ein geplanter Lauf, das Dashboard oder **Einstellungen → Aktualisierungen** das Image zum ersten Mal findet. Das Build-Datum im Image zählt nicht, denn das setzt, wer das Image gebaut hat. Solange das Warten ausgeschaltet ist, wird nichts gezählt.
+- Für jedes neuere Image beginnt eine eigene Wartezeit. Ein Image-Tag, der täglich neu gebaut wird, übersteht eine Wartezeit von 3 Tagen nie. Lass das Warten dann aus oder aktualisiere einen solchen Container selbst.
+- Bei einem wöchentlichen Zeitplan wird ein Update am ersten Sonntag nach Ablauf der Wartezeit eingespielt.
+- Aktualisierst du von Hand, wird nie gewartet. Ein Sicherheitsfix lässt sich also sofort einspielen.
+
+Dozzle merkt sich das in `auto-update-seen.json` in `/data`. Ohne Volume dort beginnt jede Wartezeit von vorn, wenn Dozzle neu erstellt wird.
 
 ## Alte Images aufräumen {#cleaning-up-old-images}
 

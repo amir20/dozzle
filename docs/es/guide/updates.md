@@ -1,7 +1,7 @@
 ---
 title: Actualizaciones de contenedores
 description: Cómo Dozzle comprueba si tus contenedores de Docker tienen imágenes más nuevas y los actualiza a mano o según una programación, con reversión automática y limpieza de imágenes antiguas.
-sourceHash: ea4bd2072f17
+sourceHash: 9243c7b55ed1
 ---
 
 # Actualizaciones de contenedores
@@ -212,6 +212,7 @@ Dozzle puede actualizar contenedores de forma programada. Se configura en **Conf
 
 - **Cuándo:** desactivada, a diario o cada semana el domingo, a una hora del día. Igual que `DOZZLE_AUTO_UPDATE` y `DOZZLE_AUTO_UPDATE_TIME`.
 - **Qué contenedores:** **Solo Dozzle**, **Contenedores con etiqueta** (por defecto) o **Todo**. Dozzle sigue la programación en los tres casos. Igual que `DOZZLE_UPDATE_CONTAINERS` (`off`, `labelled` o `all`).
+- **Esperar antes de actualizar:** desactivado (por defecto), 3 días o 7 días. Consulta [esperar antes de actualizar](#waiting-before-updating). Igual que `DOZZLE_AUTO_UPDATE_DELAY`, en días.
 
 Una etiqueta en el contenedor decide el resto:
 
@@ -237,6 +238,17 @@ A la hora programada, Dozzle compara cada contenedor de la programación con su 
 Con **Todo**, una base de datos con un tag flotante como `postgres:latest` puede saltar a una versión mayor cuyos archivos de datos no sabe leer. Al elegir **Todo** se muestran los contenedores que guardan datos en volúmenes con nombre. Ponles la etiqueta `dev.dozzle.update: off` para dejarlos fuera.
 
 **Qué contenedores** se guarda en [`dozzle.yml`](/es/guide/setup-wizard#dozzle-yml) como `updateContainers`, así que cambiarlo desde la interfaz requiere `/data` en un volumen. La actualización automática funciona en modo servidor, también para los contenedores de [agentes remotos](/es/guide/agent), y requiere las acciones activadas. ¿Vienes de Watchtower? Consulta [Pasar de Watchtower a Dozzle](/es/guide/moving-from-watchtower).
+
+### Esperar antes de actualizar {#waiting-before-updating}
+
+Una versión defectuosa suele detectarse y retirarse en pocos días. Con **Esperar antes de actualizar** configurado, la programación no toca una imagen más reciente hasta que Dozzle la conoce desde hace ese número de días. **Configuración → Actualizaciones** muestra cuánto le queda por esperar a cada contenedor. La actualización del propio Dozzle también espera.
+
+- La espera empieza cuando una ejecución programada, el panel o **Configuración → Actualizaciones** encuentra la imagen por primera vez. La fecha de compilación que figura en la imagen no cuenta, porque la pone quien la construyó. Mientras la espera está desactivada, no se cuenta nada.
+- Una imagen más reciente inicia su propia espera. Un tag que se reconstruye a diario nunca supera una espera de 3 días, así que deja la espera desactivada o actualiza tú ese contenedor.
+- Con una programación semanal, la actualización se instala el primer domingo después de que termine su espera.
+- Actualizar a mano nunca espera, así que una corrección de seguridad puede aplicarse enseguida.
+
+Dozzle lleva el registro en `auto-update-seen.json`, en `/data`. Sin un volumen ahí, todas las esperas vuelven a empezar cuando se recrea Dozzle.
 
 ## Limpiar imágenes antiguas {#cleaning-up-old-images}
 

@@ -51,7 +51,7 @@
           </div>
         </div>
         <span class="status-pill shrink-0" :class="pill(statusOf(row))" :title="resultFor(row)?.reason">
-          {{ $t(`auto-update.status-${statusOf(row)}`) }}
+          {{ $t(`auto-update.status-${statusOf(row)}`, waitDays(resultFor(row), running?.delay)) }}
         </span>
       </div>
       <p v-if="!rows.length && mode === 'off'" class="text-base-content/60 p-4 text-sm">
@@ -110,6 +110,7 @@ import {
   type ContainerUpdatePolicy,
   type ImageStatusKind,
   imageStatusKind,
+  waitDays,
   willAutoUpdate,
 } from "@/composable/containers/updatePolicy";
 
@@ -139,7 +140,7 @@ const rows = computed(() =>
 const multipleHosts = computed(() => Object.keys(hosts.value).length > 1);
 const hostName = (id: string) => hosts.value[id]?.name ?? id;
 
-const statusOf = (row: ContainerUpdatePolicy) => imageStatusKind(resultFor(row));
+const statusOf = (row: ContainerUpdatePolicy) => imageStatusKind(resultFor(row), running.value?.delay);
 
 function pill(kind: ImageStatusKind) {
   if (kind === "current") return "status-pill-success";

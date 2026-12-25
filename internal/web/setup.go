@@ -50,6 +50,7 @@ type setupLocked struct {
 	AutoUpdateTime bool `json:"autoUpdateTime"`
 	// UpdateContainers is which containers the schedule updates.
 	UpdateContainers bool `json:"updateContainers"`
+	AutoUpdateDelay  bool `json:"autoUpdateDelay"`
 	// AutoPruneMode and AutoPruneTime say which of the clean up schedule's
 	// two settings a flag or env var fixed.
 	AutoPruneMode bool `json:"autoPruneMode"`
@@ -72,6 +73,8 @@ type setupAutoUpdate struct {
 	// Containers is which containers the schedule updates besides Dozzle:
 	// off, labelled or all.
 	Containers updatepolicy.Mode `json:"containers"`
+	// Delay is how many days a newer image waits before the schedule installs it.
+	Delay int `json:"delay"`
 	// Zone names the time zone Time is in: this process's local zone, which in
 	// a container is UTC unless TZ is set. E.g. "UTC" or "PDT".
 	Zone string `json:"zone"`
@@ -247,6 +250,7 @@ func (h *handler) getSetup(w http.ResponseWriter, r *http.Request) {
 			AutoUpdateTime: h.config.Setup.AutoUpdateTime != nil,
 
 			UpdateContainers: h.config.Setup.UpdateContainers != nil,
+			AutoUpdateDelay:  h.config.Setup.AutoUpdateDelay != nil,
 			AutoPruneMode:    h.config.Setup.AutoPruneMode != nil,
 			AutoPruneTime:    h.config.Setup.AutoPruneTime != nil,
 		},
@@ -264,6 +268,7 @@ func (h *handler) getSetup(w http.ResponseWriter, r *http.Request) {
 			Image:          support.Image,
 			CurrentVersion: h.config.Version,
 			Containers:     updateModeFrom(h.config.Setup, file),
+			Delay:          updateDelayFrom(h.config.Setup, file),
 			Zone:           serverZone(time.Now()),
 		},
 		AutoPrune: setupAutoPrune{
@@ -473,6 +478,8 @@ type setupConfigRequest struct {
 	// UpdateContainers is off, labelled or all. Like the schedule it applies at
 	// the next run.
 	UpdateContainers *string `json:"updateContainers"`
+	// AutoUpdateDelay is in days, and applies at the next run too.
+	AutoUpdateDelay *int `json:"autoUpdateDelay"`
 }
 
 // updateSetupConfig only writes dozzle.yml. Action and shell routes are decided
@@ -501,6 +508,7 @@ func (h *handler) updateSetupConfig(w http.ResponseWriter, r *http.Request) {
 		(req.EnableShell != nil && h.config.Setup.LockedEnableShell) ||
 		(req.AutoUpdate != nil && h.config.Setup.LockedAutoUpdate) ||
 		(req.UpdateContainers != nil && h.config.Setup.UpdateContainers != nil) ||
+		(req.AutoUpdateDelay != nil && h.config.Setup.AutoUpdateDelay != nil) ||
 		(req.AutoPrune != nil && (h.config.Setup.AutoPruneMode != nil || h.config.Setup.AutoPruneTime != nil)) {
 		http.Error(w, "setting is set by flag or env", http.StatusConflict)
 		return
@@ -528,11 +536,18 @@ func (h *handler) updateSetupConfig(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid container mode", http.StatusBadRequest)
 		return
 	}
+	if req.AutoUpdateDelay != nil && !config.ValidAutoUpdateDelay(*req.AutoUpdateDelay) {
+		http.Error(w, "invalid auto update delay", http.StatusBadRequest)
+		return
+	}
 
-	if req.EnableActions != nil || req.EnableShell != nil || req.AutoUpdate != nil || req.AutoPrune != nil || req.UpdateContainers != nil {
+	if req.EnableActions != nil || req.EnableShell != nil || req.AutoUpdate != nil || req.AutoPrune != nil || req.UpdateContainers != nil || req.AutoUpdateDelay != nil {
 		err := config.Update(setupConfigPath, func(c *config.File) {
 			if req.UpdateContainers != nil {
 				c.UpdateContainers = req.UpdateContainers
+			}
+			if req.AutoUpdateDelay != nil {
+				c.AutoUpdateDelay = req.AutoUpdateDelay
 			}
 			if req.AutoUpdate != nil {
 				mode, at := req.AutoUpdate.Mode, req.AutoUpdate.Time
@@ -563,6 +578,9 @@ func (h *handler) updateSetupConfig(w http.ResponseWriter, r *http.Request) {
 
 	if req.UpdateContainers != nil {
 		log.Info().Str("containers", *req.UpdateContainers).Msg("setup changed which containers auto update")
+	}
+	if req.AutoUpdateDelay != nil {
+		log.Info().Int("days", *req.AutoUpdateDelay).Msg("setup changed how long auto update waits")
 	}
 	if req.AutoPrune != nil {
 		log.Info().Str("mode", req.AutoPrune.Mode).Str("time", req.AutoPrune.Time).Msg("changed the clean up schedule")

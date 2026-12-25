@@ -49,6 +49,7 @@ func (h *handler) checkImageUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	addFirstSeen(loadUpdateDelay(h.config.Setup), &result, time.Now())
 	writeJSON(w, http.StatusOK, result)
 }
 
@@ -75,7 +76,9 @@ func (h *handler) checkAllImageUpdates(w http.ResponseWriter, r *http.Request) {
 
 	updates := container.CheckImageUpdates(r.Context(), h.hostService, containers, force)
 	results := make([]containerImageCheck, len(updates))
+	delay, now := loadUpdateDelay(h.config.Setup), time.Now()
 	for i, u := range updates {
+		addFirstSeen(delay, &u.Result, now)
 		results[i] = containerImageCheck{Host: u.Container.Host, ID: u.Container.ID, Result: u.Result}
 	}
 

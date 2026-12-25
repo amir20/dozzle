@@ -23,6 +23,7 @@ type Locked struct {
 	AutoUpdate       bool
 	AutoUpdateTime   bool
 	UpdateContainers bool
+	AutoUpdateDelay  bool
 	AutoCleanup      bool
 	AutoCleanupTime  bool
 }
@@ -61,6 +62,7 @@ func applyConfigFile(args *Args, file config.File, argv []string, lookupEnv func
 		AutoUpdateTime: setByOperator(argv, lookupEnv, "auto-update-time", "DOZZLE_AUTO_UPDATE_TIME"),
 
 		UpdateContainers: setByOperator(argv, lookupEnv, "update-containers", "DOZZLE_UPDATE_CONTAINERS"),
+		AutoUpdateDelay:  setByOperator(argv, lookupEnv, "auto-update-delay", "DOZZLE_AUTO_UPDATE_DELAY"),
 
 		AutoCleanup:     setByOperator(argv, lookupEnv, "auto-cleanup", "DOZZLE_AUTO_CLEANUP"),
 		AutoCleanupTime: setByOperator(argv, lookupEnv, "auto-cleanup-time", "DOZZLE_AUTO_CLEANUP_TIME"),
@@ -85,6 +87,9 @@ func applyConfigFile(args *Args, file config.File, argv []string, lookupEnv func
 	}
 	if !args.Locked.UpdateContainers && file.UpdateContainers != nil {
 		args.UpdateContainers = *file.UpdateContainers
+	}
+	if !args.Locked.AutoUpdateDelay && file.AutoUpdateDelay != nil {
+		args.AutoUpdateDelay = *file.AutoUpdateDelay
 	}
 	if !args.Locked.AutoCleanup && file.AutoPrune != nil {
 		args.AutoCleanup = *file.AutoPrune
@@ -127,7 +132,7 @@ func applyConfigFile(args *Args, file config.File, argv []string, lookupEnv func
 }
 
 // validateAutoUpdate rejects a bad --auto-update, --auto-update-time,
-// --update-containers, --auto-cleanup or --auto-cleanup-time. A bad
+// --update-containers, --auto-update-delay, --auto-cleanup or --auto-cleanup-time. A bad
 // value in dozzle.yml is not fatal: the scheduler treats it as the default.
 func validateAutoUpdate(args Args) error {
 	if args.Locked.AutoUpdate && args.AutoUpdate != "" && !config.ValidAutoUpdateMode(args.AutoUpdate) {
@@ -138,6 +143,9 @@ func validateAutoUpdate(args Args) error {
 	}
 	if args.Locked.UpdateContainers && args.UpdateContainers != "" && !updatepolicy.ValidMode(args.UpdateContainers) {
 		return fmt.Errorf("invalid update containers mode %q (expected off, labelled or all)", args.UpdateContainers)
+	}
+	if args.Locked.AutoUpdateDelay && !config.ValidAutoUpdateDelay(args.AutoUpdateDelay) {
+		return fmt.Errorf("invalid auto update delay %d (expected 0 to %d days)", args.AutoUpdateDelay, config.MaxAutoUpdateDelay)
 	}
 	if args.Locked.AutoCleanup && args.AutoCleanup != "" && !config.ValidAutoUpdateMode(args.AutoCleanup) {
 		return fmt.Errorf("invalid auto cleanup mode %q (expected off, daily or weekly)", args.AutoCleanup)

@@ -32,6 +32,9 @@
           <!-- The schedule is the row below, so only what that row cannot say. -->
           <span class="font-mono">{{ autoUpdate.image || autoUpdate.currentVersion }}</span>
         </div>
+        <div v-if="waiting" class="text-base-content/60 mt-0.5 text-xs">
+          {{ $t("auto-update.status-waiting", waiting) }}
+        </div>
       </div>
       <button
         v-if="canUpdate"
@@ -83,6 +86,7 @@
 </template>
 
 <script lang="ts" setup>
+import { waitDays } from "@/composable/containers/updatePolicy";
 import type { SetupAutoUpdate, SetupStatus, SetupStepId } from "@/composable/setup/setup";
 import config from "@/stores/config";
 
@@ -104,7 +108,9 @@ const { t } = useI18n();
 const { latestRelease } = useAnnouncements();
 const { phase, progress, error, errorDetail, busy, updateNow } = useSelfUpdate({ resume });
 // Only the schedule row names a newer version; the wizard has no reason to ask.
-const headline = variant === "schedule" ? useSelfUpdateCheck().headline : computed(() => "current" as const);
+const { headline, check } =
+  variant === "schedule" ? useSelfUpdateCheck() : { headline: computed(() => "current" as const), check: undefined };
+const waiting = computed(() => waitDays(check?.value, autoUpdate.delay));
 
 const run = () => updateNow(autoUpdate.image);
 // enableUpdates is per user: the server refuses a self update without the update role,

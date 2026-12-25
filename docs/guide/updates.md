@@ -211,6 +211,7 @@ Dozzle can update containers on a schedule. Set it up under **Settings → Updat
 
 - **When:** off, daily or weekly on Sunday, at a time of day. The same as `DOZZLE_AUTO_UPDATE` and `DOZZLE_AUTO_UPDATE_TIME`.
 - **Which containers:** **Dozzle only**, **Labelled containers** (the default) or **Everything**. Dozzle itself follows the schedule in all three. The same as `DOZZLE_UPDATE_CONTAINERS` (`off`, `labelled` or `all`).
+- **Wait before updating:** off (the default), 3 days or 7 days. See [waiting before updating](#waiting-before-updating). The same as `DOZZLE_AUTO_UPDATE_DELAY`, in days.
 
 One label on a container decides the rest:
 
@@ -236,6 +237,17 @@ At the scheduled time Dozzle checks each container on the schedule against its r
 Under **Everything**, a database on a floating tag like `postgres:latest` can move to a major version its data files cannot read. Picking **Everything** lists the containers that keep data in named volumes. Label those `dev.dozzle.update: off` to keep them out.
 
 **Which containers** is saved in [`dozzle.yml`](/guide/setup-wizard#dozzle-yml) as `updateContainers`, so changing it from the UI needs `/data` on a volume. Auto-update runs in server mode, including containers on [remote agents](/guide/agent), and needs actions on. Coming from Watchtower? See [Moving from Watchtower](/guide/moving-from-watchtower).
+
+### Waiting before updating {#waiting-before-updating}
+
+A bad release is often noticed and pulled within a few days. With **Wait before updating** set, the schedule leaves a newer image alone until Dozzle has known about it for that many days. **Settings → Updates** shows how long each container still waits. Dozzle's own update waits too.
+
+- The wait starts when a scheduled run, the dashboard or **Settings → Updates** first finds the image. The build date in the image does not count, since it is set by whoever built it. Nothing is counted while the wait is off.
+- A newer image starts its own wait. A tag that is rebuilt every day never gets through a 3 day wait, so leave the wait off or update such a container yourself.
+- With a weekly schedule, an update is installed on the first Sunday after its wait ends.
+- Updating by hand never waits, so a security fix can go out right away.
+
+Dozzle keeps track in `auto-update-seen.json` in `/data`. Without a volume there, every wait starts again when Dozzle is recreated.
 
 ## Cleaning up old images {#cleaning-up-old-images}
 

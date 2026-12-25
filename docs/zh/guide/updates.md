@@ -1,7 +1,7 @@
 ---
 title: 容器更新
 description: Dozzle 如何检查 Docker 容器是否有更新的镜像，并手动或按计划更新它们，失败时自动回滚，并清理旧镜像。
-sourceHash: ea4bd2072f17
+sourceHash: 9243c7b55ed1
 ---
 
 # 容器更新
@@ -212,6 +212,7 @@ Dozzle 可以按计划更新容器。在 **设置 → 更新** 或 [设置向导
 
 - **时间：** 关闭、每天或每周（周日），以及一天中的时间。等同于 `DOZZLE_AUTO_UPDATE` 和 `DOZZLE_AUTO_UPDATE_TIME`。
 - **哪些容器：** **仅 Dozzle**、**有标签的容器**（默认）或 **全部**。无论选哪一项，Dozzle 自身都会按计划更新。等同于 `DOZZLE_UPDATE_CONTAINERS`（`off`、`labelled` 或 `all`）。
+- **更新前等待：** 关闭（默认）、3 天或 7 天。请参阅[更新前等待](#waiting-before-updating)。等同于 `DOZZLE_AUTO_UPDATE_DELAY`，单位为天。
 
 容器上的一个标签决定其余的部分：
 
@@ -237,6 +238,17 @@ services:
 选 **全部** 时，使用 `postgres:latest` 这类浮动标签的数据库可能会升级到一个无法读取现有数据文件的主版本。选择 **全部** 时会列出把数据保存在命名卷中的容器。给这些容器加上 `dev.dozzle.update: off` 标签即可将其排除。
 
 **哪些容器** 作为 `updateContainers` 保存在 [`dozzle.yml`](/zh/guide/setup-wizard#dozzle-yml) 中，因此在界面中修改它需要把 `/data` 放在卷上。自动更新在服务器模式下运行，也包括 [远程代理](/zh/guide/agent) 上的容器，并且需要开启操作。从 Watchtower 迁移过来？请参阅 [从 Watchtower 迁移](/zh/guide/moving-from-watchtower)。
+
+### 更新前等待 {#waiting-before-updating}
+
+有问题的版本往往在几天内就会被发现并撤回。设置 **更新前等待** 后，计划会暂不安装更新的镜像，直到 Dozzle 发现它的时间达到设定的天数。**设置 → 更新** 会显示每个容器还需等待多久。Dozzle 自身的更新也会等待。
+
+- 等待从计划运行、仪表板或 **设置 → 更新** 首次发现该镜像时开始。镜像中的构建日期不算数，因为它由构建镜像的人设置。等待关闭期间不会计时。
+- 出现更新的镜像时，等待会重新开始计算。每天都重新构建的标签永远等不满 3 天，因此请关闭等待，或自行更新这类容器。
+- 使用每周计划时，更新会在等待结束后的第一个周日安装。
+- 手动更新从不等待，因此安全修复可以立即安装。
+
+Dozzle 把等待记录保存在 `/data` 中的 `auto-update-seen.json`。如果 `/data` 没有放在卷上，每次重新创建 Dozzle 后，所有等待都会重新开始。
 
 ## 清理旧镜像 {#cleaning-up-old-images}
 

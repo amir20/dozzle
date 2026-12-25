@@ -39,6 +39,7 @@ func (h *handler) checkSelfUpdate(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 		defer cancel()
 		result = selfUpdateCheck(ctx, support.self.Ref, support.self.RepoDigests, force)
+		addFirstSeen(loadUpdateDelay(h.config.Setup), &result, time.Now())
 	}
 
 	writeJSON(w, http.StatusOK, result)
