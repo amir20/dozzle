@@ -1,11 +1,11 @@
 ---
 title: What's New in v11.6
-description: Dozzle v11.6 keeps removed containers in the sidebar and opens their logs from Dozzle Cloud, the Dozzle Cloud iPhone app is in public beta, and log lines get a readable style and folding.
+description: Dozzle v11.6 keeps removed containers in the sidebar and opens their logs from Dozzle Cloud, the Dozzle Cloud iPhone app is on the App Store, and log lines get a readable style and folding.
 ---
 
 # <Icon icon="mdi:party-popper" inline /> What's New in v11.6
 
-The headline in v11.6 is what happens after a container is gone. A removed container now stays in the sidebar, and if Dozzle Cloud has its lines, you can still read its logs. Dozzle Cloud for iPhone is also open to everyone now, as a public beta.
+The headline in v11.6 is what happens after a container is gone. A removed container now stays in the sidebar, and if Dozzle Cloud has its lines, you can still read its logs. Dozzle Cloud for iPhone and iPad is also on the App Store now.
 
 ## Removed containers keep their logs
 
@@ -22,9 +22,9 @@ Without Cloud, a removed container still shows in the sidebar with how it ended,
 
 **Show all containers** now applies in Swarm stacks, services and groups as well, so stopped tasks show there when it is on.
 
-## Dozzle Cloud for iPhone, now a public beta
+## Dozzle Cloud for iPhone, now on the App Store
 
-The iPhone app is open to everyone through TestFlight, with no waitlist. Open [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios?from=dozzle_docs_whats_new) on your iPhone and it takes you straight to TestFlight. It is free with any Dozzle Cloud account.
+The app is on the App Store for iPhone and iPad. Open [cloud.dozzle.dev/ios](https://cloud.dozzle.dev/ios?from=dozzle_docs_whats_new) on your iPhone and it takes you straight there. It is free with any Dozzle Cloud account.
 
 - **Push alerts you can act on.** Long-press an alert to **Restart** the container or **Mute** that kind of alert, without opening the app.
 - **Live logs** for any container, with older stored lines loading as you scroll up.
