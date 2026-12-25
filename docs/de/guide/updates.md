@@ -1,7 +1,7 @@
 ---
 title: Container-Updates
 description: Wie Dozzle Docker-Container auf neuere Images prüft und sie von Hand oder nach Zeitplan aktualisiert, mit automatischem Zurückrollen und Aufräumen alter Images.
-sourceHash: 21b7aff6acce
+sourceHash: 9243c7b55ed1
 ---
 
 # Container-Updates
@@ -243,7 +243,7 @@ Bei **Alles** kann eine Datenbank auf einem beweglichen Tag wie `postgres:latest
 
 Eine fehlerhafte Version wird oft innerhalb weniger Tage bemerkt und zurückgezogen. Ist **Vor dem Aktualisieren warten** eingestellt, rührt der Zeitplan ein neueres Image erst an, wenn Dozzle es seit so vielen Tagen kennt. **Einstellungen → Aktualisierungen** zeigt, wie lange jeder Container noch wartet. Auch das Update von Dozzle selbst wartet.
 
-- Die Wartezeit beginnt, wenn Dozzle das Image zum ersten Mal sieht, nicht mit dem Build-Datum im Image. Das setzt nämlich, wer das Image baut.
+- Die Wartezeit beginnt, wenn ein geplanter Lauf, das Dashboard oder **Einstellungen → Aktualisierungen** das Image zum ersten Mal findet. Das Build-Datum im Image zählt nicht, denn das setzt, wer das Image gebaut hat. Solange das Warten ausgeschaltet ist, wird nichts gezählt.
 - Für jedes neuere Image beginnt eine eigene Wartezeit. Ein Image-Tag, der täglich neu gebaut wird, übersteht eine Wartezeit von 3 Tagen nie. Lass das Warten dann aus oder aktualisiere einen solchen Container selbst.
 - Bei einem wöchentlichen Zeitplan wird ein Update am ersten Sonntag nach Ablauf der Wartezeit eingespielt.
 - Aktualisierst du von Hand, wird nie gewartet. Ein Sicherheitsfix lässt sich also sofort einspielen.

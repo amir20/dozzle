@@ -1,7 +1,7 @@
 ---
 title: Mises à jour des conteneurs
 description: Comment Dozzle détecte les images plus récentes de vos conteneurs Docker et les met à jour à la main ou selon un planning, avec restauration automatique et nettoyage des anciennes images.
-sourceHash: 21b7aff6acce
+sourceHash: 9243c7b55ed1
 ---
 
 # Mises à jour des conteneurs
@@ -243,7 +243,7 @@ Avec **Tout**, une base de données sur un tag flottant comme `postgres:latest` 
 
 Une version défectueuse est souvent repérée et retirée en quelques jours. Quand **Attendre avant de mettre à jour** est réglé, le planning laisse de côté une image plus récente jusqu'à ce que Dozzle la connaisse depuis ce nombre de jours. **Paramètres → Mises à jour** indique combien de temps chaque conteneur attend encore. La mise à jour de Dozzle lui-même attend aussi.
 
-- L'attente commence quand Dozzle voit l'image pour la première fois, et non à la date de construction inscrite dans l'image, qui est fixée par la personne qui l'a construite.
+- L'attente commence quand une exécution planifiée, le tableau de bord ou **Paramètres → Mises à jour** trouve l'image pour la première fois. La date de construction inscrite dans l'image ne compte pas, car elle est fixée par la personne qui l'a construite. Rien n'est compté tant que l'attente est désactivée.
 - Une image plus récente lance sa propre attente. Un tag reconstruit tous les jours ne passe jamais une attente de 3 jours, donc laissez l'attente désactivée ou mettez à jour ce conteneur vous-même.
 - Avec un planning hebdomadaire, une mise à jour est installée le premier dimanche qui suit la fin de son attente.
 - Une mise à jour lancée à la main n'attend jamais, donc un correctif de sécurité peut être installé tout de suite.

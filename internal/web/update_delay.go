@@ -47,18 +47,29 @@ func updateDelayFrom(setup SetupConfig, file config.File) int {
 // and take 4.
 const waitSlack = time.Hour
 
-// addWait sets when the schedule may install result's update, and reports
-// whether that is still ahead. The first call for an image starts its wait.
-func addWait(days int, result *imagecheck.Result, now time.Time) bool {
+// addFirstSeen sets when result's update was first seen, for the page to say how
+// long it still waits. The first call for an image starts its wait.
+func addFirstSeen(days int, result *imagecheck.Result, now time.Time) {
 	if days == 0 || !result.UpdateAvailable() {
-		return false
+		return
 	}
-	until := seenImages.firstSeen(result.RemoteDigest, now).Local().AddDate(0, 0, days).Add(-waitSlack)
-	if !now.Before(until) {
-		return false
+	first := seenImages.firstSeen(result.RemoteDigest, now)
+	result.FirstSeen = &first
+}
+
+// waiting reports whether the schedule must leave result's update alone, and
+// until when.
+//
+// shortcut: this holds for the digest the check found, and the update then pulls
+// the tag. A tag that moves in the minutes between installs an image that never
+// waited. Pull by digest if that matters.
+func waiting(days int, result imagecheck.Result, now time.Time) (time.Time, bool) {
+	addFirstSeen(days, &result, now)
+	if result.FirstSeen == nil {
+		return time.Time{}, false
 	}
-	result.WaitsUntil = &until
-	return true
+	until := result.FirstSeen.Local().AddDate(0, 0, days).Add(-waitSlack)
+	return until, now.Before(until)
 }
 
 // seenImage is when an image was first and last offered as an update. Last is

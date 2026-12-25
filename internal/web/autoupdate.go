@@ -335,8 +335,8 @@ func (s *autoUpdateScheduler) tick(ctx context.Context, now time.Time) {
 		return
 	}
 
-	if addWait(loadUpdateDelay(s.config.Setup), &result, now) {
-		log.Info().Str("image", support.self.Ref).Str("remote", result.RemoteDigest).Time("until", *result.WaitsUntil).Msg("auto update: newer image available, dozzle waits before updating to it")
+	if until, wait := waiting(loadUpdateDelay(s.config.Setup), result, now); wait {
+		log.Info().Str("image", support.self.Ref).Str("remote", result.RemoteDigest).Time("until", until).Msg("auto update: newer image available, dozzle waits before updating to it")
 		return
 	}
 
@@ -514,8 +514,8 @@ func (s *autoUpdateScheduler) outdatedScheduledContainers(ctx context.Context, n
 			log.Info().Str("container", u.Container.Name).Str("remote", u.Result.RemoteDigest).Msg("auto update: container not updated, it was rolled back from this image")
 			continue
 		}
-		if addWait(delay, &u.Result, now) {
-			log.Info().Str("container", u.Container.Name).Str("remote", u.Result.RemoteDigest).Time("until", *u.Result.WaitsUntil).Msg("auto update: container not updated yet, its newer image is still waiting")
+		if until, wait := waiting(delay, u.Result, now); wait {
+			log.Info().Str("container", u.Container.Name).Str("remote", u.Result.RemoteDigest).Time("until", until).Msg("auto update: container not updated yet, its newer image is still waiting")
 			continue
 		}
 		outdated = append(outdated, u.Service)

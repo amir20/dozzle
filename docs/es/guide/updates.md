@@ -1,7 +1,7 @@
 ---
 title: Actualizaciones de contenedores
 description: Cómo Dozzle comprueba si tus contenedores de Docker tienen imágenes más nuevas y los actualiza a mano o según una programación, con reversión automática y limpieza de imágenes antiguas.
-sourceHash: 21b7aff6acce
+sourceHash: 9243c7b55ed1
 ---
 
 # Actualizaciones de contenedores
@@ -243,7 +243,7 @@ Con **Todo**, una base de datos con un tag flotante como `postgres:latest` puede
 
 Una versión defectuosa suele detectarse y retirarse en pocos días. Con **Esperar antes de actualizar** configurado, la programación no toca una imagen más reciente hasta que Dozzle la conoce desde hace ese número de días. **Configuración → Actualizaciones** muestra cuánto le queda por esperar a cada contenedor. La actualización del propio Dozzle también espera.
 
-- La espera empieza cuando Dozzle ve la imagen por primera vez, no en la fecha de compilación que figura en la imagen, que la pone quien la construyó.
+- La espera empieza cuando una ejecución programada, el panel o **Configuración → Actualizaciones** encuentra la imagen por primera vez. La fecha de compilación que figura en la imagen no cuenta, porque la pone quien la construyó. Mientras la espera está desactivada, no se cuenta nada.
 - Una imagen más reciente inicia su propia espera. Un tag que se reconstruye a diario nunca supera una espera de 3 días, así que deja la espera desactivada o actualiza tú ese contenedor.
 - Con una programación semanal, la actualización se instala el primer domingo después de que termine su espera.
 - Actualizar a mano nunca espera, así que una corrección de seguridad puede aplicarse enseguida.

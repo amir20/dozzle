@@ -70,8 +70,8 @@ func TestUpdateDelay_DozzleWaitsToo(t *testing.T) {
 func TestUpdateDelay_OffWritesNothing(t *testing.T) {
 	setupTestEnv(t, true)
 	result := available("sha256:a")
-	assert.False(t, addWait(loadUpdateDelay(SetupConfig{}), &result, at(14, "03:00")))
-	assert.Nil(t, result.WaitsUntil)
+	_, wait := waiting(loadUpdateDelay(SetupConfig{}), result, at(14, "03:00"))
+	assert.False(t, wait)
 	assert.NoFileExists(t, filepath.Join(filepath.Dir(setupConfigPath), "auto-update-seen.json"))
 }
 
@@ -98,11 +98,13 @@ func TestUpdateDelay_UnwritableData(t *testing.T) {
 	setupTestEnv(t, true)
 	setupConfigPath = filepath.Join(t.TempDir(), "missing", "dozzle.yml")
 	result := available("sha256:a")
-	assert.True(t, addWait(3, &result, at(14, "03:00")))
-	assert.False(t, addWait(3, &result, at(17, "03:00")))
+	_, wait := waiting(3, result, at(14, "03:00"))
+	assert.True(t, wait)
+	_, wait = waiting(3, result, at(17, "03:00"))
+	assert.False(t, wait)
 }
 
-func TestUpdateDelay_ImageCheckSaysHowLong(t *testing.T) {
+func TestUpdateDelay_ImageCheckSaysFirstSeen(t *testing.T) {
 	setupTestEnv(t, true)
 	writeDelay(t, 7)
 	redis := container.Container{ID: "bbb", Name: "redis", Host: "nas", State: "running"}
@@ -116,9 +118,9 @@ func TestUpdateDelay_ImageCheckSaysHowLong(t *testing.T) {
 		h.checkAllImageUpdates(rr, httptest.NewRequest(http.MethodGet, "/api/image/check", nil))
 		return rr.Body.String()
 	}
-	assert.Contains(t, check(), `"waitsUntil"`)
+	assert.Contains(t, check(), `"firstSeen"`)
 	writeDelay(t, 0)
-	assert.NotContains(t, check(), `"waitsUntil"`)
+	assert.NotContains(t, check(), `"firstSeen"`)
 }
 
 func TestSetup_AutoUpdateDelay(t *testing.T) {

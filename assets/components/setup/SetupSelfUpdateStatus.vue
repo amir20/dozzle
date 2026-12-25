@@ -31,7 +31,9 @@
         <div class="text-base-content/60 mt-0.5 truncate text-xs">
           <!-- The schedule is the row below, so only what that row cannot say. -->
           <span class="font-mono">{{ autoUpdate.image || autoUpdate.currentVersion }}</span>
-          <template v-if="waiting"> · {{ $t("auto-update.status-waiting", waiting) }}</template>
+        </div>
+        <div v-if="waiting" class="text-base-content/60 mt-0.5 text-xs">
+          {{ $t("auto-update.status-waiting", waiting) }}
         </div>
       </div>
       <button
@@ -108,7 +110,7 @@ const { phase, progress, error, errorDetail, busy, updateNow } = useSelfUpdate({
 // Only the schedule row names a newer version; the wizard has no reason to ask.
 const { headline, check } =
   variant === "schedule" ? useSelfUpdateCheck() : { headline: computed(() => "current" as const), check: undefined };
-const waiting = computed(() => waitDays(check?.value));
+const waiting = computed(() => waitDays(check?.value, autoUpdate.delay));
 
 const run = () => updateNow(autoUpdate.image);
 // enableUpdates is per user: the server refuses a self update without the update role,

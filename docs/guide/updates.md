@@ -242,7 +242,7 @@ Under **Everything**, a database on a floating tag like `postgres:latest` can mo
 
 A bad release is often noticed and pulled within a few days. With **Wait before updating** set, the schedule leaves a newer image alone until Dozzle has known about it for that many days. **Settings → Updates** shows how long each container still waits. Dozzle's own update waits too.
 
-- The wait starts when Dozzle first sees the image, not at the build date in the image, which is set by whoever built it.
+- The wait starts when a scheduled run, the dashboard or **Settings → Updates** first finds the image. The build date in the image does not count, since it is set by whoever built it. Nothing is counted while the wait is off.
 - A newer image starts its own wait. A tag that is rebuilt every day never gets through a 3 day wait, so leave the wait off or update such a container yourself.
 - With a weekly schedule, an update is installed on the first Sunday after its wait ends.
 - Updating by hand never waits, so a security fix can go out right away.

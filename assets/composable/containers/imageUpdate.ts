@@ -18,8 +18,8 @@ export interface ImageUpdateResult {
   latestVersion?: string;
   // Why an available update has no latestVersion.
   versionReason?: ImageVersionReason;
-  // When the auto-update schedule may install an available update. Absent when it need not wait.
-  waitsUntil?: string;
+  // When Dozzle first saw an available update. Only set while the schedule makes updates wait.
+  firstSeen?: string;
 }
 
 export type ImageVersionReason = "undeclared" | "rate-limited" | "auth" | "failed";

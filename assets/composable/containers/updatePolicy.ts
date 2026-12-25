@@ -122,21 +122,27 @@ export function autoUpdates(container: Pick<Container, "labels" | "state" | "hos
 export type ImageStatusKind =
   "current" | "available" | "waiting" | "off" | "pinned" | "local" | "private" | "unknown" | "pending";
 
-/** How many days the schedule still leaves an available update alone, rounded up. */
-export function waitDays(result: ImageUpdateResult | undefined): number {
-  if (!result?.waitsUntil) return 0;
-  return Math.max(0, Math.ceil((Date.parse(result.waitsUntil) - Date.now()) / 86_400_000));
+/**
+ * How many days the schedule still leaves an available update alone, rounded up. Worked
+ * out from the saved delay, so it follows a change of the setting without a new check.
+ */
+export function waitDays(result: ImageUpdateResult | undefined, delay = 0): number {
+  if (!delay || result?.status !== "update-available") return 0;
+  // Checked while the wait was off: it starts now.
+  if (!result.firstSeen) return delay;
+  // An hour less, as waitSlack in internal/web/update_delay.go.
+  return Math.max(0, Math.ceil(delay - (Date.now() - Date.parse(result.firstSeen)) / 86_400_000 - 1 / 24));
 }
 
 /** What the containers list says about an image check, in a word. */
-export function imageStatusKind(result: ImageUpdateResult | undefined): ImageStatusKind {
+export function imageStatusKind(result: ImageUpdateResult | undefined, delay = 0): ImageStatusKind {
   switch (result?.status) {
     case undefined:
       return "pending";
     case "up-to-date":
       return "current";
     case "update-available":
-      return waitDays(result) ? "waiting" : "available";
+      return waitDays(result, delay) ? "waiting" : "available";
     case "pinned":
       return "pinned";
     case "not-checkable":
