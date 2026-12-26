@@ -2,11 +2,15 @@ package docker
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/amir20/dozzle/internal/container"
+	"github.com/amir20/dozzle/internal/container/docker/swap"
 
 	docker_types "github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/client"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -53,6 +57,8 @@ type rejoinClient struct {
 	UpdateClient
 	containers map[string]docker_types.InspectResponse
 	calls      []string
+	// createErr and stopErr fail every create and stop.
+	createErr, stopErr error
 }
 
 func (r *rejoinClient) ContainerInspect(_ context.Context, id string) (docker_types.InspectResponse, error) {
@@ -61,21 +67,47 @@ func (r *rejoinClient) ContainerInspect(_ context.Context, id string) (docker_ty
 
 func (r *rejoinClient) ContainerActions(_ context.Context, action container.ContainerAction, id string) error {
 	r.calls = append(r.calls, string(action)+" "+id)
+	if action == container.Stop {
+		if r.stopErr != nil {
+			return r.stopErr
+		}
+		if c := r.containers[id]; c.HostConfig != nil && c.HostConfig.AutoRemove {
+			delete(r.containers, id)
+		}
+	}
 	return nil
 }
 
 func (r *rejoinClient) ContainerRemove(_ context.Context, id string) error {
 	r.calls = append(r.calls, "remove "+id)
+	if _, ok := r.containers[id]; !ok && !strings.HasPrefix(id, "new-") {
+		return errors.New("no such container")
+	}
 	return nil
+}
+
+func (r *rejoinClient) SwapAPI() swap.API { return rejoinRenames{client: r} }
+
+type rejoinRenames struct {
+	swap.API
+	client *rejoinClient
+}
+
+func (r rejoinRenames) ContainerRename(_ context.Context, id string, opts client.ContainerRenameOptions) (client.ContainerRenameResult, error) {
+	r.client.calls = append(r.client.calls, "rename "+id+" "+opts.NewName)
+	return client.ContainerRenameResult{}, nil
 }
 
 func (r *rejoinClient) ContainerCreate(_ context.Context, _ docker_types.InspectResponse, name string) (string, error) {
 	r.calls = append(r.calls, "create "+name)
+	if r.createErr != nil {
+		return "", r.createErr
+	}
 	return "new-" + name, nil
 }
 
 // The helper stops Dozzle within seconds of starting, so it must not start
-// while another dependent is between its remove and its create.
+// while another dependent is halfway through its recreate.
 func TestRejoinDependentsSelfGoesLast(t *testing.T) {
 	const (
 		oldID = "1111111111110000000000000000000000000000000000000000000000000000"
@@ -100,9 +132,10 @@ func TestRejoinDependentsSelfGoesLast(t *testing.T) {
 	svc := &Service{client: cli}
 	require.NoError(t, svc.rejoinDependents(context.Background(), []string{self, app}, oldID, "new-sidecar"))
 	assert.Equal(t, []string{
+		"rename " + app + " app-dozzle-old-bbbbbbbbbbbb",
+		"create app",
 		"stop " + app,
 		"remove " + app,
-		"create app",
 		"start new-app",
 		"rejoin aaaaaaaaaaaa container:new-sidecar",
 	}, cli.calls)
@@ -123,7 +156,64 @@ func TestRejoinDependentsLeavesStoppedDependentStopped(t *testing.T) {
 	svc := &Service{client: cli}
 	require.NoError(t, svc.rejoinDependents(context.Background(), []string{app}, oldID, "new-vpn"))
 	assert.Equal(t, []string{
-		"remove " + app,
+		"rename " + app + " app-dozzle-old-bbbbbbbbbbbb",
 		"create app",
+		"remove " + app,
 	}, cli.calls)
+}
+
+// The engine removes a --rm dependent on stop, so there is nothing left to
+// remove, and the replacement has to come up all the same.
+func TestRejoinDependentsRecreatesAutoRemoveDependent(t *testing.T) {
+	cli, app := runningDependent(true)
+	svc := &Service{client: cli}
+	require.NoError(t, svc.rejoinDependents(context.Background(), []string{app}, dependentOwner, "new-vpn"))
+	assert.Equal(t, []string{
+		"rename " + app + " app-dozzle-old-bbbbbbbbbbbb",
+		"create app",
+		"stop " + app,
+		"start new-app",
+	}, cli.calls)
+}
+
+// A create that fails must not cost the dependent: it is neither stopped nor
+// removed, and gets its name back.
+func TestRejoinDependentsKeepsDependentWhenCreateFails(t *testing.T) {
+	cli, app := runningDependent(false)
+	cli.createErr = errors.New("boom")
+	svc := &Service{client: cli}
+	require.ErrorContains(t, svc.rejoinDependents(context.Background(), []string{app}, dependentOwner, "new-vpn"), "create app failed: boom")
+	assert.Equal(t, []string{
+		"rename " + app + " app-dozzle-old-bbbbbbbbbbbb",
+		"create app",
+		"rename " + app + " app",
+	}, cli.calls)
+}
+
+func TestRejoinDependentsKeepsDependentWhenStopFails(t *testing.T) {
+	cli, app := runningDependent(false)
+	cli.stopErr = errors.New("boom")
+	svc := &Service{client: cli}
+	require.ErrorContains(t, svc.rejoinDependents(context.Background(), []string{app}, dependentOwner, "new-vpn"), "stop app failed: boom")
+	assert.Equal(t, []string{
+		"rename " + app + " app-dozzle-old-bbbbbbbbbbbb",
+		"create app",
+		"stop " + app,
+		"remove new-app",
+		"rename " + app + " app",
+	}, cli.calls)
+}
+
+const dependentOwner = "1111111111110000000000000000000000000000000000000000000000000000"
+
+// runningDependent is an engine with one running container, app, joined to
+// the network of dependentOwner.
+func runningDependent(autoRemove bool) (*rejoinClient, string) {
+	const app = "bbbbbbbbbbbb0000000000000000000000000000000000000000000000000000"
+	return &rejoinClient{containers: map[string]docker_types.InspectResponse{
+		app: {
+			ID: app, Name: "/app", State: &docker_types.State{Running: true}, Config: &docker_types.Config{},
+			HostConfig: &docker_types.HostConfig{NetworkMode: "container:" + dependentOwner, AutoRemove: autoRemove},
+		},
+	}}, app
 }

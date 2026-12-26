@@ -200,7 +200,7 @@ func TestUpdateContainerRollbackRejoinsDependents(t *testing.T) {
 	assert.False(t, run.updated)
 	assert.Equal(t, []string{"pulling", "recreating", "rolled-back"}, run.statuses)
 	assert.Contains(t, run.last.Error, "start replacement")
-	assert.Equal(t, []string{"stop dep-id", "remove dep-id", "create dep container:" + appID, "start new-dep"}, cli.calls)
+	assert.Equal(t, []string{"create dep container:" + appID, "stop dep-id", "remove dep-id", "start new-dep"}, cli.calls)
 	assert.Empty(t, cli.engine.RemovedImages, "no image is cleaned up after a rollback")
 	require.NotNil(t, run.last.Result)
 	assert.True(t, run.last.Result.RolledBack)
@@ -222,7 +222,7 @@ func TestUpdateContainerRejoinsDependentsAfterCommit(t *testing.T) {
 	run := runUpdate(cli)
 
 	require.NoError(t, run.err)
-	assert.Equal(t, []string{"stop dep-id", "remove dep-id", "create dep container:new-app", "start new-dep"}, cli.calls)
+	assert.Equal(t, []string{"create dep container:new-app", "stop dep-id", "remove dep-id", "start new-dep"}, cli.calls)
 }
 
 // A stopped container is refused before anything is pulled, whoever asked.
