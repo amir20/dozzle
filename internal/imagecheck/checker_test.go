@@ -406,6 +406,38 @@ func TestConcurrentChecksShareOneRequest(t *testing.T) {
 	}
 }
 
+// singleflight reports a lookup as shared to the caller that ran it too, so a
+// shared one still has to be cached, or the next check serves the older digest.
+func TestSharedForcedCheckUpdatesTheCache(t *testing.T) {
+	var pushed atomic.Bool
+	release := make(chan struct{})
+	checker, calls, host := newTestChecker(t, time.Minute, func(w http.ResponseWriter, r *http.Request) {
+		digest := "sha256:aaa"
+		if pushed.Load() {
+			<-release
+			digest = "sha256:bbb"
+		}
+		w.Header().Set("Docker-Content-Digest", digest)
+	})
+	check := func(force bool) Status {
+		return checker.Check(context.Background(), host+"/app:latest", []string{host + "/app@sha256:aaa"}, force).Status
+	}
+	require.Equal(t, StatusUpToDate, check(false))
+
+	pushed.Store(true)
+	var wg sync.WaitGroup
+	for range 2 {
+		wg.Go(func() { assert.Equal(t, StatusUpdateAvailable, check(true)) })
+	}
+	// Let both join the one lookup before it is answered.
+	time.Sleep(50 * time.Millisecond)
+	close(release)
+	wg.Wait()
+	require.EqualValues(t, 2, calls.Load(), "the forced checks should share one lookup")
+
+	assert.Equal(t, StatusUpdateAvailable, check(false), "the cache should hold the newer digest")
+}
+
 // The lookup is shared, so the first caller leaving (a closed tab) must not
 // cancel it, or cache that cancellation for everyone else.
 func TestFirstCallerLeavingDoesNotCancelTheLookup(t *testing.T) {
