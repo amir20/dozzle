@@ -194,6 +194,9 @@ func (u *oidcUserInfo) fromClaims(claims map[string]any) {
 		if verified, ok := claims["email_verified"]; ok {
 			u.EmailVerified = verified
 		}
+	} else if u.EmailVerified == nil && normalizeEmail(str("email")) == normalizeEmail(u.Email) {
+		// Only for the same address: the token must not vouch for one it does not name.
+		u.EmailVerified = claims["email_verified"]
 	}
 	if u.Name == "" {
 		u.Name = str("name")
