@@ -15,7 +15,7 @@ Dozzle can run in agent mode which can expose Docker hosts to other Dozzle insta
 > Keep port `7007` on a private network, and if the agent is reachable from anywhere else, [generate your own certificate](#custom-certificates) so agents only accept your hub.
 
 > [!NOTE] Using Docker Swarm?
-> If you are using Docker Swarm Mode, you don't need to use agents. Dozzle will automatically discover itself and create a cluster using swarm mode. See [Swarm Mode](/guide/swarm-mode) for more information.
+> If you are using Docker Swarm, there are two options: 1. install agents on each node with a Dozzle server that connects the agents or 2. install Dozzle instances in Dozzle swarm mode on each node. Dozzle will automatically discover itself and create a cluster using swarm mode. See [Swarm Mode](/guide/swarm-mode) for more information.
 
 ## <Icon icon="mdi:plus-box-outline" inline /> How to Create an Agent
 
@@ -44,8 +44,11 @@ volumes:
 
 :::
 
-> [!NOTE] Docker Socket Proxy users
-> If you are using a remote agent you **CANNOT** add a socket proxy on top of the agent. Dozzle agents **REPLACE** using a proxy, see [Remote Hosts](/guide/remote-hosts) for more info and how to use a socket proxy instead of an agent.
+An additional layer of security can be provided by putting a proxy (that controls which end points are accessible) between your docker socket and any applications that wants/needs to read from it. Since Dozzle reads information about docker through a docker socket (default is /var/run/docker.sock) that is a volume binded (bound) from the host. A proxy would be required that can provide a new socket that is proxied from the docker.sock. This project can create a socket that Dozzle can read:
+https://github.com/wollomatic/socket-proxy
+
+> [!NOTE] Using Network Proxied Docker Sockets
+> A Dozzle agent connects to a socket via a bind volume from the host and is not the right tool for a network proxied docker socket. In fact, Dozzle acting as an agent is in effect similar to a proxy that is reading the docker.sock socket and making it available over the network. See [Remote Hosts](/guide/remote-hosts) for more info and how to use a docker socket that is proxied on the network instead of a Dozzle as an agent.
 
 The agent will start and listen on port `7007`. You can connect to the agent using the Dozzle UI by providing the agent's IP address and port. The agent will only show the containers that are available on the host where the agent is running.
 
