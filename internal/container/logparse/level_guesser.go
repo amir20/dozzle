@@ -50,11 +50,13 @@ var fieldOnlyLevels = map[string]string{"http": "info", "silly": "trace"}
 // level is glued straight onto the timestamp with no separator, e.g.
 //
 //	E0806 14:55:55.980915       1 fsHandler.go:121] failed to collect ...
+//	E20250211 04:32:53.433494   449 raft_server.cpp:181] Unable to resolve host ...
 //
 // Used by the whole Kubernetes toolchain (kubelet, kube-*, cAdvisor, etcd
-// tooling). The full "Lmmdd hh:mm:ss.uuuuuu" shape is required so ordinary
-// prose starting with a capital letter cannot match.
-var klogPrefix = regexp.MustCompile(`^[EWIDFTV]\d{4} \d{2}:\d{2}:\d{2}\.\d{6}`)
+// tooling). glog in C++ also writes the year, as Typesense does. The full
+// "L[yyyy]mmdd hh:mm:ss.uuuuuu" shape is required so ordinary prose starting
+// with a capital letter cannot match.
+var klogPrefix = regexp.MustCompile(`^[EWIDFTV]\d{4}(?:\d{4})? \d{2}:\d{2}:\d{2}\.\d{6}`)
 
 // tornadoPrefix matches the header of Tornado's log format, which Jupyter uses
 // too. The date is left out by older Jupyter versions, e.g.

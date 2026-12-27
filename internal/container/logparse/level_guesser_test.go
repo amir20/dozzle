@@ -120,6 +120,12 @@ func TestGuessLogLevel(t *testing.T) {
 		{"W0806 14:54:52.068675       1 info.go:52] Couldn't collect info from any of the files", "warn"},
 		{"I0808 13:37:10.853121       1 cadvisor.go:182] Starting cAdvisor version: v0.60.5", "info"},
 		{"F0806 14:55:55.980915       1 main.go:10] exiting", "fatal"},
+		// glog with the year, from Typesense
+		{"E20250211 04:32:53.433494   449 raft_server.cpp:181] Unable to resolve host: typesense-node1.dns.podman", "error"},
+		{"I20240924 01:56:39.738929   331 raft_server.cpp:658] on_snapshot_load", "info"},
+		{"I20240924 01:56:39.738929   331 raft_server.cpp:658] retrying after error: timeout", "info"},
+		{"E20250211 is not a glog line", "unknown"},
+		{"E202502 04:32:53.433494 is not one either", "unknown"},
 		// the level letter must be glued to a full klog timestamp, not just any capital
 		{"E0806 is not a klog line", "unknown"},
 		{"Warning0806 14:55:55.980915 not klog either", "warn"},
