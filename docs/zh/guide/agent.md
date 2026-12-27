@@ -1,7 +1,7 @@
 ---
 title: 代理模式
 description: 以代理模式运行 Dozzle，通过 TLS 查看远程 Docker 主机的日志，把主机分组管理，并用自己的证书锁定代理。
-sourceHash: d29a734c15b5
+sourceHash: 6570c7dec6b5
 ---
 
 # 代理模式
@@ -46,7 +46,7 @@ volumes:
 :::
 
 > [!NOTE] socket 代理（Docker Socket Proxy）用户请注意
-> 如果你使用远程代理，就**不能**在代理之上再加一层 socket proxy。Dozzle 代理是用来**替代** socket proxy 的，更多信息以及如何用 socket proxy 代替代理，请见[远程主机](/zh/guide/remote-hosts)。
+> Dozzle 代理就是用来**替代**在网络上监听的 socket proxy 的，因此无需同时使用两者。如果想限制 Dozzle 代理本身，可以让它使用自己所在主机上经过过滤的套接字文件，请见[过滤套接字](/zh/guide/remote-hosts#filtering-the-socket-for-agents-and-swarm)。
 
 代理会启动并监听 `7007` 端口。在 Dozzle 界面中填入代理的 IP 地址和端口即可连接。代理只会显示它所在主机上的容器。
 

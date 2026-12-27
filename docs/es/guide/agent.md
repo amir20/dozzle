@@ -1,7 +1,7 @@
 ---
 title: Modo agente
 description: Ejecuta Dozzle en modo agente para ver los logs de hosts Docker remotos por TLS, organizar los hosts en grupos y proteger los agentes con tu propio certificado.
-sourceHash: d29a734c15b5
+sourceHash: 6570c7dec6b5
 ---
 
 # Modo agente
@@ -46,7 +46,7 @@ volumes:
 :::
 
 > [!NOTE] Si usas un proxy del socket de Docker
-> Si usas un agente remoto, **NO PUEDES** poner un proxy de socket por encima del agente. Los agentes de Dozzle **SUSTITUYEN** al proxy; consulta [Hosts remotos](/es/guide/remote-hosts) para más información y para saber cómo usar un proxy de socket en lugar de un agente.
+> Un agente **sustituye** a un socket proxy que escucha en la red, así que no hace falta combinarlos. Para limitar el propio agente, puede usar un archivo de socket filtrado en su propio host; consulta [filtrar el socket](/es/guide/remote-hosts#filtering-the-socket-for-agents-and-swarm).
 
 El agente arrancará y escuchará en el puerto `7007`. Puedes conectarte al agente desde la interfaz de Dozzle indicando la dirección IP y el puerto del agente. El agente solo mostrará los contenedores disponibles en el host donde se ejecuta.
 

@@ -1,7 +1,7 @@
 ---
 title: 远程主机配置
 description: 通过 TLS 或 Docker Socket Proxy 将 Dozzle 连接到远程 Docker 主机并为每台主机添加标签，不过现在更推荐使用代理。
-sourceHash: da8411961af5
+sourceHash: 093badee1af1
 ---
 
 # 远程主机配置
@@ -12,7 +12,7 @@ Dozzle 支持连接到远程 Docker 主机。当 Dozzle 运行在容器中、而
 
 不过，使用 Dozzle 代理可以在不暴露 Docker 套接字的情况下连接远程主机。更多信息请参见[代理](/zh/guide/agent)页面。
 
-Dozzle 代理省去了远程暴露 Docker 套接字的需要，但不能在 Dozzle 代理的 stack 内部配合 Docker 套接字代理使用。如果你想单独使用套接字代理而不使用 Dozzle 代理，请参见[通过套接字代理连接](#connecting-with-a-socket-proxy)一节。
+Dozzle 代理省去了远程暴露 Docker 套接字的需要，也是连接主机的推荐方式。如果想限制代理对 Docker 的操作权限，请参见[为代理和 Swarm 过滤套接字](#filtering-the-socket-for-agents-and-swarm)。如果想不使用代理、通过网络连接套接字代理，请参见[通过套接字代理连接](#connecting-with-a-socket-proxy)。
 
 > [!WARNING]
 > 远程主机已经被代理取代。代理提供了更安全的方式来连接远程主机。虽然远程主机仍然受支持，但推荐使用代理。更多信息和示例请参见[代理](/zh/guide/agent)页面。两者的对比参见[代理与远程连接的比较](/zh/guide/agent#comparing-agents-with-remote-connection)一节。远程主机相关的问题我无法逐一排查，因为太耗时间了。
@@ -81,6 +81,49 @@ services:
 
 > [!WARNING]
 > Docker Socket Proxy 会把 Docker API 暴露到互联网上。如果没有做好安全防护，这会带来安全风险。
+
+### 为代理和 Swarm 过滤套接字 {#filtering-the-socket-for-agents-and-swarm}
+
+Dozzle 代理对所在主机的 Docker API 拥有完全访问权限。如果想加以限制，可以在它旁边运行 [wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy) 这样的套接字代理。它会在同一台主机上创建第二个经过过滤的套接字文件，Dozzle 代理使用这个文件来代替 `docker.sock`。网络上不会额外暴露任何内容。
+
+```yaml [docker-compose.yml]
+services:
+  socket-proxy:
+    image: wollomatic/socket-proxy:1
+    restart: unless-stopped
+    user: "0:0"
+    network_mode: none
+    environment:
+      SP_PROXYSOCKETENDPOINT: /sockets/docker.sock
+      SP_ALLOW_HEAD: /_ping
+      SP_ALLOW_GET: /v1\.[0-9]+/(version|info|events|services|system/df|images/.+|networks/.+|volumes/.+|containers/json|containers/[^/]+/(json|logs|stats))
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - sockets:/sockets
+
+  dozzle-agent:
+    image: amir20/dozzle:latest
+    command: agent
+    restart: unless-stopped
+    environment:
+      DOCKER_HOST: unix:///sockets/docker.sock
+    volumes:
+      - sockets:/sockets
+      - dozzle_agent_data:/data
+    ports:
+      - 7007:7007
+
+volumes:
+  sockets:
+  dozzle_agent_data:
+```
+
+这种方式同样适用于 [Swarm 模式](/zh/guide/swarm-mode)。用 `mode: global` 部署这两个服务，让每个节点过滤自己的套接字；用 `DOZZLE_MODE: swarm` 代替 `command: agent`；并删除 stack 不支持的 `network_mode`。
+
+> [!WARNING]
+> 这个示例只允许读取，因此[操作](/zh/guide/actions)、[Shell 访问](/zh/guide/shell)和容器更新都无法通过它使用。
+>
+> 请像上面那样挂载过滤后套接字所在的目录，而不是套接字文件本身。套接字代理每次启动都会创建新文件，因此如果挂载的是文件，套接字代理重启后就会失效。
 
 ## 为主机添加标签
 
