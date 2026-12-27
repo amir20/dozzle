@@ -1,7 +1,7 @@
 ---
 title: Configuración de hosts remotos
 description: Conecta Dozzle a hosts de Docker remotos por TLS o mediante un Docker Socket Proxy y etiqueta cada host, aunque ahora se recomienda usar agentes.
-sourceHash: da8411961af5
+sourceHash: 093badee1af1
 ---
 
 # Configuración de hosts remotos
@@ -12,7 +12,7 @@ Dozzle puede conectarse a hosts de Docker remotos. Esto resulta útil cuando eje
 
 Aun así, con los agentes de Dozzle puedes conectarte a hosts remotos sin exponer el socket de Docker. Consulta la página del [agente](/es/guide/agent) para más información.
 
-Los agentes de Dozzle evitan tener que exponer el socket de Docker en remoto, pero no se pueden usar con un proxy del socket de Docker dentro del stack del propio agente. Si quieres usar un Socket Proxy por su cuenta, sin agente, consulta la sección [conectar con un socket proxy](#connecting-with-a-socket-proxy).
+Los agentes de Dozzle evitan tener que exponer el socket de Docker en remoto y son la forma recomendada de conectar hosts. Para limitar lo que un agente puede hacer con Docker, consulta [filtrar el socket para agentes y Swarm](#filtering-the-socket-for-agents-and-swarm). Para conectarte por red a un socket proxy sin usar un agente, consulta [conectar con un socket proxy](#connecting-with-a-socket-proxy).
 
 > [!WARNING]
 > Los hosts remotos han quedado sustituidos por los agentes. Los agentes son una forma más segura de conectarse a hosts remotos. Aunque los hosts remotos siguen funcionando, se recomienda usar agentes. Consulta la página del [agente](/es/guide/agent) para más información y ejemplos. Para compararlos, mira la sección [comparación entre agentes y conexiones remotas](/es/guide/agent#comparing-agents-with-remote-connection). No voy a poder investigar los problemas de los usuarios con hosts remotos porque lleva muchísimo tiempo.
@@ -81,6 +81,49 @@ Cuando usas un host remoto, montar `/var/run/docker.sock` es opcional. Necesitas
 
 > [!WARNING]
 > Docker Socket Proxy expone la API de Docker a internet. Puede ser un riesgo de seguridad si no se protege bien.
+
+### Filtrar el socket para agentes y Swarm {#filtering-the-socket-for-agents-and-swarm}
+
+Un agente tiene acceso completo a la API de Docker de su host. Para limitarlo, ejecuta junto al agente un proxy como [wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy). Crea un segundo archivo de socket, ya filtrado, en el mismo host, y el agente usa ese en lugar de `docker.sock`. No se expone nada más en la red.
+
+```yaml [docker-compose.yml]
+services:
+  socket-proxy:
+    image: wollomatic/socket-proxy:1
+    restart: unless-stopped
+    user: "0:0"
+    network_mode: none
+    environment:
+      SP_PROXYSOCKETENDPOINT: /sockets/docker.sock
+      SP_ALLOW_HEAD: /_ping
+      SP_ALLOW_GET: /v1\.[0-9]+/(version|info|events|services|system/df|images/.+|networks/.+|volumes/.+|containers/json|containers/[^/]+/(json|logs|stats))
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - sockets:/sockets
+
+  dozzle-agent:
+    image: amir20/dozzle:latest
+    command: agent
+    restart: unless-stopped
+    environment:
+      DOCKER_HOST: unix:///sockets/docker.sock
+    volumes:
+      - sockets:/sockets
+      - dozzle_agent_data:/data
+    ports:
+      - 7007:7007
+
+volumes:
+  sockets:
+  dozzle_agent_data:
+```
+
+Esto también funciona en [modo Swarm](/es/guide/swarm-mode). Despliega ambos servicios con `mode: global` para que cada nodo filtre su propio socket, usa `DOZZLE_MODE: swarm` en lugar de `command: agent` y quita `network_mode`, que los stacks no admiten.
+
+> [!WARNING]
+> Este ejemplo solo permite leer, así que las [acciones](/es/guide/actions), el [acceso a la shell](/es/guide/shell) y las actualizaciones de contenedores no funcionan a través de él.
+>
+> Monta el directorio que contiene el socket filtrado, como arriba, y no el propio archivo del socket. El proxy crea un archivo nuevo cada vez que arranca, así que un archivo montado deja de funcionar cuando el proxy se reinicia.
 
 ## Poner etiquetas a los hosts
 

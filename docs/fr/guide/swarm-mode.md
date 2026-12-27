@@ -1,7 +1,7 @@
 ---
 title: Mode Swarm
 description: Comment déployer Dozzle en mode Docker Swarm comme service global pour voir les logs de chaque nœud, regrouper stacks et services, et ajouter authentification et agents.
-sourceHash: 58636ad325a8
+sourceHash: 65c1fdf58584
 ---
 
 # Mode Swarm
@@ -45,7 +45,7 @@ Notez que la variable d'environnement `DOZZLE_MODE` vaut `swarm`. Cela indique �
 Le volume `/data` est monté pour conserver la configuration de Dozzle (notifications, paramètres cloud, stacks personnalisées). Comme Dozzle est déployé globalement sur chaque nœud, montez un chemin de l'hôte sur chaque nœud pour que chaque instance conserve son état local entre les redémarrages.
 
 > [!WARNING]
-> Un socket-proxy ne peut pas être utilisé en mode Docker Swarm. Cette limitation vient de Docker lui-même, pas de Dozzle. En mode Swarm, les services ne peuvent communiquer qu'avec d'autres services, alors que Dozzle a besoin de connexions directes vers chaque instance du proxy, ce qui n'est pas pris en charge. Si vous avez une solution pour utiliser un socket-proxy en mode Swarm, nous serions ravis de l'entendre !
+> Un proxy de socket qui écoute en TCP ne peut pas être utilisé en mode Docker Swarm. Les services se joignent entre eux à travers le Swarm, alors que Dozzle a besoin d'une connexion directe au proxy de son propre nœud. Un proxy qui crée un fichier socket filtré sur chaque nœud fonctionne, voir [filtrer le socket](/fr/guide/remote-hosts#filtering-the-socket-for-agents-and-swarm).
 
 ## <Icon icon="mdi:arrow-expand-vertical" inline /> Mettre à l'échelle un service
 

@@ -44,7 +44,7 @@ Note that the `DOZZLE_MODE` environment variable is set to `swarm`. This tells D
 The `/data` volume is mounted to persist Dozzle's configuration (notifications, cloud settings, custom stacks). Since Dozzle is deployed globally on every node, mount a host path on each node so each instance keeps its local state across restarts.
 
 > [!WARNING]
-> Socket-proxy cannot be used in Docker Swarm mode. This limitation stems from Docker itself, not Dozzle. In Swarm mode, services can only communicate with other services, but Dozzle requires direct connections to individual proxy instances—which isn't supported. If you have a solution for using socket-proxy in Swarm mode, we'd love to hear from you!
+> A socket proxy that listens on TCP cannot be used in Docker Swarm mode. Services reach each other through the swarm, and Dozzle needs a direct connection to the proxy on its own node. A proxy that creates a filtered socket file on each node does work, see [filtering the socket](/guide/remote-hosts#filtering-the-socket-for-agents-and-swarm).
 
 ## <Icon icon="mdi:arrow-expand-vertical" inline /> Scaling a Service
 

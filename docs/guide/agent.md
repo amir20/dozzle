@@ -45,7 +45,7 @@ volumes:
 :::
 
 > [!NOTE] Docker Socket Proxy users
-> If you are using a remote agent you **CANNOT** add a socket proxy on top of the agent. Dozzle agents **REPLACE** using a proxy, see [Remote Hosts](/guide/remote-hosts) for more info and how to use a socket proxy instead of an agent.
+> An agent **replaces** a socket proxy that listens on the network, so there is no need to combine the two. To limit the agent itself, it can use a filtered socket file on its own host, see [filtering the socket](/guide/remote-hosts#filtering-the-socket-for-agents-and-swarm).
 
 The agent will start and listen on port `7007`. You can connect to the agent using the Dozzle UI by providing the agent's IP address and port. The agent will only show the containers that are available on the host where the agent is running.
 

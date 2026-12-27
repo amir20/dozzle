@@ -11,7 +11,7 @@ Dozzle supports connecting to remote Docker hosts. This is useful when running D
 
 However, with Dozzle agents, you can connect to remote hosts without exposing the Docker socket. See the [agent](/guide/agent) page for more information.
 
-Dozzle agents remove the need to remotely expose the Docker socket but cannot be used with a Docker Socket proxy inside the Dozzle agent stack. If you wish to use a Socket Proxy on it's own without an agent see the [connecting with a socket proxy](#connecting-with-a-socket-proxy) section.
+Dozzle agents remove the need to expose the Docker socket remotely, and they are the recommended way to connect hosts. To limit what an agent can do with Docker, see [filtering the socket for agents and swarm](#filtering-the-socket-for-agents-and-swarm). To connect to a socket proxy over the network without an agent, see [connecting with a socket proxy](#connecting-with-a-socket-proxy).
 
 > [!WARNING]
 > Remote hosts have been replaced with agents. Agents provide a more secure way to connect to remote hosts. Although remote hosts are still supported, it is recommended to use agents. See the [agent](/guide/agent) page for more information and examples. For comparison, see the [comparing agents with remote connections](/guide/agent#comparing-agents-with-remote-connection) section. I won't be able to investigate user's issues with remote hosts as it is very time consuming.
@@ -80,6 +80,49 @@ When using remote host, mounting `/var/run/docker.sock` is optional. You need to
 
 > [!WARNING]
 > Docker Socket Proxy exposes the Docker API to the internet. This can be a security risk if not properly secured.
+
+### Filtering the Socket for Agents and Swarm
+
+An agent has full access to the Docker API of its host. To limit that, run a proxy such as [wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy) next to the agent. It creates a second, filtered socket file on the same host, and the agent uses that one instead of `docker.sock`. Nothing extra is exposed on the network.
+
+```yaml [docker-compose.yml]
+services:
+  socket-proxy:
+    image: wollomatic/socket-proxy:1
+    restart: unless-stopped
+    user: "0:0"
+    network_mode: none
+    environment:
+      SP_PROXYSOCKETENDPOINT: /sockets/docker.sock
+      SP_ALLOW_HEAD: /_ping
+      SP_ALLOW_GET: /v1\.[0-9]+/(version|info|events|services|system/df|images/.+|networks/.+|volumes/.+|containers/json|containers/[^/]+/(json|logs|stats))
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - sockets:/sockets
+
+  dozzle-agent:
+    image: amir20/dozzle:latest
+    command: agent
+    restart: unless-stopped
+    environment:
+      DOCKER_HOST: unix:///sockets/docker.sock
+    volumes:
+      - sockets:/sockets
+      - dozzle_agent_data:/data
+    ports:
+      - 7007:7007
+
+volumes:
+  sockets:
+  dozzle_agent_data:
+```
+
+The same setup works in [swarm mode](/guide/swarm-mode). Deploy both services with `mode: global` so every node filters its own socket, set `DOZZLE_MODE: swarm` instead of `command: agent`, and remove `network_mode`, which stacks do not support.
+
+> [!WARNING]
+> This example only allows reading, so [actions](/guide/actions), [shell access](/guide/shell) and container updates do not work through it.
+>
+> Mount the directory that holds the filtered socket, as above, and not the socket file itself. The proxy creates a new file each time it starts, so a mounted file stops working after the proxy restarts.
 
 ## Adding Labels to Hosts
 

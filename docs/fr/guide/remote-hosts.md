@@ -1,7 +1,7 @@
 ---
 title: Configuration des hôtes distants
 description: Connectez Dozzle à des hôtes Docker distants via TLS ou un Docker Socket Proxy et étiquetez chaque hôte, même si les agents sont désormais la méthode recommandée.
-sourceHash: da8411961af5
+sourceHash: 093badee1af1
 ---
 
 # Configuration des hôtes distants
@@ -12,7 +12,7 @@ Dozzle peut se connecter à des hôtes Docker distants. C'est utile quand Dozzle
 
 Cela dit, avec les agents Dozzle, vous pouvez vous connecter à des hôtes distants sans exposer le socket Docker. Voir la page [agent](/fr/guide/agent) pour plus d'informations.
 
-Les agents Dozzle suppriment le besoin d'exposer le socket Docker à distance, mais ils ne peuvent pas être utilisés avec un proxy de socket Docker à l'intérieur de la stack de l'agent Dozzle. Si vous souhaitez utiliser un proxy de socket seul, sans agent, voir la section [se connecter avec un proxy de socket](#connecting-with-a-socket-proxy).
+Les agents Dozzle suppriment le besoin d'exposer le socket Docker à distance et sont la méthode recommandée pour connecter des hôtes. Pour limiter ce qu'un agent peut faire avec Docker, voir [filtrer le socket pour les agents et Swarm](#filtering-the-socket-for-agents-and-swarm). Pour vous connecter à un proxy de socket par le réseau, sans agent, voir [se connecter avec un proxy de socket](#connecting-with-a-socket-proxy).
 
 > [!WARNING]
 > Les hôtes distants ont été remplacés par les agents. Les agents offrent un moyen plus sûr de se connecter à des hôtes distants. Bien que les hôtes distants soient toujours pris en charge, il est recommandé d'utiliser les agents. Voir la page [agent](/fr/guide/agent) pour plus d'informations et des exemples. Pour une comparaison, voir la section [comparaison des agents et des connexions distantes](/fr/guide/agent#comparing-agents-with-remote-connection). Je ne pourrai pas enquêter sur les problèmes liés aux hôtes distants, cela prend beaucoup trop de temps.
@@ -81,6 +81,49 @@ Avec un hôte distant, monter `/var/run/docker.sock` est facultatif. Il vous fau
 
 > [!WARNING]
 > Docker Socket Proxy expose l'API Docker à Internet. Cela peut représenter un risque de sécurité si ce n'est pas correctement protégé.
+
+### Filtrer le socket pour les agents et Swarm {#filtering-the-socket-for-agents-and-swarm}
+
+Un agent a un accès complet à l'API Docker de son hôte. Pour le limiter, lancez à côté de l'agent un proxy comme [wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy). Il crée un second fichier socket, filtré, sur le même hôte, et l'agent l'utilise à la place de `docker.sock`. Rien de plus n'est exposé sur le réseau.
+
+```yaml [docker-compose.yml]
+services:
+  socket-proxy:
+    image: wollomatic/socket-proxy:1
+    restart: unless-stopped
+    user: "0:0"
+    network_mode: none
+    environment:
+      SP_PROXYSOCKETENDPOINT: /sockets/docker.sock
+      SP_ALLOW_HEAD: /_ping
+      SP_ALLOW_GET: /v1\.[0-9]+/(version|info|events|services|system/df|images/.+|networks/.+|volumes/.+|containers/json|containers/[^/]+/(json|logs|stats))
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - sockets:/sockets
+
+  dozzle-agent:
+    image: amir20/dozzle:latest
+    command: agent
+    restart: unless-stopped
+    environment:
+      DOCKER_HOST: unix:///sockets/docker.sock
+    volumes:
+      - sockets:/sockets
+      - dozzle_agent_data:/data
+    ports:
+      - 7007:7007
+
+volumes:
+  sockets:
+  dozzle_agent_data:
+```
+
+Cela fonctionne aussi en [mode Swarm](/fr/guide/swarm-mode). Déployez les deux services avec `mode: global` pour que chaque nœud filtre son propre socket, définissez `DOZZLE_MODE: swarm` à la place de `command: agent`, et retirez `network_mode`, que les stacks ne prennent pas en charge.
+
+> [!WARNING]
+> Cet exemple n'autorise que la lecture : les [actions](/fr/guide/actions), l'[accès shell](/fr/guide/shell) et les mises à jour de conteneurs ne fonctionnent pas à travers lui.
+>
+> Montez le répertoire qui contient le socket filtré, comme ci-dessus, et non le fichier socket lui-même. Le proxy crée un nouveau fichier à chaque démarrage : un fichier monté cesse donc de fonctionner après un redémarrage du proxy.
 
 ## Ajouter des labels aux hôtes
 

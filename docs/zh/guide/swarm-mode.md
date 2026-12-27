@@ -1,7 +1,7 @@
 ---
 title: Swarm 模式
 description: 如何以全局服务方式在 Docker Swarm 模式下部署 Dozzle，查看每个节点的日志，按 stack 和服务分组，并添加身份验证和 agent。
-sourceHash: 58636ad325a8
+sourceHash: 65c1fdf58584
 ---
 
 # Swarm 模式
@@ -45,7 +45,7 @@ networks:
 挂载 `/data` 卷是为了持久化 Dozzle 的配置（通知、云端设置、自定义 stack）。由于 Dozzle 以 global 方式部署在每个节点上，请在每个节点上挂载一个主机路径，让各个实例在重启后都能保留自己的本地状态。
 
 > [!WARNING]
-> 在 Docker Swarm 模式下无法使用 socket-proxy。这个限制来自 Docker 本身，而不是 Dozzle。在 Swarm 模式下，服务只能与其他服务通信，而 Dozzle 需要直接连接到单个代理实例，这是不被支持的。如果你有在 Swarm 模式下使用 socket-proxy 的方案，欢迎告诉我们！
+> 在 Docker Swarm 模式下无法使用监听 TCP 的 socket-proxy。服务之间通过 Swarm 互相访问，而 Dozzle 需要直接连接到自己节点上的 socket-proxy。在每个节点上创建过滤后套接字文件的 socket-proxy 则可以使用，请见[过滤套接字](/zh/guide/remote-hosts#filtering-the-socket-for-agents-and-swarm)。
 
 ## <Icon icon="mdi:arrow-expand-vertical" inline /> 扩缩服务
 
