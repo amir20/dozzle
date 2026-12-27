@@ -15,6 +15,7 @@ const ts = "2026-10-02T15:04:12.502114Z "
 var errorLineCorpus = []string{
 	"ERROR: Something went wrong",
 	"error: lowercase prefix",
+	"2024-05-27T10:17:22.125+0200	error	VictoriaMetrics/lib/storage/storage.go:20	cannot open file",
 	"ERR something",
 	"FAIL: test suite",
 	"FATAL: out of memory",

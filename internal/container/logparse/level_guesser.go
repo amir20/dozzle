@@ -83,7 +83,11 @@ var redisLevels = map[byte]string{'.': "debug", '-': "info", '*': "info", '#': "
 // after which a taggedOnlyLevels word is a level: "7:00AM FTL cannot start".
 var zerologTime = regexp.MustCompile(`^\d{1,2}:\d{2}(?:AM|PM) $`)
 
-var timestampRegex = regexp.MustCompile(`^(?:\d{4}[-/]\d{2}[-/]\d{2}(?:[T ](?:\d{2}:\d{2}:\d{2}(?:[.,]\d+)?Z?|\d{2}:\d{2}(?:AM|PM)))?\s+)`)
+// timestampRegex matches a timestamp at the start of the line. The offset is there
+// when the program uses a time zone other than UTC, e.g. VictoriaMetrics:
+//
+//	2024-05-27T10:17:22.125+0200	info	VictoriaMetrics/lib/logger/flag.go:12	build version: ...
+var timestampRegex = regexp.MustCompile(`^(?:\d{4}[-/]\d{2}[-/]\d{2}(?:[T ](?:\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?|\d{2}:\d{2}(?:AM|PM)))?\s+)`)
 
 func init() {
 	SupportedLogLevels = map[string]struct{}{"unknown": {}}

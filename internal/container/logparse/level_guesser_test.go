@@ -238,6 +238,12 @@ func TestGuessLogLevel(t *testing.T) {
 		{"Information: service started", "info"},
 		{"[Information] service started", "info"},
 		{"2024-12-30T17:43:16Z Information starting up", "info"},
+		// VictoriaMetrics with -loggerTimezone
+		{"2024-05-27T10:17:22.125+0200	info	VictoriaMetrics/lib/logger/flag.go:12	build version: vmbackup-20240425", "info"},
+		{"2024-05-27T10:17:22.125+0200	error	VictoriaMetrics/lib/storage/storage.go:20	cannot open file", "error"},
+		{"2024-05-27T10:17:22.125-0330	info	VictoriaMetrics/app/vmagent/main.go:12	retrying after error: timeout", "info"},
+		{"2024-05-27T10:17:22+02:00 error cannot open file", "error"},
+		{"2024-05-27T10:17:22+02:00 the info page has moved", "unknown"},
 		{container.Fields[string]{
 			{Key: "level", Value: "Information"},
 		}, "info"},
