@@ -132,12 +132,12 @@ function restatesRequest(title: string, r: Reading): boolean {
   for (const part of [r.method, r.path]) {
     if (part) rest = rest.split(part).join(" ");
   }
-  rest = rest.replace(/\bHTTP(\/[\d.]+)?\b/gi, " ");
   // Only when the headline shows a duration; otherwise "35ms" in the message is
   // the one place the line says how long it took.
   if (r.durationMs !== undefined) rest = rest.replace(/\d+(\.\d+)?\s*(ns|µs|us|ms|s)\b/gi, " ");
   // Remove the status last so a 200 doesn't leave "ms" behind in "200ms".
   if (r.status !== undefined) rest = rest.split(r.status.toString()).join(" ");
+  rest = rest.replace(/\bHTTP(\/[\d.]+)?\b/gi, " ");
   rest = rest.replace(/[^\p{L}\p{N}]+/gu, " ");
   return rest.trim() === "";
 }

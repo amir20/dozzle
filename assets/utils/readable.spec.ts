@@ -66,6 +66,8 @@ describe("readFields", () => {
     const request = { msg: "GET /orders 200 (200ms)", method: "GET", path: "/orders", status: 200 };
     expect(readFields({ ...request, duration_ms: 200 }).titleRepeatsRequest).toBe(true);
     expect(readFields(request).titleRepeatsRequest).toBe(false);
+    // "HTTP200" without a space still says nothing new.
+    expect(readFields({ ...request, msg: "GET /orders HTTP200" }).titleRepeatsRequest).toBe(true);
   });
 
   it("reads Caddy's duration as seconds", () => {
