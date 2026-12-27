@@ -301,18 +301,15 @@ func (c *Checker) remoteDigest(ctx context.Context, image string, ref Reference,
 		}
 	}
 
-	fetched, err, shared := c.group.Do(image, func() (any, error) {
+	// Every caller caches the answer: Do's shared flag is also true for the one
+	// that ran the lookup, so it cannot say which caller should.
+	fetched, err, _ := c.group.Do(image, func() (any, error) {
 		// Shared by every caller, so it must not end when the first one goes away.
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), digestTimeout)
 		defer cancel()
 		return c.registry.Digest(ctx, ref)
 	})
 	digest, _ := fetched.(string)
-
-	if shared {
-		log.Debug().Str("image", image).Msg("image update check: joined an in-flight lookup")
-		return digest, err
-	}
 
 	// A cancelled or timed out lookup says nothing about the registry.
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
