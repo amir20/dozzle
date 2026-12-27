@@ -60,7 +60,47 @@ Dozzle needs Docker Engine 19.03 or newer (API version 1.40+). If Docker Hub is 
 
 ## <Icon icon="mdi:hexagon-multiple-outline" inline /> Docker Swarm
 
-Dozzle supports running in Swarm mode by deploying it on every node. To run Dozzle in Swarm mode, you can use the following configuration:
+There are two ways to install Dozzle on docker swarm:
+
+1. Install Dozzle instances using Dozzle's agent command on each node using docker swarm's global deploy mode and then install a default Dozzle server to connect to all the agents. Ports do not need to be published for the agents as long as they are on the same network. Using the below agent configuration the hostnames will be "dozzle-agent-{{.Node.Hostname}}" where the variable Node.Hostname will be replaced with the hostname of the node where the agent is running. For example: dozzle-agent-docker01. The DOZZLE_REMOTE_AGENT variable needs to be filled in with a comma separated list of hostnames and default agent port of 7007. For example: dozzle-agent-docker01:7007,dozzle-agent-docker02:7007
+
+```yaml [dozzle-stack.yml]
+# Run with docker stack deploy -c dozzle-stack.yml <name>
+services:
+  dozzle:
+    image: amir20/dozzle:latest
+    environment:
+      - DOZZLE_REMOTE_AGENT=
+    ports:
+      - 8080:8080
+    networks:
+      - dozzle_network
+      - proxy_network
+
+  dozzle-agent:
+    image: amir20/dozzle:latest
+    command: agent
+    hostname: dozzle-agent-{{.Node.Hostname}}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    deploy:
+      mode: global
+    networks:
+      - dozzle_network
+
+networks:
+  dozzle_network:
+    driver: overlay
+```
+
+Then you can deploy the stack using the following command:
+
+```bash
+docker stack deploy -c dozzle-stack.yml <name>
+```
+
+
+2. Install Dozzle instances using Dozzle's swarm mode on each node using docker swarm's global mode supports running in Swarm mode by deploying it on every node. To run Dozzle in Swarm mode, you can use the following configuration:
 
 ```yaml [dozzle-stack.yml]
 # Run with docker stack deploy -c dozzle-stack.yml <name>
