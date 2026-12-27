@@ -62,6 +62,12 @@ describe("readFields", () => {
     expect(readFields({ msg: "order created", method: "POST", path: "/api/orders" }).titleRepeatsRequest).toBe(false);
   });
 
+  it("recognizes a repeated request when the duration matches the status code", () => {
+    const request = { msg: "GET /orders 200 (200ms)", method: "GET", path: "/orders", status: 200 };
+    expect(readFields({ ...request, duration_ms: 200 }).titleRepeatsRequest).toBe(true);
+    expect(readFields(request).titleRepeatsRequest).toBe(false);
+  });
+
   it("reads Caddy's duration as seconds", () => {
     const caddy = { logger: "http.log.access.log0", msg: "handled request", duration: 1.5, status: 200 };
     expect(readFields(caddy).durationMs).toBe(1500);
