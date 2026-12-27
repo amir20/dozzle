@@ -99,6 +99,7 @@ Then you can deploy the stack using the following command:
 docker stack deploy -c dozzle-stack.yml <name>
 ```
 
+See [Dozzle Agent](/guide/agent.md) for more information.
 
 2. Install Dozzle instances using Dozzle's swarm mode on each node using docker swarm's global mode supports running in Swarm mode by deploying it on every node. To run Dozzle in Swarm mode, you can use the following configuration:
 
