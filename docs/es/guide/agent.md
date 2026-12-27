@@ -16,7 +16,7 @@ Dozzle puede ejecutarse en modo agente para exponer hosts de Docker a otras inst
 > Mantén el puerto `7007` en una red privada y, si el agente es accesible desde fuera, [genera tu propio certificado](#certificados-propios) para que los agentes solo acepten tu hub.
 
 > [!NOTE] ¿Usas Docker Swarm?
-> Si usas el modo Docker Swarm, no necesitas agentes. Dozzle se descubrirá a sí mismo y creará un clúster usando el modo swarm. Consulta [Modo Swarm](/es/guide/swarm-mode) para más información.
+> Si utilizas Docker Swarm, existen dos opciones: 1. instalar agentes en cada nodo junto con un servidor Dozzle que conecte dichos agentes, o 2. instalar instancias de Dozzle en cada nodo utilizando el modo Swarm. Dozzle se autodetectará y creará un clúster mediante el modo Swarm. Consulta [Modo Swarm](/es/guide/swarm-mode) para obtener más información.
 
 ## <Icon icon="mdi:plus-box-outline" inline /> Cómo crear un agente
 
@@ -45,8 +45,10 @@ volumes:
 
 :::
 
-> [!NOTE] Si usas un proxy del socket de Docker
-> Si usas un agente remoto, **NO PUEDES** poner un proxy de socket por encima del agente. Los agentes de Dozzle **SUSTITUYEN** al proxy; consulta [Hosts remotos](/es/guide/remote-hosts) para más información y para saber cómo usar un proxy de socket en lugar de un agente.
+Se puede añadir una capa de seguridad adicional colocando un proxy —que controle qué puntos finales son accesibles— entre el socket de Docker y cualquier aplicación que requiera o necesite leer de él. Dado que Dozzle obtiene información sobre Docker a través de un socket de Docker (por defecto, `/var/run/docker.sock`), el cual se monta como un volumen desde el host, sería necesario un proxy capaz de proporcionar un nuevo socket que actúe como intermediario del `docker.sock` original. Este proyecto permite crear un socket que Dozzle puede leer:
+https://github.com/wollomatic/socket-proxy
+
+> Un agente de Dozzle se conecta a un socket mediante un volumen montado (*bind volume*) desde el host; por tanto, no es la herramienta adecuada para un socket de Docker expuesto a través de un proxy en la red. De hecho, el funcionamiento de Dozzle como agente equivale, en la práctica, a un proxy que lee el socket `docker.sock` y lo pone a disposición a través de la red. Consulta la sección [Hosts remotos](/es/guide/remote-hosts) para obtener más información y aprender a utilizar un socket de Docker expuesto mediante un proxy en la red, en lugar de emplear a Dozzle como agente.
 
 El agente arrancará y escuchará en el puerto `7007`. Puedes conectarte al agente desde la interfaz de Dozzle indicando la dirección IP y el puerto del agente. El agente solo mostrará los contenedores disponibles en el host donde se ejecuta.
 
