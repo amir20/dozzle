@@ -39,8 +39,8 @@ var upperOnlyLevels = map[string]string{"LOG": "info", "PANIC": "fatal", "ERRO":
 // bracketed tag (nginx "[alert] 1#1: ...") or in a header like Monolog's
 // "production.ALERT: ...". The short names of Serilog and zerolog are here too,
 // since Pi-hole's engine is called FTL ("INFO: FTL branch: master") and TRC-20
-// is a token.
-var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal", "ftl": "fatal", "pnc": "fatal", "trc": "trace"}
+// is a token. "[System]" is what MySQL 8 writes for startup and shutdown.
+var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal", "ftl": "fatal", "pnc": "fatal", "system": "info", "trc": "trace"}
 
 // fieldOnlyLevels are the winston (npm) levels that are ordinary words in text,
 // so they only count as a level field.
