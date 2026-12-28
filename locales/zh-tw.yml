@@ -702,7 +702,7 @@ cloud:
   description: 遠端控制您的容器，並使用 AI 調查叢集中的問題。
   ask:
     crash-link: "詢問 Dozzle Cloud 它為何當機"
-    log-link: "向 Dozzle Cloud 詢問此錯誤"
+    log-link: "詢問 Dozzle Cloud"
     crash-question: "這個容器為什麼當機？該如何修復？"
     log-question: "這個錯誤是什麼意思？該如何修復？"
   pitch:

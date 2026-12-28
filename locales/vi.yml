@@ -938,7 +938,7 @@ cloud:
   description: "Điều khiển container từ xa và dùng AI để điều tra sự cố trên toàn cụm của bạn."
   ask:
     crash-link: "Hỏi Dozzle Cloud vì sao container bị crash"
-    log-link: "Hỏi Dozzle Cloud về lỗi này"
+    log-link: "Hỏi Dozzle Cloud"
     crash-question: "Vì sao container này bị crash và làm sao để khắc phục?"
     log-question: "Lỗi này nghĩa là gì và làm sao để khắc phục?"
   pitch:

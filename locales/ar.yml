@@ -945,7 +945,7 @@ cloud:
   description: "تحكّم في حاوياتك عن بُعد، واستخدم الذكاء الاصطناعي للتحقيق في المشكلات عبر مجموعتك."
   ask:
     crash-link: "اسأل Dozzle Cloud عن سبب التعطل"
-    log-link: "اسأل Dozzle Cloud عن هذا الخطأ"
+    log-link: "اسأل Dozzle Cloud"
     crash-question: "لماذا تعطلت هذه الحاوية، وكيف أصلحها؟"
     log-question: "ماذا يعني هذا الخطأ، وكيف أصلحه؟"
   pitch:

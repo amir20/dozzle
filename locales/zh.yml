@@ -700,7 +700,7 @@ cloud:
   description: 远程控制您的容器，并使用 AI 调查集群中的问题。
   ask:
     crash-link: "问 Dozzle Cloud 它为什么崩溃"
-    log-link: "向 Dozzle Cloud 询问此错误"
+    log-link: "问 Dozzle Cloud"
     crash-question: "这个容器为什么崩溃？如何修复？"
     log-question: "这个错误是什么意思？如何修复？"
   pitch:

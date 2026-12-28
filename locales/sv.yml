@@ -938,7 +938,7 @@ cloud:
   description: "Fjärrstyr dina containrar och använd AI för att felsöka problem i hela ditt kluster."
   ask:
     crash-link: "Fråga Dozzle Cloud varför den kraschade"
-    log-link: "Fråga Dozzle Cloud om det här felet"
+    log-link: "Fråga Dozzle Cloud"
     crash-question: "Varför kraschade den här containern, och hur åtgärdar jag det?"
     log-question: "Vad betyder det här felet, och hur åtgärdar jag det?"
   pitch:

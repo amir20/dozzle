@@ -702,7 +702,7 @@ cloud:
   description: Zarządzaj kontenerami zdalnie i wykorzystuj AI do badania problemów w całym klastrze.
   ask:
     crash-link: "Zapytaj Dozzle Cloud o przyczynę awarii"
-    log-link: "Zapytaj Dozzle Cloud o ten błąd"
+    log-link: "Zapytaj Dozzle Cloud"
     crash-question: "Dlaczego ten kontener uległ awarii i jak to naprawić?"
     log-question: "Co oznacza ten błąd i jak go naprawić?"
   pitch:

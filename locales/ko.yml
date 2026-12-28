@@ -702,7 +702,7 @@ cloud:
   description: 원격으로 컨테이너를 제어하고 AI를 사용하여 클러스터 전반의 문제를 조사하세요.
   ask:
     crash-link: "Dozzle Cloud에 충돌 원인 묻기"
-    log-link: "Dozzle Cloud에 이 오류에 대해 묻기"
+    log-link: "Dozzle Cloud에 묻기"
     crash-question: "이 컨테이너가 왜 충돌했고, 어떻게 해결하나요?"
     log-question: "이 오류는 무슨 뜻이고, 어떻게 해결하나요?"
   pitch:

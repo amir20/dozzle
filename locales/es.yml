@@ -942,7 +942,7 @@ cloud:
   description: Controle sus contenedores de forma remota y use IA para investigar problemas en su clúster.
   ask:
     crash-link: "Preguntar a Dozzle Cloud por qué falló"
-    log-link: "Preguntar a Dozzle Cloud sobre este error"
+    log-link: "Preguntar a Dozzle Cloud"
     crash-question: "¿Por qué falló este contenedor y cómo lo arreglo?"
     log-question: "¿Qué significa este error y cómo lo arreglo?"
   pitch:

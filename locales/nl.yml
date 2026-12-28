@@ -701,7 +701,7 @@ cloud:
   description: Beheer je containers op afstand en gebruik AI om problemen in je cluster te onderzoeken.
   ask:
     crash-link: "Vraag Dozzle Cloud waarom hij crashte"
-    log-link: "Vraag Dozzle Cloud over deze fout"
+    log-link: "Vraag Dozzle Cloud"
     crash-question: "Waarom is deze container gecrasht en hoe los ik het op?"
     log-question: "Wat betekent deze fout en hoe los ik die op?"
   pitch:

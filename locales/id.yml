@@ -712,7 +712,7 @@ cloud:
   description: Kendalikan kontainer Anda dari jarak jauh dan gunakan AI untuk menyelidiki masalah di seluruh kluster Anda.
   ask:
     crash-link: "Tanya Dozzle Cloud mengapa ini crash"
-    log-link: "Tanya Dozzle Cloud tentang error ini"
+    log-link: "Tanya Dozzle Cloud"
     crash-question: "Mengapa container ini crash, dan bagaimana memperbaikinya?"
     log-question: "Apa arti error ini, dan bagaimana memperbaikinya?"
   pitch:

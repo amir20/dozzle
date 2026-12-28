@@ -700,7 +700,7 @@ cloud:
   description: Controle seus containers remotamente e use IA para investigar problemas em todo o seu cluster.
   ask:
     crash-link: "Perguntar ao Dozzle Cloud por que ele falhou"
-    log-link: "Perguntar ao Dozzle Cloud sobre este erro"
+    log-link: "Perguntar ao Dozzle Cloud"
     crash-question: "Por que este contêiner falhou e como corrijo isso?"
     log-question: "O que este erro significa e como o corrijo?"
   pitch:

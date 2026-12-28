@@ -703,7 +703,7 @@ cloud:
   description: Konteynerlerinizi uzaktan kontrol edin ve kümenizde sorunları araştırmak için yapay zeka kullanın.
   ask:
     crash-link: "Neden çöktüğünü Dozzle Cloud'a sor"
-    log-link: "Bu hatayı Dozzle Cloud'a sor"
+    log-link: "Dozzle Cloud'a sor"
     crash-question: "Bu konteyner neden çöktü ve nasıl düzeltirim?"
     log-question: "Bu hata ne anlama geliyor ve nasıl düzeltirim?"
   pitch:

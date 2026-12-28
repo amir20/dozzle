@@ -705,7 +705,7 @@ cloud:
   description: Upravljajte svoje zabojnike na daljavo in uporabite UI za preiskovanje težav v vašem grozdu.
   ask:
     crash-link: "Vprašaj Dozzle Cloud, zakaj se je sesul"
-    log-link: "Vprašaj Dozzle Cloud o tej napaki"
+    log-link: "Vprašaj Dozzle Cloud"
     crash-question: "Zakaj se je ta vsebnik sesul in kako to popravim?"
     log-question: "Kaj pomeni ta napaka in kako jo popravim?"
   pitch:
