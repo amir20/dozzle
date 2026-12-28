@@ -83,12 +83,15 @@ describe("log alert cooldown", () => {
     const range = wrapper.get("input[type=range]");
     expect(wrapper.vm.typeFields.cooldown).toBe(0);
     expect(wrapper.text()).toContain("notifications.alert-form.no-cooldown");
+    expect(range.attributes("aria-valuetext")).toBe("notifications.alert-form.no-cooldown");
 
     await range.setValue(LOG_COOLDOWN_STOPS.indexOf(60));
     expect(wrapper.vm.typeFields).toMatchObject({ logExpression: 'message contains "429"', cooldown: 60 });
+    expect(range.attributes("aria-valuetext")).toBe("1m");
 
     await range.setValue(0);
     expect(wrapper.vm.typeFields.cooldown).toBe(0);
+    expect(range.attributes("aria-valuetext")).toBe("notifications.alert-form.no-cooldown");
     wrapper.unmount();
   });
 
