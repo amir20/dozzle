@@ -16,6 +16,8 @@ import type {
 } from 'vue-router'
 import type {
   _ExtractParamParserType,
+  _ExtractQueryParserParams,
+  _ExtractQueryParserParamsRaw,
 } from 'vue-router/experimental'
 
 declare module 'vue-router' {

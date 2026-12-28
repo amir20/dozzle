@@ -948,6 +948,11 @@ notifications:
 cloud:
   title: Dozzle Cloud
   description: Control your containers remotely and use AI to investigate issues across your cluster.
+  ask:
+    crash-link: "Ask Dozzle Cloud why it crashed"
+    log-link: "Ask Dozzle Cloud about this error"
+    crash-question: "Why did this container crash, and how do I fix it?"
+    log-question: "What does this error mean, and how do I fix it?"
   pitch:
     findings: Reads your logs every day and flags problems no rule catches
     alerts: Alerts on your phone or chat, kept after a refresh or restart

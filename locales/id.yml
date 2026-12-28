@@ -710,6 +710,11 @@ notifications:
 cloud:
   title: Dozzle Cloud
   description: Kendalikan kontainer Anda dari jarak jauh dan gunakan AI untuk menyelidiki masalah di seluruh kluster Anda.
+  ask:
+    crash-link: "Tanya Dozzle Cloud mengapa ini crash"
+    log-link: "Tanya Dozzle Cloud tentang error ini"
+    crash-question: "Mengapa container ini crash, dan bagaimana memperbaikinya?"
+    log-question: "Apa arti error ini, dan bagaimana memperbaikinya?"
   pitch:
     findings: Membaca log Anda setiap hari dan menandai masalah yang lolos dari aturan
     alerts: Peringatan di ponsel atau chat, tetap tersimpan setelah refresh atau restart

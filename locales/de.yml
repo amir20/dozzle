@@ -698,6 +698,11 @@ notifications:
 cloud:
   title: Dozzle Cloud
   description: Steuern Sie Ihre Container aus der Ferne und nutzen Sie KI, um Probleme in Ihrem Cluster zu untersuchen.
+  ask:
+    crash-link: "Dozzle Cloud nach der Absturzursache fragen"
+    log-link: "Dozzle Cloud zu diesem Fehler fragen"
+    crash-question: "Warum ist dieser Container abgestürzt und wie behebe ich das?"
+    log-question: "Was bedeutet dieser Fehler und wie behebe ich ihn?"
   pitch:
     findings: Liest täglich Ihre Logs und meldet Probleme, die keine Regel erfasst
     alerts: Alerts aufs Handy oder in den Chat, auch nach Neuladen oder Neustart erhalten

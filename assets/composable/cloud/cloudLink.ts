@@ -3,7 +3,7 @@
 // only links when it carries back the state this browser was given (the server
 // keeps it in a cookie, so any swarm node can finish). Every link button goes
 // through here to fetch one first.
-export async function startCloudLink(from: "cloud" | "notifications" | "setup") {
+export async function startCloudLink(from: "cloud" | "notifications" | "setup" | "crash" | "log") {
   trackUsage("cloud.connect");
   const res = await fetch(withBase("/api/cloud/link"), { method: "POST" });
   if (!res.ok) throw new Error(`failed to start cloud link: ${res.status}`);

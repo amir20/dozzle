@@ -941,6 +941,11 @@ notifications:
 cloud:
   title: Dozzle Cloud
   description: コンテナをリモートで操作し、AI でクラスタ全体の問題を調査できます。
+  ask:
+    crash-link: "クラッシュの原因を Dozzle Cloud に聞く"
+    log-link: "このエラーについて Dozzle Cloud に聞く"
+    crash-question: "このコンテナはなぜクラッシュしましたか？どうすれば直せますか？"
+    log-question: "このエラーは何を意味しますか？どうすれば直せますか？"
   pitch:
     findings: 毎日ログを読み、ルールでは拾えない問題を検出
     alerts: スマホやチャットにアラート、リロードや再起動後も保持

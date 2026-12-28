@@ -368,6 +368,7 @@ declare module 'vue' {
     TimeRangeDialog: typeof import('./components/logs/TimeRangeDialog.vue')['default']
     ToastModal: typeof import('./components/shell/ToastModal.vue')['default']
     Toggle: typeof import('./components/ui/Toggle.vue')['default']
+    UnlinkedStoppedHint: typeof import('./components/cloud/UnlinkedStoppedHint.vue')['default']
     UsageMeter: typeof import('./components/ui/UsageMeter.vue')['default']
     UserMenu: typeof import('./components/shell/UserMenu.vue')['default']
     ViewerWithSource: typeof import('./components/logs/ViewerWithSource.vue')['default']

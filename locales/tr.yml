@@ -701,6 +701,11 @@ notifications:
 cloud:
   title: Dozzle Cloud
   description: Konteynerlerinizi uzaktan kontrol edin ve kümenizde sorunları araştırmak için yapay zeka kullanın.
+  ask:
+    crash-link: "Neden çöktüğünü Dozzle Cloud'a sor"
+    log-link: "Bu hatayı Dozzle Cloud'a sor"
+    crash-question: "Bu konteyner neden çöktü ve nasıl düzeltirim?"
+    log-question: "Bu hata ne anlama geliyor ve nasıl düzeltirim?"
   pitch:
     findings: Günlüklerinizi her gün okur, hiçbir kuralın yakalamadığı sorunları bildirir
     alerts: Telefonunuza veya sohbete uyarılar, yenileme ya da yeniden başlatmadan sonra da korunur

@@ -698,6 +698,11 @@ notifications:
 cloud:
   title: Dozzle Cloud
   description: Contrôlez vos conteneurs à distance et utilisez l'IA pour examiner les problèmes dans votre cluster.
+  ask:
+    crash-link: "Demander à Dozzle Cloud pourquoi il a planté"
+    log-link: "Interroger Dozzle Cloud sur cette erreur"
+    crash-question: "Pourquoi ce conteneur a-t-il planté, et comment le réparer ?"
+    log-question: "Que signifie cette erreur, et comment la corriger ?"
   pitch:
     findings: Analyse vos logs chaque jour et signale ce qu'aucune règle ne détecte
     alerts: Alertes sur votre téléphone ou chat, conservées après rechargement ou redémarrage

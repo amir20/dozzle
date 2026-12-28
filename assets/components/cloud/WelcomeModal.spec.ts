@@ -11,7 +11,7 @@ vi.mock("vue-router");
 
 vi.mock("@/stores/config", () => ({
   __esModule: true,
-  default: { base: "" },
+  default: { base: "", hosts: [] },
   withBase: (path: string) => path,
 }));
 
@@ -243,5 +243,26 @@ describe("<WelcomeModal /> starter alerts", () => {
     await flushPromises();
 
     expect(pushSpy).toHaveBeenCalledWith({ path: "/notifications", query: { action: "create-alert" } });
+  });
+
+  test("back from linking to ask something, it opens the chat on that container before the welcome", async () => {
+    const fetchMock = stubFetch();
+    const container = { id: "c1", name: "db", host: "local" };
+    sessionStorage.setItem("DOZZLE_CLOUD_ASK", JSON.stringify({ container, question: "Why?", at: Date.now() }));
+    window.location.hash = "#cloudLinked";
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+    mountModal();
+    await flushPromises();
+
+    const { panel } = useCloudRail();
+    expect(pushSpy).toHaveBeenCalledWith({ name: "/container/[id]", params: { id: "c1" } });
+    expect(panel.value).toBe("chat");
+    const chat = fetchMock.mock.calls.find((c) => String(c[0]).includes("/api/cloud/chat"));
+    expect(JSON.parse(String(chat?.[1]?.body))).toMatchObject({ message: "Why?" });
+    expect(showModal).not.toHaveBeenCalled();
+
+    panel.value = undefined;
+    await flushPromises();
+    expect(showModal).toHaveBeenCalledOnce();
   });
 });

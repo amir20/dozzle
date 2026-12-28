@@ -235,6 +235,7 @@ declare global {
   const lightTheme: typeof import('./stores/settings').lightTheme
   const lineStyle: typeof import('./stores/settings').lineStyle
   const linesNeedingMemory: typeof import('./composable/cloud/patternMemory').linesNeedingMemory
+  const linkToAsk: typeof import('./composable/cloud/askAfterLink').linkToAsk
   const liveMinutes: typeof import('./composable/cloud/liveMetrics').liveMinutes
   const loadBetween: typeof import('./composable/logs/loadBetween').loadBetween
   const locale: typeof import('./stores/settings').locale
@@ -402,6 +403,7 @@ declare global {
   const syncRef: typeof import('@vueuse/core').syncRef
   const syncRefs: typeof import('@vueuse/core').syncRefs
   const syntaxHighlightJson: typeof import('./utils/index').syntaxHighlightJson
+  const takeLinkQuestion: typeof import('./composable/cloud/askAfterLink').takeLinkQuestion
   const templateRef: typeof import('@vueuse/core').templateRef
   const terminalFontSize: typeof import('./stores/settings').terminalFontSize
   const throttledRef: typeof import('@vueuse/core').throttledRef
@@ -746,6 +748,9 @@ declare global {
   // @ts-ignore
   export type { TimelineWindow, Occurrence, ProblemRow, QuietRow, UpdateRow, TimelineRow, TimelineDay } from './composable/cloud/alertsTimeline'
   import('./composable/cloud/alertsTimeline')
+  // @ts-ignore
+  export type { LinkQuestion } from './composable/cloud/askAfterLink'
+  import('./composable/cloud/askAfterLink')
   // @ts-ignore
   export type { ChatVisualPoint, ChatVisualFacts, ChatVisual } from './composable/cloud/chatVisuals'
   import('./composable/cloud/chatVisuals')
@@ -1097,6 +1102,7 @@ declare module 'vue' {
     readonly lightTheme: UnwrapRef<typeof import('./stores/settings')['lightTheme']>
     readonly lineStyle: UnwrapRef<typeof import('./stores/settings')['lineStyle']>
     readonly linesNeedingMemory: UnwrapRef<typeof import('./composable/cloud/patternMemory')['linesNeedingMemory']>
+    readonly linkToAsk: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['linkToAsk']>
     readonly liveMinutes: UnwrapRef<typeof import('./composable/cloud/liveMetrics')['liveMinutes']>
     readonly loadBetween: UnwrapRef<typeof import('./composable/logs/loadBetween')['loadBetween']>
     readonly locale: UnwrapRef<typeof import('./stores/settings')['locale']>
@@ -1258,6 +1264,7 @@ declare module 'vue' {
     readonly stripVersion: UnwrapRef<typeof import('./utils/index')['stripVersion']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
     readonly syncRefs: UnwrapRef<typeof import('@vueuse/core')['syncRefs']>
+    readonly takeLinkQuestion: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['takeLinkQuestion']>
     readonly terminalFontSize: UnwrapRef<typeof import('./stores/settings')['terminalFontSize']>
     readonly throttledRef: UnwrapRef<typeof import('@vueuse/core')['throttledRef']>
     readonly throttledWatch: UnwrapRef<typeof import('@vueuse/core')['throttledWatch']>

@@ -683,6 +683,31 @@ function showWelcome() {
   nextTick(open);
 }
 
+// Linked to get an answer: that comes first, on the container it is about. The welcome
+// waits for the chat to close, so its starter alerts are still offered.
+const { ask, askAboutLine, openPane } = useCloudChat();
+const { panel } = useCloudRail();
+
+async function answerFirst({ container, question, line }: LinkQuestion) {
+  await router.push({ name: "/container/[id]", params: { id: container.id } });
+  if (line) askAboutLine(line);
+  else openPane();
+  const stop = watch(panel, (open) => {
+    if (open === "chat") return;
+    stop();
+    showWelcome();
+  });
+  // Named here because the page's viewer has not published what it shows yet.
+  ask(question, {
+    kind: "container",
+    target: container.id,
+    containers: [container],
+    hosts: [container.host],
+    visibleAt: line?.timestamp ?? new Date().toISOString(),
+    historical: false,
+  });
+}
+
 // Handed over by the setup wizard once it closes. Immediate, because the wizard may
 // have closed before this component mounted.
 watch(
@@ -700,7 +725,9 @@ onMounted(() => {
   // return (and dropped the hash); the pending check keeps that explicit.
   if (window.location.hash === "#cloudLinked" && !cloudWelcomePending()) {
     history.replaceState(history.state, "", window.location.pathname + window.location.search);
-    showWelcome();
+    const asked = takeLinkQuestion();
+    if (asked) answerFirst(asked);
+    else showWelcome();
   }
 });
 

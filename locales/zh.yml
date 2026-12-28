@@ -698,6 +698,11 @@ notifications:
 cloud:
   title: Dozzle Cloud
   description: 远程控制您的容器，并使用 AI 调查集群中的问题。
+  ask:
+    crash-link: "问 Dozzle Cloud 它为什么崩溃"
+    log-link: "向 Dozzle Cloud 询问此错误"
+    crash-question: "这个容器为什么崩溃？如何修复？"
+    log-question: "这个错误是什么意思？如何修复？"
   pitch:
     findings: 每天读取您的日志，发现规则抓不到的问题
     alerts: 告警推送到手机或聊天，刷新或重启后仍保留
