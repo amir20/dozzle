@@ -2,10 +2,11 @@
   <button
     v-if="crashed"
     type="button"
-    class="link link-hover text-base-content/60 font-sans text-sm"
+    class="link link-hover text-base-content/60 flex items-center gap-1 font-sans text-sm"
     data-testid="ask-crash"
     @click="askWhy"
   >
+    <mdi:cloud-outline class="text-info size-4 shrink-0" />
     {{ $t("cloud.ask.crash-link") }}
   </button>
 </template>

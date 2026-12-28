@@ -24,7 +24,7 @@
           :title="$t('removed-container.stats-connect')"
           data-testid="stats-connect"
         >
-          <mdi:cloud-outline class="size-3.5 shrink-0" />
+          <mdi:cloud-outline class="text-info size-3.5 shrink-0" />
           <span class="truncate">{{ $t("removed-container.stats-connect") }}</span>
         </RouterLink>
 

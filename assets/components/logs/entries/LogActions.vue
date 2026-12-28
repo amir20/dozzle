@@ -76,7 +76,7 @@
       <!-- Unlinked, only on an error: that is a line someone needs explained. -->
       <li v-else-if="canLinkCloud && isError">
         <a data-testid="ask-cloud-log" @click="linkToAskAboutLine()">
-          <mdi:message-question-outline />
+          <mdi:cloud-outline class="text-info opacity-100!" />
           {{ $t("cloud.ask.log-link") }}
         </a>
       </li>
