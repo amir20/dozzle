@@ -36,7 +36,7 @@
     "@codemirror/lang-json": "^6.0.2",
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.44.4",
+    "@codemirror/view": "^6.44.5",
     "@duckdb/duckdb-wasm": "1.33.1-dev57.0",
     "@iconify-json/carbon": "^1.2.30",
     "@iconify-json/ic": "^1.2.4",
@@ -58,7 +58,7 @@
     "daisyui": "5.8.3",
     "fuse.js": "^7.5.0",
     "lodash.debounce": "^4.0.8",
-    "markdown-it": "^15.2.1",
+    "markdown-it": "^15.2.2",
     "pinia": "^4.1.1",
     "sortablejs": "^1.15.7",
     "splitpanes": "^4.1.2",
@@ -72,8 +72,8 @@
     "vite-svg-loader": "^5.1.3",
     "vitepress": "1.6.4",
     "vue": "^3.5.48",
-    "vue-i18n": "^11.6.0",
-    "vue-router": "^5.7.6"
+    "vue-i18n": "^11.7.0",
+    "vue-router": "^5.7.7"
   },
   "devDependencies": {
     "@apache-arrow/esnext-esm": "^21.2.0",
@@ -100,19 +100,19 @@
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "simple-git-hooks": "^2.14.0",
-    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2",
-    "vitepress-plugin-llms": "^1.15.0",
+    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.3",
+    "vitepress-plugin-llms": "^1.16.0",
     "vitest": "^5.1.2",
-    "vue-component-type-helpers": "3.4.4",
+    "vue-component-type-helpers": "3.4.5",
     "vue-eslint-parser": "^10.5.1",
-    "vue-tsc": "3.4.4",
+    "vue-tsc": "3.4.5",
     "yaml": "^2.9.1"
   },
   "simple-git-hooks": {
     "pre-commit": "bunx --bun lint-staged --allow-empty"
   },
   "overrides": {
-    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2"
+    "typescript": "npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.3"
   },
   "trustedDependencies": [
     "esbuild",
