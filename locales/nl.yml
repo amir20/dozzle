@@ -699,6 +699,11 @@ notifications:
 cloud:
   title: Dozzle Cloud
   description: Beheer je containers op afstand en gebruik AI om problemen in je cluster te onderzoeken.
+  ask:
+    crash-link: "Vraag Dozzle Cloud waarom hij crashte"
+    log-link: "Vraag Dozzle Cloud"
+    crash-question: "Waarom is deze container gecrasht en hoe los ik het op?"
+    log-question: "Wat betekent deze fout en hoe los ik die op?"
   pitch:
     findings: Leest elke dag je logs en signaleert problemen die geen regel vangt
     alerts: Waarschuwingen op je telefoon of in je chat, bewaard na een refresh of herstart

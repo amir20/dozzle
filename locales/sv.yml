@@ -936,6 +936,11 @@ notifications:
 cloud:
   title: "Dozzle Cloud"
   description: "Fjärrstyr dina containrar och använd AI för att felsöka problem i hela ditt kluster."
+  ask:
+    crash-link: "Fråga Dozzle Cloud varför den kraschade"
+    log-link: "Fråga Dozzle Cloud"
+    crash-question: "Varför kraschade den här containern, och hur åtgärdar jag det?"
+    log-question: "Vad betyder det här felet, och hur åtgärdar jag det?"
   pitch:
     findings: "Läser dina loggar varje dag och flaggar problem som inga regler fångar upp"
     alerts: "Larm i mobilen eller chatten, som finns kvar efter uppdatering eller omstart"

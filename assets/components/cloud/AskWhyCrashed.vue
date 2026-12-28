@@ -1,0 +1,38 @@
+<template>
+  <button
+    v-if="crashed"
+    type="button"
+    class="link link-hover text-base-content/60 flex items-center gap-1 font-sans text-sm"
+    data-testid="ask-crash"
+    @click="askWhy"
+  >
+    <mdi:cloud-outline class="text-info size-4 shrink-0" />
+    {{ $t("cloud.ask.crash-link") }}
+  </button>
+</template>
+
+<script lang="ts" setup>
+import type { ContainerInspect } from "@/types/Container";
+import type { Container } from "@/models/Container";
+
+const { container } = defineProps<{ container: Container }>();
+const { t } = useI18n();
+
+// Exits that mean someone stopped it, the same list as the starter alert's rule.
+const STOPPED_ON_PURPOSE = [0, 130, 143, 137];
+
+const crashed = ref(false);
+
+onMounted(async () => {
+  try {
+    const res = await fetch(withBase(`/api/hosts/${container.host}/containers/${container.id}/inspect`));
+    if (!res.ok) return;
+    const { exitCode, oomKilled }: ContainerInspect = await res.json();
+    crashed.value = oomKilled || !STOPPED_ON_PURPOSE.includes(exitCode);
+  } catch {
+    // Unknown exit: nothing to offer.
+  }
+});
+
+const askWhy = () => linkToAsk("crash", { container, question: t("cloud.ask.crash-question") });
+</script>

@@ -683,6 +683,39 @@ function showWelcome() {
   nextTick(open);
 }
 
+// Linked to get an answer: that comes first, on the container it is about. The welcome
+// waits for the panel to close, so its starter alerts are still offered.
+const { ask, askAboutLine, openPane } = useCloudChat();
+const { panel } = useCloudRail();
+
+const dropLinkedHash = () => history.replaceState(history.state, "", window.location.pathname + window.location.search);
+
+async function answerFirst({ container, question, line }: LinkQuestion) {
+  // The hash stays until the welcome shows, so a reload in the middle still gets it.
+  await router.push({ name: "/container/[id]", params: { id: container.id }, hash: "#cloudLinked" });
+  if (line) askAboutLine(line);
+  else openPane();
+  const stop = watch(panel, (open) => {
+    if (open) return;
+    stop();
+    // After the panel has slid out, and after the Escape that closed it: opened at
+    // once, the same key press would close the welcome too.
+    setTimeout(() => {
+      dropLinkedHash();
+      showWelcome();
+    }, 300);
+  });
+  // Named here because the page's viewer has not published what it shows yet.
+  ask(question, {
+    kind: "container",
+    target: container.id,
+    containers: [container],
+    hosts: [container.host],
+    visibleAt: line?.timestamp ?? new Date().toISOString(),
+    historical: false,
+  });
+}
+
 // Handed over by the setup wizard once it closes. Immediate, because the wizard may
 // have closed before this component mounted.
 watch(
@@ -699,8 +732,10 @@ onMounted(() => {
   // Back from linking. When the wizard started the link it has already claimed the
   // return (and dropped the hash); the pending check keeps that explicit.
   if (window.location.hash === "#cloudLinked" && !cloudWelcomePending()) {
-    history.replaceState(history.state, "", window.location.pathname + window.location.search);
-    showWelcome();
+    dropLinkedHash();
+    const asked = takeLinkQuestion();
+    if (asked) answerFirst(asked);
+    else showWelcome();
   }
 });
 

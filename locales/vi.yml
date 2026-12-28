@@ -936,6 +936,11 @@ notifications:
 cloud:
   title: "Dozzle Cloud"
   description: "Điều khiển container từ xa và dùng AI để điều tra sự cố trên toàn cụm của bạn."
+  ask:
+    crash-link: "Hỏi Dozzle Cloud vì sao container bị crash"
+    log-link: "Hỏi Dozzle Cloud"
+    crash-question: "Vì sao container này bị crash và làm sao để khắc phục?"
+    log-question: "Lỗi này nghĩa là gì và làm sao để khắc phục?"
   pitch:
     findings: "Đọc log của bạn mỗi ngày và chỉ ra những vấn đề mà không quy tắc nào bắt được"
     alerts: "Cảnh báo trên điện thoại hoặc ứng dụng chat, vẫn còn sau khi tải lại hay khởi động lại"

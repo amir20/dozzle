@@ -28,8 +28,19 @@ Dozzle is a lightweight, web-based application for monitoring Docker logs in rea
 - [Swarm mode](https://dozzle.dev/guide/swarm-mode) support
 - [Agent mode](https://dozzle.dev/guide/agent) for monitoring multiple Docker hosts
 - Dark mode
+- Optional [Dozzle Cloud](https://cloud.dozzle.dev) for history, alerts and help finding out what broke
 
-Dozzle has been tested with hundreds of containers. However, it doesn't support offline searching. Products like [Loggly](https://www.loggly.com), [Papertrail](https://papertrailapp.com), or [Kibana](https://www.elastic.co/products/kibana) are better suited for full search capabilities.
+Dozzle has been tested with hundreds of containers. It reads logs live and doesn't keep a copy, so once a container is removed, its logs are gone too.
+
+### Dozzle Cloud
+
+Dozzle works on its own, with no account. When you need to know what happened earlier, or why, you can link it to [Dozzle Cloud](https://cloud.dozzle.dev):
+
+- **Look back.** Search logs from every container, including restarted and removed ones.
+- **Find the cause.** Ask why a container crashed or what an error means, and get an answer based on your logs.
+- **Hear about it first.** Get an alert on your phone, Telegram, Discord, Slack or email when something breaks.
+
+There is a free plan, and no credit card is needed. Linking sends your container logs to Dozzle Cloud. A label stops a container's logs from being sent, and you can unlink at any time. See [what is sent and stored](https://dozzle.dev/guide/dozzle-cloud/your-data).
 
 ## Getting Started
 

@@ -73,6 +73,13 @@
           {{ $t("action.ask-about-log") }}
         </a>
       </li>
+      <!-- Unlinked, only on an error: that is a line someone needs explained. -->
+      <li v-else-if="canLinkCloud && isError">
+        <a data-testid="ask-cloud-log" @click="linkToAskAboutLine()">
+          <mdi:cloud-outline class="text-info opacity-100!" />
+          {{ $t("cloud.ask.log-link") }}
+        </a>
+      </li>
     </ul>
   </Popover>
 </template>
@@ -94,9 +101,9 @@ const { logEntry, container } = defineProps<{
 }>();
 
 const showDrawer = useDrawer();
-// Cloud owns the answer, so the row is absent rather than dead when nobody has
-// linked an account.
-const { linked: hasCloudChat } = useCloudSurface();
+const { t } = useI18n();
+// Cloud owns the answer, so without a linked account the row says so and links first.
+const { linked: hasCloudChat, canLink: canLinkCloud } = useCloudSurface();
 const { askAboutLine } = useCloudChat();
 const { hrefFor } = useLogJump();
 const moment = () => ({ containerId: container.id, date: logEntry.date, logId: logEntry.id });
@@ -119,6 +126,10 @@ const similar = computed(() => {
   return source && similarSearch(source.text, source.whole);
 });
 const router = useRouter();
+
+const isError = computed(() => logEntry.level === "error" || logEntry.level === "fatal");
+const linkToAskAboutLine = () =>
+  linkToAsk("log", { container, question: t("cloud.ask.log-question"), line: toViewLogLine(logEntry) });
 
 function searchSimilar() {
   if (!similar.value) return;

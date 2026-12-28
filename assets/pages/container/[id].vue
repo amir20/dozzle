@@ -17,7 +17,7 @@
     <!-- Linking now can't bring this one back, so the offer is for the next removal. -->
     <template #actions v-if="!cloudAvailable && config.enableCloud && config.canLinkCloud">
       <RouterLink to="/settings/cloud" class="link link-hover text-base-content/60 flex items-center gap-1 text-xs">
-        <mdi:cloud-outline class="size-3.5" />
+        <mdi:cloud-outline class="text-info size-3.5" />
         {{ cloudConfig?.linked ? $t("error.removed-logs-stream") : $t("error.removed-logs-connect") }}
       </RouterLink>
     </template>

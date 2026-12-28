@@ -698,6 +698,11 @@ notifications:
 cloud:
   title: Dozzle Cloud
   description: Styr dine containere eksternt og brug AI til at undersøge problemer på tværs af din klynge.
+  ask:
+    crash-link: "Spørg Dozzle Cloud, hvorfor den gik ned"
+    log-link: "Spørg Dozzle Cloud"
+    crash-question: "Hvorfor gik denne container ned, og hvordan løser jeg det?"
+    log-question: "Hvad betyder denne fejl, og hvordan løser jeg den?"
   pitch:
     findings: Læser dine logs hver dag og fanger problemer, ingen regel opdager
     alerts: Alarmer på telefon eller chat, gemt efter genindlæsning eller genstart
