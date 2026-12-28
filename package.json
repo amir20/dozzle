@@ -77,8 +77,8 @@
   },
   "devDependencies": {
     "@apache-arrow/esnext-esm": "^21.2.0",
-    "@fontsource-variable/jetbrains-mono": "^5.3.1",
-    "@fontsource-variable/playfair-display": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource-variable/playfair-display": "^6.0.1",
     "@iconify-json/ri": "^1.2.10",
     "@iconify-json/simple-icons": "^1.2.107",
     "@iconify-json/svg-spinners": "^1.2.4",
