@@ -9,17 +9,16 @@
       step="1"
       class="range range-primary range-xs"
       :aria-label="label"
-      :aria-valuetext="formatDuration(model, locale || undefined)"
+      :aria-valuetext="zeroLabel || duration"
     />
     <p class="text-base-content/60 mt-1 text-xs">
-      <template v-if="model === 0 && zeroHint">{{ zeroHint }}</template>
-      <template v-else>{{ hint(formatDuration(model, locale || undefined)) }}</template>
+      {{ zeroLabel || hint(duration) }}
     </p>
   </fieldset>
 </template>
 
 <script lang="ts" setup>
-const { stops } = defineProps<{
+const { stops, zeroHint } = defineProps<{
   label: string;
   /** Renders the description for the current value, e.g. "5m between alerts". */
   hint: (duration: string) => string;
@@ -30,6 +29,8 @@ const { stops } = defineProps<{
 }>();
 
 const model = defineModel<number>({ required: true });
+const zeroLabel = computed(() => model.value === 0 && zeroHint);
+const duration = computed(() => formatDuration(model.value, locale.value || undefined));
 
 // A saved value between two stops gets a stop of its own, so the slider and the hint agree.
 // Fixed at mount: if it left the list when moved off, the stops would shift under the drag.
