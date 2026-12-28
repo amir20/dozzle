@@ -255,7 +255,7 @@ describe("<WelcomeModal /> starter alerts", () => {
     await flushPromises();
 
     const { panel } = useCloudRail();
-    expect(pushSpy).toHaveBeenCalledWith({ name: "/container/[id]", params: { id: "c1" } });
+    expect(pushSpy).toHaveBeenCalledWith({ name: "/container/[id]", params: { id: "c1" }, hash: "#cloudLinked" });
     expect(panel.value).toBe("chat");
     const chat = fetchMock.mock.calls.find((c) => String(c[0]).includes("/api/cloud/chat"));
     expect(JSON.parse(String(chat?.[1]?.body))).toMatchObject({ message: "Why?" });

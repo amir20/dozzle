@@ -688,8 +688,11 @@ function showWelcome() {
 const { ask, askAboutLine, openPane } = useCloudChat();
 const { panel } = useCloudRail();
 
+const dropLinkedHash = () => history.replaceState(history.state, "", window.location.pathname + window.location.search);
+
 async function answerFirst({ container, question, line }: LinkQuestion) {
-  await router.push({ name: "/container/[id]", params: { id: container.id } });
+  // The hash stays until the welcome shows, so a reload in the middle still gets it.
+  await router.push({ name: "/container/[id]", params: { id: container.id }, hash: "#cloudLinked" });
   if (line) askAboutLine(line);
   else openPane();
   const stop = watch(panel, (open) => {
@@ -697,7 +700,10 @@ async function answerFirst({ container, question, line }: LinkQuestion) {
     stop();
     // After the panel has slid out, and after the Escape that closed it: opened at
     // once, the same key press would close the welcome too.
-    setTimeout(showWelcome, 300);
+    setTimeout(() => {
+      dropLinkedHash();
+      showWelcome();
+    }, 300);
   });
   // Named here because the page's viewer has not published what it shows yet.
   ask(question, {
@@ -726,7 +732,7 @@ onMounted(() => {
   // Back from linking. When the wizard started the link it has already claimed the
   // return (and dropped the hash); the pending check keeps that explicit.
   if (window.location.hash === "#cloudLinked" && !cloudWelcomePending()) {
-    history.replaceState(history.state, "", window.location.pathname + window.location.search);
+    dropLinkedHash();
     const asked = takeLinkQuestion();
     if (asked) answerFirst(asked);
     else showWelcome();
