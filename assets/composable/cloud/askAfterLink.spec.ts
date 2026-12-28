@@ -4,7 +4,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const { startCloudLink } = vi.hoisted(() => ({ startCloudLink: vi.fn() }));
-vi.mock("@/composable/cloud/cloudLink", () => ({ startCloudLink }));
+vi.mock("@/composable/cloud/cloudLink", async (original) => ({ ...(await original<object>()), startCloudLink }));
+vi.mock("@/stores/config", () => ({ __esModule: true, default: { base: "" }, withBase: (p: string) => p }));
 
 import { linkToAsk, takeLinkQuestion } from "./askAfterLink";
 
@@ -28,6 +29,19 @@ describe("askAfterLink", () => {
     vi.useFakeTimers();
     await linkToAsk("log", asked);
     vi.advanceTimersByTime(31 * 60 * 1000);
+    expect(takeLinkQuestion()).toBeUndefined();
+  });
+
+  test("linking from another button drops an earlier question", async () => {
+    await linkToAsk("crash", asked);
+    const { startCloudLink: real } =
+      await vi.importActual<typeof import("@/composable/cloud/cloudLink")>("@/composable/cloud/cloudLink");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 500 })),
+    );
+    await expect(real("cloud")).rejects.toThrow();
+    vi.unstubAllGlobals();
     expect(takeLinkQuestion()).toBeUndefined();
   });
 

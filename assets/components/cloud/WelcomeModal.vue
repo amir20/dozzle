@@ -684,7 +684,7 @@ function showWelcome() {
 }
 
 // Linked to get an answer: that comes first, on the container it is about. The welcome
-// waits for the chat to close, so its starter alerts are still offered.
+// waits for the panel to close, so its starter alerts are still offered.
 const { ask, askAboutLine, openPane } = useCloudChat();
 const { panel } = useCloudRail();
 
@@ -693,9 +693,11 @@ async function answerFirst({ container, question, line }: LinkQuestion) {
   if (line) askAboutLine(line);
   else openPane();
   const stop = watch(panel, (open) => {
-    if (open === "chat") return;
+    if (open) return;
     stop();
-    showWelcome();
+    // After the panel has slid out, and after the Escape that closed it: opened at
+    // once, the same key press would close the welcome too.
+    setTimeout(showWelcome, 300);
   });
   // Named here because the page's viewer has not published what it shows yet.
   ask(question, {

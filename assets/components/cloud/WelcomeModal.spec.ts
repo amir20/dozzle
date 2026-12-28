@@ -261,8 +261,11 @@ describe("<WelcomeModal /> starter alerts", () => {
     expect(JSON.parse(String(chat?.[1]?.body))).toMatchObject({ message: "Why?" });
     expect(showModal).not.toHaveBeenCalled();
 
-    panel.value = undefined;
+    panel.value = "findings";
     await flushPromises();
-    expect(showModal).toHaveBeenCalledOnce();
+    expect(showModal).not.toHaveBeenCalled();
+
+    panel.value = undefined;
+    await vi.waitFor(() => expect(showModal).toHaveBeenCalledOnce());
   });
 });

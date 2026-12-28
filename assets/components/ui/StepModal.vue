@@ -1,6 +1,11 @@
 <template>
-  <!-- autofocus keeps showModal() from landing focus (and a ring) on the first link in the body. -->
-  <dialog ref="dialog" class="modal outline-none" autofocus @close="$emit('close')" @cancel="$emit('cancel', $event)">
+  <dialog
+    ref="dialog"
+    class="modal outline-none"
+    tabindex="-1"
+    @close="$emit('close')"
+    @cancel="$emit('cancel', $event)"
+  >
     <div class="modal-box flex max-h-[90vh] w-full max-w-215 overflow-hidden p-0 max-md:flex-col md:h-160">
       <!-- Rail: where you are and how much is left. On a phone it collapses to a bar. -->
       <aside class="bg-base-200/60 border-base-content/10 w-55 shrink-0 border-e p-5 max-md:hidden">
@@ -110,7 +115,10 @@ const barClass: Record<StepModalState, string> = {
 
 defineExpose({
   open: () => {
-    if (!dialog.value?.open) dialog.value?.showModal();
+    if (dialog.value?.open) return;
+    dialog.value?.showModal();
+    // showModal() lands focus (and a ring) on the first link in the body.
+    dialog.value?.focus();
   },
   close: () => dialog.value?.close(),
   isOpen: () => !!dialog.value?.open,
