@@ -365,3 +365,53 @@ func TestOIDCCallbackFailsClosedWhenDiscoveryIsDown(t *testing.T) {
 
 	requireRejected(t, callback(t, a, cookie, "code=the-code&state="+state))
 }
+
+func TestOIDCEmailVerifiedFallsBackToIDToken(t *testing.T) {
+	tests := []struct {
+		name     string
+		userInfo map[string]any
+		idToken  map[string]any
+		wantOK   bool
+	}{
+		{
+			name:     "same email in id token",
+			userInfo: map[string]any{"sub": "abc-123", "email": "amir@example.com"},
+			idToken:  map[string]any{"sub": "abc-123", "email": "AMIR@Example.com", "email_verified": true},
+			wantOK:   true,
+		},
+		{
+			name:     "id token without an email does not verify userinfo email",
+			userInfo: map[string]any{"sub": "abc-123", "email": "amir@example.com"},
+			idToken:  map[string]any{"sub": "abc-123", "email_verified": true},
+			wantOK:   false,
+		},
+		{
+			name:     "userinfo false stays authoritative",
+			userInfo: map[string]any{"sub": "abc-123", "email": "amir@example.com", "email_verified": false},
+			idToken:  map[string]any{"sub": "abc-123", "email": "amir@example.com", "email_verified": true},
+			wantOK:   false,
+		},
+		{
+			name:     "different email in id token does not verify userinfo email",
+			userInfo: map[string]any{"sub": "abc-123", "email": "amir@example.com"},
+			idToken:  map[string]any{"sub": "abc-123", "email": "other@example.com", "email_verified": true},
+			wantOK:   false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server := oidcUserServer{userInfo: tt.userInfo, idToken: tt.idToken}.start(t)
+			p := NewOIDCProvider(server.URL, "client-id", "client-secret", "SSO")
+			a := oidcAuth(t, p)
+
+			cookie, state, _ := startOIDCLogin(t, a, true)
+			res := callback(t, a, cookie, "code=the-code&state="+state)
+			if tt.wantOK {
+				require.NotNil(t, sessionCookie(res))
+			} else {
+				requireRejected(t, res)
+			}
+		})
+	}
+}
