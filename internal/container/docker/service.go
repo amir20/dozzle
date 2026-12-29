@@ -326,6 +326,7 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, ta
 
 	currentRef := swap.ImageRef(inspectResp.Config)
 	imageName := currentRef
+	tagMoved := false
 	if tag != "" {
 		switch {
 		case c.Labels[container.SwarmServiceNameLabel] != "" || inspectResp.Config.Labels[container.SwarmServiceNameLabel] != "":
@@ -338,6 +339,9 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, ta
 		if imageName, err = imagecheck.WithTag(currentRef, tag); err != nil {
 			return fail(err)
 		}
+		// Parsed, so nginx is on latest and a digest behind the tag is no other tag.
+		current, err := imagecheck.ParseReference(currentRef)
+		tagMoved = err != nil || current.Tag != tag
 	}
 
 	// 2. Pull image with progress
@@ -359,7 +363,7 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, ta
 	} else {
 		// Another tag of the same image still swaps, so the container follows
 		// the tag that was asked for.
-		updated = newImageID != inspectResp.Image || (tag != "" && imageName != currentRef)
+		updated = newImageID != inspectResp.Image || tagMoved
 	}
 
 	if !updated {

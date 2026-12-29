@@ -248,8 +248,11 @@ func TestUpdateContainerToTagOfTheSameImage(t *testing.T) {
 	old.Image = newImageID
 	cli := newUpdateClient(t, old)
 
-	assert.Equal(t, []string{"pulling", "up-to-date"}, runUpdateToTag(cli, "latest").statuses, "the tag it already follows")
-	assert.Empty(t, cli.engine.Created)
+	for ref, tag := range map[string]string{"nginx:latest": "latest", "nginx": "latest", "nginx:1.28@sha256:bbb": "1.28"} {
+		old.Config.Image = ref
+		assert.Equal(t, []string{"pulling", "up-to-date"}, runUpdateToTag(cli, tag).statuses, "%s already follows %s", ref, tag)
+		assert.Empty(t, cli.engine.Created)
+	}
 
 	run := runUpdateToTag(cli, "1.27")
 	require.NoError(t, run.err)
