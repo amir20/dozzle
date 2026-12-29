@@ -891,6 +891,11 @@ message HostInfo {
   string agent_version = 6;
   string type = 7;
   bool available = 8;
+  // Docker's own disk, in bytes. disk_total is 0 when it isn't known: the host is
+  // down, its agent is too old, its engine is reached over tcp, or it is a
+  // Kubernetes node.
+  uint64 disk_total = 9;
+  uint64 disk_free = 10;
 }
 
 message ListHostsResult {
