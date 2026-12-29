@@ -986,7 +986,7 @@ cloud:
   error: Connection error. Please re-link your instance.
   error-unavailable: Dozzle Cloud is temporarily unavailable. Please try again later.
   unlink: Unlink
-  unlink-confirm: Are you sure you want to unlink from Dozzle Cloud? This removes the cloud notification destinations here, and deletes this server and its findings from Dozzle Cloud.
+  unlink-confirm: Are you sure you want to unlink from Dozzle Cloud? This removes the cloud notification destinations here, and asks Dozzle Cloud to delete this server and its findings.
   privacy:
     details-link: What gets sent
     toggle: Stream logs and metrics to Dozzle Cloud

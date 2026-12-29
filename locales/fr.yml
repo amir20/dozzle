@@ -736,7 +736,7 @@ cloud:
   error: Erreur de connexion. Veuillez relier votre instance.
   error-unavailable: Dozzle Cloud est temporairement indisponible. Veuillez réessayer plus tard.
   unlink: Délier
-  unlink-confirm: Êtes-vous sûr de vouloir délier de Dozzle Cloud ? Cela retire les destinations de notification cloud ici, et supprime ce serveur et ses constats de Dozzle Cloud.
+  unlink-confirm: Êtes-vous sûr de vouloir délier de Dozzle Cloud ? Cela retire les destinations de notification cloud ici, et demande à Dozzle Cloud de supprimer ce serveur et ses constats.
   privacy:
     details-link: "Ce qui est envoyé"
     toggle: "Diffuser les journaux et les métriques vers Dozzle Cloud"

@@ -974,7 +974,7 @@ cloud:
   error: "Lỗi kết nối. Vui lòng liên kết lại bản Dozzle của bạn."
   error-unavailable: "Dozzle Cloud tạm thời không khả dụng. Vui lòng thử lại sau."
   unlink: "Hủy liên kết"
-  unlink-confirm: "Bạn có chắc muốn hủy liên kết với Dozzle Cloud? Các đích gửi thông báo trên Cloud sẽ bị gỡ khỏi đây, đồng thời máy chủ này và các phát hiện của nó sẽ bị xóa khỏi Dozzle Cloud."
+  unlink-confirm: "Bạn có chắc muốn hủy liên kết với Dozzle Cloud? Các đích gửi thông báo trên Cloud sẽ bị gỡ khỏi đây, đồng thời Dozzle Cloud sẽ được yêu cầu xóa máy chủ này và các phát hiện của nó."
   privacy:
     details-link: "Những gì được gửi đi"
     toggle: "Gửi log và chỉ số lên Dozzle Cloud"

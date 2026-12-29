@@ -736,7 +736,7 @@ cloud:
   error: 连接错误。请重新关联您的实例。
   error-unavailable: Dozzle Cloud 暂时不可用，请稍后重试。
   unlink: 取消关联
-  unlink-confirm: 确定要取消与 Dozzle Cloud 的关联吗？这将移除此处的云通知目标，并从 Dozzle Cloud 中删除此服务器及其调查结果。
+  unlink-confirm: 确定要取消与 Dozzle Cloud 的关联吗？这将移除此处的云通知目标，并请求 Dozzle Cloud 删除此服务器及其调查结果。
   privacy:
     details-link: "发送了哪些内容"
     toggle: "将日志和指标流式传输到 Dozzle Cloud"

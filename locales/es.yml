@@ -978,7 +978,7 @@ cloud:
   error: Error de conexión. Por favor, revincule su instancia.
   error-unavailable: Dozzle Cloud no está disponible temporalmente. Inténtalo de nuevo más tarde.
   unlink: Desvincular
-  unlink-confirm: ¿Está seguro de que desea desvincular de Dozzle Cloud? Esto quita de aquí los destinos de notificación en la nube y elimina este servidor y sus hallazgos de Dozzle Cloud.
+  unlink-confirm: ¿Está seguro de que desea desvincular de Dozzle Cloud? Esto quita de aquí los destinos de notificación en la nube y pide a Dozzle Cloud que elimine este servidor y sus hallazgos.
   privacy:
     details-link: "Qué se envía"
     toggle: "Transmitir registros y métricas a Dozzle Cloud"

@@ -736,7 +736,7 @@ cloud:
   error: Erro de conexão. Por favor, revincule sua instância.
   error-unavailable: O Dozzle Cloud está temporariamente indisponível. Tente novamente mais tarde.
   unlink: Desvincular
-  unlink-confirm: Tem certeza de que deseja desvincular do Dozzle Cloud? Isso remove daqui os destinos de notificação na nuvem e exclui este servidor e suas descobertas do Dozzle Cloud.
+  unlink-confirm: Tem certeza de que deseja desvincular do Dozzle Cloud? Isso remove daqui os destinos de notificação na nuvem e pede ao Dozzle Cloud que exclua este servidor e suas descobertas.
   privacy:
     details-link: "O que é enviado"
     toggle: "Transmitir logs e métricas para o Dozzle Cloud"

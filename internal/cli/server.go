@@ -253,9 +253,9 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 	<-ctx.Done()
 	stop()
 	log.Info().Msg("shutting down gracefully, press Ctrl+C again to force")
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	if err := srv.Shutdown(ctx); err != nil {
+	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Error().Err(err).Msg("failed to shut down")
 	}
 	// Usage is only sent once a day, so a restart would otherwise lose it.
@@ -263,7 +263,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 	// Has been saying goodbye to Cloud since the signal, so this rarely waits.
 	select {
 	case <-cloudDone:
-	case <-ctx.Done():
+	case <-shutdownCtx.Done():
 	}
 	log.Debug().Msg("shut down complete")
 	return nil
