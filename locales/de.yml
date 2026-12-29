@@ -736,7 +736,7 @@ cloud:
   error: Verbindungsfehler. Bitte verknüpfen Sie Ihre Instanz erneut.
   error-unavailable: Dozzle Cloud ist vorübergehend nicht verfügbar. Bitte versuche es später erneut.
   unlink: Verknüpfung aufheben
-  unlink-confirm: Sind Sie sicher, dass Sie die Verknüpfung mit Dozzle Cloud aufheben möchten? Dies entfernt alle Cloud-Benachrichtigungsziele.
+  unlink-confirm: Sind Sie sicher, dass Sie die Verknüpfung mit Dozzle Cloud aufheben möchten? Dies entfernt hier die Cloud-Benachrichtigungsziele und löscht diesen Server und seine Befunde aus Dozzle Cloud.
   privacy:
     details-link: "Was gesendet wird"
     toggle: "Logs und Metriken an Dozzle Cloud streamen"

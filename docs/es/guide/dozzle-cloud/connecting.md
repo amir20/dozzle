@@ -1,7 +1,7 @@
 ---
 title: Vincular tu instancia
 description: Vincula un Dozzle autoalojado a Dozzle Cloud sin IP pública ni puertos abiertos, comprueba que se conectó y arréglalo cuando no aparece nada.
-sourceHash: 8baed5268a15
+sourceHash: a1d28aaf6dfb
 ---
 
 # Vincular tu instancia
@@ -110,4 +110,6 @@ Una vez enlazada, consulta [En tu Dozzle](/es/guide/dozzle-cloud/in-dozzle) para
 
 ## Desvincular
 
-Borra la clave de API de la instancia en la página Instances de Cloud. La conexión cae, no se reenvían más datos y tu Dozzle autoalojado sigue funcionando exactamente igual que antes. Vincular nunca cambia la visualización local de logs.
+Haz clic en **Desvincular** en Configuración → Dozzle Cloud de tu Dozzle. Esto también elimina de Cloud el servidor y sus hallazgos, salvo que otro Dozzle siga usando la misma clave de API. Si en ese momento no se puede contactar con Cloud, tu Dozzle se desvincula igualmente, y puedes borrar la clave de API en la página Instances de Cloud.
+
+Borrar la clave de API en Cloud también desvincula la instancia. En ambos casos la conexión cae, no se reenvían más datos y tu Dozzle autoalojado sigue funcionando exactamente igual que antes. Vincular nunca cambia la visualización local de logs.

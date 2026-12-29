@@ -979,7 +979,7 @@ cloud:
   error: 接続エラーです。インスタンスを再リンクしてください。
   error-unavailable: Dozzle Cloud は一時的に利用できません。しばらくしてからもう一度お試しください。
   unlink: リンクを解除
-  unlink-confirm: Dozzle Cloud とのリンクを解除してもよろしいですか？ Cloud の通知の送信先がすべて削除されます。
+  unlink-confirm: Dozzle Cloud とのリンクを解除してもよろしいですか？ ここにある Cloud の通知の送信先が削除され、このサーバーとその検出結果も Dozzle Cloud から削除されます。
   privacy:
     details-link: 送信される内容
     toggle: ログとメトリクスを Dozzle Cloud にストリーム

@@ -736,7 +736,7 @@ cloud:
   error: Forbindelsesfejl. Gentilknyt venligst din instans.
   error-unavailable: Dozzle Cloud er midlertidigt utilgængelig. Prøv igen senere.
   unlink: Fjern tilknytning
-  unlink-confirm: Er du sikker på, at du vil fjerne tilknytningen til Dozzle Cloud? Dette fjerner alle cloud-notifikationsdestinationer.
+  unlink-confirm: Er du sikker på, at du vil fjerne tilknytningen til Dozzle Cloud? Dette fjerner cloud-notifikationsdestinationerne her og sletter denne server og dens fund fra Dozzle Cloud.
   privacy:
     details-link: "Hvad der sendes"
     toggle: "Stream logs og metrikker til Dozzle Cloud"

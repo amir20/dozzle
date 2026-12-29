@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -16,6 +17,9 @@ import (
 
 var cloudHTTPClient = &http.Client{Timeout: 10 * time.Second}
 
+// Short, since the person unlinking waits for it.
+const cloudDeleteKeyTimeout = 5 * time.Second
+
 // cloudWebURL is the browser-facing half of Dozzle Cloud (dashboard, settings,
 // the link flow). DOLIGENCE_URL is the API half and is a different host, so the
 // two cannot share one variable.
@@ -24,6 +28,14 @@ func cloudWebURL() string {
 		return url
 	}
 	return "https://cloud.dozzle.dev"
+}
+
+// cloudAPIURL is the API half of Dozzle Cloud. See cloudWebURL.
+func cloudAPIURL() string {
+	if url := os.Getenv("DOLIGENCE_URL"); url != "" {
+		return url
+	}
+	return "https://doligence.dozzle.dev"
 }
 
 type exchangeTokenResponse struct {
@@ -71,12 +83,7 @@ func (h *handler) cloudCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cloudURL := os.Getenv("DOLIGENCE_URL")
-	if cloudURL == "" {
-		cloudURL = "https://doligence.dozzle.dev"
-	}
-
-	exchangeURL := fmt.Sprintf("%s/api/exchange-token", cloudURL)
+	exchangeURL := fmt.Sprintf("%s/api/exchange-token", cloudAPIURL())
 
 	client := cloudHTTPClient
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, exchangeURL, nil)
@@ -182,12 +189,7 @@ func (h *handler) cloudStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	apiKey := cc.APIKey
 
-	cloudURL := os.Getenv("DOLIGENCE_URL")
-	if cloudURL == "" {
-		cloudURL = "https://doligence.dozzle.dev"
-	}
-
-	statusURL := fmt.Sprintf("%s/api/status", cloudURL)
+	statusURL := fmt.Sprintf("%s/api/status", cloudAPIURL())
 
 	client := cloudHTTPClient
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, statusURL, nil)
@@ -313,7 +315,51 @@ func (h *handler) updateCloudConfig(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// deleteCloudKey asks Cloud to delete this instance and its API key. Only an
+// attempt: whatever comes back, the caller unlinks locally.
+func (h *handler) deleteCloudKey(ctx context.Context, apiKey string) {
+	ctx, cancel := context.WithTimeout(ctx, cloudDeleteKeyTimeout)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, fmt.Sprintf("%s/api/key", cloudAPIURL()), nil)
+	if err != nil {
+		log.Warn().Err(err).Msg("Failed to create request to delete the cloud API key")
+		return
+	}
+	if h.config.Cloud.Identity != nil {
+		for name, value := range h.config.Cloud.Identity() {
+			req.Header.Set(name, value)
+		}
+	}
+	req.Header.Set("User-Agent", dispatcher.UserAgent)
+	req.Header.Set("X-API-Key", apiKey)
+
+	resp, err := cloudHTTPClient.Do(req)
+	if err != nil {
+		log.Warn().Err(err).Msg("Failed to delete the cloud API key, unlinking here only")
+		return
+	}
+	defer resp.Body.Close()
+
+	switch resp.StatusCode {
+	case http.StatusNoContent:
+		log.Debug().Msg("Deleted the cloud API key")
+	case http.StatusConflict:
+		log.Info().Msg("Another Dozzle uses the same cloud API key, unlinking here only")
+	case http.StatusUnauthorized, http.StatusNotFound:
+		// The key is already gone, or this Cloud is older than the endpoint.
+		log.Debug().Int("status", resp.StatusCode).Msg("Cloud had no API key to delete")
+	default:
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		log.Warn().Int("status", resp.StatusCode).Str("body", string(body)).Msg("Failed to delete the cloud API key, unlinking here only")
+	}
+}
+
 func (h *handler) deleteCloudConfig(w http.ResponseWriter, r *http.Request) {
+	if cc := h.hostService.CloudConfig(); cc != nil && cc.APIKey != "" {
+		// Not cut short by a closed tab: the unlink below happens either way.
+		h.deleteCloudKey(context.WithoutCancel(r.Context()), cc.APIKey)
+	}
 	h.hostService.RemoveCloudConfig()
 	// Drop the active cloud connection so the server stops seeing this
 	// instance immediately, instead of riding out the existing stream with
@@ -331,12 +377,7 @@ func (h *handler) cloudFeedback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cloudURL := os.Getenv("DOLIGENCE_URL")
-	if cloudURL == "" {
-		cloudURL = "https://doligence.dozzle.dev"
-	}
-
-	feedbackURL := fmt.Sprintf("%s/api/feedback", cloudURL)
+	feedbackURL := fmt.Sprintf("%s/api/feedback", cloudAPIURL())
 
 	r.Body = http.MaxBytesReader(w, r.Body, 8<<10) // 8 KB limit
 

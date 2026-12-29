@@ -738,7 +738,7 @@ cloud:
   error: Błąd połączenia. Połącz ponownie swoją instancję.
   error-unavailable: Dozzle Cloud jest chwilowo niedostępny. Spróbuj ponownie później.
   unlink: Rozłącz
-  unlink-confirm: Czy na pewno chcesz rozłączyć się z Dozzle Cloud? Spowoduje to usunięcie wszystkich miejsc docelowych powiadomień w chmurze.
+  unlink-confirm: Czy na pewno chcesz rozłączyć się z Dozzle Cloud? Spowoduje to usunięcie stąd miejsc docelowych powiadomień w chmurze, a także usunięcie tego serwera i jego ustaleń z Dozzle Cloud.
   privacy:
     details-link: "Co jest wysyłane"
     toggle: "Przesyłaj logi i metryki do Dozzle Cloud"

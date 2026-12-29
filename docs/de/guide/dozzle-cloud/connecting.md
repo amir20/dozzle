@@ -1,7 +1,7 @@
 ---
 title: Instanz verbinden
 description: Verbinde ein selbst gehostetes Dozzle ohne öffentliche IP oder offenen Port mit Dozzle Cloud, prüfe die Verbindung und behebe es, wenn nichts auftaucht.
-sourceHash: 8baed5268a15
+sourceHash: a1d28aaf6dfb
 ---
 
 # Instanz verbinden
@@ -110,4 +110,6 @@ Was nach dem Verbinden in der eigenen Oberfläche auftaucht, steht unter [In dei
 
 ## Verbindung trennen
 
-Lösche den API-Schlüssel der Instanz auf der Instances-Seite in Cloud. Die Verbindung fällt weg, es werden keine Daten mehr weitergeleitet, und dein selbst gehostetes Dozzle läuft genau wie vorher weiter. Das Verbinden ändert das lokale Betrachten der Logs nie.
+Klicke in deinem Dozzle unter Einstellungen → Dozzle Cloud auf **Verknüpfung aufheben**. Das löscht auch den Server und seine Befunde aus Cloud, außer ein anderes Dozzle nutzt noch denselben API-Schlüssel. Ist Cloud in dem Moment nicht erreichbar, wird dein Dozzle trotzdem getrennt, und du kannst den API-Schlüssel auf der Instances-Seite in Cloud löschen.
+
+Auch das Löschen des API-Schlüssels in Cloud trennt die Instanz. In beiden Fällen fällt die Verbindung weg, es werden keine Daten mehr weitergeleitet, und dein selbst gehostetes Dozzle läuft genau wie vorher weiter. Das Verbinden ändert das lokale Betrachten der Logs nie.

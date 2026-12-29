@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"os"
 	"strings"
@@ -37,6 +38,8 @@ const (
 	// A connection must stay up this long before backoff resets, so a cloud that
 	// accepts and then drops every stream is not redialed every second.
 	stableConnection = 30 * time.Second
+	// goodbyeTimeout is how long a stopping client waits for Cloud to end the stream.
+	goodbyeTimeout = 1 * time.Second
 )
 
 // Client manages the gRPC connection to Dozzle Cloud
@@ -144,6 +147,19 @@ func (c *Client) SetDeployment(mode, swarmClusterID string) {
 	c.swarmClusterID = swarmClusterID
 }
 
+// Identity is what this process tells Cloud about itself, by metadata key. The
+// same names work as HTTP headers. What is not known is left out.
+func (c *Client) Identity() map[string]string {
+	id := map[string]string{
+		"x-instance-id":             c.instanceID,
+		"x-dozzle-mode":             c.mode,
+		"x-dozzle-swarm-cluster-id": c.swarmClusterID,
+		"x-dozzle-install-id":       c.installID,
+	}
+	maps.DeleteFunc(id, func(_, v string) bool { return v == "" })
+	return id
+}
+
 // SetStreamLogsFunc registers a function that reports whether bulk container
 // log streaming to cloud is enabled. If unset, the streamer runs by default.
 func (c *Client) SetStreamLogsFunc(f func() bool) {
@@ -200,7 +216,8 @@ func (c *Client) streamLogsEnabled() bool {
 // Run blocks until signaled via Notify(), then connects to the cloud gRPC endpoint
 // and processes tool requests. Reconnects automatically on failure.
 // Does nothing until Notify() is called — zero overhead for non-cloud users.
-// Blocks until ctx is cancelled.
+// Blocks until ctx is cancelled, then ends a live stream cleanly so Cloud can
+// tell a stop from a lost connection, which takes up to goodbyeTimeout.
 func (c *Client) Run(ctx context.Context) {
 	// Wait for signal to start
 	select {
@@ -329,8 +346,12 @@ func (c *Client) connect(ctx context.Context) (wasConnected bool, err error) {
 	client := pb.NewCloudToolServiceClient(conn)
 
 	// Per-connection context that Reconnect() can cancel to force a redial.
-	connCtx, connCancel := context.WithCancel(ctx)
+	// Cancelling it looks like a lost connection to Cloud, so ctx only does that
+	// until the stream is open; after that a stop goes through goodbye below.
+	connCtx, connCancel := context.WithCancel(context.WithoutCancel(ctx))
 	defer connCancel()
+	stopDialing := context.AfterFunc(ctx, connCancel)
+	defer stopDialing()
 	// Key and toggle are read under the lock Refresh compares against, so a
 	// change landing at any point before or after is never missed.
 	c.connMu.Lock()
@@ -350,25 +371,16 @@ func (c *Client) connect(ctx context.Context) (wasConnected bool, err error) {
 		c.connMu.Unlock()
 	}()
 
-	mdPairs := []string{"x-api-key", apiKey}
-	if c.instanceID != "" {
-		mdPairs = append(mdPairs, "x-instance-id", c.instanceID)
-	}
-	if c.mode != "" {
-		mdPairs = append(mdPairs, "x-dozzle-mode", c.mode)
-	}
-	if c.swarmClusterID != "" {
-		mdPairs = append(mdPairs, "x-dozzle-swarm-cluster-id", c.swarmClusterID)
-	}
-	if c.installID != "" {
-		mdPairs = append(mdPairs, "x-dozzle-install-id", c.installID)
-	}
-	md := metadata.Pairs(mdPairs...)
+	md := metadata.New(c.Identity())
+	md.Set("x-api-key", apiKey)
 	streamCtx := metadata.NewOutgoingContext(connCtx, md)
 
 	stream, err := client.ToolStream(streamCtx)
 	if err != nil {
 		return false, fmt.Errorf("failed to open tool stream: %w", err)
+	}
+	if !stopDialing() {
+		return false, ctx.Err()
 	}
 
 	log.Debug().Str("target", c.target).Msg("connected to cloud tool service")
@@ -380,8 +392,24 @@ func (c *Client) connect(ctx context.Context) (wasConnected bool, err error) {
 	sendResp := func(resp *pb.ToolResponse) error {
 		sendMu.Lock()
 		defer sendMu.Unlock()
+		// Nothing may be sent once goodbye has closed the sending side.
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		return stream.Send(resp)
 	}
+
+	// Told to stop: end our side of the stream, which Cloud reads as a clean EOF,
+	// and leave the loop below to wait for Cloud to end its own.
+	stopGoodbye := context.AfterFunc(ctx, func() {
+		// Set first: a Send stuck on a Cloud that stopped reading holds sendMu.
+		time.AfterFunc(goodbyeTimeout, connCancel)
+		streamCancel()
+		sendMu.Lock()
+		defer sendMu.Unlock()
+		_ = stream.CloseSend()
+	})
+	defer stopGoodbye()
 
 	// Start the background log streamer if the host service supports it and
 	// the user has not opted out via the privacy toggle. Its lifetime is bound
@@ -471,6 +499,9 @@ func (c *Client) connect(ctx context.Context) (wasConnected bool, err error) {
 			return wasConnected, fmt.Errorf("stream recv error: %w", err)
 		}
 		wasConnected = true
+		if ctx.Err() != nil {
+			continue // stopping: only waiting for Cloud to end the stream
+		}
 
 		// Handle cancel stream request
 		if cancelReq, ok := req.Type.(*pb.ToolRequest_CancelStream); ok {
@@ -498,7 +529,7 @@ func (c *Client) connect(ctx context.Context) (wasConnected bool, err error) {
 						},
 					},
 				}
-				if err := sendResp(resp); err != nil {
+				if err := sendResp(resp); err != nil && ctx.Err() == nil {
 					return wasConnected, fmt.Errorf("stream send error: %w", err)
 				}
 				continue
@@ -557,7 +588,7 @@ func (c *Client) connect(ctx context.Context) (wasConnected bool, err error) {
 			})
 		} else {
 			resp := c.handleRequest(streamLifetime, req)
-			if err := sendResp(resp); err != nil {
+			if err := sendResp(resp); err != nil && ctx.Err() == nil {
 				return wasConnected, fmt.Errorf("stream send error: %w", err)
 			}
 		}

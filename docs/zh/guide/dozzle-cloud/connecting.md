@@ -1,7 +1,7 @@
 ---
 title: 连接你的实例
 description: 无需公网 IP 或开放端口，把自托管的 Dozzle 连接到 Dozzle Cloud，确认它已连上，并在什么都没显示时排查问题。
-sourceHash: 8baed5268a15
+sourceHash: a1d28aaf6dfb
 ---
 
 # 连接你的实例
@@ -110,4 +110,6 @@ docker run ... amir20/dozzle --enable-actions
 
 ## 断开连接
 
-在 Cloud 的 Instances 页面删除该实例的 API 密钥。连接随即断开，不再转发任何数据，你自托管的 Dozzle 和之前完全一样继续工作。连接从来不会改变本地的日志查看。
+在你的 Dozzle 里打开设置 → Dozzle Cloud，点击**取消关联**。这也会从 Cloud 中删除该服务器及其调查结果，除非还有另一个 Dozzle 在使用同一个 API 密钥。如果当时无法访问 Cloud，你的 Dozzle 仍会取消关联，你可以在 Cloud 的 Instances 页面删除 API 密钥。
+
+在 Cloud 里删除 API 密钥同样会解除连接。无论哪种方式，连接都会随即断开，不再转发任何数据，你自托管的 Dozzle 和之前完全一样继续工作。连接从来不会改变本地的日志查看。

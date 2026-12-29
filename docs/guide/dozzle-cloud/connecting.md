@@ -109,4 +109,6 @@ Once linked, see [In Your Dozzle](/guide/dozzle-cloud/in-dozzle) for what appear
 
 ## Unlinking
 
-Delete the instance's API key on the Instances page in Cloud. The connection drops, no further data is forwarded, and your self-hosted Dozzle keeps working exactly as before. Linking never changes local log viewing.
+Click **Unlink** under Settings → Dozzle Cloud in your Dozzle. This also deletes the server and its findings from Cloud, unless another Dozzle still uses the same API key. If Cloud can't be reached at that moment, your Dozzle is unlinked anyway, and you can delete the API key on the Instances page in Cloud.
+
+Deleting the API key in Cloud also unlinks the instance. Either way the connection drops, no further data is forwarded, and your self-hosted Dozzle keeps working exactly as before. Linking never changes local log viewing.
