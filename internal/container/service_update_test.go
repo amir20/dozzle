@@ -27,8 +27,8 @@ type managers struct {
 	updated []string
 }
 
-func (m *managers) UpdateService(_ context.Context, id string, _ bool) error {
-	m.updated = append(m.updated, id)
+func (m *managers) UpdateService(_ context.Context, id, tag string, _ bool) error {
+	m.updated = append(m.updated, id+tag)
 	return m.err
 }
 
@@ -50,6 +50,14 @@ func TestContainerServiceUpdatesAWorkersTaskOnAManager(t *testing.T) {
 	assert.True(t, updated)
 	assert.Equal(t, []string{UpdatePulling, UpdateRecreating, UpdateDone}, statuses)
 	assert.Equal(t, []string{"svc1"}, reachable.updated)
+
+	cs := NewContainerService(workerClient{}, Container{Image: "nginx:1.27", Labels: map[string]string{SwarmServiceIDLabel: "svc1"}})
+	cs.Services = &managers{}
+	_, err = cs.Update(t.Context(), UpdateSourceDozzle, ":1.28", make(chan UpdateProgress, 10))
+	assert.Error(t, err, "not a tag")
+	_, err = cs.Update(t.Context(), UpdateSourceDozzle, "1.28", make(chan UpdateProgress, 10))
+	assert.NoError(t, err)
+	assert.Equal(t, []string{"svc11.28"}, cs.Services.(*managers).updated, "the manager is told the tag")
 
 	for _, services := range []ServiceUpdater{nil, &managers{err: ErrNotSwarmManager}} {
 		statuses, updated, err = update(services)

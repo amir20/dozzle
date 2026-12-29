@@ -329,9 +329,8 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, ta
 	tagMoved := false
 	if tag != "" {
 		switch {
-		case c.Labels[container.SwarmServiceNameLabel] != "" || inspectResp.Config.Labels[container.SwarmServiceNameLabel] != "":
-			return fail(fmt.Errorf("%w for swarm services", container.ErrTagUnsupported))
-		case isSelf(c.ID) || mayBeSelf(inspectResp):
+		// Run as a service, each Dozzle task but this one is on another node.
+		case isSelf(c.ID) || mayBeSelf(inspectResp) || c.Labels[container.SwarmServiceNameLabel] != "" && strings.Contains(currentRef, "amir20/dozzle"):
 			return fail(fmt.Errorf("%w for Dozzle's own container", container.ErrTagUnsupported))
 		case swap.IsImageID(currentRef):
 			return fail(fmt.Errorf("%w for a container created from an image id", container.ErrTagUnsupported))
@@ -376,7 +375,7 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, ta
 	if serviceName != "" {
 		progress(container.UpdateProgress{Status: container.UpdateRecreating})
 		serviceID := c.Labels[container.SwarmServiceIDLabel]
-		err := d.client.UpdateService(ctx, serviceID, false)
+		err := d.client.UpdateService(ctx, serviceID, tag, false)
 		// Not reported as failed: ContainerService asks a manager next.
 		if errors.Is(err, container.ErrNotSwarmManager) {
 			return false, err
@@ -649,8 +648,8 @@ func (d *Service) ScaleService(ctx context.Context, id string, replicas uint64) 
 	return scaler.ScaleService(ctx, id, replicas)
 }
 
-func (d *Service) UpdateService(ctx context.Context, id string, check bool) error {
-	return d.client.UpdateService(ctx, id, check)
+func (d *Service) UpdateService(ctx context.Context, id, tag string, check bool) error {
+	return d.client.UpdateService(ctx, id, tag, check)
 }
 
 func (d *Service) InspectNetwork(ctx context.Context, name string) (container.Network, error) {

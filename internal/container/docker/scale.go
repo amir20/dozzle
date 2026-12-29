@@ -47,18 +47,19 @@ func (d *Client) ScaleService(ctx context.Context, id string, replicas uint64) e
 }
 
 // UpdateService rolls a service onto the image its tag names now, the same as
-// `docker service update --image`. Asked again, by another node or because an answer
-// got lost, it finds the service on that image already and leaves it alone.
-func (d *Client) UpdateService(ctx context.Context, id string, check bool) error {
-	err := d.updateService(ctx, id, check)
+// `docker service update --image`, or onto another tag of that image. Asked again, by
+// another node or because an answer got lost, it finds the service on that image
+// already and leaves it alone.
+func (d *Client) UpdateService(ctx context.Context, id, tag string, check bool) error {
+	err := d.updateService(ctx, id, tag, check)
 	if err != nil && strings.Contains(err.Error(), "update out of sequence") {
 		// Someone changed the service in between, maybe to this same image.
-		err = d.updateService(ctx, id, check)
+		err = d.updateService(ctx, id, tag, check)
 	}
 	return err
 }
 
-func (d *Client) updateService(ctx context.Context, id string, check bool) error {
+func (d *Client) updateService(ctx context.Context, id, tag string, check bool) error {
 	svc, err := d.inspectService(ctx, id)
 	if err != nil {
 		return err
@@ -75,7 +76,11 @@ func (d *Client) updateService(ctx context.Context, id string, check bool) error
 	}
 
 	ref := swap.TaskImageRef(spec.Image)
-	if !strings.Contains(ref, "@") && !swap.HasTag(ref) {
+	if tag != "" {
+		if ref, err = imagecheck.WithTag(ref, tag); err != nil {
+			return err
+		}
+	} else if !strings.Contains(ref, "@") && !swap.HasTag(ref) {
 		// With only a digest it would read as pinned by hand from then on.
 		ref += ":latest"
 	}

@@ -1,7 +1,7 @@
 ---
 title: Mises à jour des conteneurs
 description: Comment Dozzle détecte les images plus récentes de vos conteneurs Docker et les met à jour à la main ou selon un planning, avec restauration automatique et nettoyage des anciennes images.
-sourceHash: db2d59afd516
+sourceHash: 101f8eda4f1c
 ---
 
 # Mises à jour des conteneurs
@@ -60,7 +60,7 @@ La vérification est indépendante des actions. Savoir qu'un conteneur est obsol
 
 **Mettre à jour vers une version**, dans le menu d'un conteneur, le fait passer à un autre tag de la même image, plus récent ou plus ancien. La fenêtre affiche d'abord le tag actuel et liste ceux du registre, filtrés au fil de la saisie. Une fois modifié, Dozzle télécharge ce tag et remplace le conteneur [comme pour toute mise à jour](#how-an-update-works), en remettant l'ancien si le nouveau ne reste pas démarré. Le conteneur suit ensuite le nouveau tag. Si Dozzle Cloud est lié, vous pouvez aussi le demander dans son chat.
 
-Dozzle ne modifie pas le fichier à partir duquel le conteneur a été créé. Changez-y aussi le tag, sinon le prochain `docker compose up` reviendra à l'ancien. Les services Swarm, Kubernetes et le conteneur de Dozzle lui-même ne peuvent pas changer de tag de cette façon, et un [agent distant](/fr/guide/agent) doit exécuter une version qui le prend en charge.
+Dozzle ne modifie pas le fichier à partir duquel le conteneur a été créé. Changez-y aussi le tag, sinon le prochain `docker compose up` reviendra à l'ancien. Sur Swarm, tout le service change de tag, avec tous ses réplicas, et Swarm le déploie selon les paramètres de mise à jour du service ; un `docker stack deploy` ultérieur revient au tag du fichier de stack. Kubernetes et le conteneur de Dozzle lui-même ne peuvent pas changer de tag de cette façon, et un [agent distant](/fr/guide/agent) doit exécuter une version qui le prend en charge.
 
 ### Notes de version {#release-notes}
 

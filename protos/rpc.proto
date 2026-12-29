@@ -35,6 +35,7 @@ service AgentService {
   rpc InspectVolume(InspectVolumeRequest) returns (InspectVolumeResponse) {}
   rpc ScaleService(ScaleServiceRequest) returns (ScaleServiceResponse) {}
   rpc UpdateService(UpdateServiceRequest) returns (UpdateServiceResponse) {}
+  rpc UpdateServiceToTag(UpdateServiceToTagRequest) returns (UpdateServiceResponse) {}
   // CheckServiceUpdate only asks if UpdateService could. A call of its own, so an agent
   // too old to know it does not start the update instead.
   rpc CheckServiceUpdate(UpdateServiceRequest) returns (UpdateServiceResponse) {}
@@ -165,6 +166,13 @@ message ScaleServiceResponse {}
 // and INVALID_ARGUMENT means its stack file pins it.
 message UpdateServiceRequest {
   string id = 1;
+}
+
+// UpdateServiceToTagRequest moves a service to another tag of its image, with the
+// same answers. Its own rpc for the reason UpdateContainerToTagRequest has one.
+message UpdateServiceToTagRequest {
+  string id = 1;
+  string tag = 2;
 }
 
 message UpdateServiceResponse {}

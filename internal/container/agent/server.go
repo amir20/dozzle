@@ -430,20 +430,32 @@ func (s *server) UpdateService(ctx context.Context, req *pb.UpdateServiceRequest
 	if s.restrictions.DisableActions {
 		return nil, errActionsDisabled
 	}
-	return s.updateService(ctx, req.Id, false)
+	return s.updateService(ctx, req.Id, "", false)
+}
+
+func (s *server) UpdateServiceToTag(ctx context.Context, req *pb.UpdateServiceToTagRequest) (_ *pb.UpdateServiceResponse, err error) {
+	defer func() { audit(ctx, fmt.Sprintf("update service to %q", req.Tag), req.Id, err) }()
+	if s.restrictions.DisableActions {
+		return nil, errActionsDisabled
+	}
+	// Without a tag this would be an ordinary update nobody asked for.
+	if req.Tag == "" {
+		return nil, status.Error(codes.InvalidArgument, "tag is required")
+	}
+	return s.updateService(ctx, req.Id, req.Tag, false)
 }
 
 // CheckServiceUpdate changes nothing, so it answers with actions off too.
 func (s *server) CheckServiceUpdate(ctx context.Context, req *pb.UpdateServiceRequest) (*pb.UpdateServiceResponse, error) {
-	return s.updateService(ctx, req.Id, true)
+	return s.updateService(ctx, req.Id, "", true)
 }
 
-func (s *server) updateService(ctx context.Context, id string, check bool) (*pb.UpdateServiceResponse, error) {
+func (s *server) updateService(ctx context.Context, id, tag string, check bool) (*pb.UpdateServiceResponse, error) {
 	updater, ok := s.service.(container.ServiceUpdater)
 	if !ok {
 		return nil, status.Error(codes.FailedPrecondition, container.ErrNotSwarmManager.Error())
 	}
-	if err := updater.UpdateService(ctx, id, check); err != nil {
+	if err := updater.UpdateService(ctx, id, tag, check); err != nil {
 		return nil, updateError(err)
 	}
 	return &pb.UpdateServiceResponse{}, nil

@@ -561,12 +561,16 @@ func (c *Client) ScaleService(ctx context.Context, id string, replicas uint64) e
 	return managerError(err)
 }
 
-func (c *Client) UpdateService(ctx context.Context, id string, check bool) error {
-	call := c.client.UpdateService
-	if check {
-		call = c.client.CheckServiceUpdate
+func (c *Client) UpdateService(ctx context.Context, id, tag string, check bool) error {
+	var err error
+	switch {
+	case check:
+		_, err = c.client.CheckServiceUpdate(ctx, &pb.UpdateServiceRequest{Id: id})
+	case tag != "":
+		_, err = c.client.UpdateServiceToTag(ctx, &pb.UpdateServiceToTagRequest{Id: id, Tag: tag})
+	default:
+		_, err = c.client.UpdateService(ctx, &pb.UpdateServiceRequest{Id: id})
 	}
-	_, err := call(ctx, &pb.UpdateServiceRequest{Id: id})
 	if status.Code(err) == codes.InvalidArgument {
 		return container.ErrServicePinned
 	}
