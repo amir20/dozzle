@@ -95,18 +95,25 @@ func (d *Service) RollbackContainer(ctx context.Context, c container.Container, 
 	if rolledBackFrom == "" {
 		rolledBackFrom = inspectResp.Image
 	}
+	newLabels := map[string]string{
+		// A rolled back container has no rollback target of its own: its
+		// previous image is the newer one it rolled back from.
+		container.PreviousImageLabel:  "",
+		container.PreviousRefLabel:    "",
+		container.PreviousTagLabel:    "",
+		container.RolledBackFromLabel: rolledBackFrom,
+	}
+	// The update being undone moved the tag, so the rollback moves it back.
+	// Otherwise the next update would bring the newer version back.
+	if previousTag := labels[container.PreviousTagLabel]; previousTag != "" {
+		newLabels[swap.ImageRefLabel] = previousTag
+	}
 	result, rejoinErr, err := d.swapAndRejoin(ctx, inspectResp, swap.Options{
 		// The current image's own settings are dropped, so the previous
 		// image's defaults apply again.
-		OldImage: fromImage,
-		Image:    target.ID,
-		Labels: map[string]string{
-			// A rolled back container has no rollback target of its own: its
-			// previous image is the newer one it rolled back from.
-			container.PreviousImageLabel:  "",
-			container.PreviousRefLabel:    "",
-			container.RolledBackFromLabel: rolledBackFrom,
-		},
+		OldImage:  fromImage,
+		Image:     target.ID,
+		Labels:    newLabels,
 		LogPrefix: "rollback",
 	}, progress)
 	ctx = context.WithoutCancel(ctx)

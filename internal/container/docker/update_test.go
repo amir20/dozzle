@@ -239,6 +239,7 @@ func TestUpdateContainerToTag(t *testing.T) {
 	assert.Equal(t, []string{"nginx:1.27"}, cli.pulled)
 	assert.Equal(t, "nginx:1.27", cli.engine.Created[0].Config.Image, "the replacement follows the new tag")
 	assert.Equal(t, oldImageID, cli.engine.Created[0].Config.Labels[container.PreviousImageLabel], "it can be rolled back")
+	assert.Equal(t, "nginx:latest", cli.engine.Created[0].Config.Labels[container.PreviousTagLabel], "to the tag it had")
 }
 
 // Pinning latest to the version it already is has to change the tag it follows.
@@ -253,6 +254,21 @@ func TestUpdateContainerToTagOfTheSameImage(t *testing.T) {
 	run := runUpdateToTag(cli, "1.27")
 	require.NoError(t, run.err)
 	assert.Equal(t, "nginx:1.27", cli.engine.Created[0].Config.Image)
+}
+
+// Naming the version latest already runs changes no code, so what could be rolled
+// back to before still can.
+func TestUpdateContainerToTagOfTheSameImageKeepsTheRollbackTarget(t *testing.T) {
+	old := updatedApp(nil)
+	old.Image = newImageID
+	cli := newUpdateClient(t, old)
+	require.NoError(t, runUpdateToTag(cli, "1.27").err)
+
+	labels := cli.engine.Created[0].Config.Labels
+	assert.Equal(t, olderImage, labels[container.PreviousImageLabel])
+	assert.Equal(t, "nginx@sha256:older", labels[container.PreviousRefLabel])
+	assert.Equal(t, "nginx:latest", labels[container.PreviousTagLabel])
+	assert.Empty(t, cli.engine.RemovedImages)
 }
 
 // A rolled back container runs from an image id and keeps its tag in a label.

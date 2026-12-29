@@ -199,7 +199,8 @@ func (c *ContainerService) updateOnAManager(ctx context.Context, progress chan<-
 // update, and adds the rollback to Updates once it is done.
 func (c *ContainerService) Rollback(ctx context.Context, opts RollbackOptions, progressCh chan<- UpdateProgress) error {
 	var err error
-	c.recorded(ctx, UpdateSourceRollback, c.Container.Image, progressCh, func(ch chan<- UpdateProgress) {
+	ref := cmp.Or(c.Container.Labels[PreviousTagLabel], c.Container.FollowedImage())
+	c.recorded(ctx, UpdateSourceRollback, ref, progressCh, func(ch chan<- UpdateProgress) {
 		err = c.clientService.RollbackContainer(ctx, c.Container, opts, ch)
 	})
 	return err

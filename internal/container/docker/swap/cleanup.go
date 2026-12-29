@@ -23,10 +23,16 @@ type ImageAPI interface {
 // which ran oldImage (nil when it could not be inspected) and follows ref: the
 // image id it replaced, and that image's repo@sha256 digest. The digest is
 // empty for an image built locally, which removes a stale one the old
-// container carried from its own update. A rollback's mark is cleared: the
-// container moved on from the image it was rolled back from.
+// container carried from its own update. The reference old followed is kept
+// when ref is another. A rollback's mark is cleared: the container moved on from
+// the image it was rolled back from.
 func PreviousLabels(old dcontainer.InspectResponse, oldImage *image.InspectResponse, ref string) map[string]string {
+	previousTag := ImageRef(old.Config)
+	if previousTag == ref {
+		previousTag = ""
+	}
 	return map[string]string{
+		container.PreviousTagLabel:    previousTag,
 		container.PreviousImageLabel:  old.Image,
 		container.PreviousRefLabel:    PreviousRef(oldImage, ref),
 		container.RolledBackFromLabel: "",

@@ -1,6 +1,7 @@
 package docker
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -407,10 +408,20 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, ta
 		log.Warn().Err(err).Str("image", inspectResp.Image).Msg("could not inspect the old image, keeping its settings on the replacement")
 	}
 
+	labels := swap.PreviousLabels(inspectResp, oldImage, imageName)
+	sameImage := newImageID == inspectResp.Image
+	if sameImage {
+		// Only the tag changed. The rollback target stays the image from before
+		// this one, on the tag the container had then.
+		labels = nil
+		if old := inspectResp.Config.Labels; old[container.PreviousImageLabel] != "" {
+			labels = map[string]string{container.PreviousTagLabel: cmp.Or(old[container.PreviousTagLabel], currentRef)}
+		}
+	}
 	result, rejoinErr, err := d.swapAndRejoin(ctx, inspectResp, swap.Options{
 		OldImage: oldImage,
 		Ref:      imageName,
-		Labels:   swap.PreviousLabels(inspectResp, oldImage, imageName),
+		Labels:   labels,
 	}, progress)
 	ctx = context.WithoutCancel(ctx)
 	if err != nil {
@@ -430,7 +441,9 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, ta
 		return true, rejoinErr
 	}
 
-	swap.CleanupImage(ctx, d.client.SwapAPI(), inspectResp)
+	if !sameImage {
+		swap.CleanupImage(ctx, d.client.SwapAPI(), inspectResp)
+	}
 
 	progress(container.UpdateProgress{Status: container.UpdateDone, Result: &done})
 	return true, nil

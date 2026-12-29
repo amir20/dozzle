@@ -134,7 +134,7 @@ func (u *UpdateRecords) Subscribe(ctx context.Context, ch chan<- UpdateRecord) {
 // reported result.
 func newUpdateRecord(c Container, source, ref string, result UpdateResult, at time.Time) UpdateRecord {
 	from := c.FollowedImage()
-	if from == ref || source == UpdateSourceRollback {
+	if from == ref {
 		from = ""
 	}
 	return UpdateRecord{

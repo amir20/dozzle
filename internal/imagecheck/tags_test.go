@@ -75,6 +75,19 @@ func TestTagsOfALongRepositoryStartAtTheCurrentOne(t *testing.T) {
 	}
 }
 
+// Docker Hub reports another limit on listings than on pulls.
+func TestTagsLeavePullAllowanceAlone(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("RateLimit-Remaining", "1499;w=60")
+		fmt.Fprint(w, `{"tags":["1"]}`)
+	}))
+	defer srv.Close()
+	checker := tagChecker()
+	_, err := checker.Tags(t.Context(), strings.TrimPrefix(srv.URL, "http://")+"/app:1", nil)
+	require.NoError(t, err)
+	assert.Empty(t, checker.registry.quotas)
+}
+
 func TestTagsReportsARefusal(t *testing.T) {
 	srv := httptest.NewServer(http.NotFoundHandler())
 	defer srv.Close()

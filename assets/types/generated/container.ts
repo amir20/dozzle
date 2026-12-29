@@ -319,6 +319,11 @@ export const ImageRefLabel = "dev.dozzle.self-update.image";
  */
 export const PreviousRefLabel = "dev.dozzle.previous-ref";
 /**
+ * PreviousTagLabel is the reference (repo:tag) the container followed before,
+ * when its last update moved it to another tag. A rollback goes back to it.
+ */
+export const PreviousTagLabel = "dev.dozzle.previous-tag";
+/**
  * RolledBackFromLabel is the image a rollback moved the container away
  * from, as repo@sha256:digest (or the image id for an image built
  * locally). The auto-update schedule leaves the container alone while its

@@ -434,6 +434,9 @@ const (
 	// pulled again by digest once it is gone locally. Absent for an image
 	// built locally, which has no registry digest.
 	PreviousRefLabel = "dev.dozzle.previous-ref"
+	// PreviousTagLabel is the reference (repo:tag) the container followed before,
+	// when its last update moved it to another tag. A rollback goes back to it.
+	PreviousTagLabel = "dev.dozzle.previous-tag"
 	// RolledBackFromLabel is the image a rollback moved the container away
 	// from, as repo@sha256:digest (or the image id for an image built
 	// locally). The auto-update schedule leaves the container alone while its

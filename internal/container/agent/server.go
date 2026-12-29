@@ -569,7 +569,11 @@ func (s *server) UpdateContainerToTag(req *pb.UpdateContainerToTagRequest, out p
 }
 
 func (s *server) updateContainer(id, tag string, out grpc.ServerStreamingServer[pb.UpdateContainerProgress]) (err error) {
-	defer func() { audit(out.Context(), "update", id, err) }()
+	action := "update"
+	if tag != "" {
+		action = fmt.Sprintf("update to %q", tag)
+	}
+	defer func() { audit(out.Context(), action, id, err) }()
 	if s.restrictions.DisableActions {
 		return errActionsDisabled
 	}
