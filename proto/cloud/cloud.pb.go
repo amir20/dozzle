@@ -4878,9 +4878,10 @@ type HostInfo struct {
 	AgentVersion  string                 `protobuf:"bytes,6,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
 	Type          string                 `protobuf:"bytes,7,opt,name=type,proto3" json:"type,omitempty"`
 	Available     bool                   `protobuf:"varint,8,opt,name=available,proto3" json:"available,omitempty"`
-	// Docker's own disk, in bytes. disk_total is 0 when it isn't known: the host is
-	// down, its agent is too old, its engine is reached over tcp, or it is a
-	// Kubernetes node.
+	// The disk the engine keeps its data on, in bytes; on Podman it can be the disk
+	// behind /data instead. disk_total is 0 when it isn't known: the host is down,
+	// its agent is too old, its engine is reached over tcp or ssh, or it is a
+	// Kubernetes node or a Windows host.
 	DiskTotal     uint64 `protobuf:"varint,9,opt,name=disk_total,json=diskTotal,proto3" json:"disk_total,omitempty"`
 	DiskFree      uint64 `protobuf:"varint,10,opt,name=disk_free,json=diskFree,proto3" json:"disk_free,omitempty"`
 	unknownFields protoimpl.UnknownFields
