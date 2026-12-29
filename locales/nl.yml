@@ -737,7 +737,7 @@ cloud:
   error: Verbindingsfout. Koppel je instantie opnieuw.
   error-unavailable: Dozzle Cloud is tijdelijk niet beschikbaar. Probeer het later opnieuw.
   unlink: Ontkoppelen
-  unlink-confirm: Weet je zeker dat je de koppeling met Dozzle Cloud wilt opheffen? Dit verwijdert alle cloudmeldingsbestemmingen.
+  unlink-confirm: Weet je zeker dat je de koppeling met Dozzle Cloud wilt opheffen? Dit verwijdert de cloudmeldingsbestemmingen hier, en vraagt Dozzle Cloud om deze server en de bijbehorende bevindingen te verwijderen.
   privacy:
     details-link: "Wat wordt verstuurd"
     toggle: "Logs en metrieken streamen naar Dozzle Cloud"

@@ -179,7 +179,11 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 	cloudClient.SetStreamLogsFunc(func() bool {
 		return hostService.CloudConfig().StreamLogsEnabled()
 	})
-	go cloudClient.Run(ctx)
+	cloudDone := make(chan struct{})
+	go func() {
+		defer close(cloudDone)
+		cloudClient.Run(ctx)
+	}()
 
 	// In swarm mode, peer broadcasts of cloud config should kick this
 	// replica's cloud client too, so every replica holds its own connection.
@@ -193,6 +197,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 	srv := createServer(args, content, freshInstall, hostService, web.CloudHooks{
 		OnSetup:    cloudClient.Notify,
 		OnUpdate:   cloudClient.Reconnect,
+		Identity:   cloudClient.Identity,
 		SearchLogs: cloudClient.SearchLogs,
 		GetAlerts:  cloudClient.GetAlerts,
 
@@ -248,13 +253,18 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 	<-ctx.Done()
 	stop()
 	log.Info().Msg("shutting down gracefully, press Ctrl+C again to force")
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	if err := srv.Shutdown(ctx); err != nil {
+	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Error().Err(err).Msg("failed to shut down")
 	}
 	// Usage is only sent once a day, so a restart would otherwise lose it.
 	srv.FlushUsage()
+	// Has been saying goodbye to Cloud since the signal, so this rarely waits.
+	select {
+	case <-cloudDone:
+	case <-shutdownCtx.Done():
+	}
 	log.Debug().Msg("shut down complete")
 	return nil
 }

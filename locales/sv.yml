@@ -974,7 +974,7 @@ cloud:
   error: "Anslutningsfel. Koppla din instans igen."
   error-unavailable: "Dozzle Cloud är tillfälligt otillgängligt. Försök igen senare."
   unlink: "Koppla bort"
-  unlink-confirm: "Är du säker på att du vill koppla bort från Dozzle Cloud? Det här tar bort alla aviseringsmottagare för molnet."
+  unlink-confirm: "Är du säker på att du vill koppla bort från Dozzle Cloud? Det här tar bort aviseringsmottagarna för molnet här, och ber Dozzle Cloud att radera den här servern och dess fynd."
   privacy:
     details-link: "Vad som skickas"
     toggle: "Strömma loggar och mätvärden till Dozzle Cloud"

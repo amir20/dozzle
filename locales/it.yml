@@ -736,7 +736,7 @@ cloud:
   error: Errore di connessione. Ricollega la tua istanza.
   error-unavailable: Dozzle Cloud non è temporaneamente disponibile. Riprova più tardi.
   unlink: Scollega
-  unlink-confirm: Sei sicuro di voler scollegare da Dozzle Cloud? Questo rimuoverà tutte le destinazioni di notifica cloud.
+  unlink-confirm: Sei sicuro di voler scollegare da Dozzle Cloud? Questo rimuove da qui le destinazioni di notifica cloud e chiede a Dozzle Cloud di eliminare questo server e i suoi rilevamenti.
   privacy:
     details-link: "Cosa viene inviato"
     toggle: "Invia log e metriche a Dozzle Cloud"

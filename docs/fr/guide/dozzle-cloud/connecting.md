@@ -1,7 +1,7 @@
 ---
 title: Relier votre instance
 description: Reliez un Dozzle auto-hébergé à Dozzle Cloud sans IP publique ni port ouvert, vérifiez qu'il est connecté, et corrigez le problème quand rien n'apparaît.
-sourceHash: 8baed5268a15
+sourceHash: a1d28aaf6dfb
 ---
 
 # Relier votre instance
@@ -110,4 +110,6 @@ Une fois relié, voir [Dans votre Dozzle](/fr/guide/dozzle-cloud/in-dozzle) pour
 
 ## Dissocier
 
-Supprimez la clé d'API de l'instance sur la page Instances dans Cloud. La connexion tombe, plus aucune donnée n'est transmise, et votre Dozzle auto-hébergé continue de fonctionner exactement comme avant. Relier ne change jamais la consultation locale des logs.
+Cliquez sur **Délier** dans Paramètres → Dozzle Cloud de votre Dozzle. Cela supprime aussi le serveur et ses constats de Cloud, sauf si un autre Dozzle utilise encore la même clé d'API. Si Cloud est injoignable à ce moment-là, votre Dozzle est dissocié quand même, et vous pouvez supprimer la clé d'API sur la page Instances dans Cloud.
+
+Supprimer la clé d'API dans Cloud dissocie aussi l'instance. Dans les deux cas, la connexion tombe, plus aucune donnée n'est transmise, et votre Dozzle auto-hébergé continue de fonctionner exactement comme avant. Relier ne change jamais la consultation locale des logs.

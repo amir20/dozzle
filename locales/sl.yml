@@ -741,7 +741,7 @@ cloud:
   error: Napaka povezave. Prosimo, ponovno povežite svojo instanco.
   error-unavailable: Dozzle Cloud je začasno nedosegljiv. Poskusite znova pozneje.
   unlink: Prekini povezavo
-  unlink-confirm: Ali ste prepričani, da želite prekiniti povezavo z Dozzle Cloud? To bo odstranilo vse cilje obvestil v oblaku.
+  unlink-confirm: Ali ste prepričani, da želite prekiniti povezavo z Dozzle Cloud? To tukaj odstrani cilje obvestil v oblaku in od Dozzle Cloud zahteva izbris tega strežnika in njegovih ugotovitev.
   privacy:
     details-link: "Kaj se pošilja"
     toggle: "Pretakanje dnevnikov in meritev v Dozzle Cloud"

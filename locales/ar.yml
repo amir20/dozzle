@@ -981,7 +981,7 @@ cloud:
   error: "خطأ في الاتصال. يرجى إعادة ربط النسخة."
   error-unavailable: "Dozzle Cloud غير متاح مؤقتاً. يرجى المحاولة لاحقاً."
   unlink: "فك الربط"
-  unlink-confirm: "هل أنت متأكد من فك ربط Dozzle Cloud؟ سيؤدي ذلك إلى حذف كل وجهات الإشعارات السحابية."
+  unlink-confirm: "هل أنت متأكد من فك ربط Dozzle Cloud؟ سيؤدي ذلك إلى إزالة وجهات الإشعارات السحابية من هنا، ومطالبة Dozzle Cloud بحذف هذا الخادم ونتائجه."
   privacy:
     details-link: "ما الذي يُرسل"
     toggle: "إرسال السجلات والمقاييس إلى Dozzle Cloud"

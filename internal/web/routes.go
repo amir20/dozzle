@@ -115,6 +115,9 @@ type CloudHooks struct {
 	// OnUpdate is fired when cloud-affecting settings change (e.g.
 	// streamLogs toggle) so the existing connection can pick them up.
 	OnUpdate func()
+	// Identity is what the cloud client tells Cloud about this process, by header
+	// name, for the calls that go over HTTP. Nil when cloud is not wired.
+	Identity func() map[string]string
 	// SearchLogs proxies a substring/word-filter query to Doligence Cloud
 	// over the authenticated gRPC connection. Nil when cloud is not wired.
 	SearchLogs func(ctx context.Context, query string, limit int32, hostID, containerID string, before int64, volume, regex bool) (*cloud.SearchLogResult, error)

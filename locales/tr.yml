@@ -739,7 +739,7 @@ cloud:
   error: Bağlantı hatası. Lütfen örneğinizi yeniden bağlayın.
   error-unavailable: Dozzle Cloud geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.
   unlink: Bağlantıyı kaldır
-  unlink-confirm: Dozzle Cloud bağlantısını kaldırmak istediğinizden emin misiniz? Bu, tüm bulut bildirim hedeflerini kaldıracaktır.
+  unlink-confirm: Dozzle Cloud bağlantısını kaldırmak istediğinizden emin misiniz? Bu, buradaki bulut bildirim hedeflerini kaldırır ve Dozzle Cloud'dan bu sunucuyu ve bulgularını silmesini ister.
   privacy:
     details-link: "Neler gönderiliyor"
     toggle: "Günlükleri ve metrikleri Dozzle Cloud'a yayınla"

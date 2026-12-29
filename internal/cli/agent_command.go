@@ -12,6 +12,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"syscall"
+	"time"
 
 	"github.com/amir20/dozzle/internal/cloud"
 	"github.com/amir20/dozzle/internal/container"
@@ -290,7 +291,11 @@ func (a *AgentCmd) Run(args Args, embeddedCerts embed.FS) error {
 		return cc != nil && cc.StreamLogsEnabled()
 	})
 	notificationHandler.onCloudSet = cloudClient.Refresh
-	go cloudClient.Run(ctx)
+	cloudDone := make(chan struct{})
+	go func() {
+		defer close(cloudDone)
+		cloudClient.Run(ctx)
+	}()
 	if apiKeyFunc() != "" {
 		cloudClient.Notify()
 	}
@@ -318,5 +323,10 @@ func (a *AgentCmd) Run(args Args, embeddedCerts embed.FS) error {
 	server.Stop()
 	log.Debug().Str("file", agentAddrFile).Msg("Removing agent address file")
 	os.Remove(agentAddrFile)
+	// Has been saying goodbye to Cloud since the signal, so this rarely waits.
+	select {
+	case <-cloudDone:
+	case <-time.After(2 * time.Second):
+	}
 	return nil
 }
