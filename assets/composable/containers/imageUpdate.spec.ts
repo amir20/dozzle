@@ -56,7 +56,7 @@ vi.mock("vue-i18n", () => ({
   }),
 }));
 
-const { canUpdate, useImageUpdate, useImageUpdates } = await import("./imageUpdate");
+const { canUpdate, canUpdateToTag, followedImage, useImageUpdate, useImageUpdates } = await import("./imageUpdate");
 
 let counter = 0;
 
@@ -188,6 +188,18 @@ describe("useImageUpdate", () => {
 
     expect(result.showAlert.value).toBe(true);
     expect(result.updatable.value).toBe(false);
+  });
+
+  test("offers another tag only where the host can change it", () => {
+    const id = `sha256:${"a".repeat(64)}`;
+    expect(canUpdateToTag(container())).toBe(true);
+    expect(canUpdateToTag(container({ state: "exited" }))).toBe(false);
+    expect(canUpdateToTag(container({ isSwarm: true }))).toBe(false);
+    expect(canUpdateToTag(container({ image: id }))).toBe(false);
+
+    const rolledBack = container({ image: id, labels: { "dev.dozzle.self-update.image": "nginx:1.28" } });
+    expect(followedImage(rolledBack)).toBe("nginx:1.28");
+    expect(canUpdateToTag(rolledBack)).toBe(true);
   });
 
   // Outside the user's action_filters the server refuses the update.

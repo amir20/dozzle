@@ -27,7 +27,7 @@ type recordingClientService struct {
 	failCreate map[string]bool
 }
 
-func (s *recordingClientService) UpdateContainer(ctx context.Context, c container.Container, progressCh chan<- container.UpdateProgress) (bool, error) {
+func (s *recordingClientService) UpdateContainer(ctx context.Context, c container.Container, _ string, progressCh chan<- container.UpdateProgress) (bool, error) {
 	defer close(progressCh)
 	s.mu.Lock()
 	s.order = append(s.order, c.ID)
@@ -106,7 +106,7 @@ type rejoiningClientService struct {
 	gone       map[string]bool
 }
 
-func (s *rejoiningClientService) UpdateContainer(ctx context.Context, c container.Container, progressCh chan<- container.UpdateProgress) (bool, error) {
+func (s *rejoiningClientService) UpdateContainer(ctx context.Context, c container.Container, _ string, progressCh chan<- container.UpdateProgress) (bool, error) {
 	s.mu.Lock()
 	gone := s.gone[c.ID]
 	for _, id := range s.dependents[c.ID] {
@@ -119,7 +119,7 @@ func (s *rejoiningClientService) UpdateContainer(ctx context.Context, c containe
 		progressCh <- container.UpdateProgress{Status: "error", Error: err.Error()}
 		return false, err
 	}
-	return s.recordingClientService.UpdateContainer(ctx, c, progressCh)
+	return s.recordingClientService.UpdateContainer(ctx, c, "", progressCh)
 }
 
 // Updating a VPN container recreates the ones on its network under new ids, so
@@ -420,7 +420,7 @@ type blockingClientService struct {
 	release chan struct{}
 }
 
-func (s *blockingClientService) UpdateContainer(ctx context.Context, _ container.Container, progressCh chan<- container.UpdateProgress) (bool, error) {
+func (s *blockingClientService) UpdateContainer(ctx context.Context, _ container.Container, _ string, progressCh chan<- container.UpdateProgress) (bool, error) {
 	defer close(progressCh)
 	<-s.release
 	return false, nil

@@ -123,3 +123,11 @@ func Test_handler_checkImageUpdate_not_found(t *testing.T) {
 
 	assert.Equal(t, http.StatusNotFound, rr.Code)
 }
+
+func Test_handler_listImageTags_off(t *testing.T) {
+	m := imageCheckHandler(t, nil)
+
+	rr := doImageCheck(t, m, imagecheck.ModeOff, "/api/hosts/localhost/containers/123/image/tags")
+
+	assert.Equal(t, http.StatusNotFound, rr.Code, "no route, so no egress")
+}

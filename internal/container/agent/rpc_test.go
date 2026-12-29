@@ -374,7 +374,7 @@ func TestActionsDisabledOverAgent(t *testing.T) {
 	_, err = rpc.PruneHost(ctx, container.PruneOptions{Images: true})
 	assert.ErrorContains(t, err, "actions are disabled on this agent")
 
-	_, err = rpc.UpdateContainer(ctx, "abc", make(chan container.UpdateProgress, 10))
+	_, err = rpc.UpdateContainer(ctx, "abc", "", make(chan container.UpdateProgress, 10))
 	assert.ErrorContains(t, err, "actions are disabled on this agent")
 
 	err = rpc.RollbackContainer(ctx, "abc", container.RollbackOptions{}, make(chan container.UpdateProgress, 10))
@@ -856,7 +856,7 @@ func (s *scalingService) UpdateService(_ context.Context, id string, _ bool) err
 	return s.err
 }
 
-func (s *scalingService) UpdateContainer(_ context.Context, _ container.Container, progressCh chan<- container.UpdateProgress) (bool, error) {
+func (s *scalingService) UpdateContainer(_ context.Context, _ container.Container, _ string, progressCh chan<- container.UpdateProgress) (bool, error) {
 	close(progressCh)
 	return false, s.err
 }
@@ -868,7 +868,7 @@ func TestUpdateServiceOverAgent(t *testing.T) {
 
 	worker := newTestAgent(t, &scalingService{fakeService: &fakeService{}, err: container.ErrNotSwarmManager}, &recordingHandler{})
 	assert.ErrorIs(t, worker.UpdateService(t.Context(), "svc1", false), container.ErrNotSwarmManager)
-	_, err := worker.UpdateContainer(t.Context(), "abc", make(chan container.UpdateProgress, 1))
+	_, err := worker.UpdateContainer(t.Context(), "abc", "", make(chan container.UpdateProgress, 1))
 	assert.ErrorIs(t, err, container.ErrNotSwarmManager, "so the hub asks a manager")
 
 	slow := newTestAgent(t, &scalingService{fakeService: &fakeService{}, err: fmt.Errorf("update: %w", context.DeadlineExceeded)}, &recordingHandler{})

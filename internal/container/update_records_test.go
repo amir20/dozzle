@@ -16,7 +16,7 @@ type updatingClient struct {
 	progress []UpdateProgress
 }
 
-func (c *updatingClient) UpdateContainer(_ context.Context, _ Container, ch chan<- UpdateProgress) (bool, error) {
+func (c *updatingClient) UpdateContainer(_ context.Context, _ Container, _ string, ch chan<- UpdateProgress) (bool, error) {
 	defer close(ch)
 	for _, p := range c.progress {
 		ch <- p
@@ -50,7 +50,7 @@ func TestContainerServiceRecordsUpdates(t *testing.T) {
 	cs := NewContainerService(client, Container{ID: "old000000000", Name: "web", Host: "nas", Image: "nginx:latest"})
 
 	ch := make(chan UpdateProgress, 10)
-	updated, err := cs.Update(context.Background(), UpdateSourceSchedule, ch)
+	updated, err := cs.Update(context.Background(), UpdateSourceSchedule, "", ch)
 	require.NoError(t, err)
 	assert.True(t, updated)
 	var statuses []string
@@ -64,6 +64,7 @@ func TestContainerServiceRecordsUpdates(t *testing.T) {
 	assert.Equal(t, UpdateSourceSchedule, got.Source)
 	assert.Equal(t, "web", got.Name)
 	assert.Equal(t, "nginx:latest", got.ImageRef)
+	assert.Empty(t, got.FromRef, "the tag did not change")
 	assert.Equal(t, "nginx@sha256:b", got.ToDigest)
 	select {
 	case e := <-sub:
@@ -81,6 +82,20 @@ func TestContainerServiceRecordsUpdates(t *testing.T) {
 	assert.Equal(t, UpdateSourceRollback, got.Source)
 }
 
+// An update to another tag is recorded under that tag, also after a rollback
+// left the container on a bare image id.
+func TestContainerServiceRecordsTheNewTag(t *testing.T) {
+	records := withUpdates(t)
+	client := &updatingClient{progress: []UpdateProgress{{Status: UpdateDone, Result: &UpdateResult{NewID: "new000000000"}}}}
+	cs := NewContainerService(client, Container{Name: "web", Host: "nas", Image: "sha256:abc", Labels: map[string]string{ImageRefLabel: "nginx:1.28"}})
+	_, err := cs.Update(context.Background(), UpdateSourceDozzle, "1.27", make(chan UpdateProgress, 10))
+	require.NoError(t, err)
+	got, ok := records.Latest("nas", "new000000000")
+	require.True(t, ok)
+	assert.Equal(t, "nginx:1.27", got.ImageRef)
+	assert.Equal(t, "nginx:1.28", got.FromRef)
+}
+
 // An update that changed nothing (up to date, an error before the swap, a
 // swarm service, Dozzle's own helper) carries no result and is not recorded.
 func TestContainerServiceSkipsUpdatesWithoutResult(t *testing.T) {
@@ -88,7 +103,7 @@ func TestContainerServiceSkipsUpdatesWithoutResult(t *testing.T) {
 	client := &updatingClient{progress: []UpdateProgress{{Status: UpdateUpToDate}}}
 	cs := NewContainerService(client, Container{ID: "c00000000000", Name: "web", Host: "nas"})
 	ch := make(chan UpdateProgress, 10)
-	_, err := cs.Update(context.Background(), UpdateSourceDozzle, ch)
+	_, err := cs.Update(context.Background(), UpdateSourceDozzle, "", ch)
 	require.NoError(t, err)
 	assert.Empty(t, records.Recent())
 }
@@ -102,7 +117,7 @@ func TestContainerServiceUpdateOutlivesItsReader(t *testing.T) {
 	cancel()
 	done := make(chan struct{})
 	go func() {
-		_, _ = cs.Update(ctx, UpdateSourceDozzle, make(chan UpdateProgress))
+		_, _ = cs.Update(ctx, UpdateSourceDozzle, "", make(chan UpdateProgress))
 		close(done)
 	}()
 	select {

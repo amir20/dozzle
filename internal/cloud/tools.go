@@ -101,6 +101,17 @@ var (
 		AdditionalProperties: &boolFalse,
 	})
 
+	updateContainerParams = mustSchema(paramSchema{
+		Type: "object",
+		Properties: map[string]paramProperty{
+			"container_id": writeContainerIDParam,
+			"host_id":      hostIDParam,
+			"tag":          {Type: "string", Description: "Move to this tag of the same image, e.g. 1.27. Only a tag the user named or confirmed exists. Omit to pull the current tag again."},
+		},
+		Required:             []string{"container_id"},
+		AdditionalProperties: &boolFalse,
+	})
+
 	rollbackContainerParams = mustSchema(paramSchema{
 		Type: "object",
 		Properties: map[string]paramProperty{
@@ -396,8 +407,8 @@ func AvailableTools(deps ToolDeps) []*pb.ToolDefinition {
 			},
 			&pb.ToolDefinition{
 				Name:           toolUpdateContainer,
-				Description:    "Update a Docker container by pulling the latest version of its image and recreating it with the same configuration. If the image is already up to date, no recreation occurs. For swarm service containers, updates the service instead. A stopped container is never updated: it has to be started first.",
-				ParametersJson: writeTargetedParams,
+				Description:    "Update a Docker container by pulling the latest version of its image and recreating it with the same configuration. If the image is already up to date, no recreation occurs. Pass tag to change to another version of the image, newer or older; not for swarm services or Dozzle itself. For swarm service containers, updates the service instead. A stopped container is never updated: it has to be started first.",
+				ParametersJson: updateContainerParams,
 				Scope:          pb.ToolScope_TOOL_SCOPE_CONTAINER,
 			},
 			&pb.ToolDefinition{

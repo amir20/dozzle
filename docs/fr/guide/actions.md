@@ -1,7 +1,7 @@
 ---
 title: Actions sur les conteneurs
 description: Activez les actions sur les conteneurs dans Dozzle pour démarrer, arrêter, redémarrer, supprimer ou mettre à jour des conteneurs Docker depuis l'interface, et voyez ce que chaque action fait à vos données.
-sourceHash: cb838129709f
+sourceHash: 59f0a1d266ba
 ---
 
 # Actions sur les conteneurs
@@ -10,7 +10,7 @@ sourceHash: cb838129709f
 
 Dozzle propose des actions sur les conteneurs, qui vous permettent de les démarrer (`start`), arrêter (`stop`), redémarrer (`restart`), supprimer (`remove`) et mettre à jour (`update`) depuis le menu déroulant à droite, à côté des statistiques du conteneur. Cette fonctionnalité est **désactivée** par défaut et s'active en mettant la variable d'environnement `DOZZLE_ENABLE_ACTIONS` à `true`.
 
-L'action `update` récupère la dernière image du conteneur et le recrée avec la même configuration, ce qui est pratique pour mettre à niveau un conteneur sur place sans modifier son fichier compose. `update` n'a un effet réel que si l'image utilise un tag mouvant (par ex. `latest`, `stable`) ; avec un tag figé, la même image sera simplement retéléchargée.
+L'action `update` récupère la dernière image du conteneur et le recrée avec la même configuration, ce qui est pratique pour mettre à niveau un conteneur sur place sans modifier son fichier compose. `update` n'a un effet réel que si l'image utilise un tag mouvant (par ex. `latest`, `stable`) ; avec un tag figé, la même image sera simplement retéléchargée. Pour passer à un autre tag, utilisez [Mettre à jour vers une version](/fr/guide/updates#updating-to-a-version).
 
 > [!WARNING]
 > `remove` supprime le conteneur : les données de sa couche inscriptible sont perdues et ses volumes anonymes restent derrière lui, détachés. `update` recrée le conteneur et conserve tous les volumes, anonymes compris, ainsi que tous les bind mounts. Seules les données écrites dans la couche inscriptible du conteneur sont perdues.

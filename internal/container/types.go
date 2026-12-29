@@ -427,10 +427,16 @@ const (
 	// update: the rollback target, and what cleanup removes on the update
 	// after.
 	PreviousImageLabel = "dev.dozzle.previous-image"
+	// ImageRefLabel keeps the tag of a container a rollback created from a bare
+	// image id.
+	ImageRefLabel = "dev.dozzle.self-update.image"
 	// PreviousRefLabel is that image as repo@sha256:digest, so it can be
 	// pulled again by digest once it is gone locally. Absent for an image
 	// built locally, which has no registry digest.
 	PreviousRefLabel = "dev.dozzle.previous-ref"
+	// PreviousTagLabel is the reference (repo:tag) the container followed before,
+	// when its last update moved it to another tag. A rollback goes back to it.
+	PreviousTagLabel = "dev.dozzle.previous-tag"
 	// RolledBackFromLabel is the image a rollback moved the container away
 	// from, as repo@sha256:digest (or the image id for an image built
 	// locally). The auto-update schedule leaves the container alone while its
@@ -462,6 +468,9 @@ var (
 	// leaves a duplicate the orchestrator no longer manages (#5679). Stop is
 	// fine. The UI never offers either, so the text is not translated.
 	ErrSwarmTask = errors.New("swarm manages this container, restart the service instead")
+	// ErrTagUnsupported is returned where a container cannot be moved to another
+	// tag: a swarm task, Dozzle itself, or one created from an image id.
+	ErrTagUnsupported = errors.New("updating to a tag is not supported")
 	// ErrRollbackUnsupported is returned where a rollback cannot run: a swarm
 	// service, Kubernetes, Dozzle's own container.
 	ErrRollbackUnsupported = errors.New("rollback is not supported")

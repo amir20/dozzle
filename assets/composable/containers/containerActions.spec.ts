@@ -90,6 +90,17 @@ describe("useContainerActions update progress", () => {
     expect(progressToast()?.progress).toBeCloseTo(50);
   });
 
+  test("sends the tag, and to the container it was asked for", async () => {
+    const actions = run([{ status: "done" }]);
+    await actions.update();
+    expect(vi.mocked(fetch).mock.lastCall?.[1]?.body).toBeUndefined();
+
+    await actions.update({ tag: "1.27", target: { id: "def", host: "nas" } as Container });
+    const [url, init] = vi.mocked(fetch).mock.lastCall!;
+    expect(url).toBe("/api/hosts/nas/containers/def/actions/update");
+    expect(init?.body).toBe('{"tag":"1.27"}');
+  });
+
   // Layers that are already present report no size and must not distort it.
   test("ignores layers with no reported size", async () => {
     const actions = run([

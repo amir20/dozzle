@@ -1,6 +1,7 @@
 package docker
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -283,7 +284,7 @@ func (d *Service) CheckImageUpdate(ctx context.Context, c container.Container, f
 	return d.checker.WithVersions(ctx, result, inspect.Config.Labels), nil
 }
 
-func (d *Service) UpdateContainer(ctx context.Context, c container.Container, progressCh chan<- container.UpdateProgress) (bool, error) {
+func (d *Service) UpdateContainer(ctx context.Context, c container.Container, tag string, progressCh chan<- container.UpdateProgress) (bool, error) {
 	defer close(progressCh)
 
 	// Every send is unguarded, so the final done or rolled-back, which carries
@@ -323,7 +324,25 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, pr
 		return fail(container.ErrNotRunning)
 	}
 
-	imageName := swap.ImageRef(inspectResp.Config)
+	currentRef := swap.ImageRef(inspectResp.Config)
+	imageName := currentRef
+	tagMoved := false
+	if tag != "" {
+		switch {
+		case c.Labels[container.SwarmServiceNameLabel] != "" || inspectResp.Config.Labels[container.SwarmServiceNameLabel] != "":
+			return fail(fmt.Errorf("%w for swarm services", container.ErrTagUnsupported))
+		case isSelf(c.ID) || mayBeSelf(inspectResp):
+			return fail(fmt.Errorf("%w for Dozzle's own container", container.ErrTagUnsupported))
+		case swap.IsImageID(currentRef):
+			return fail(fmt.Errorf("%w for a container created from an image id", container.ErrTagUnsupported))
+		}
+		if imageName, err = imagecheck.WithTag(currentRef, tag); err != nil {
+			return fail(err)
+		}
+		// Parsed, so nginx is on latest and a digest behind the tag is no other tag.
+		current, err := imagecheck.ParseReference(currentRef)
+		tagMoved = err != nil || current.Tag != tag
+	}
 
 	// 2. Pull image with progress
 	pull := func() (io.ReadCloser, error) { return d.client.ImagePull(ctx, imageName) }
@@ -342,7 +361,9 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, pr
 		log.Warn().Err(err).Str("image", imageName).Msg("unable to resolve pulled image, falling back to recreate")
 		updated = true
 	} else {
-		updated = newImageID != inspectResp.Image
+		// Another tag of the same image still swaps, so the container follows
+		// the tag that was asked for.
+		updated = newImageID != inspectResp.Image || tagMoved
 	}
 
 	if !updated {
@@ -391,9 +412,20 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, pr
 		log.Warn().Err(err).Str("image", inspectResp.Image).Msg("could not inspect the old image, keeping its settings on the replacement")
 	}
 
+	labels := swap.PreviousLabels(inspectResp, oldImage, imageName)
+	sameImage := newImageID == inspectResp.Image
+	if sameImage {
+		// Only the tag changed. The rollback target stays the image from before
+		// this one, on the tag the container had then.
+		labels = nil
+		if old := inspectResp.Config.Labels; old[container.PreviousImageLabel] != "" {
+			labels = map[string]string{container.PreviousTagLabel: cmp.Or(old[container.PreviousTagLabel], currentRef)}
+		}
+	}
 	result, rejoinErr, err := d.swapAndRejoin(ctx, inspectResp, swap.Options{
 		OldImage: oldImage,
-		Labels:   swap.PreviousLabels(inspectResp, oldImage, imageName),
+		Ref:      imageName,
+		Labels:   labels,
 	}, progress)
 	ctx = context.WithoutCancel(ctx)
 	if err != nil {
@@ -413,7 +445,9 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, pr
 		return true, rejoinErr
 	}
 
-	swap.CleanupImage(ctx, d.client.SwapAPI(), inspectResp)
+	if !sameImage {
+		swap.CleanupImage(ctx, d.client.SwapAPI(), inspectResp)
+	}
 
 	progress(container.UpdateProgress{Status: container.UpdateDone, Result: &done})
 	return true, nil

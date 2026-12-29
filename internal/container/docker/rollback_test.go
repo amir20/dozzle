@@ -181,3 +181,16 @@ func TestUpdateContainerClearsRolledBackFrom(t *testing.T) {
 	require.NoError(t, run.err)
 	assert.NotContains(t, cli.engine.Created[0].Config.Labels, container.RolledBackFromLabel)
 }
+
+// Rolling back a move from 1.27 to latest follows 1.27 again, so the next update
+// does not bring latest back.
+func TestRollbackContainerGoesBackToThePreviousTag(t *testing.T) {
+	cli := newRollbackClient(t, updatedApp(map[string]string{container.PreviousTagLabel: "nginx:1.27"}))
+	run := runRollback(&Service{client: cli}, container.RollbackOptions{})
+
+	require.NoError(t, run.err)
+	spec := cli.engine.Created[0].Config
+	assert.Equal(t, olderImage, spec.Image)
+	assert.Equal(t, "nginx:1.27", swap.ImageRef(spec))
+	assert.NotContains(t, spec.Labels, container.PreviousTagLabel)
+}

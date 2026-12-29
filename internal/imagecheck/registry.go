@@ -127,7 +127,8 @@ func refuseDowngrade(req *http.Request, via []*http.Request) error {
 // a token (for example mcr.microsoft.com).
 func (r *Registry) send(ctx context.Context, ref Reference, method, target, accept string) (resp *http.Response, err error) {
 	defer func() {
-		if resp != nil {
+		// Docker Hub counts tag listings against another limit.
+		if resp != nil && !strings.Contains(target, "/tags/list") {
 			r.noteQuota(ref, resp)
 		}
 	}()

@@ -79,6 +79,7 @@ declare global {
   const canHover: typeof import('./composable/ui/media').canHover
   const canSelfUpdate: typeof import('./composable/setup/selfUpdate').canSelfUpdate
   const canUpdate: typeof import('./composable/containers/imageUpdate').canUpdate
+  const canUpdateToTag: typeof import('./composable/containers/imageUpdate').canUpdateToTag
   const checkImage: typeof import('./composable/containers/imageUpdate').checkImage
   const checkOnly: typeof import('./composable/containers/updatePolicy').checkOnly
   const checkSession: typeof import('./composable/app/session').checkSession
@@ -168,6 +169,7 @@ declare global {
   const flattenJSONToMap: typeof import('./utils/index').flattenJSONToMap
   const foldRemoved: typeof import('./composable/containers/removedHistory').foldRemoved
   const foldRepeats: typeof import('./stores/settings').foldRepeats
+  const followedImage: typeof import('./composable/containers/imageUpdate').followedImage
   const forgetPlaced: typeof import('./composable/cloud/cloudAlerts').forgetPlaced
   const formatAgo: typeof import('./utils/index').formatAgo
   const formatBucket: typeof import('./composable/cloud/metricCharts').formatBucket
@@ -217,6 +219,7 @@ declare global {
   const isDefined: typeof import('@vueuse/core').isDefined
   const isEmptyHistogram: typeof import('./composable/logs/logHistogram').isEmptyHistogram
   const isFinished: typeof import('./composable/containers/bulkUpdate').isFinished
+  const isImageId: typeof import('./utils/index').isImageId
   const isLogEvent: typeof import('@/composable/cloud/cloudAlerts').isLogEvent
   const isLogRoute: typeof import('./composable/app/mobileShell').isLogRoute
   const isMac: typeof import('./composable/ui/media').isMac
@@ -328,6 +331,7 @@ declare global {
   const publishViewContext: typeof import('./composable/logs/viewContext').publishViewContext
   const publishVisibleLogs: typeof import('./composable/logs/viewContext').publishVisibleLogs
   const rangeAround: typeof import('./composable/logs/timeRange').rangeAround
+  const rankTags: typeof import('./utils/index').rankTags
   const reachedStartIn: typeof import('./composable/logs/logLoader').reachedStartIn
   const reactify: typeof import('@vueuse/core').reactify
   const reactifyObject: typeof import('@vueuse/core').reactifyObject
@@ -360,6 +364,7 @@ declare global {
   const scalableService: typeof import('./composable/containers/scaleService').scalableService
   const scrollContextKey: typeof import('./composable/logs/scrollContext').scrollContextKey
   const search: typeof import('./stores/settings').search
+  const searchTags: typeof import('./utils/index').searchTags
   const selfUpdateHeadline: typeof import('./composable/setup/selfUpdate').selfUpdateHeadline
   const sessionHost: typeof import('./composable/app/storage').sessionHost
   const setActivePinia: typeof import('pinia').setActivePinia
@@ -404,6 +409,7 @@ declare global {
   const smallerScrollbars: typeof import('./stores/settings').smallerScrollbars
   const softWrap: typeof import('./stores/settings').softWrap
   const spanMiddle: typeof import('./composable/cloud/metricsTime').spanMiddle
+  const splitImageTag: typeof import('./utils/index').splitImageTag
   const startCloudLink: typeof import('./composable/cloud/cloudLink').startCloudLink
   const startUsageReporting: typeof import('./composable/app/usage').startUsageReporting
   const storeToRefs: typeof import('pinia').storeToRefs
@@ -968,6 +974,7 @@ declare module 'vue' {
     readonly canHover: UnwrapRef<typeof import('./composable/ui/media')['canHover']>
     readonly canSelfUpdate: UnwrapRef<typeof import('./composable/setup/selfUpdate')['canSelfUpdate']>
     readonly canUpdate: UnwrapRef<typeof import('./composable/containers/imageUpdate')['canUpdate']>
+    readonly canUpdateToTag: UnwrapRef<typeof import('./composable/containers/imageUpdate')['canUpdateToTag']>
     readonly checkImage: UnwrapRef<typeof import('./composable/containers/imageUpdate')['checkImage']>
     readonly checkOnly: UnwrapRef<typeof import('./composable/containers/updatePolicy')['checkOnly']>
     readonly checkSession: UnwrapRef<typeof import('./composable/app/session')['checkSession']>
@@ -1052,6 +1059,7 @@ declare module 'vue' {
     readonly flattenJSONToMap: UnwrapRef<typeof import('./utils/index')['flattenJSONToMap']>
     readonly foldRemoved: UnwrapRef<typeof import('./composable/containers/removedHistory')['foldRemoved']>
     readonly foldRepeats: UnwrapRef<typeof import('./stores/settings')['foldRepeats']>
+    readonly followedImage: UnwrapRef<typeof import('./composable/containers/imageUpdate')['followedImage']>
     readonly forgetPlaced: UnwrapRef<typeof import('./composable/cloud/cloudAlerts')['forgetPlaced']>
     readonly formatAgo: UnwrapRef<typeof import('./utils/index')['formatAgo']>
     readonly formatBucket: UnwrapRef<typeof import('./composable/cloud/metricCharts')['formatBucket']>
@@ -1098,6 +1106,7 @@ declare module 'vue' {
     readonly isDefined: UnwrapRef<typeof import('@vueuse/core')['isDefined']>
     readonly isEmptyHistogram: UnwrapRef<typeof import('./composable/logs/logHistogram')['isEmptyHistogram']>
     readonly isFinished: UnwrapRef<typeof import('./composable/containers/bulkUpdate')['isFinished']>
+    readonly isImageId: UnwrapRef<typeof import('./utils/index')['isImageId']>
     readonly isLogRoute: UnwrapRef<typeof import('./composable/app/mobileShell')['isLogRoute']>
     readonly isMac: UnwrapRef<typeof import('./composable/ui/media')['isMac']>
     readonly isMobile: UnwrapRef<typeof import('./composable/ui/media')['isMobile']>
@@ -1204,6 +1213,7 @@ declare module 'vue' {
     readonly publishViewContext: UnwrapRef<typeof import('./composable/logs/viewContext')['publishViewContext']>
     readonly publishVisibleLogs: UnwrapRef<typeof import('./composable/logs/viewContext')['publishVisibleLogs']>
     readonly rangeAround: UnwrapRef<typeof import('./composable/logs/timeRange')['rangeAround']>
+    readonly rankTags: UnwrapRef<typeof import('./utils/index')['rankTags']>
     readonly reachedStartIn: UnwrapRef<typeof import('./composable/logs/logLoader')['reachedStartIn']>
     readonly reactify: UnwrapRef<typeof import('@vueuse/core')['reactify']>
     readonly reactifyObject: UnwrapRef<typeof import('@vueuse/core')['reactifyObject']>
@@ -1235,6 +1245,7 @@ declare module 'vue' {
     readonly scalableService: UnwrapRef<typeof import('./composable/containers/scaleService')['scalableService']>
     readonly scrollContextKey: UnwrapRef<typeof import('./composable/logs/scrollContext')['scrollContextKey']>
     readonly search: UnwrapRef<typeof import('./stores/settings')['search']>
+    readonly searchTags: UnwrapRef<typeof import('./utils/index')['searchTags']>
     readonly selfUpdateHeadline: UnwrapRef<typeof import('./composable/setup/selfUpdate')['selfUpdateHeadline']>
     readonly sessionHost: UnwrapRef<typeof import('./composable/app/storage')['sessionHost']>
     readonly setActivePinia: UnwrapRef<typeof import('pinia')['setActivePinia']>
@@ -1279,6 +1290,7 @@ declare module 'vue' {
     readonly smallerScrollbars: UnwrapRef<typeof import('./stores/settings')['smallerScrollbars']>
     readonly softWrap: UnwrapRef<typeof import('./stores/settings')['softWrap']>
     readonly spanMiddle: UnwrapRef<typeof import('./composable/cloud/metricsTime')['spanMiddle']>
+    readonly splitImageTag: UnwrapRef<typeof import('./utils/index')['splitImageTag']>
     readonly startCloudLink: UnwrapRef<typeof import('./composable/cloud/cloudLink')['startCloudLink']>
     readonly startUsageReporting: UnwrapRef<typeof import('./composable/app/usage')['startUsageReporting']>
     readonly storeToRefs: UnwrapRef<typeof import('pinia')['storeToRefs']>

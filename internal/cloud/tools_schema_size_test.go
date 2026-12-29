@@ -19,7 +19,7 @@ func TestToolSchemasStayCompact(t *testing.T) {
 		toolStopContainer:            650,
 		toolRestartContainer:         650,
 		toolRemoveContainer:          800,
-		toolUpdateContainer:          850,
+		toolUpdateContainer:          1180,
 		toolRollbackContainer:        950,
 		toolCreateLogNotification:    1800,
 		toolCreateMetricNotification: 1950,
@@ -40,9 +40,13 @@ func TestToolSchemasStayCompact(t *testing.T) {
 func TestWriteToolsUseWriteSchema(t *testing.T) {
 	for _, tool := range AvailableTools(ToolDeps{EnableActions: true}) {
 		switch tool.Name {
-		case toolStartContainer, toolStopContainer, toolRestartContainer, toolRemoveContainer, toolUpdateContainer:
+		case toolStartContainer, toolStopContainer, toolRestartContainer, toolRemoveContainer:
 			if tool.ParametersJson != writeTargetedParams {
 				t.Errorf("%s should use writeTargetedParams", tool.Name)
+			}
+		case toolUpdateContainer:
+			if tool.ParametersJson != updateContainerParams {
+				t.Errorf("%s should use updateContainerParams", tool.Name)
 			}
 		case toolRollbackContainer:
 			if tool.ParametersJson != rollbackContainerParams {

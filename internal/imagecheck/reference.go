@@ -3,6 +3,7 @@ package imagecheck
 import (
 	"fmt"
 	"net"
+	"regexp"
 	"strings"
 )
 
@@ -86,6 +87,26 @@ func (r Reference) manifestURL() string {
 // blobURL is the v2 blob endpoint for a digest in this repository.
 func (r Reference) blobURL(digest string) string {
 	return fmt.Sprintf("%s://%s/v2/%s/blobs/%s", r.scheme(), r.host(), r.Repository, digest)
+}
+
+// tagPattern is what a registry accepts as a tag.
+var tagPattern = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$`)
+
+// WithTag is ref on another tag: same registry and repository, and no digest,
+// which would pin it to the image it names now.
+func WithTag(ref, tag string) (string, error) {
+	if !tagPattern.MatchString(tag) {
+		return "", fmt.Errorf("invalid image tag %q", tag)
+	}
+	name, _, _ := strings.Cut(ref, "@")
+	// The colon of a registry port comes before a slash.
+	if i := strings.LastIndex(name, ":"); i > strings.LastIndex(name, "/") {
+		name = name[:i]
+	}
+	if name == "" {
+		return "", fmt.Errorf("image %q has no repository", ref)
+	}
+	return name + ":" + tag, nil
 }
 
 // ParseReference splits an image reference into its registry, repository and

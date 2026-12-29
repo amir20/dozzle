@@ -121,7 +121,7 @@ func (m *MockedClientService) Exec(ctx context.Context, c container.Container, c
 	return args.Error(0)
 }
 
-func (m *MockedClientService) UpdateContainer(ctx context.Context, c container.Container, progressCh chan<- container.UpdateProgress) (bool, error) {
+func (m *MockedClientService) UpdateContainer(ctx context.Context, c container.Container, _ string, progressCh chan<- container.UpdateProgress) (bool, error) {
 	defer close(progressCh)
 	args := m.Called(ctx, c)
 	for _, p := range args.Get(0).([]container.UpdateProgress) {
@@ -254,7 +254,7 @@ func TestUpdateContainerCarriesStatuses(t *testing.T) {
 	require.NoError(t, err)
 
 	progress := make(chan container.UpdateProgress, 10)
-	updated, err := rpc.UpdateContainer(context.Background(), "123456", progress)
+	updated, err := rpc.UpdateContainer(context.Background(), "123456", "", progress)
 	require.NoError(t, err)
 	assert.False(t, updated, "a rolled back update did not update anything")
 
@@ -317,7 +317,7 @@ func TestRollbackContainerReturnsAgentError(t *testing.T) {
 	assert.Equal(t, []container.UpdateProgress{{Status: container.UpdateError, Error: "container no longer runs the expected image"}}, got)
 }
 
-// oldAgent is an agent that predates rollbacks: the RPC fails at the first
+// oldAgent is an agent that predates rollbacks and tags: the RPC fails at the first
 // Recv with Unimplemented.
 type oldAgent struct {
 	pb.AgentServiceClient
@@ -333,6 +333,18 @@ func (unimplementedStream) Recv() (*pb.UpdateContainerProgress, error) {
 
 func (oldAgent) RollbackContainer(context.Context, *pb.RollbackContainerRequest, ...grpc.CallOption) (grpc.ServerStreamingClient[pb.UpdateContainerProgress], error) {
 	return unimplementedStream{}, nil
+}
+
+func (oldAgent) UpdateContainerToTag(context.Context, *pb.UpdateContainerToTagRequest, ...grpc.CallOption) (grpc.ServerStreamingClient[pb.UpdateContainerProgress], error) {
+	return unimplementedStream{}, nil
+}
+
+func TestUpdateContainerToTagOnOldAgent(t *testing.T) {
+	rpc := &Client{client: oldAgent{}, endpoint: "10.0.0.5:7007", nameOverride: "nas"}
+	progress := make(chan container.UpdateProgress, 1)
+	_, err := rpc.UpdateContainer(context.Background(), "123456", "1.27", progress)
+	require.EqualError(t, err, "agent on host nas is too old to update to a tag; upgrade it")
+	assert.Equal(t, container.UpdateProgress{Status: container.UpdateError, Error: err.Error()}, <-progress)
 }
 
 func TestRollbackContainerOnOldAgent(t *testing.T) {

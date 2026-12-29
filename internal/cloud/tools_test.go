@@ -126,6 +126,7 @@ type MockClientService struct {
 	imageForced atomic.Bool
 	// updateProgress is what UpdateContainer reports, and updateErr what it returns.
 	updateProgress []container.UpdateProgress
+	updateTag      string
 	updateErr      error
 	// rollbackOpts records the options of the last RollbackContainer, and
 	// rollbackErr is what it returns.
@@ -179,8 +180,9 @@ func (m *MockClientService) CheckImageUpdate(_ context.Context, c container.Cont
 	return imagecheck.Result{Image: c.Image, Status: imagecheck.StatusUpToDate}, nil
 }
 
-func (m *MockClientService) UpdateContainer(_ context.Context, _ container.Container, progressCh chan<- container.UpdateProgress) (bool, error) {
+func (m *MockClientService) UpdateContainer(_ context.Context, _ container.Container, tag string, progressCh chan<- container.UpdateProgress) (bool, error) {
 	defer close(progressCh)
+	m.updateTag = tag
 	for _, p := range m.updateProgress {
 		progressCh <- p
 	}
@@ -269,6 +271,23 @@ func TestExecuteTool_UpdateContainerRolledBackFails(t *testing.T) {
 	resp = ExecuteTool(context.Background(), "update_container", `{"container_id":"abc123"}`, deps)
 	assert.False(t, resp.Success)
 	assert.Contains(t, resp.Error, "rolled back")
+}
+
+func TestExecuteTool_UpdateContainerToTag(t *testing.T) {
+	mockClient := &MockClientService{}
+	mockHost := &MockHostService{}
+	c := container.Container{ID: "abc123", Name: "nginx", Image: "nginx:latest", Host: "local", State: "running"}
+	withResolver(mockHost, c)
+	mockHost.On("FindContainer", "local", "abc123", container.ContainerLabels(nil)).Return(container.NewContainerService(mockClient, c), nil)
+	deps := ToolDeps{HostService: mockHost, EnableActions: true}
+
+	resp := ExecuteTool(context.Background(), toolUpdateContainer, `{"container_id":"abc123","host_id":"local","tag":"1.27"}`, deps)
+	assert.True(t, resp.Success, resp.Error)
+	assert.Equal(t, "1.27", mockClient.updateTag)
+
+	resp = ExecuteTool(context.Background(), toolUpdateContainer, `{"container_id":"abc123","tag":"not a tag"}`, deps)
+	assert.False(t, resp.Success)
+	assert.Contains(t, resp.Error, "invalid image tag")
 }
 
 // A stopped container is refused before the host is asked, for an update and

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { shortImageRef, stripImageDigest } from "./image";
+import { rankTags, searchTags, shortImageRef, splitImageTag, stripImageDigest } from "./image";
 
 const digest = "sha256:" + "a".repeat(64);
 
@@ -34,5 +34,53 @@ describe("shortImageRef", () => {
   test("returns empty for a missing image", () => {
     expect(shortImageRef("")).toBe("");
     expect(shortImageRef(undefined)).toBe("");
+  });
+});
+
+describe("splitImageTag", () => {
+  test.each([
+    ["nginx", "nginx", "latest"],
+    ["nginx:1.25@sha256:abc", "nginx", "1.25"],
+    ["localhost:5000/team/app", "localhost:5000/team/app", "latest"],
+    ["localhost:5000/team/app:v1", "localhost:5000/team/app", "v1"],
+  ])("splits %s", (image, name, tag) => {
+    expect(splitImageTag(image)).toEqual({ name, tag });
+  });
+});
+
+describe("tag suggestions", () => {
+  const tags = [
+    "1.10",
+    "1.28.3-alpine",
+    "1.9-alpine",
+    "1.10-alpine",
+    "1.28-alpine",
+    "1.10-perl",
+    "alpine",
+    "latest",
+    "v2",
+  ];
+
+  test("leads with tags written like the current one, newest first", () => {
+    expect(rankTags(tags, "1.9-alpine").slice(0, 4)).toEqual([
+      "1.28.3-alpine",
+      "1.28-alpine",
+      "1.10-alpine",
+      "1.9-alpine",
+    ]);
+  });
+
+  test("leads with plain versions from a tag without one", () => {
+    expect(rankTags(tags, "latest").slice(0, 2)).toEqual(["v2", "1.10"]);
+  });
+
+  test("finds what was typed anywhere, at the start first", () => {
+    expect(searchTags(rankTags(tags, "latest"), "ALP")).toEqual([
+      "alpine",
+      "1.28.3-alpine",
+      "1.28-alpine",
+      "1.10-alpine",
+      "1.9-alpine",
+    ]);
   });
 });

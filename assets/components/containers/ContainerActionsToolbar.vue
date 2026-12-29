@@ -130,6 +130,11 @@
             <span v-if="showImageUpdateAlert" class="bg-warning size-1.5 rounded-full"></span>
           </button>
         </li>
+        <li v-if="canUpdateToTag(container)">
+          <button @click="tagDialog?.open(container)" :disabled="actionStates.update" data-testid="update-to-tag">
+            <carbon:tag /> {{ $t("toolbar.update-to-tag") }}
+          </button>
+        </li>
       </template>
 
       <template v-if="shellAllowed && !historical">
@@ -200,12 +205,15 @@
       </template>
     </ul>
     <ContainerActionConfirm v-model:plan="pending" skip-hint @confirm="confirm" />
+    <UpdateToTagDialog ref="tagDialog" @confirm="(tag, target) => update({ tag, target })" />
   </Popover>
 </template>
 
 <script lang="ts" setup>
 import type { Shortcut } from "@/composable/ui/keys";
 import { Container, canRestart, powerAction } from "@/models/Container";
+import { canUpdateToTag } from "@/composable/containers/imageUpdate";
+import UpdateToTagDialog from "./UpdateToTagDialog.vue";
 // Drawer-only, and it drags in apache-arrow; loading it eagerly put both on every log view.
 const LogAnalytics = defineAsyncComponent(() => import("@/components/logs/LogAnalytics.vue"));
 import Terminal from "./Terminal.vue";
@@ -233,6 +241,7 @@ const {
 const emit = defineEmits<{ clear: [] }>();
 const clear = () => emit("clear");
 const { actionStates, pending, ask, confirm, start, update } = useContainerActions(toRef(() => container));
+const tagDialog = useTemplateRef<InstanceType<typeof UpdateToTagDialog>>("tagDialog");
 const canStartStop = config.mode !== "k8s";
 // Shift+click skips the confirm, so the menu says so while shift is down.
 const shift = useKeyModifier("Shift");

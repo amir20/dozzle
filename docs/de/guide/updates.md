@@ -1,7 +1,7 @@
 ---
 title: Container-Updates
 description: Wie Dozzle Docker-Container auf neuere Images prüft und sie von Hand oder nach Zeitplan aktualisiert, mit automatischem Zurückrollen und Aufräumen alter Images.
-sourceHash: 9243c7b55ed1
+sourceHash: db2d59afd516
 ---
 
 # Container-Updates
@@ -55,6 +55,12 @@ Dozzle folgt immer nur genau dem Tag in der Image-Referenz des Containers, so wi
 Um auf einer Minor-Version zu bleiben, muss der Herausgeber dafür ein Tag veröffentlichen. Veröffentlicht er nur vollständige Versionen, pinne eine davon und ändere sie selbst, wenn du weiterziehen willst. Ein Tag kann außerdem an Ort und Stelle neu gebaut werden, oft wegen eines gepatchten Basis-Images. Ein Update kann also dieselbe Versionsnummer tragen, die der Container schon hatte.
 
 Die Prüfung ist unabhängig von den Aktionen. Zu wissen, dass ein Container veraltet ist, ist nützlich, egal ob Dozzle etwas dagegen unternehmen darf oder nicht, der Hinweis erscheint also auch, wenn `DOZZLE_ENABLE_ACTIONS` aus ist. Nur die Schaltfläche `Update` setzt Aktionen voraus.
+
+### Auf eine Version aktualisieren {#updating-to-a-version}
+
+**Auf Version aktualisieren** im Menü eines Containers wechselt ihn auf ein anderes Tag desselben Images, neuer oder älter. Im Dialog steht zunächst das aktuelle Tag, darunter die Tags aus der Registry, die sich beim Tippen filtern. Nach der Änderung lädt Dozzle dieses Tag und tauscht den Container [wie bei jedem Update](#how-an-update-works) aus. Bleibt der neue nicht am Laufen, kommt der alte zurück. Ab dann folgt der Container dem neuen Tag. Ist Dozzle Cloud verknüpft, kannst du dasselbe auch dort im Chat anfragen.
+
+Dozzle ändert die Datei nicht, aus der der Container erstellt wurde. Ändere das Tag auch dort, sonst kehrt das nächste `docker compose up` zum alten zurück. Swarm-Services, Kubernetes und Dozzles eigener Container lassen sich so nicht auf ein anderes Tag umstellen, und ein [entfernter Agent](/de/guide/agent) braucht eine Version, die das unterstützt.
 
 ### Release Notes {#release-notes}
 
@@ -254,7 +260,7 @@ Dozzle merkt sich das in `auto-update-seen.json` in `/data`. Ohne Volume dort be
 
 Jedes Update lässt das ersetzte Image auf dem Host zurück, deshalb entfernt Dozzle nach einem Update alte Images, ähnlich wie Watchtowers `--cleanup`. Das passiert immer, bei jedem Update: geplant, über die Aktion `Update` eines Containers oder über die Update-Leiste. Es muss nichts eingeschaltet werden.
 
-Dozzle behält das Image, mit dem der Container bisher lief, damit er noch dorthin zurück kann, und entfernt das davor. Ein Update von 1.4.1 auf 1.4.2 entfernt 1.4.0 und behält 1.4.1, sodass jeder Container höchstens ein Ersatz-Image behält. Welches Image entfernt wird, liest Dozzle aus dem Label `dev.dozzle.previous-image` des alten Containers. Das erste Update eines Containers entfernt deshalb nichts.
+Dozzle behält das Image, mit dem der Container bisher lief, damit er noch dorthin zurück kann, und entfernt das davor. Ein Update von 1.4.1 auf 1.4.2 entfernt 1.4.0 und behält 1.4.1, sodass jeder Container höchstens ein Ersatz-Image behält. Ein Image mit eigenem Tag wird nie entfernt, daher bleiben beim [Wechsel zwischen Versionen](#updating-to-a-version) die früheren auf der Festplatte. Welches Image entfernt wird, liest Dozzle aus dem Label `dev.dozzle.previous-image` des alten Containers. Das erste Update eines Containers entfernt deshalb nichts.
 
 Aufgeräumt wird erst, wenn das Update durch ist und der alte Container entfernt ist. Ein zurückgerolltes Update entfernt nichts. Dozzle entfernt nur ein Image ohne Tag, das kein Container nutzt: Ein Image, das noch ein Tag hat, etwa eines, das du selbst gepullt oder gebaut hast, bleibt erhalten, und das Entfernen geschieht ohne Zwang, also verweigert Docker es, solange ein anderer Container es noch nutzt, ob laufend oder gestoppt. Eine Weigerung lässt das Update nie fehlschlagen.
 

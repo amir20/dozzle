@@ -1,7 +1,7 @@
 ---
 title: Mises à jour des conteneurs
 description: Comment Dozzle détecte les images plus récentes de vos conteneurs Docker et les met à jour à la main ou selon un planning, avec restauration automatique et nettoyage des anciennes images.
-sourceHash: 9243c7b55ed1
+sourceHash: db2d59afd516
 ---
 
 # Mises à jour des conteneurs
@@ -55,6 +55,12 @@ Dozzle ne suit jamais que le tag exact de la référence d'image du conteneur, c
 Pour rester sur une version mineure, l'éditeur doit publier un tag pour celle-ci. S'il ne publie que des versions complètes, figez-en une et changez-la vous-même quand vous voulez avancer. Un tag peut aussi être reconstruit sur place, souvent pour une image de base corrigée, donc une mise à jour peut porter le même numéro de version qu'avant.
 
 La vérification est indépendante des actions. Savoir qu'un conteneur est obsolète est utile, que Dozzle ait le droit d'y faire quelque chose ou non, donc l'avertissement apparaît même si `DOZZLE_ENABLE_ACTIONS` est désactivé. Seul le bouton `Update` nécessite les actions.
+
+### Mettre à jour vers une version {#updating-to-a-version}
+
+**Mettre à jour vers une version**, dans le menu d'un conteneur, le fait passer à un autre tag de la même image, plus récent ou plus ancien. La fenêtre affiche d'abord le tag actuel et liste ceux du registre, filtrés au fil de la saisie. Une fois modifié, Dozzle télécharge ce tag et remplace le conteneur [comme pour toute mise à jour](#how-an-update-works), en remettant l'ancien si le nouveau ne reste pas démarré. Le conteneur suit ensuite le nouveau tag. Si Dozzle Cloud est lié, vous pouvez aussi le demander dans son chat.
+
+Dozzle ne modifie pas le fichier à partir duquel le conteneur a été créé. Changez-y aussi le tag, sinon le prochain `docker compose up` reviendra à l'ancien. Les services Swarm, Kubernetes et le conteneur de Dozzle lui-même ne peuvent pas changer de tag de cette façon, et un [agent distant](/fr/guide/agent) doit exécuter une version qui le prend en charge.
 
 ### Notes de version {#release-notes}
 
@@ -254,7 +260,7 @@ Dozzle garde le suivi dans `auto-update-seen.json`, dans `/data`. Sans volume à
 
 Chaque mise à jour laisse sur l'hôte l'image qu'elle remplace, donc Dozzle supprime les anciennes images après une mise à jour, comme le `--cleanup` de Watchtower. Le nettoyage a toujours lieu, pour toutes les mises à jour : planifiées, lancées depuis l'action `Update` d'un conteneur ou depuis le panneau des mises à jour. Il n'y a rien à activer.
 
-Dozzle garde l'image sur laquelle le conteneur tournait jusque-là, pour qu'il puisse encore y revenir, et supprime celle d'avant. Une mise à jour de 1.4.1 vers 1.4.2 supprime 1.4.0 et garde 1.4.1, donc chaque conteneur garde au plus une image de réserve. Dozzle lit l'image à supprimer dans le label `dev.dozzle.previous-image` de l'ancien conteneur, donc la première mise à jour d'un conteneur ne supprime rien.
+Dozzle garde l'image sur laquelle le conteneur tournait jusque-là, pour qu'il puisse encore y revenir, et supprime celle d'avant. Une mise à jour de 1.4.1 vers 1.4.2 supprime 1.4.0 et garde 1.4.1, donc chaque conteneur garde au plus une image de réserve. Une image qui porte encore son propre tag n'est jamais supprimée : [passer d'une version à une autre](#updating-to-a-version) laisse donc les précédentes sur le disque. Dozzle lit l'image à supprimer dans le label `dev.dozzle.previous-image` de l'ancien conteneur, donc la première mise à jour d'un conteneur ne supprime rien.
 
 Le nettoyage n'a lieu qu'une fois la mise à jour aboutie et l'ancien conteneur supprimé. Une mise à jour restaurée ne supprime rien. Dozzle ne supprime qu'une image sans tag qu'aucun conteneur n'utilise : une image qui a encore un tag, par exemple une image que vous avez téléchargée ou construite vous-même, est conservée, et la suppression n'est pas forcée, donc Docker refuse tant qu'un autre conteneur, démarré ou arrêté, l'utilise encore. Un refus ne fait jamais échouer la mise à jour.
 

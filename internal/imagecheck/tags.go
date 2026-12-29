@@ -1,0 +1,130 @@
+package imagecheck
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/rs/zerolog/log"
+)
+
+// maxTagPages bounds each half of a listing. Some repositories keep a tag for
+// every commit, and ghcr.io starts refusing after some ten pages of 1000.
+const maxTagPages = 5
+
+const tagsTimeout = 15 * time.Second
+
+// TagList is the tags of an image's repository, in no useful order.
+type TagList struct {
+	Tags []string `json:"tags"`
+	// Complete is false when the registry has more than were read.
+	Complete bool `json:"complete"`
+}
+
+// Tags lists the tags of image's repository. labels are the container's, which
+// may name the version an image on a tag like latest is.
+func (c *Checker) Tags(ctx context.Context, image string, labels map[string]string) (TagList, error) {
+	ref, err := ParseReference(image)
+	if err != nil {
+		return TagList{}, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, tagsTimeout)
+	defer cancel()
+
+	// Docker Hub sends every tag at once unless a page size is asked for.
+	if ref.Registry == defaultRegistry {
+		tags, complete, err := c.registry.tags(ctx, ref, "", nil)
+		return TagList{Tags: tags, Complete: complete}, err
+	}
+
+	// ghcr.io lists the oldest first, so the newer tags are read from the current
+	// one on, and the older ones after that.
+	current := ref.Tag
+	if !strings.ContainsAny(current, "0123456789") {
+		current = labels[VersionLabel]
+	}
+	newer, complete := []string(nil), true
+	if current != "" {
+		// A registry that does not know the tag may refuse. The second half reads
+		// from the start either way.
+		if newer, complete, err = c.registry.tags(ctx, ref, "?n=1000&last="+url.QueryEscape(current), nil); err != nil {
+			newer, complete = nil, true
+		}
+	}
+	seen := make(map[string]bool, len(newer))
+	for _, tag := range newer {
+		seen[tag] = true
+	}
+	older, reached, err := c.registry.tags(ctx, ref, "?n=1000", seen)
+	if err != nil && len(newer) == 0 {
+		return TagList{}, err
+	}
+	return TagList{Tags: append(newer, older...), Complete: complete && reached && err == nil}, nil
+}
+
+// tags reads pages until the last one, or one that holds a tag in seen, and
+// reports whether it got there. Tags in seen are left out.
+func (r *Registry) tags(ctx context.Context, ref Reference, query string, seen map[string]bool) ([]string, bool, error) {
+	tags := []string{}
+	next := "/v2/" + ref.Repository + "/tags/list" + query
+	for page := range maxTagPages {
+		found, link, err := r.tagPage(ctx, ref, ref.scheme()+"://"+ref.host()+next)
+		if err != nil {
+			if page == 0 {
+				return nil, false, err
+			}
+			log.Debug().Err(err).Str("repository", ref.Repository).Int("tags", len(tags)).Msg("image tags: listing cut short")
+			return tags, false, nil
+		}
+		overlaps := false
+		for _, tag := range found {
+			if seen[tag] {
+				overlaps = true
+			} else {
+				tags = append(tags, tag)
+			}
+		}
+		if next = nextPage(link); next == "" || overlaps {
+			return tags, true, nil
+		}
+	}
+	return tags, false, nil
+}
+
+func (r *Registry) tagPage(ctx context.Context, ref Reference, target string) ([]string, string, error) {
+	resp, err := r.send(ctx, ref, http.MethodGet, target, "application/json")
+	if err != nil {
+		return nil, "", err
+	}
+	defer resp.Body.Close()
+	if err := statusError(resp, ref); err != nil {
+		return nil, "", err
+	}
+	var body struct {
+		Tags []string `json:"tags"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxDocumentSize)).Decode(&body); err != nil {
+		return nil, "", fmt.Errorf("invalid tag list for %s: %w", ref.Repository, err)
+	}
+	return body.Tags, resp.Header.Get("Link"), nil
+}
+
+// nextPage is the path and query of a `</v2/...>; rel="next"` header. The host
+// is left out on purpose: the next request carries the login, so it only ever
+// goes to the image's own registry.
+func nextPage(link string) string {
+	target, params, found := strings.Cut(strings.TrimPrefix(strings.TrimSpace(link), "<"), ">")
+	if !found || !strings.Contains(params, "next") {
+		return ""
+	}
+	u, err := url.Parse(target)
+	if err != nil || !strings.HasPrefix(u.Path, "/v2/") {
+		return ""
+	}
+	return u.RequestURI()
+}

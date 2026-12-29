@@ -55,6 +55,12 @@ To stay on a minor version, the publisher has to publish a tag for it. If it onl
 
 Checking is separate from actions. Knowing a container is out of date is useful whether or not Dozzle is allowed to do anything about it, so the notice appears even when `DOZZLE_ENABLE_ACTIONS` is off. Only the `Update` button requires actions.
 
+### Updating to a version {#updating-to-a-version}
+
+**Update to version** in a container's menu moves it to another tag of the same image, newer or older. The popup starts with the current tag and lists the ones in the registry, filtered as you type. Change it, and Dozzle pulls that tag and swaps the container [the same way as any update](#how-an-update-works), putting the old one back if the new one does not stay up. From then on the container follows the new tag. With Dozzle Cloud linked, you can ask its chat for the same thing.
+
+Dozzle does not edit the file the container was created from. Change the tag there too, or the next `docker compose up` goes back to the old one. Swarm services, Kubernetes and Dozzle's own container cannot be moved to another tag this way, and a [remote agent](/guide/agent) has to run a version that supports it.
+
 ### Release notes {#release-notes}
 
 When an update is available, Dozzle links to the image's release notes so you can check for breaking changes first. The link is read from the labels the image already carries: a GitHub repository in `org.opencontainers.image.source` (or the older `org.label-schema.vcs-url`) links to that repository's releases page. Many published images set it, but most official Docker Hub images such as `nginx` and `postgres` do not, and some point at a packaging repository rather than the app.
@@ -253,7 +259,7 @@ Dozzle keeps track in `auto-update-seen.json` in `/data`. Without a volume there
 
 Every update leaves the image it replaced on the host, so Dozzle removes old images after an update, like Watchtower's `--cleanup`. It always runs, for every update: scheduled, from a container's `Update` action, or from the Updates drawer. There is nothing to turn on.
 
-Dozzle keeps the image the container ran until now, so the container can still go back to it, and removes the one before that. An update from 1.4.1 to 1.4.2 removes 1.4.0 and keeps 1.4.1, so each container keeps at most one spare image. Dozzle reads which image to remove from the old container's `dev.dozzle.previous-image` label, so a container's first update removes nothing.
+Dozzle keeps the image the container ran until now, so the container can still go back to it, and removes the one before that. An update from 1.4.1 to 1.4.2 removes 1.4.0 and keeps 1.4.1, so each container keeps at most one spare image. An image that still has its own tag is never removed, so [moving between versions](#updating-to-a-version) leaves the earlier ones on disk. Dozzle reads which image to remove from the old container's `dev.dozzle.previous-image` label, so a container's first update removes nothing.
 
 Cleanup only runs after the update has gone through and the old container is gone. A rolled back update removes nothing. Dozzle only removes an untagged image that no container uses: an image that still has a tag, such as one you pulled or built yourself, is kept, and the removal is not forced, so Docker refuses while any other container, running or stopped, still uses it. A refusal never fails the update.
 

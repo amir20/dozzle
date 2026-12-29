@@ -39,6 +39,11 @@ toolbar:
   restart-now: "즉시 다시 시작"
   update: 업데이트
   update-service: 서비스 업데이트
+  update-to-tag: "특정 버전으로 업데이트"
+  update-tag-label: "버전"
+  update-tag-hint: "compose 파일 등 컨테이너가 정의된 곳의 태그도 변경하세요. 그러지 않으면 다음 배포 때 {image}(으)로 돌아갑니다."
+  update-tag-more: "이 이미지에는 표시된 것보다 더 많은 태그가 있습니다. 원하는 태그를 직접 입력할 수 있습니다."
+  update-pulling-tag: "{tag} 가져오는 중..."
   update-pulling: 최신 이미지 가져오는 중...
   update-recreating: 컨테이너 재생성 중...
   update-verifying: 새 컨테이너가 계속 실행되는지 확인 중...

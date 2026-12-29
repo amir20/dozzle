@@ -39,6 +39,11 @@ toolbar:
   restart-now: "Redémarrer immédiatement"
   update: Mettre à jour
   update-service: Mettre à jour le Service
+  update-to-tag: "Mettre à jour vers une version"
+  update-tag-label: "Version"
+  update-tag-hint: "Modifiez aussi le tag là où le conteneur est défini, par exemple dans son fichier compose. Sinon, le prochain déploiement reviendra à {image}."
+  update-tag-more: "Cette image a plus de tags que ceux affichés. Vous pouvez quand même saisir n'importe quel tag."
+  update-pulling-tag: "Téléchargement de {tag}..."
   update-pulling: Téléchargement de la dernière image...
   update-recreating: Recréation du conteneur...
   update-verifying: Vérification que le nouveau conteneur reste démarré...

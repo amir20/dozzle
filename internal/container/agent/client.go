@@ -655,16 +655,28 @@ func (c *Client) PruneHost(ctx context.Context, opts container.PruneOptions) (co
 	return container.PruneResult{SpaceReclaimed: resp.SpaceReclaimed}, nil
 }
 
-func (c *Client) UpdateContainer(ctx context.Context, containerID string, progressCh chan<- container.UpdateProgress) (bool, error) {
+func (c *Client) UpdateContainer(ctx context.Context, containerID, tag string, progressCh chan<- container.UpdateProgress) (bool, error) {
 	defer close(progressCh)
 
 	streamCtx, detach, cancel := swapStreamContext(ctx)
 	defer cancel()
-	stream, err := c.client.UpdateContainer(streamCtx, &pb.UpdateContainerRequest{ContainerId: containerID})
+	var stream grpc.ServerStreamingClient[pb.UpdateContainerProgress]
+	var err error
+	if tag == "" {
+		stream, err = c.client.UpdateContainer(streamCtx, &pb.UpdateContainerRequest{ContainerId: containerID})
+	} else {
+		stream, err = c.client.UpdateContainerToTag(streamCtx, &pb.UpdateContainerToTagRequest{ContainerId: containerID, Tag: tag})
+	}
 	if err != nil {
 		return false, err
 	}
 	updated, err := receiveUpdateProgress(stream, progressCh, detach)
+	if tag != "" && status.Code(err) == codes.Unimplemented {
+		// Sent as progress too: nothing else tells the UI, since the agent never started.
+		err = fmt.Errorf("agent on host %s is too old to update to a tag; upgrade it", c.hostLabel())
+		progressCh <- container.UpdateProgress{Status: container.UpdateError, Error: err.Error()}
+		return false, err
+	}
 	if status.Code(err) == codes.FailedPrecondition {
 		return updated, container.ErrNotSwarmManager
 	}

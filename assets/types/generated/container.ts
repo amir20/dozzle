@@ -308,11 +308,21 @@ export const HealthTimeoutLabel = "dev.dozzle.update.health-timeout";
  */
 export const PreviousImageLabel = "dev.dozzle.previous-image";
 /**
+ * ImageRefLabel keeps the tag of a container a rollback created from a bare
+ * image id.
+ */
+export const ImageRefLabel = "dev.dozzle.self-update.image";
+/**
  * PreviousRefLabel is that image as repo@sha256:digest, so it can be
  * pulled again by digest once it is gone locally. Absent for an image
  * built locally, which has no registry digest.
  */
 export const PreviousRefLabel = "dev.dozzle.previous-ref";
+/**
+ * PreviousTagLabel is the reference (repo:tag) the container followed before,
+ * when its last update moved it to another tag. A rollback goes back to it.
+ */
+export const PreviousTagLabel = "dev.dozzle.previous-tag";
 /**
  * RolledBackFromLabel is the image a rollback moved the container away
  * from, as repo@sha256:digest (or the image id for an image built
