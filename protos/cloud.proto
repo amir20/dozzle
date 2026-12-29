@@ -870,6 +870,7 @@ message CallToolResponse {
     NotificationResult notification = 12;
     RetroScanResult retro_scan = 13;
     InspectContainersResult inspect_containers = 14;
+    ListImageTagsResult list_image_tags = 15;
   }
 
   // 11 was DeployResult deploy, removed with the native compose deploy feature.
@@ -931,6 +932,16 @@ message ImageUpdate {
   string reason = 4;
   // Unix seconds. A cached answer can be hours old; refresh re-asks.
   int64 checked_at = 5;
+}
+
+// list_image_tags: the tags in the repository of the image a container follows,
+// in no useful order.
+message ListImageTagsResult {
+  // The reference they were listed for, e.g. nginx:1.28-alpine.
+  string image = 1;
+  repeated string tags = 2;
+  // False when the registry has more than were read.
+  bool complete = 3;
 }
 
 message ListContainersResult {

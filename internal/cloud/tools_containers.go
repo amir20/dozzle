@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
+	"github.com/amir20/dozzle/internal/imagecheck"
 	pb "github.com/amir20/dozzle/proto/cloud"
 	"github.com/rs/zerolog/log"
 )
@@ -347,6 +348,8 @@ func inspectResult(c container.Container, hostNames map[string]string) *pb.Inspe
 	}
 }
 
+var errImageChecksOff = errors.New("image update checks are off on this Dozzle instance (--image-check-mode)")
+
 type checkImageUpdatesArgs struct {
 	Name    string `json:"name"`
 	Image   string `json:"image"`
@@ -358,7 +361,7 @@ type checkImageUpdatesArgs struct {
 // not be checked rather than only listing what is outdated.
 func executeCheckImageUpdates(ctx context.Context, argsJSON string, deps ToolDeps) (*pb.CallToolResponse, error) {
 	if !deps.ImageCheckMode.Allows(true) {
-		return nil, fmt.Errorf("image update checks are off on this Dozzle instance (--image-check-mode)")
+		return nil, errImageChecksOff
 	}
 
 	var args checkImageUpdatesArgs
@@ -397,5 +400,36 @@ func executeCheckImageUpdates(ctx context.Context, argsJSON string, deps ToolDep
 	return &pb.CallToolResponse{
 		Success: true,
 		Result:  &pb.CallToolResponse_ListContainers{ListContainers: &pb.ListContainersResult{Containers: result}},
+	}, nil
+}
+
+// executeListImageTags asks the registry from here even for a container on an
+// agent, as the web's listImageTags does.
+func executeListImageTags(ctx context.Context, argsJSON string, deps ToolDeps) (*pb.CallToolResponse, error) {
+	if !deps.ImageCheckMode.Allows(true) {
+		return nil, errImageChecksOff
+	}
+	var args containerActionArgs
+	if err := json.Unmarshal([]byte(argsJSON), &args); err != nil {
+		return nil, fmt.Errorf("failed to parse arguments: %w", err)
+	}
+	hostID, containerID, err := resolveContainerRef(args.ContainerID, args.Host, deps)
+	if err != nil {
+		return nil, err
+	}
+	cs, err := deps.scoped().FindContainer(hostID, containerID)
+	if err != nil {
+		return nil, fmt.Errorf("container not found: %w", err)
+	}
+	image := cs.Container.FollowedImage()
+	found, err := imagecheck.Shared().Tags(ctx, image, cs.Container.Labels)
+	if err != nil {
+		return nil, fmt.Errorf("could not list the tags of %s: %w", image, err)
+	}
+	return &pb.CallToolResponse{
+		Success: true,
+		Result: &pb.CallToolResponse_ListImageTags{ListImageTags: &pb.ListImageTagsResult{
+			Image: image, Tags: found.Tags, Complete: found.Complete,
+		}},
 	}, nil
 }
