@@ -162,7 +162,7 @@
             v-for="choice in firstDestinations"
             :key="choice.type"
             type="button"
-            class="card border-base-content/15 hover:border-base-content/35 hover:bg-base-content/5 cursor-pointer border text-start transition-colors"
+            class="card border-base-content/15 hover:border-base-content/35 hover:bg-base-content/5 border text-start transition-colors"
             :data-testid="`first-destination-${choice.type}`"
             :disabled="isLinking"
             @click="choice.pick"
