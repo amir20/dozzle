@@ -333,6 +333,10 @@ func TestGuessLogLevel(t *testing.T) {
 		{"2026-12-23T07:00:00.000Z\tDPANIC\tmain.go:12\tboom", "fatal"},
 		// MariaDB notes.
 		{"2026-10-12 10:00:00 0 [Note] mariadbd: ready for connections.", "info"},
+		// MySQL 8 writes startup and shutdown at its own level. [System] can name a component too.
+		{"2026-12-28T10:00:02.123456Z 0 [System] [MY-010931] [Server] /usr/sbin/mysqld: ready for connections. Version: '8.4.7'  socket: '/var/run/mysqld/mysqld.sock'  port: 3306  MySQL Community Server - GPL.", "info"},
+		{"[ERROR] [System] disk is full", "error"},
+		{"The system is ready", "unknown"},
 		// nginx: emerg and alert are its two worst levels.
 		{"nginx: [emerg] host not found in upstream \"app\" in /etc/nginx/conf.d/default.conf:3", "fatal"},
 		{"2026/12/23 06:00:00 [emerg] 1#1: bind() to 0.0.0.0:80 failed (98: Address already in use)", "fatal"},
