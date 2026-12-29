@@ -432,7 +432,10 @@ const skeletonRows = computed(() => Math.min(perPage.value, 5));
 const totalPages = computed(() => Math.ceil(sortedContainers.value.length / perPage.value));
 const isPaginated = computed(() => totalPages.value > 1);
 const currentPage = ref(1);
-watch(perPage, () => (currentPage.value = 1));
+watch([perPage, selectedHost], () => (currentPage.value = 1));
+watch(totalPages, (pages) => {
+  if (currentPage.value > pages) currentPage.value = Math.max(1, pages);
+});
 const paginated = computed(() => {
   const start = (currentPage.value - 1) * perPage.value;
   const end = start + perPage.value;
