@@ -40,6 +40,10 @@ func executeListHosts(deps ToolDeps) (*pb.CallToolResponse, error) {
 			Type:          h.Type,
 			Available:     h.Available,
 		}
+		// A host that is down still carries the last numbers read from it.
+		if h.Available {
+			result[i].DiskTotal, result[i].DiskFree = h.DiskTotal, h.DiskFree
+		}
 	}
 	return &pb.CallToolResponse{
 		Success: true,

@@ -405,8 +405,9 @@ func TestExecuteTool_ListRunningContainers_PartialHostError(t *testing.T) {
 func TestExecuteTool_ListHosts(t *testing.T) {
 	mockHost := &MockHostService{}
 	mockHost.On("Hosts").Return([]container.Host{
-		{ID: "host1", Name: "server-1", NCPU: 4, MemTotal: 8589934592, DockerVersion: "24.0.7", Available: true},
-		{ID: "host2", Name: "server-2", NCPU: 8, MemTotal: 17179869184, DockerVersion: "25.0.1", Available: false},
+		{ID: "host1", Name: "server-1", NCPU: 4, MemTotal: 8589934592, DockerVersion: "24.0.7", Available: true, DiskTotal: 1000, DiskFree: 400},
+		{ID: "host2", Name: "server-2", NCPU: 8, MemTotal: 17179869184, DockerVersion: "25.0.1", Available: false, DiskTotal: 2000, DiskFree: 100},
+		{ID: "host3", Name: "old-agent", Available: true},
 	})
 
 	resp := ExecuteTool(context.Background(), "list_hosts", "", ToolDeps{HostService: mockHost})
@@ -414,11 +415,18 @@ func TestExecuteTool_ListHosts(t *testing.T) {
 
 	result := resp.GetListHosts()
 	assert.NotNil(t, result)
-	assert.Len(t, result.Hosts, 2)
+	assert.Len(t, result.Hosts, 3)
 	assert.Equal(t, "host1", result.Hosts[0].Id)
 	assert.Equal(t, "server-1", result.Hosts[0].Name)
 	assert.Equal(t, true, result.Hosts[0].Available)
 	assert.Equal(t, false, result.Hosts[1].Available)
+
+	assert.Equal(t, uint64(1000), result.Hosts[0].DiskTotal)
+	assert.Equal(t, uint64(400), result.Hosts[0].DiskFree)
+	assert.Zero(t, result.Hosts[1].DiskTotal, "a host that is down must not send its last known disk")
+	assert.Zero(t, result.Hosts[1].DiskFree)
+	assert.Zero(t, result.Hosts[2].DiskTotal, "disk not known")
+	assert.Zero(t, result.Hosts[2].DiskFree)
 }
 
 func TestExecuteTool_UnknownTool(t *testing.T) {

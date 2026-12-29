@@ -4878,6 +4878,12 @@ type HostInfo struct {
 	AgentVersion  string                 `protobuf:"bytes,6,opt,name=agent_version,json=agentVersion,proto3" json:"agent_version,omitempty"`
 	Type          string                 `protobuf:"bytes,7,opt,name=type,proto3" json:"type,omitempty"`
 	Available     bool                   `protobuf:"varint,8,opt,name=available,proto3" json:"available,omitempty"`
+	// The disk the engine keeps its data on, in bytes; on Podman it can be the disk
+	// behind /data instead. disk_total is 0 when it isn't known: the host is down,
+	// its agent is too old, its engine is reached over tcp or ssh, or it is a
+	// Kubernetes node or a Windows host.
+	DiskTotal     uint64 `protobuf:"varint,9,opt,name=disk_total,json=diskTotal,proto3" json:"disk_total,omitempty"`
+	DiskFree      uint64 `protobuf:"varint,10,opt,name=disk_free,json=diskFree,proto3" json:"disk_free,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4966,6 +4972,20 @@ func (x *HostInfo) GetAvailable() bool {
 		return x.Available
 	}
 	return false
+}
+
+func (x *HostInfo) GetDiskTotal() uint64 {
+	if x != nil {
+		return x.DiskTotal
+	}
+	return 0
+}
+
+func (x *HostInfo) GetDiskFree() uint64 {
+	if x != nil {
+		return x.DiskFree
+	}
+	return 0
 }
 
 type ListHostsResult struct {
@@ -8165,7 +8185,7 @@ const file_cloud_proto_rawDesc = "" +
 	"\x12inspect_containers\x18\x0e \x01(\v2\x1e.cloud.InspectContainersResultH\x00R\x11inspectContainersB\b\n" +
 	"\x06resultJ\x04\b\v\x10\fR\x06deploy\"A\n" +
 	"\x13CancelStreamRequest\x12*\n" +
-	"\x11stream_request_id\x18\x01 \x01(\tR\x0fstreamRequestId\"\xde\x01\n" +
+	"\x11stream_request_id\x18\x01 \x01(\tR\x0fstreamRequestId\"\x9a\x02\n" +
 	"\bHostInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x13\n" +
@@ -8174,7 +8194,11 @@ const file_cloud_proto_rawDesc = "" +
 	"\x0edocker_version\x18\x05 \x01(\tR\rdockerVersion\x12#\n" +
 	"\ragent_version\x18\x06 \x01(\tR\fagentVersion\x12\x12\n" +
 	"\x04type\x18\a \x01(\tR\x04type\x12\x1c\n" +
-	"\tavailable\x18\b \x01(\bR\tavailable\"8\n" +
+	"\tavailable\x18\b \x01(\bR\tavailable\x12\x1d\n" +
+	"\n" +
+	"disk_total\x18\t \x01(\x04R\tdiskTotal\x12\x1b\n" +
+	"\tdisk_free\x18\n" +
+	" \x01(\x04R\bdiskFree\"8\n" +
 	"\x0fListHostsResult\x12%\n" +
 	"\x05hosts\x18\x01 \x03(\v2\x0f.cloud.HostInfoR\x05hosts\"\xee\x02\n" +
 	"\rContainerInfo\x12\x0e\n" +
