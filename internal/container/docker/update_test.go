@@ -35,6 +35,8 @@ type updateClient struct {
 	engine *swaptest.Fake
 
 	pullBody string
+	// pulled is every reference pulled.
+	pulled []string
 	// images are shared with engine, which the image cleanup runs against.
 	images     map[string]image.InspectResponse
 	dependents []string
@@ -47,7 +49,8 @@ func (u *updateClient) ContainerInspect(ctx context.Context, id string) (docker_
 	return result.Container, err
 }
 
-func (u *updateClient) ImagePull(context.Context, string) (io.ReadCloser, error) {
+func (u *updateClient) ImagePull(_ context.Context, ref string) (io.ReadCloser, error) {
+	u.pulled = append(u.pulled, ref)
 	return io.NopCloser(strings.NewReader(u.pullBody)), nil
 }
 
@@ -125,10 +128,12 @@ type updateRun struct {
 	err      error
 }
 
-func runUpdate(cli *updateClient) updateRun {
+func runUpdate(cli *updateClient) updateRun { return runUpdateToTag(cli, "") }
+
+func runUpdateToTag(cli *updateClient, tag string) updateRun {
 	svc := &Service{client: cli}
 	ch := make(chan container.UpdateProgress, 100)
-	updated, err := svc.UpdateContainer(context.Background(), container.Container{ID: appID, Name: "app"}, ch)
+	updated, err := svc.UpdateContainer(context.Background(), container.Container{ID: appID, Name: "app"}, tag, ch)
 	run := updateRun{updated: updated, err: err}
 	for p := range ch {
 		if len(run.statuses) == 0 || run.statuses[len(run.statuses)-1] != p.Status {
@@ -225,6 +230,86 @@ func TestUpdateContainerRejoinsDependentsAfterCommit(t *testing.T) {
 	assert.Equal(t, []string{"create dep container:new-app", "stop dep-id", "remove dep-id", "start new-dep"}, cli.calls)
 }
 
+func TestUpdateContainerToTag(t *testing.T) {
+	cli := newUpdateClient(t, appInspect(nil))
+	run := runUpdateToTag(cli, "1.27")
+
+	require.NoError(t, run.err)
+	assert.True(t, run.updated)
+	assert.Equal(t, []string{"nginx:1.27"}, cli.pulled)
+	assert.Equal(t, "nginx:1.27", cli.engine.Created[0].Config.Image, "the replacement follows the new tag")
+	assert.Equal(t, oldImageID, cli.engine.Created[0].Config.Labels[container.PreviousImageLabel], "it can be rolled back")
+}
+
+// Pinning latest to the version it already is has to change the tag it follows.
+func TestUpdateContainerToTagOfTheSameImage(t *testing.T) {
+	old := appInspect(nil)
+	old.Image = newImageID
+	cli := newUpdateClient(t, old)
+
+	assert.Equal(t, []string{"pulling", "up-to-date"}, runUpdateToTag(cli, "latest").statuses, "the tag it already follows")
+	assert.Empty(t, cli.engine.Created)
+
+	run := runUpdateToTag(cli, "1.27")
+	require.NoError(t, run.err)
+	assert.Equal(t, "nginx:1.27", cli.engine.Created[0].Config.Image)
+}
+
+// A rolled back container runs from an image id and keeps its tag in a label.
+func TestUpdateContainerToTagAfterRollback(t *testing.T) {
+	old := appInspect(map[string]string{swap.ImageRefLabel: "nginx:1.28"})
+	old.Config.Image = oldImageID
+	cli := newUpdateClient(t, old)
+	run := runUpdateToTag(cli, "1.27")
+
+	require.NoError(t, run.err)
+	assert.Equal(t, "nginx:1.27", cli.engine.Created[0].Config.Image)
+	assert.NotContains(t, cli.engine.Created[0].Config.Labels, swap.ImageRefLabel)
+}
+
+// A --rm container is recreated on a rollback, and must keep following its own tag.
+func TestUpdateContainerToTagRollbackKeepsTheOldTag(t *testing.T) {
+	old := appInspect(nil)
+	old.HostConfig.AutoRemove = true
+	cli := newUpdateClient(t, old)
+	cli.engine.StartErrFor = "new1"
+	run := runUpdateToTag(cli, "1.27")
+
+	require.ErrorContains(t, run.err, "rolled back")
+	require.Len(t, cli.engine.Created, 2)
+	restored := cli.engine.Created[1].Config
+	assert.Equal(t, oldImageID, restored.Image)
+	assert.Equal(t, "nginx:latest", restored.Labels[swap.ImageRefLabel])
+}
+
+func TestUpdateContainerToTagRefused(t *testing.T) {
+	tests := map[string]struct {
+		tag   string
+		setup func(*docker_types.InspectResponse)
+		want  error
+	}{
+		"swarm":    {"1.27", func(i *docker_types.InspectResponse) { i.Config.Labels[container.SwarmServiceNameLabel] = "web" }, container.ErrTagUnsupported},
+		"dozzle":   {"v11", func(i *docker_types.InspectResponse) { i.Config.Image = "amir20/dozzle:latest" }, container.ErrTagUnsupported},
+		"image id": {"1.27", func(i *docker_types.InspectResponse) { i.Config.Image = oldImageID }, container.ErrTagUnsupported},
+		"bad tag":  {"1.27@sha256:abc", func(*docker_types.InspectResponse) {}, nil},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			old := appInspect(map[string]string{})
+			tt.setup(&old)
+			cli := newUpdateClient(t, old)
+			run := runUpdateToTag(cli, tt.tag)
+			require.Error(t, run.err)
+			if tt.want != nil {
+				require.ErrorIs(t, run.err, tt.want)
+			}
+			assert.Equal(t, []string{"error"}, run.statuses)
+			assert.Empty(t, cli.pulled)
+			assert.Empty(t, cli.engine.Calls)
+		})
+	}
+}
+
 // A stopped container is refused before anything is pulled, whoever asked.
 func TestUpdateContainerRefusesStoppedContainer(t *testing.T) {
 	old := appInspect(nil)
@@ -285,7 +370,7 @@ func TestUpdateRecordedAfterRequestCancelled(t *testing.T) {
 		}
 	}()
 
-	updated, err := cs.Update(ctx, container.UpdateSourceDozzle, progressCh)
+	updated, err := cs.Update(ctx, container.UpdateSourceDozzle, "", progressCh)
 	require.NoError(t, err)
 	assert.True(t, updated)
 
@@ -389,7 +474,7 @@ func TestUpdateContainerRunsOnceAtATime(t *testing.T) {
 	svc := &Service{client: hook}
 	hook.during = func() {
 		svc := &Service{client: hook} // what a request from a peer reaches
-		_, err := svc.UpdateContainer(t.Context(), c, make(chan container.UpdateProgress, 10))
+		_, err := svc.UpdateContainer(t.Context(), c, "", make(chan container.UpdateProgress, 10))
 		assert.ErrorIs(t, err, errSwapping)
 		assert.ErrorIs(t, svc.RollbackContainer(t.Context(), c, container.RollbackOptions{}, make(chan container.UpdateProgress, 10)), errSwapping)
 	}
@@ -399,12 +484,12 @@ func TestUpdateContainerRunsOnceAtATime(t *testing.T) {
 		err := svc.RollbackContainer(t.Context(), container.Container{ID: id, Name: "app"}, container.RollbackOptions{}, make(chan container.UpdateProgress, 10))
 		assert.ErrorIs(t, err, errSwapping, "the replacement is still being checked")
 	}
-	updated, err := svc.UpdateContainer(t.Context(), c, make(chan container.UpdateProgress, 100))
+	updated, err := svc.UpdateContainer(t.Context(), c, "", make(chan container.UpdateProgress, 100))
 	require.NoError(t, err)
 	assert.True(t, updated)
 	assert.Equal(t, 1, replacements)
 
 	hook.during = func() {}
-	_, err = svc.UpdateContainer(t.Context(), c, make(chan container.UpdateProgress, 100))
+	_, err = svc.UpdateContainer(t.Context(), c, "", make(chan container.UpdateProgress, 100))
 	assert.NotErrorIs(t, err, errSwapping, "the next one can start once it is done")
 }

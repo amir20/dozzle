@@ -39,6 +39,11 @@ toolbar:
   restart-now: "Mulai ulang segera"
   update: Perbarui
   update-service: Perbarui Layanan
+  update-to-tag: "Perbarui ke versi"
+  update-tag-label: "Versi"
+  update-tag-hint: "Ubah juga tag di tempat kontainer didefinisikan, seperti berkas compose. Jika tidak, deploy berikutnya akan kembali ke {image}."
+  update-tag-more: "Image ini memiliki lebih banyak tag daripada yang ditampilkan. Anda tetap bisa mengetik tag apa pun."
+  update-pulling-tag: "Mengunduh {tag}..."
   update-pulling: Mengunduh image terbaru...
   update-recreating: Membuat ulang kontainer...
   update-verifying: Memeriksa kontainer baru tetap berjalan...

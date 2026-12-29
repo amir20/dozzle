@@ -310,7 +310,7 @@ func (u *bulkUpdater) runItem(item *bulkUpdateItem, source string) {
 	progressCh := make(chan container.UpdateProgress, 50)
 	errCh := make(chan error, 1)
 	go func() {
-		_, err := item.service.Update(ctx, source, progressCh)
+		_, err := item.service.Update(ctx, source, "", progressCh)
 		errCh <- err
 	}()
 

@@ -283,7 +283,7 @@ func (d *Service) CheckImageUpdate(ctx context.Context, c container.Container, f
 	return d.checker.WithVersions(ctx, result, inspect.Config.Labels), nil
 }
 
-func (d *Service) UpdateContainer(ctx context.Context, c container.Container, progressCh chan<- container.UpdateProgress) (bool, error) {
+func (d *Service) UpdateContainer(ctx context.Context, c container.Container, tag string, progressCh chan<- container.UpdateProgress) (bool, error) {
 	defer close(progressCh)
 
 	// Every send is unguarded, so the final done or rolled-back, which carries
@@ -323,7 +323,21 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, pr
 		return fail(container.ErrNotRunning)
 	}
 
-	imageName := swap.ImageRef(inspectResp.Config)
+	currentRef := swap.ImageRef(inspectResp.Config)
+	imageName := currentRef
+	if tag != "" {
+		switch {
+		case c.Labels[container.SwarmServiceNameLabel] != "" || inspectResp.Config.Labels[container.SwarmServiceNameLabel] != "":
+			return fail(fmt.Errorf("%w for swarm services", container.ErrTagUnsupported))
+		case isSelf(c.ID) || mayBeSelf(inspectResp):
+			return fail(fmt.Errorf("%w for Dozzle's own container", container.ErrTagUnsupported))
+		case swap.IsImageID(currentRef):
+			return fail(fmt.Errorf("%w for a container created from an image id", container.ErrTagUnsupported))
+		}
+		if imageName, err = imagecheck.WithTag(currentRef, tag); err != nil {
+			return fail(err)
+		}
+	}
 
 	// 2. Pull image with progress
 	pull := func() (io.ReadCloser, error) { return d.client.ImagePull(ctx, imageName) }
@@ -342,7 +356,9 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, pr
 		log.Warn().Err(err).Str("image", imageName).Msg("unable to resolve pulled image, falling back to recreate")
 		updated = true
 	} else {
-		updated = newImageID != inspectResp.Image
+		// Another tag of the same image still swaps, so the container follows
+		// the tag that was asked for.
+		updated = newImageID != inspectResp.Image || (tag != "" && imageName != currentRef)
 	}
 
 	if !updated {
@@ -393,6 +409,7 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, pr
 
 	result, rejoinErr, err := d.swapAndRejoin(ctx, inspectResp, swap.Options{
 		OldImage: oldImage,
+		Ref:      imageName,
 		Labels:   swap.PreviousLabels(inspectResp, oldImage, imageName),
 	}, progress)
 	ctx = context.WithoutCancel(ctx)

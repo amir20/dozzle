@@ -338,6 +338,7 @@ func createRouter(h *handler) *chi.Mux {
 				if h.config.ImageCheckMode != imagecheck.ModeOff {
 					r.Get("/hosts/{host}/containers/{id}/image/check", h.checkImageUpdate)
 					r.Get("/image/check", h.checkAllImageUpdates)
+					r.Get("/hosts/{host}/containers/{id}/image/tags", h.listImageTags)
 					// Dozzle's own image, which the container route cannot answer
 					// for: label filters may well hide Dozzle from itself. Not
 					// behind actions, for the same reason as above.

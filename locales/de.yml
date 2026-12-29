@@ -39,6 +39,11 @@ toolbar:
   restart-now: "Sofort neustarten"
   update: Aktualisieren
   update-service: Service Aktualisieren
+  update-to-tag: "Auf Version aktualisieren"
+  update-tag-label: "Version"
+  update-tag-hint: "Ändere den Tag auch dort, wo der Container definiert ist, etwa in der Compose-Datei. Sonst kehrt das nächste Deployment zu {image} zurück."
+  update-tag-more: "Dieses Image hat mehr Tags als hier aufgeführt. Du kannst trotzdem jedes Tag eingeben."
+  update-pulling-tag: "{tag} wird heruntergeladen..."
   update-pulling: Neuestes Image wird geladen...
   update-recreating: Container wird neu erstellt...
   update-verifying: Prüfe, ob der neue Container läuft...

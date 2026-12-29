@@ -1,7 +1,7 @@
 ---
 title: Container-Updates
 description: Wie Dozzle Docker-Container auf neuere Images prüft und sie von Hand oder nach Zeitplan aktualisiert, mit automatischem Zurückrollen und Aufräumen alter Images.
-sourceHash: 9243c7b55ed1
+sourceHash: 5bc4c5b6cb43
 ---
 
 # Container-Updates
@@ -55,6 +55,12 @@ Dozzle folgt immer nur genau dem Tag in der Image-Referenz des Containers, so wi
 Um auf einer Minor-Version zu bleiben, muss der Herausgeber dafür ein Tag veröffentlichen. Veröffentlicht er nur vollständige Versionen, pinne eine davon und ändere sie selbst, wenn du weiterziehen willst. Ein Tag kann außerdem an Ort und Stelle neu gebaut werden, oft wegen eines gepatchten Basis-Images. Ein Update kann also dieselbe Versionsnummer tragen, die der Container schon hatte.
 
 Die Prüfung ist unabhängig von den Aktionen. Zu wissen, dass ein Container veraltet ist, ist nützlich, egal ob Dozzle etwas dagegen unternehmen darf oder nicht, der Hinweis erscheint also auch, wenn `DOZZLE_ENABLE_ACTIONS` aus ist. Nur die Schaltfläche `Update` setzt Aktionen voraus.
+
+### Auf eine Version aktualisieren {#updating-to-a-version}
+
+**Auf Version aktualisieren** im Menü eines Containers wechselt ihn auf ein anderes Tag desselben Images, neuer oder älter. Im Dialog steht zunächst das aktuelle Tag, darunter die Tags aus der Registry, die sich beim Tippen filtern. Nach der Änderung lädt Dozzle dieses Tag und tauscht den Container [wie bei jedem Update](#how-an-update-works) aus. Bleibt der neue nicht am Laufen, kommt der alte zurück. Ab dann folgt der Container dem neuen Tag. Ist Dozzle Cloud verknüpft, kannst du dasselbe auch dort im Chat anfragen.
+
+Dozzle ändert die Datei nicht, aus der der Container erstellt wurde. Ändere das Tag auch dort, sonst kehrt das nächste `docker compose up` zum alten zurück. Swarm-Services, Kubernetes und Dozzles eigener Container lassen sich so nicht auf ein anderes Tag umstellen, und ein [entfernter Agent](/de/guide/agent) braucht eine Version, die das unterstützt.
 
 ### Release Notes {#release-notes}
 

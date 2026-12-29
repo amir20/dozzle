@@ -39,6 +39,11 @@ toolbar:
   restart-now: "すぐに再起動"
   update: 更新
   update-service: サービスを更新
+  update-to-tag: "バージョンを指定して更新"
+  update-tag-label: "バージョン"
+  update-tag-hint: "compose ファイルなど、コンテナを定義している場所のタグも変更してください。変更しないと、次回のデプロイで {image} に戻ります。"
+  update-tag-more: "このイメージには、表示されているより多くのタグがあります。任意のタグを入力できます。"
+  update-pulling-tag: "{tag} を取得しています..."
   update-pulling: 最新のイメージを取得しています...
   update-recreating: コンテナを再作成しています...
   update-verifying: 新しいコンテナが動き続けるか確認しています...

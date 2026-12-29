@@ -76,7 +76,7 @@ func (c *recordingActions) ContainerAction(_ context.Context, ct container.Conta
 	return nil
 }
 
-func (c *recordingActions) UpdateContainer(_ context.Context, ct container.Container, progressCh chan<- container.UpdateProgress) (bool, error) {
+func (c *recordingActions) UpdateContainer(_ context.Context, ct container.Container, _ string, progressCh chan<- container.UpdateProgress) (bool, error) {
 	close(progressCh)
 	c.record("update " + ct.Name)
 	return true, nil

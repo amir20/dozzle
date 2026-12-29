@@ -1,7 +1,7 @@
 ---
 title: Actualizaciones de contenedores
 description: Cómo Dozzle comprueba si tus contenedores de Docker tienen imágenes más nuevas y los actualiza a mano o según una programación, con reversión automática y limpieza de imágenes antiguas.
-sourceHash: 9243c7b55ed1
+sourceHash: 5bc4c5b6cb43
 ---
 
 # Actualizaciones de contenedores
@@ -55,6 +55,12 @@ Dozzle solo sigue el tag exacto de la referencia de imagen del contenedor, igual
 Para quedarte en una versión menor, quien publica la imagen tiene que publicar un tag para ella. Si solo publica versiones completas, fija una y cámbiala tú cuando quieras avanzar. Un tag también puede reconstruirse en el sitio, a menudo por una imagen base con parches, así que una actualización puede traer el mismo número de versión que ya tenía.
 
 La comprobación es independiente de las acciones. Saber que un contenedor está desactualizado es útil tanto si Dozzle puede hacer algo al respecto como si no, así que el aviso aparece incluso con `DOZZLE_ENABLE_ACTIONS` desactivado. Solo el botón `Update` necesita las acciones.
+
+### Actualizar a una versión {#updating-to-a-version}
+
+**Actualizar a una versión**, en el menú de un contenedor, lo pasa a otro tag de la misma imagen, más nuevo o más antiguo. La ventana empieza con el tag actual y muestra los del registro, que se filtran mientras escribes. Al cambiarlo, Dozzle descarga ese tag y sustituye el contenedor [igual que en cualquier actualización](#how-an-update-works), y recupera el anterior si el nuevo no se mantiene en marcha. A partir de ahí el contenedor sigue el tag nuevo. Con Dozzle Cloud vinculado, también puedes pedirlo en su chat.
+
+Dozzle no edita el archivo con el que se creó el contenedor. Cambia el tag también ahí, o el próximo `docker compose up` volverá al anterior. Los servicios de Swarm, Kubernetes y el propio contenedor de Dozzle no se pueden pasar a otro tag de esta forma, y un [agente remoto](/es/guide/agent) tiene que ejecutar una versión que lo admita.
 
 ### Notas de la versión {#release-notes}
 

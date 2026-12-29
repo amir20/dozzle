@@ -11,7 +11,7 @@ import (
 // workerClient is a swarm worker: it pulls, then has no say over the service.
 type workerClient struct{ ClientService }
 
-func (workerClient) UpdateContainer(_ context.Context, _ Container, ch chan<- UpdateProgress) (bool, error) {
+func (workerClient) UpdateContainer(_ context.Context, _ Container, _ string, ch chan<- UpdateProgress) (bool, error) {
 	defer close(ch)
 	ch <- UpdateProgress{Status: UpdatePulling}
 	ch <- UpdateProgress{Status: UpdateRecreating}
@@ -37,7 +37,7 @@ func TestContainerServiceUpdatesAWorkersTaskOnAManager(t *testing.T) {
 		cs := NewContainerService(workerClient{}, Container{Labels: map[string]string{SwarmServiceIDLabel: "svc1"}})
 		cs.Services = services
 		ch := make(chan UpdateProgress, 10)
-		updated, err = cs.Update(t.Context(), UpdateSourceDozzle, ch)
+		updated, err = cs.Update(t.Context(), UpdateSourceDozzle, "", ch)
 		for p := range ch {
 			statuses = append(statuses, p.Status)
 		}

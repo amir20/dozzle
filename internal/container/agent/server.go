@@ -48,7 +48,7 @@ type ClientService interface {
 	ListContainers(ctx context.Context, filter container.ContainerLabels) ([]container.Container, error)
 	Host(ctx context.Context) (container.Host, error)
 	ContainerAction(ctx context.Context, container container.Container, action container.ContainerAction) error
-	UpdateContainer(ctx context.Context, container container.Container, progressCh chan<- container.UpdateProgress) (bool, error)
+	UpdateContainer(ctx context.Context, container container.Container, tag string, progressCh chan<- container.UpdateProgress) (bool, error)
 	RollbackContainer(ctx context.Context, container container.Container, opts container.RollbackOptions, progressCh chan<- container.UpdateProgress) error
 	CheckImageUpdate(ctx context.Context, container container.Container, force bool) (imagecheck.Result, error)
 	LogsBetweenDates(ctx context.Context, container container.Container, from time.Time, to time.Time, stdTypes container.StdType) (<-chan *container.LogEvent, error)
@@ -556,12 +556,24 @@ func (s *server) ContainerAction(ctx context.Context, in *pb.ContainerActionRequ
 	return &pb.ContainerActionResponse{}, nil
 }
 
-func (s *server) UpdateContainer(req *pb.UpdateContainerRequest, out pb.AgentService_UpdateContainerServer) (err error) {
-	defer func() { audit(out.Context(), "update", req.ContainerId, err) }()
+func (s *server) UpdateContainer(req *pb.UpdateContainerRequest, out pb.AgentService_UpdateContainerServer) error {
+	return s.updateContainer(req.ContainerId, "", out)
+}
+
+func (s *server) UpdateContainerToTag(req *pb.UpdateContainerToTagRequest, out pb.AgentService_UpdateContainerToTagServer) error {
+	// Without a tag this would be an ordinary update nobody asked for.
+	if req.Tag == "" {
+		return status.Error(codes.InvalidArgument, "tag is required")
+	}
+	return s.updateContainer(req.ContainerId, req.Tag, out)
+}
+
+func (s *server) updateContainer(id, tag string, out grpc.ServerStreamingServer[pb.UpdateContainerProgress]) (err error) {
+	defer func() { audit(out.Context(), "update", id, err) }()
 	if s.restrictions.DisableActions {
 		return errActionsDisabled
 	}
-	c, err := s.service.FindContainer(out.Context(), req.ContainerId, container.ContainerLabels{})
+	c, err := s.service.FindContainer(out.Context(), id, container.ContainerLabels{})
 	if err != nil {
 		return status.Error(codes.NotFound, err.Error())
 	}
@@ -570,7 +582,7 @@ func (s *server) UpdateContainer(req *pb.UpdateContainerRequest, out pb.AgentSer
 	errCh := make(chan error, 1)
 
 	go func() {
-		_, err := s.service.UpdateContainer(out.Context(), c, progressCh)
+		_, err := s.service.UpdateContainer(out.Context(), c, tag, progressCh)
 		errCh <- err
 	}()
 

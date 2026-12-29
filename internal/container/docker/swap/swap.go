@@ -92,6 +92,10 @@ type Options struct {
 	// reference itself is kept in ImageRefLabel, so the replacement still
 	// follows its tag for update checks and the next update.
 	Image string
+	// Ref, when set, is the reference the replacement is created from and
+	// follows, instead of the old container's. The old container, put back or
+	// recreated, keeps its own.
+	Ref string
 	// Labels are set on the replacement only. An empty value removes the label.
 	Labels map[string]string
 	// OnVerifying is called once the replacement has started, before it is
@@ -231,6 +235,9 @@ func (s *swap) forward(ctx context.Context) error {
 
 	s.logger.Info().Msg(s.prefix + ": creating replacement")
 	spec, extra := s.spec(s.opts.OldImage, s.opts.Image, s.opts.Labels)
+	if s.opts.Ref != "" {
+		spec.Config.Image = s.opts.Ref
+	}
 	created, err := s.cli.ContainerCreate(ctx, spec)
 	if err != nil {
 		return fmt.Errorf("create replacement: %w", err)

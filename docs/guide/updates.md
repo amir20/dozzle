@@ -55,6 +55,12 @@ To stay on a minor version, the publisher has to publish a tag for it. If it onl
 
 Checking is separate from actions. Knowing a container is out of date is useful whether or not Dozzle is allowed to do anything about it, so the notice appears even when `DOZZLE_ENABLE_ACTIONS` is off. Only the `Update` button requires actions.
 
+### Updating to a version {#updating-to-a-version}
+
+**Update to version** in a container's menu moves it to another tag of the same image, newer or older. The popup starts with the current tag and lists the ones in the registry, filtered as you type. Change it, and Dozzle pulls that tag and swaps the container [the same way as any update](#how-an-update-works), putting the old one back if the new one does not stay up. From then on the container follows the new tag. With Dozzle Cloud linked, you can ask its chat for the same thing.
+
+Dozzle does not edit the file the container was created from. Change the tag there too, or the next `docker compose up` goes back to the old one. Swarm services, Kubernetes and Dozzle's own container cannot be moved to another tag this way, and a [remote agent](/guide/agent) has to run a version that supports it.
+
 ### Release notes {#release-notes}
 
 When an update is available, Dozzle links to the image's release notes so you can check for breaking changes first. The link is read from the labels the image already carries: a GitHub repository in `org.opencontainers.image.source` (or the older `org.label-schema.vcs-url`) links to that repository's releases page. Many published images set it, but most official Docker Hub images such as `nginx` and `postgres` do not, and some point at a packaging repository rather than the app.

@@ -13,6 +13,8 @@ export interface ContainerUpdate {
   newId: string;
   /** repo:tag. An update keeps the ref and moves what it resolves to. */
   imageRef?: string;
+  /** The ref before, when the update moved to another tag. */
+  fromRef?: string;
   /** repo@sha256:... from Dozzle, bare sha256:... from Dozzle Cloud. */
   fromDigest?: string;
   toDigest?: string;
@@ -68,25 +70,25 @@ export function shortDigest(digest: string | undefined): string {
 }
 
 /**
- * How an update's two images read. The tag does not move (latest → latest), so
+ * How an update's two images read. The tag rarely moves (latest → latest), so
  * each side is the tag with its digest: "latest (aaaaaaaaaaaa)". The same rule
  * Dozzle Cloud's messages use, so the marker and the alert name the images alike.
  */
 export function updateLabels(
-  update: Pick<ContainerUpdate, "imageRef" | "fromDigest" | "toDigest" | "fromImageId" | "toImageId"> &
+  update: Pick<ContainerUpdate, "imageRef" | "fromRef" | "fromDigest" | "toDigest" | "fromImageId" | "toImageId"> &
     Partial<Pick<ContainerUpdate, "source">>,
 ): {
   from: string;
   to: string;
 } {
   const tag = imageTag(update.imageRef);
-  const label = (digest: string) => (tag && digest ? `${tag} (${digest})` : tag || digest);
+  const label = (digest: string, tag: string) => (tag && digest ? `${tag} (${digest})` : tag || digest);
   // Read from the container's start: Dozzle Cloud knows the image it started on,
   // and nothing of what ran before it.
   if (update.source === "external") return { from: "", to: tag };
   return {
-    from: label(shortDigest(update.fromDigest || update.fromImageId)),
-    to: label(shortDigest(update.toDigest || update.toImageId)),
+    from: label(shortDigest(update.fromDigest || update.fromImageId), imageTag(update.fromRef || update.imageRef)),
+    to: label(shortDigest(update.toDigest || update.toImageId), tag),
   };
 }
 

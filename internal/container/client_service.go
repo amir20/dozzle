@@ -67,7 +67,10 @@ type ClientService interface {
 	ListContainers(ctx context.Context, filter ContainerLabels) ([]Container, error)
 	Host(ctx context.Context) (Host, error)
 	ContainerAction(ctx context.Context, container Container, action ContainerAction) error
-	UpdateContainer(ctx context.Context, container Container, progressCh chan<- UpdateProgress) (bool, error)
+	// UpdateContainer pulls the container's image and, when it changed, swaps
+	// the container for one on it. tag moves it to another tag of the same
+	// image; empty keeps the one it follows.
+	UpdateContainer(ctx context.Context, container Container, tag string, progressCh chan<- UpdateProgress) (bool, error)
 	// RollbackContainer swaps the container back to the image it ran before
 	// its last update, reporting progress like UpdateContainer and closing
 	// progressCh when it returns.

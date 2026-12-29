@@ -127,8 +127,13 @@ export const useContainerActions = (container: Ref<Container>) => {
   // `self` is Dozzle's own container. "done" there means a helper container was
   // launched to replace it, so the page waits for the new one to answer instead
   // of reporting success while the old process is about to go away.
-  async function update({ self = false }: { self?: boolean } = {}) {
-    const updateUrl = `/api/hosts/${container.value.host}/containers/${container.value.id}/actions/update`;
+  // `tag` moves the container to another tag of its image.
+  async function update({
+    self = false,
+    tag,
+    target = container.value,
+  }: { self?: boolean; tag?: string; target?: Container } = {}) {
+    const updateUrl = `/api/hosts/${target.host}/containers/${target.id}/actions/update`;
     const toastId = "container-update";
     const pullProgress = createPullProgress();
     let restarting = false;
@@ -139,7 +144,7 @@ export const useContainerActions = (container: Ref<Container>) => {
       {
         id: toastId,
         title: t("toolbar.update"),
-        message: t("toolbar.update-pulling"),
+        message: tag ? t("toolbar.update-pulling-tag", { tag: escapeHtml(tag) }) : t("toolbar.update-pulling"),
         type: "info",
       },
       { once: true },
@@ -149,6 +154,7 @@ export const useContainerActions = (container: Ref<Container>) => {
       const response = await fetch(withBase(updateUrl), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        body: tag && JSON.stringify({ tag }),
       });
       if (!response.ok) {
         removeToast(toastId);

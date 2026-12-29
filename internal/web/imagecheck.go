@@ -53,6 +53,29 @@ func (h *handler) checkImageUpdate(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, result)
 }
 
+// listImageTags answers with the tags of the container's image, for the popup
+// that updates to one. Someone opened it, so manual mode allows it.
+//
+// shortcut: asked from here even for a container on an agent, so a registry only
+// the agent can reach or log in to lists nothing. Move it behind an agent RPC,
+// like CheckImageUpdate, if that turns out to matter.
+func (h *handler) listImageTags(w http.ResponseWriter, r *http.Request) {
+	containerService, err := h.hostService.FindContainer(hostKey(r), chi.URLParam(r, "id"), h.resolveLabels(r))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	tags, err := imagecheck.Shared().Tags(r.Context(), containerService.Container.FollowedImage(), containerService.Container.Labels)
+	if err != nil {
+		log.Debug().Err(err).Str("container", containerService.Container.Name).Msg("could not list image tags")
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	// Reopening the popup should not ask the registry again.
+	w.Header().Set("Cache-Control", "private, max-age=300")
+	writeJSON(w, http.StatusOK, tags)
+}
+
 type containerImageCheck struct {
 	Host   string            `json:"host"`
 	ID     string            `json:"id"`

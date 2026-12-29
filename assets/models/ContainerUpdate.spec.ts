@@ -27,6 +27,10 @@ describe("updateLabels", () => {
     expect(updateLabels({ imageRef: "app:1.4" })).toEqual({ from: "1.4", to: "1.4" });
   });
 
+  test("names the tag before when the update moved to another", () => {
+    expect(updateLabels({ imageRef: "app:1.5", fromRef: "app:1.4" })).toEqual({ from: "1.4", to: "1.5" });
+  });
+
   test("adds each side's digest to the tag", () => {
     expect(
       updateLabels({

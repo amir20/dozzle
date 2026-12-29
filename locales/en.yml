@@ -39,6 +39,11 @@ toolbar:
   restart-now: "Restart immediately"
   update: Update
   update-service: Update Service
+  update-to-tag: "Update to version"
+  update-tag-label: "Version"
+  update-tag-hint: "Also change the tag where the container is defined, such as its compose file. Otherwise the next deploy goes back to {image}."
+  update-tag-more: "This image has more tags than are listed. You can still type any tag."
+  update-pulling-tag: "Pulling {tag}..."
   update-pulling: Pulling latest image...
   update-recreating: Recreating container...
   update-verifying: Checking the new container stays up...

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/amir20/dozzle/internal/auth"
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/hostservice"
+	"github.com/amir20/dozzle/internal/imagecheck"
 	"github.com/amir20/dozzle/internal/updatepolicy"
 	"github.com/amir20/dozzle/internal/web/sse"
 	"github.com/go-chi/chi/v5"
@@ -127,6 +129,20 @@ func (h *handler) containerUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, container.ErrCheckOnly.Error(), http.StatusForbidden)
 		return
 	}
+	// The body is optional: without a tag the container keeps the one it follows.
+	var body struct {
+		Tag string `json:"tag"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
+		http.Error(w, "invalid request body", http.StatusBadRequest)
+		return
+	}
+	if body.Tag != "" {
+		if _, err := imagecheck.WithTag(containerService.Container.Image, body.Tag); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+	}
 	analytics.Count("action.update")
 
 	sseWriter, err := sse.NewWriter(r.Context(), w, r)
@@ -139,13 +155,13 @@ func (h *handler) containerUpdate(w http.ResponseWriter, r *http.Request) {
 
 	// Logged up front so the user is on record however this ends: the swap goes
 	// on without the client.
-	log.Info().Func(logUser(r)).Str("host", containerService.Container.Host).Str("container", containerService.Container.Name).Msg("container update started")
+	log.Info().Func(logUser(r)).Str("host", containerService.Container.Host).Str("container", containerService.Container.Name).Str("tag", body.Tag).Msg("container update started")
 
 	progressCh := make(chan container.UpdateProgress, 50)
 	errCh := make(chan error, 1)
 
 	go func() {
-		_, err := containerService.Update(r.Context(), container.UpdateSourceDozzle, progressCh)
+		_, err := containerService.Update(r.Context(), container.UpdateSourceDozzle, body.Tag, progressCh)
 		errCh <- err
 	}()
 

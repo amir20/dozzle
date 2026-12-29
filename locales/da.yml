@@ -39,6 +39,11 @@ toolbar:
   restart-now: "Genstart straks"
   update: Opdater
   update-service: Opdater Tjeneste
+  update-to-tag: "Opdater til version"
+  update-tag-label: "Version"
+  update-tag-hint: "Ret også tagget der, hvor containeren er defineret, f.eks. i compose-filen. Ellers går næste udrulning tilbage til {image}."
+  update-tag-more: "Dette image har flere tags, end der vises. Du kan stadig skrive et hvilket som helst tag."
+  update-pulling-tag: "Henter {tag}..."
   update-pulling: Henter seneste image...
   update-recreating: Genskaber container...
   update-verifying: Kontrollerer, at den nye container bliver kørende...

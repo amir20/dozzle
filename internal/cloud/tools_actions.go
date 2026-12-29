@@ -66,8 +66,13 @@ func findActionable(deps ToolDeps, hostID, containerID string) (*container.Conta
 	return cs, nil
 }
 
+type updateContainerArgs struct {
+	containerActionArgs
+	Tag string `json:"tag"`
+}
+
 func executeUpdateContainer(ctx context.Context, argsJSON string, deps ToolDeps) (*pb.CallToolResponse, error) {
-	var args containerActionArgs
+	var args updateContainerArgs
 	if err := json.Unmarshal([]byte(argsJSON), &args); err != nil {
 		return nil, fmt.Errorf("failed to parse arguments: %w", err)
 	}
@@ -87,7 +92,7 @@ func executeUpdateContainer(ctx context.Context, argsJSON string, deps ToolDeps)
 	}
 	var updated bool
 	updateErr := runIgnoringProgress(func(progressCh chan<- container.UpdateProgress) (err error) {
-		updated, err = cs.Update(ctx, container.UpdateSourceCloud, progressCh)
+		updated, err = cs.Update(ctx, container.UpdateSourceCloud, args.Tag, progressCh)
 		return err
 	})
 	if updateErr != nil {
@@ -95,8 +100,13 @@ func executeUpdateContainer(ctx context.Context, argsJSON string, deps ToolDeps)
 	}
 
 	message := fmt.Sprintf("Successfully updated container %s by pulling the latest image and recreating it.", cs.Container.Name)
-	if !updated {
+	switch {
+	case !updated && args.Tag != "":
+		message = fmt.Sprintf("Container %s is already running tag %s. No update was needed.", cs.Container.Name, args.Tag)
+	case !updated:
 		message = fmt.Sprintf("Container %s is already running the latest image. No update was needed.", cs.Container.Name)
+	case args.Tag != "":
+		message = fmt.Sprintf("Successfully updated container %s to tag %s and recreated it.", cs.Container.Name, args.Tag)
 	}
 
 	return &pb.CallToolResponse{

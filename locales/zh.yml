@@ -39,6 +39,11 @@ toolbar:
   restart-now: "立即重启"
   update: 更新
   update-service: 更新服务
+  update-to-tag: "更新到指定版本"
+  update-tag-label: "版本"
+  update-tag-hint: "请同时修改容器定义处的标签，例如 compose 文件。否则下次部署会回到 {image}。"
+  update-tag-more: "该镜像的标签多于此处列出的数量。你仍可输入任意标签。"
+  update-pulling-tag: "正在拉取 {tag}..."
   update-pulling: 正在拉取最新镜像...
   update-recreating: 正在重新创建容器...
   update-verifying: 正在确认新容器持续运行...

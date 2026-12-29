@@ -39,6 +39,11 @@ toolbar:
   restart-now: "Reiniciar agora"
   update: Atualizar
   update-service: Atualizar Serviço
+  update-to-tag: "Atualizar para uma versão"
+  update-tag-label: "Versão"
+  update-tag-hint: "Altere também a tag onde o contêiner é definido, como no arquivo compose. Caso contrário, a próxima implantação voltará para {image}."
+  update-tag-more: "Esta imagem tem mais tags do que as listadas. Você ainda pode digitar qualquer tag."
+  update-pulling-tag: "Baixando {tag}..."
   update-pulling: Baixando imagem mais recente...
   update-recreating: Recriando container...
   update-verifying: Verificando se o novo container continua em execução...

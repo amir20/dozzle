@@ -1,7 +1,7 @@
 ---
 title: Mises à jour des conteneurs
 description: Comment Dozzle détecte les images plus récentes de vos conteneurs Docker et les met à jour à la main ou selon un planning, avec restauration automatique et nettoyage des anciennes images.
-sourceHash: 9243c7b55ed1
+sourceHash: 5bc4c5b6cb43
 ---
 
 # Mises à jour des conteneurs
@@ -55,6 +55,12 @@ Dozzle ne suit jamais que le tag exact de la référence d'image du conteneur, c
 Pour rester sur une version mineure, l'éditeur doit publier un tag pour celle-ci. S'il ne publie que des versions complètes, figez-en une et changez-la vous-même quand vous voulez avancer. Un tag peut aussi être reconstruit sur place, souvent pour une image de base corrigée, donc une mise à jour peut porter le même numéro de version qu'avant.
 
 La vérification est indépendante des actions. Savoir qu'un conteneur est obsolète est utile, que Dozzle ait le droit d'y faire quelque chose ou non, donc l'avertissement apparaît même si `DOZZLE_ENABLE_ACTIONS` est désactivé. Seul le bouton `Update` nécessite les actions.
+
+### Mettre à jour vers une version {#updating-to-a-version}
+
+**Mettre à jour vers une version**, dans le menu d'un conteneur, le fait passer à un autre tag de la même image, plus récent ou plus ancien. La fenêtre affiche d'abord le tag actuel et liste ceux du registre, filtrés au fil de la saisie. Une fois modifié, Dozzle télécharge ce tag et remplace le conteneur [comme pour toute mise à jour](#how-an-update-works), en remettant l'ancien si le nouveau ne reste pas démarré. Le conteneur suit ensuite le nouveau tag. Si Dozzle Cloud est lié, vous pouvez aussi le demander dans son chat.
+
+Dozzle ne modifie pas le fichier à partir duquel le conteneur a été créé. Changez-y aussi le tag, sinon le prochain `docker compose up` reviendra à l'ancien. Les services Swarm, Kubernetes et le conteneur de Dozzle lui-même ne peuvent pas changer de tag de cette façon, et un [agent distant](/fr/guide/agent) doit exécuter une version qui le prend en charge.
 
 ### Notes de version {#release-notes}
 

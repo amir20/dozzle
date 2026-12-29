@@ -113,7 +113,7 @@ func (c actionClient) ContainerAction(context.Context, container.Container, cont
 	return c.err
 }
 
-func (c actionClient) UpdateContainer(_ context.Context, _ container.Container, progressCh chan<- container.UpdateProgress) (bool, error) {
+func (c actionClient) UpdateContainer(_ context.Context, _ container.Container, _ string, progressCh chan<- container.UpdateProgress) (bool, error) {
 	close(progressCh)
 	return false, c.err
 }
@@ -270,7 +270,7 @@ func Test_handler_containerUpdate_up_to_date(t *testing.T) {
 	mockedClient.On("ImageID", mock.Anything, "test:v1").Return("sha256:current", nil)
 
 	handler := createHandler(mockedClient, nil, Config{Base: "/", EnableActions: true, Authorization: Authorization{Provider: NONE}})
-	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", nil)
+	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", http.NoBody)
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 
@@ -278,6 +278,32 @@ func Test_handler_containerUpdate_up_to_date(t *testing.T) {
 	handler.ServeHTTP(rr, req)
 	assert.Equal(t, 200, rr.Code)
 	assert.Contains(t, rr.Body.String(), `"up-to-date"`)
+}
+
+func Test_handler_containerUpdate_tag(t *testing.T) {
+	mockedClient := new(MockedClient)
+	c := container.Container{ID: "123", Image: "test:v1", State: "running"}
+	mockedClient.On("FindContainer", mock.Anything, "123").Return(c, nil)
+	mockedClient.On("Host").Return(container.Host{ID: "localhost"})
+	mockedClient.On("ListContainers", mock.Anything, mock.Anything).Return([]container.Container{c}, nil)
+	mockedClient.On("ContainerEvents", mock.Anything, mock.Anything).Return(nil)
+	mockedClient.On("ContainerInspect", mock.Anything, "123").Return(docker_types.InspectResponse{
+		Image:  "sha256:current",
+		State:  &docker_types.State{Running: true, Status: "running"},
+		Config: &docker_types.Config{Image: "test:v1"},
+	}, nil)
+	mockedClient.On("ImagePull", mock.Anything, "test:v2").Return(io.NopCloser(strings.NewReader("")), errors.New("manifest unknown"))
+	handler := createHandler(mockedClient, nil, Config{Base: "/", EnableActions: true, Authorization: Authorization{Provider: NONE}})
+
+	for body, want := range map[string]int{`{"tag":"v2"}`: http.StatusOK, `{"tag":"v2 --x"}`: http.StatusBadRequest, `{"tag":`: http.StatusBadRequest} {
+		req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", strings.NewReader(body))
+		require.NoError(t, err)
+		req.Header.Set("Content-Type", "application/json")
+		rr := httptest.NewRecorder()
+		handler.ServeHTTP(rr, req)
+		assert.Equal(t, want, rr.Code, body)
+	}
+	mockedClient.AssertCalled(t, "ImagePull", mock.Anything, "test:v2")
 }
 
 // A failed update is logged as failed, not as completed too (#5662).
@@ -294,7 +320,7 @@ func Test_handler_containerUpdate_failed_not_logged_completed(t *testing.T) {
 	buf := captureLogs(t)
 
 	handler := createHandler(mockedClient, nil, Config{Base: "/", EnableActions: true, Authorization: Authorization{Provider: NONE}})
-	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", nil)
+	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", http.NoBody)
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	handler.ServeHTTP(httptest.NewRecorder(), req)
@@ -314,7 +340,7 @@ func Test_handler_containerUpdate_stopped(t *testing.T) {
 	m.On("ContainerEvents", mock.Anything, mock.Anything).Return(nil)
 
 	handler := createHandler(m, nil, Config{Base: "/", EnableActions: true, Authorization: Authorization{Provider: NONE}})
-	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", nil)
+	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", http.NoBody)
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 
@@ -337,7 +363,7 @@ func Test_handler_containerUpdate_check_only(t *testing.T) {
 	m.On("ContainerEvents", mock.Anything, mock.Anything).Return(nil)
 
 	handler := createHandler(m, nil, Config{Base: "/", EnableActions: true, Authorization: Authorization{Provider: NONE}})
-	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", nil)
+	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", http.NoBody)
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 
@@ -380,7 +406,7 @@ func Test_handler_containerUpdate_new_image(t *testing.T) {
 	m.engine.NewIDs = []string{"new-123"}
 
 	handler := createHandler(m, nil, Config{Base: "/", EnableActions: true, Authorization: Authorization{Provider: NONE}})
-	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", nil)
+	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", http.NoBody)
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 
@@ -440,7 +466,7 @@ func Test_handler_containerUpdate_rejoins_network_dependents(t *testing.T) {
 	m.On("ContainerActions", mock.Anything, container.Start, "new-app").Return(nil)
 
 	handler := createHandler(m, nil, Config{Base: "/", EnableActions: true, Authorization: Authorization{Provider: NONE}})
-	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", nil)
+	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", http.NoBody)
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 
@@ -485,7 +511,7 @@ func Test_handler_containerUpdate_recreates_when_image_already_local(t *testing.
 	m.engine.NewIDs = []string{"new-123"}
 
 	handler := createHandler(m, nil, Config{Base: "/", EnableActions: true, Authorization: Authorization{Provider: NONE}})
-	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", nil)
+	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/123/actions/update", http.NoBody)
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 
@@ -499,7 +525,7 @@ func Test_handler_containerUpdate_not_found(t *testing.T) {
 	mockedClient := mockedClient()
 
 	handler := createHandler(mockedClient, nil, Config{Base: "/", EnableActions: true, Authorization: Authorization{Provider: NONE}})
-	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/456/actions/update", nil)
+	req, err := http.NewRequest("POST", "/api/hosts/localhost/containers/456/actions/update", http.NoBody)
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 

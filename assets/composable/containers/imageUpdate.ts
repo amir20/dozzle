@@ -115,6 +115,18 @@ export function canUpdate(container: Container) {
   );
 }
 
+/** The reference a container follows. A rolled back one runs from an image id and keeps its tag in a label. */
+export const followedImage = (container: Container) =>
+  (isImageId(container.image) && container.labels?.["dev.dozzle.self-update.image"]) || container.image;
+
+/**
+ * Whether Dozzle can move this container to another tag of its image. Not a
+ * swarm task, whose service names the image, nor Dozzle itself.
+ */
+export function canUpdateToTag(container: Container) {
+  return canUpdate(container) && !container.isSwarm && !isSelf(container) && !isImageId(followedImage(container));
+}
+
 // "1.0 → 1.1" for the notification, which is HTML. Image versions are
 // arbitrary strings from a registry, so they are escaped. Reads the same as
 // ImageUpdateVersions.

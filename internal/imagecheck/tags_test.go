@@ -1,0 +1,83 @@
+package imagecheck
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// tagRegistry lists all, oldest first, two a page, the way ghcr.io does: from the
+// tag after last, or nothing when it has no such tag.
+func tagRegistry(t *testing.T, all []string) (image string, requests *int) {
+	t.Helper()
+	requests = new(int)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		*requests++
+		assert.Equal(t, "/v2/team/app/tags/list", r.URL.Path)
+		rest := all
+		if last := r.URL.Query().Get("last"); last != "" {
+			i := slices.Index(all, last)
+			if i < 0 {
+				i = len(all) - 1
+			}
+			rest = all[i+1:]
+		}
+		page := rest[:min(2, len(rest))]
+		if len(rest) > 2 {
+			// Another host in the link is ignored: the login would go with it.
+			w.Header().Set("Link", fmt.Sprintf(`<https://elsewhere.invalid/v2/team/app/tags/list?last=%s&n=1000>; rel="next"`, page[1]))
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"tags": page})
+	}))
+	t.Cleanup(srv.Close)
+	return strings.TrimPrefix(srv.URL, "http://") + "/team/app", requests
+}
+
+func manyTags(n int) []string {
+	tags := make([]string, n)
+	for i := range tags {
+		tags[i] = fmt.Sprintf("1.%d", i)
+	}
+	return tags
+}
+
+func tagChecker() *Checker { return NewChecker(NewRegistry(time.Second), time.Hour) }
+
+func TestTagsListsEveryTagOnce(t *testing.T) {
+	all := manyTags(7)
+	image, _ := tagRegistry(t, all)
+	for _, current := range []string{"1.0", "1.3", "1.6", "9.9", "latest"} {
+		list, err := tagChecker().Tags(t.Context(), image+":"+current, nil)
+		require.NoError(t, err)
+		assert.ElementsMatch(t, all, list.Tags, current)
+		assert.True(t, list.Complete, current)
+	}
+}
+
+// A repository too long to read still offers what is newer than the container.
+func TestTagsOfALongRepositoryStartAtTheCurrentOne(t *testing.T) {
+	image, requests := tagRegistry(t, manyTags(100))
+	for tag, labels := range map[string]map[string]string{"1.96": nil, "latest": {VersionLabel: "1.96"}} {
+		*requests = 0
+		list, err := tagChecker().Tags(t.Context(), image+":"+tag, labels)
+		require.NoError(t, err)
+		assert.Subset(t, list.Tags, []string{"1.97", "1.98", "1.99"})
+		assert.False(t, list.Complete, "the middle was never read")
+		assert.LessOrEqual(t, *requests, 2*maxTagPages)
+	}
+}
+
+func TestTagsReportsARefusal(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	defer srv.Close()
+	_, err := tagChecker().Tags(t.Context(), strings.TrimPrefix(srv.URL, "http://")+"/app:1", nil)
+	assert.ErrorIs(t, err, ErrNotFound)
+}

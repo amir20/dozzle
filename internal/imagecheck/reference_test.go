@@ -2,6 +2,7 @@ package imagecheck
 
 import (
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -209,4 +210,22 @@ func TestRealmMustBeHTTPS(t *testing.T) {
 	elsewhere, err := url.Parse("http://169.254.169.254/token")
 	require.NoError(t, err)
 	assert.Error(t, validateRealm(elsewhere, local))
+}
+
+func TestWithTag(t *testing.T) {
+	for ref, want := range map[string]string{
+		"nginx":                               "nginx:1.27",
+		"nginx:latest":                        "nginx:1.27",
+		"nginx:1.25@sha256:abc":               "nginx:1.27",
+		"localhost:5000/team/app":             "localhost:5000/team/app:1.27",
+		"localhost:5000/team/app:v1@sha256:a": "localhost:5000/team/app:1.27",
+	} {
+		got, err := WithTag(ref, "1.27")
+		require.NoError(t, err)
+		assert.Equal(t, want, got)
+	}
+	for _, tag := range []string{"", "a b", "a/b", "a:b", "@sha256:abc", "-x", strings.Repeat("a", 129)} {
+		_, err := WithTag("nginx", tag)
+		assert.Error(t, err, "%q should be refused", tag)
+	}
 }

@@ -19,6 +19,7 @@ service AgentService {
   rpc HostInfo(HostInfoRequest) returns (HostInfoResponse) {}
   rpc ContainerAction(ContainerActionRequest) returns (ContainerActionResponse) {}
   rpc UpdateContainer(UpdateContainerRequest) returns (stream UpdateContainerProgress) {}
+  rpc UpdateContainerToTag(UpdateContainerToTagRequest) returns (stream UpdateContainerProgress) {}
   rpc RollbackContainer(RollbackContainerRequest) returns (stream UpdateContainerProgress) {}
   rpc CheckImageUpdate(CheckImageUpdateRequest) returns (CheckImageUpdateResponse) {}
   rpc ContainerExec(stream ContainerExecRequest) returns (stream ContainerExecResponse) {}
@@ -242,6 +243,14 @@ message ReclaimableVolume {
 message UpdateContainerRequest {
   string containerId = 1;
   reserved 2;
+}
+
+// UpdateContainerToTagRequest moves a container to another tag of its image.
+// It has its own rpc so an older agent answers unimplemented: a tag it did not
+// know on UpdateContainerRequest would be ignored, and the old tag updated.
+message UpdateContainerToTagRequest {
+  string containerId = 1;
+  string tag = 2;
 }
 
 // RollbackContainerRequest swaps a container back to the image it ran before

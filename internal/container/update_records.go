@@ -31,9 +31,11 @@ type UpdateRecord struct {
 	// running: the replacement, or the old one put back when RolledBack.
 	OldID string `json:"oldId"`
 	NewID string `json:"newId"`
-	// ImageRef is the image reference (repo:tag). An update keeps it and
-	// moves what it resolves to, so it is the same before and after.
-	ImageRef    string `json:"imageRef,omitempty"`
+	// ImageRef is the image reference (repo:tag) updated to. An update keeps
+	// it and moves what it resolves to, unless it was asked for another tag.
+	ImageRef string `json:"imageRef,omitempty"`
+	// FromRef is the reference before, when the update moved to another tag.
+	FromRef     string `json:"fromRef,omitempty"`
 	FromDigest  string `json:"fromDigest,omitempty"`
 	ToDigest    string `json:"toDigest,omitempty"`
 	FromImageID string `json:"fromImageId,omitempty"`
@@ -130,13 +132,18 @@ func (u *UpdateRecords) Subscribe(ctx context.Context, ch chan<- UpdateRecord) {
 
 // newUpdateRecord is the record of an update or rollback of c that ran and
 // reported result.
-func newUpdateRecord(c Container, source string, result UpdateResult, at time.Time) UpdateRecord {
+func newUpdateRecord(c Container, source, ref string, result UpdateResult, at time.Time) UpdateRecord {
+	from := c.FollowedImage()
+	if from == ref || source == UpdateSourceRollback {
+		from = ""
+	}
 	return UpdateRecord{
 		Host:         c.Host,
 		Name:         c.Name,
 		OldID:        result.OldID,
 		NewID:        result.NewID,
-		ImageRef:     c.Image,
+		ImageRef:     ref,
+		FromRef:      from,
 		FromDigest:   result.FromDigest,
 		ToDigest:     result.ToDigest,
 		FromImageID:  result.FromImageID,

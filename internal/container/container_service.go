@@ -1,6 +1,7 @@
 package container
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -131,18 +132,32 @@ func (c *ContainerService) Action(ctx context.Context, action ContainerAction) e
 	return c.clientService.ContainerAction(ctx, c.Container, action)
 }
 
+// FollowedImage is the image reference the container follows. A rolled back one
+// runs from a bare image id and keeps its tag in a label.
+func (c Container) FollowedImage() string {
+	return cmp.Or(c.Labels[ImageRefLabel], c.Image)
+}
+
 // Update pulls the container's image and, when it changed, swaps the
-// container for one on it. source is one of the UpdateSource* values. An
+// container for one on it. tag moves it to another tag of the same image;
+// empty keeps the one it follows. source is one of the UpdateSource* values. An
 // update that ran, committed or undone, is added to Updates. A container
 // labelled dev.dozzle.update=check is refused, whoever asks.
-func (c *ContainerService) Update(ctx context.Context, source string, progressCh chan<- UpdateProgress) (bool, error) {
+func (c *ContainerService) Update(ctx context.Context, source, tag string, progressCh chan<- UpdateProgress) (bool, error) {
 	if updatepolicy.CheckOnly(c.Container.Labels) {
 		close(progressCh)
 		return false, ErrCheckOnly
 	}
 	var updated bool
 	var err error
-	c.recorded(ctx, source, progressCh, func(ch chan<- UpdateProgress) {
+	ref := c.Container.FollowedImage()
+	if tag != "" {
+		if ref, err = imagecheck.WithTag(ref, tag); err != nil {
+			close(progressCh)
+			return false, err
+		}
+	}
+	c.recorded(ctx, source, ref, progressCh, func(ch chan<- UpdateProgress) {
 		defer close(ch)
 		host := make(chan UpdateProgress)
 		done := make(chan struct{})
@@ -152,7 +167,7 @@ func (c *ContainerService) Update(ctx context.Context, source string, progressCh
 				ch <- p
 			}
 		}()
-		updated, err = c.clientService.UpdateContainer(ctx, c.Container, host)
+		updated, err = c.clientService.UpdateContainer(ctx, c.Container, tag, host)
 		<-done
 		if errors.Is(err, ErrNotSwarmManager) {
 			updated, err = c.updateOnAManager(ctx, ch)
@@ -184,16 +199,17 @@ func (c *ContainerService) updateOnAManager(ctx context.Context, progress chan<-
 // update, and adds the rollback to Updates once it is done.
 func (c *ContainerService) Rollback(ctx context.Context, opts RollbackOptions, progressCh chan<- UpdateProgress) error {
 	var err error
-	c.recorded(ctx, UpdateSourceRollback, progressCh, func(ch chan<- UpdateProgress) {
+	c.recorded(ctx, UpdateSourceRollback, c.Container.Image, progressCh, func(ch chan<- UpdateProgress) {
 		err = c.clientService.RollbackContainer(ctx, c.Container, opts, ch)
 	})
 	return err
 }
 
 // recorded runs fn with a progress channel of its own, forwards everything to
-// progressCh, and records the result the last progress carries. fn's client
-// closes the channel it is given; progressCh is closed here once fn is done.
-func (c *ContainerService) recorded(ctx context.Context, source string, progressCh chan<- UpdateProgress, fn func(chan<- UpdateProgress)) {
+// progressCh, and records the result the last progress carries, under the
+// image reference ref. fn's client closes the channel it is given; progressCh
+// is closed here once fn is done.
+func (c *ContainerService) recorded(ctx context.Context, source, ref string, progressCh chan<- UpdateProgress, fn func(chan<- UpdateProgress)) {
 	inner := make(chan UpdateProgress)
 	var result *UpdateResult
 	forwarded := make(chan struct{})
@@ -215,7 +231,7 @@ func (c *ContainerService) recorded(ctx context.Context, source string, progress
 	fn(inner)
 	<-forwarded
 	if result != nil {
-		Updates.Add(newUpdateRecord(c.Container, source, *result, time.Now()))
+		Updates.Add(newUpdateRecord(c.Container, source, ref, *result, time.Now()))
 	}
 }
 

@@ -19,7 +19,7 @@ import (
 // ImageRefLabel keeps the tag a container was created from when rollback had
 // to recreate it from a bare image id (the tag by then names the broken
 // image). Without it the container reads as pinned and never updates again.
-const ImageRefLabel = "dev.dozzle.self-update.image"
+const ImageRefLabel = container.ImageRefLabel
 
 // imageIDRef matches a container created from a bare image id.
 var imageIDRef = regexp.MustCompile(`^(sha256:)?[0-9a-f]{12,64}$`)
