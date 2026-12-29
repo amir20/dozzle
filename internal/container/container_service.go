@@ -170,7 +170,7 @@ func (c *ContainerService) Update(ctx context.Context, source, tag string, progr
 		updated, err = c.clientService.UpdateContainer(ctx, c.Container, tag, host)
 		<-done
 		if errors.Is(err, ErrNotSwarmManager) {
-			updated, err = c.updateOnAManager(ctx, ch)
+			updated, err = c.updateOnAManager(ctx, tag, ch)
 		}
 	})
 	return updated, err
@@ -178,13 +178,13 @@ func (c *ContainerService) Update(ctx context.Context, source, tag string, progr
 
 // updateOnAManager finishes the update of a swarm task on a worker. The worker has
 // pulled the image and found it newer.
-func (c *ContainerService) updateOnAManager(ctx context.Context, progress chan<- UpdateProgress) (bool, error) {
+func (c *ContainerService) updateOnAManager(ctx context.Context, tag string, progress chan<- UpdateProgress) (bool, error) {
 	// Like a swap under way, this outlives the request that started it.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 	defer cancel()
 	err := ErrNotSwarmManager
 	if c.Services != nil {
-		err = c.Services.UpdateService(ctx, c.Container.Labels[SwarmServiceIDLabel], false)
+		err = c.Services.UpdateService(ctx, c.Container.Labels[SwarmServiceIDLabel], tag, false)
 	}
 	if err != nil {
 		err = fmt.Errorf("service update failed: %w", err)
@@ -241,7 +241,7 @@ func (c *ContainerService) CheckImageUpdate(ctx context.Context, force bool) (im
 	// A swarm task's image reads the same whether swarm added the digest or the stack
 	// file has it. Only a manager knows.
 	if id := c.Container.Labels[SwarmServiceIDLabel]; err == nil && result.UpdateAvailable() && id != "" && c.Services != nil {
-		if errors.Is(c.Services.UpdateService(ctx, id, true), ErrServicePinned) {
+		if errors.Is(c.Services.UpdateService(ctx, id, "", true), ErrServicePinned) {
 			result.Status = imagecheck.StatusPinned
 		}
 	}

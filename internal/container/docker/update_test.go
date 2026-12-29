@@ -307,7 +307,6 @@ func TestUpdateContainerToTagRefused(t *testing.T) {
 		setup func(*docker_types.InspectResponse)
 		want  error
 	}{
-		"swarm":    {"1.27", func(i *docker_types.InspectResponse) { i.Config.Labels[container.SwarmServiceNameLabel] = "web" }, container.ErrTagUnsupported},
 		"dozzle":   {"v11", func(i *docker_types.InspectResponse) { i.Config.Image = "amir20/dozzle:latest" }, container.ErrTagUnsupported},
 		"image id": {"1.27", func(i *docker_types.InspectResponse) { i.Config.Image = oldImageID }, container.ErrTagUnsupported},
 		"bad tag":  {"1.27@sha256:abc", func(*docker_types.InspectResponse) {}, nil},
@@ -327,6 +326,17 @@ func TestUpdateContainerToTagRefused(t *testing.T) {
 			assert.Empty(t, cli.engine.Calls)
 		})
 	}
+}
+
+// Every Dozzle task but this one is on another node, so the image has to tell.
+func TestUpdateContainerToTagRefusesDozzleAsAService(t *testing.T) {
+	old := appInspect(nil)
+	old.Config.Image = "amir20/dozzle:v10@sha256:abc"
+	cli := newUpdateClient(t, old)
+	task := container.Container{ID: appID, Name: "app", Labels: map[string]string{container.SwarmServiceNameLabel: "dozzle"}}
+	_, err := (&Service{client: cli}).UpdateContainer(t.Context(), task, "v11", make(chan container.UpdateProgress, 100))
+	require.ErrorIs(t, err, container.ErrTagUnsupported)
+	assert.Empty(t, cli.pulled)
 }
 
 // A stopped container is refused before anything is pulled, whoever asked.

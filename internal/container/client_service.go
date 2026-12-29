@@ -41,8 +41,9 @@ type ServiceScaler interface {
 // ServiceUpdater starts a swarm service's tasks again, on what its image tag is now.
 // Hosts refuse it as they do a ServiceScaler's call.
 type ServiceUpdater interface {
-	// With check it changes nothing, and only the error counts.
-	UpdateService(ctx context.Context, id string, check bool) error
+	// tag moves the service to another tag of its image; empty keeps the one it
+	// follows. With check it changes nothing, and only the error counts.
+	UpdateService(ctx context.Context, id, tag string, check bool) error
 }
 
 // HealthProbe is one healthcheck run, as Docker keeps it in State.Health.Log.
