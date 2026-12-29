@@ -592,6 +592,8 @@ notifications:
     preview-fix-expression: Perbaiki ekspresi untuk melihat pratinjau.
     destination: Tujuan
     no-destinations: Belum ada tujuan yang dikonfigurasi.
+    cloud-hint: "Email, ponsel, Slack, atau Telegram, dijelaskan dengan bahasa sederhana. Akun gratis."
+    webhook-hint: "Kirim ke URL Anda sendiri. Tidak perlu akun."
     preview: Pratinjau
     cancel: Batal
     save: Simpan
@@ -713,6 +715,16 @@ cloud:
   ask:
     crash-link: "Tanya Dozzle Cloud mengapa ini crash"
     log-link: "Tanya Dozzle Cloud"
+    repeat-count: "Error ini muncul {count} kali di log ini."
+    repeat-link: "Cari penyebabnya"
+    repeat-alert: "Beri tahu saya lain kali"
+    panel-title: "Biarkan Dozzle Cloud memeriksanya"
+    panel-cause: "Membaca baris sebelum error dan memeriksa container lain untuk menemukan penyebabnya."
+    panel-alerts: "Menjelaskan peringatan dengan bahasa sederhana, lewat email, ponsel, Slack, atau Telegram."
+    panel-watch: "Membaca log lainnya dan memberi tahu masalah yang belum Anda sadari."
+    panel-note: "Selanjutnya, masuk atau buat akun gratis. Tidak ada log yang dikirim sebelum Anda terhubung."
+    repeat-hide: "Jangan tampilkan lagi"
+    repeat-question: "Mengapa error ini terus muncul, dan bagaimana memperbaikinya?"
     crash-question: "Mengapa container ini crash, dan bagaimana memperbaikinya?"
     log-question: "Apa arti error ini, dan bagaimana memperbaikinya?"
   pitch:

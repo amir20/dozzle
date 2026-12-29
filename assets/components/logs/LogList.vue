@@ -6,21 +6,24 @@
     :class="{ 'disable-wrap': !softWrap, [size]: true, compact, 'highlight-errors': highlightErrors }"
     data-logs
   >
-    <li
-      v-for="{ item, key, run } in rows"
-      :key="key"
-      :id="item.id.toString()"
-      :data-time="item.date.getTime()"
-      :data-log-level="rowLevel(item)"
-      class="group/entry"
-      :class="{ 'log-permalink-target': permalinkLogId === item.id.toString() }"
-    >
-      <component
-        :is="item.getComponent()"
-        :log-entry="item"
-        v-bind="run ? { fold: run, onToggleFold: () => toggleRun(run.id) } : {}"
-      />
-    </li>
+    <template v-for="{ item, key, run, folded } in rows" :key="key">
+      <li
+        :id="item.id.toString()"
+        :data-time="item.date.getTime()"
+        :data-log-level="rowLevel(item)"
+        class="group/entry"
+        :class="{ 'log-permalink-target': permalinkLogId === item.id.toString() }"
+      >
+        <component
+          :is="item.getComponent()"
+          :log-entry="item"
+          v-bind="run ? { fold: run, onToggleFold: () => toggleRun(run.id) } : {}"
+        />
+      </li>
+      <li v-if="offer && (item === offer.line || folded?.includes(offer.line))" :data-time="item.date.getTime()">
+        <RepeatedErrorOffer :error="offer" :messages @hide="offerHidden = true" />
+      </li>
+    </template>
   </ul>
 </template>
 
@@ -35,13 +38,16 @@ import {
   type LogMessage,
 } from "@/models/LogEntry";
 import { repeatKey, type FoldRun } from "@/utils/readable";
+import { nextRepeatedError, type RepeatedError } from "@/composable/logs/repeatedError";
 import { foldRepeats } from "@/stores/settings";
 import { isStopped } from "@/models/Container";
 
 const { progress, currentDate, available } = useScrollContext();
 
-const { messages } = defineProps<{
+const { messages, offerCloud = false } = defineProps<{
   messages: LogEntry<LogMessage>[];
+  /** A real log view, not a sample in settings or an alert's preview. */
+  offerCloud?: boolean;
 }>();
 
 const { containers } = useLoggingContext();
@@ -68,6 +74,8 @@ type Row = {
   item: LogEntry<LogMessage>;
   key: string | number;
   run?: FoldRun;
+  /** The lines a closed run stands for. */
+  folded?: LogEntry<LogMessage>[];
 };
 
 const openRuns = ref(new Set<number>());
@@ -103,10 +111,29 @@ const rows = computed<Row[]>(() => {
     const run = { id, size: items.length, open };
     // Keyed by the run, not by its newest line, so a run that grows while you
     // read it stays the same row.
-    if (!open) return [{ item: items.at(-1)!, key: `run-${id}`, run }];
+    if (!open) return [{ item: items.at(-1)!, key: `run-${id}`, run, folded: items }];
     return items.map((item, i) => ({ item, key: item.id, run: i === items.length - 1 ? run : undefined }));
   });
 });
+
+// ─── An error that keeps coming back ─────────────────────────────────────
+//
+// Unlinked, the error that repeats most in these lines gets one row under it that
+// says so and offers an alert or the cause. Counted here: nothing is sent before linking.
+const { linked, canLink } = useCloudSurface();
+const { isSearching } = useSearchFilter();
+const offerHidden = useStorage("DOZZLE_REPEAT_OFFER_HIDDEN", false);
+const canOffer = computed(
+  () => offerCloud && canLink.value && !linked.value && !offerHidden.value && !isSearching.value,
+);
+const offer = shallowRef<RepeatedError>();
+watchEffect(() => (offer.value = canOffer.value ? nextRepeatedError(messages, toRaw(offer.value)) : undefined));
+// Once per error, however long it stays up or often it moves.
+watch(
+  () => offer.value?.key,
+  (key) => key && trackUsage("cloud.offer.repeat.shown"),
+  { immediate: true },
+);
 
 const list = ref<HTMLElement>();
 

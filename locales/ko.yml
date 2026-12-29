@@ -582,6 +582,8 @@ notifications:
     preview-fix-expression: 미리보기를 보려면 표현식을 수정하세요.
     destination: 목적지
     no-destinations: 아직 구성된 대상이 없습니다.
+    cloud-hint: "이메일, 휴대폰, Slack 또는 Telegram으로 쉽게 설명합니다. 무료 계정."
+    webhook-hint: "내 URL로 보냅니다. 계정이 필요 없습니다."
     preview: 미리보기
     cancel: 취소
     save: 저장
@@ -703,6 +705,16 @@ cloud:
   ask:
     crash-link: "Dozzle Cloud에 충돌 원인 묻기"
     log-link: "Dozzle Cloud에 묻기"
+    repeat-count: "이 오류가 이 로그에 {count}번 나타났습니다."
+    repeat-link: "원인 찾기"
+    repeat-alert: "다음에 알림 받기"
+    panel-title: "Dozzle Cloud에 조사 맡기기"
+    panel-cause: "오류 이전 줄을 읽고 다른 컨테이너를 확인해 원인을 찾습니다."
+    panel-alerts: "이메일, 휴대폰, Slack 또는 Telegram으로 알림을 쉬운 말로 설명합니다."
+    panel-watch: "나머지 로그를 읽고 아직 발견하지 못한 문제를 알려줍니다."
+    panel-note: "다음 단계에서 로그인하거나 무료 계정을 만드세요. 연결하기 전에는 로그가 전송되지 않습니다."
+    repeat-hide: "다시 표시하지 않기"
+    repeat-question: "이 오류가 왜 계속 발생하고, 어떻게 해결하나요?"
     crash-question: "이 컨테이너가 왜 충돌했고, 어떻게 해결하나요?"
     log-question: "이 오류는 무슨 뜻이고, 어떻게 해결하나요?"
   pitch:

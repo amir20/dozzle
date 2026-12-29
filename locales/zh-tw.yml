@@ -582,6 +582,8 @@ notifications:
     preview-fix-expression: 修正運算式後即可看到預覽。
     destination: 目標
     no-destinations: 尚未設定接收目標。
+    cloud-hint: "電子郵件、手機、Slack 或 Telegram，用淺白的話說明。免費帳戶。"
+    webhook-hint: "傳送到你自己的 URL。不需要帳戶。"
     preview: 預覽
     cancel: 取消
     save: 儲存
@@ -703,6 +705,16 @@ cloud:
   ask:
     crash-link: "詢問 Dozzle Cloud 它為何當機"
     log-link: "詢問 Dozzle Cloud"
+    repeat-count: "此錯誤在這些日誌中出現了 {count} 次。"
+    repeat-link: "找出原因"
+    repeat-alert: "下次通知我"
+    panel-title: "讓 Dozzle Cloud 查一查"
+    panel-cause: "讀取錯誤之前的日誌行，並檢查其他容器，找出原因。"
+    panel-alerts: "用淺白的話解釋警示，透過電子郵件、手機、Slack 或 Telegram 傳送。"
+    panel-watch: "讀取其餘日誌，告訴你尚未發現的問題。"
+    panel-note: "接下來登入或建立免費帳戶。連結之前不會傳送任何日誌。"
+    repeat-hide: "不再顯示"
+    repeat-question: "這個錯誤為什麼一直出現？該如何修復？"
     crash-question: "這個容器為什麼當機？該如何修復？"
     log-question: "這個錯誤是什麼意思？該如何修復？"
   pitch:

@@ -277,6 +277,24 @@ function openCreateAlertPrefilled() {
   );
 }
 
+// Back from linking Cloud for an alert that was half written.
+const { requested: welcome } = useCloudWelcome();
+watch(
+  alertToFinish,
+  async (prefill) => {
+    if (!prefill) return;
+    alertToFinish.value = undefined;
+    await nextTick();
+    const onCreated = () => {
+      fetchAlerts();
+      // After the form has slid out.
+      setTimeout(() => (welcome.value = true), 300);
+    };
+    showDrawer(AlertForm, { onCreated, prefill }, "lg");
+  },
+  { immediate: true },
+);
+
 function openAddDestination() {
   showDrawer(
     DestinationForm,

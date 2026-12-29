@@ -5,6 +5,7 @@ exports[`<ContainerEventSource /> > render html correctly > should render dates 
   <li data-v-8dc5da81="" id="1560336942509" data-time="1560336942509" class="group/entry">
     <div data-v-8dc5da81="" class="flex min-h-px flex-1 content-center justify-center"><span class="loading loading-bars loading-md text-primary m-2" style="display: none;"></span></div>
   </li>
+  <!--v-if-->
   <li data-v-8dc5da81="" id="1" data-time="1560336942459" class="group/entry">
     <div data-v-8dc5da81="" class="relative flex w-full items-start gap-x-2 group-[.compact]:items-stretch">
       <div class="absolute -left-2 z-10 md:-left-8 popover-anchor"><a href="/container/abc/time/2019-06-12T10:55:42.459Z?logId=1" class="btn btn-square btn-xs border-base-content/20 bg-base-100 pointer-events-auto! opacity-0 shadow-sm group-hover/entry:opacity-90"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em">
@@ -63,6 +64,7 @@ exports[`<ContainerEventSource /> > render html correctly > should render dates 
       <!--v-if-->
     </div>
   </li>
+  <!--v-if-->
 </ul>"
 `;
 
@@ -71,6 +73,7 @@ exports[`<ContainerEventSource /> > render html correctly > should render dates 
   <li data-v-8dc5da81="" id="1560336942509" data-time="1560336942509" class="group/entry">
     <div data-v-8dc5da81="" class="flex min-h-px flex-1 content-center justify-center"><span class="loading loading-bars loading-md text-primary m-2" style="display: none;"></span></div>
   </li>
+  <!--v-if-->
   <li data-v-8dc5da81="" id="1" data-time="1560336942459" class="group/entry">
     <div data-v-8dc5da81="" class="relative flex w-full items-start gap-x-2 group-[.compact]:items-stretch">
       <div class="absolute -left-2 z-10 md:-left-8 popover-anchor"><a href="/container/abc/time/2019-06-12T10:55:42.459Z?logId=1" class="btn btn-square btn-xs border-base-content/20 bg-base-100 pointer-events-auto! opacity-0 shadow-sm group-hover/entry:opacity-90"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em">
@@ -129,6 +132,7 @@ exports[`<ContainerEventSource /> > render html correctly > should render dates 
       <!--v-if-->
     </div>
   </li>
+  <!--v-if-->
 </ul>"
 `;
 
@@ -137,6 +141,7 @@ exports[`<ContainerEventSource /> > render html correctly > should render messag
   <li data-v-8dc5da81="" id="1560336942509" data-time="1560336942509" class="group/entry">
     <div data-v-8dc5da81="" class="flex min-h-px flex-1 content-center justify-center"><span class="loading loading-bars loading-md text-primary m-2" style="display: none;"></span></div>
   </li>
+  <!--v-if-->
   <li data-v-8dc5da81="" id="1" data-time="1560336942459" class="group/entry">
     <div data-v-8dc5da81="" class="relative flex w-full items-start gap-x-2 group-[.compact]:items-stretch">
       <div class="absolute -left-2 z-10 md:-left-8 popover-anchor"><a href="/container/abc/time/2019-06-12T10:55:42.459Z?logId=1" class="btn btn-square btn-xs border-base-content/20 bg-base-100 pointer-events-auto! opacity-0 shadow-sm group-hover/entry:opacity-90"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em">
@@ -195,6 +200,7 @@ exports[`<ContainerEventSource /> > render html correctly > should render messag
       <!--v-if-->
     </div>
   </li>
+  <!--v-if-->
 </ul>"
 `;
 

@@ -580,6 +580,8 @@ notifications:
     preview-fix-expression: Ret udtrykket for at se en forhåndsvisning.
     destination: Destination
     no-destinations: Ingen destinationer konfigureret endnu.
+    cloud-hint: "E-mail, telefon, Slack eller Telegram, forklaret med enkle ord. Gratis konto."
+    webhook-hint: "Send den til din egen URL. Ingen konto nødvendig."
     preview: Forhåndsvisning
     cancel: Annuller
     save: Gem
@@ -701,6 +703,16 @@ cloud:
   ask:
     crash-link: "Spørg Dozzle Cloud, hvorfor den gik ned"
     log-link: "Spørg Dozzle Cloud"
+    repeat-count: "Denne fejl optræder {count} gange i disse logs."
+    repeat-link: "Find årsagen"
+    repeat-alert: "Giv mig besked næste gang"
+    panel-title: "Lad Dozzle Cloud undersøge det"
+    panel-cause: "Læser linjerne før fejlen og tjekker dine andre containere for at finde årsagen."
+    panel-alerts: "Forklarer alarmer med enkle ord, via e-mail, på telefonen, i Slack eller Telegram."
+    panel-watch: "Læser resten af dine logs og fortæller om problemer, du ikke har opdaget."
+    panel-note: "Log derefter ind, eller opret en gratis konto. Ingen logs sendes, før du forbinder."
+    repeat-hide: "Vis ikke dette igen"
+    repeat-question: "Hvorfor bliver denne fejl ved med at opstå, og hvordan løser jeg det?"
     crash-question: "Hvorfor gik denne container ned, og hvordan løser jeg det?"
     log-question: "Hvad betyder denne fejl, og hvordan løser jeg den?"
   pitch:

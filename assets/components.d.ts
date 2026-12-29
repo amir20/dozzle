@@ -318,6 +318,8 @@ declare module 'vue' {
     RemovedContainerLog: typeof import('./components/views/RemovedContainerLog.vue')['default']
     RemovedCopiesToggle: typeof import('./components/nav/RemovedCopiesToggle.vue')['default']
     RepeatCount: typeof import('./components/logs/RepeatCount.vue')['default']
+    RepeatedErrorOffer: typeof import('./components/cloud/RepeatedErrorOffer.vue')['default']
+    RepeatedErrorPanel: typeof import('./components/cloud/RepeatedErrorPanel.vue')['default']
     'Ri:terminalWindowFill': typeof import('~icons/ri/terminal-window-fill')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']

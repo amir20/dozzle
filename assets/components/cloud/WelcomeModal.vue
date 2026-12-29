@@ -734,7 +734,10 @@ onMounted(() => {
   if (window.location.hash === "#cloudLinked" && !cloudWelcomePending()) {
     dropLinkedHash();
     const asked = takeLinkQuestion();
-    if (asked) answerFirst(asked);
+    const alert = takeLinkAlert();
+    // The welcome follows once the alert is saved.
+    if (alert && router.currentRoute.value.name === "/notifications") alertToFinish.value = alert;
+    else if (asked) answerFirst(asked);
     else showWelcome();
   }
 });

@@ -157,8 +157,32 @@
             </div>
           </button>
         </div>
+        <div v-else-if="offersCloud" class="grid gap-2 sm:grid-cols-2">
+          <button
+            v-for="choice in firstDestinations"
+            :key="choice.type"
+            type="button"
+            class="card border-base-content/15 hover:border-base-content/35 hover:bg-base-content/5 cursor-pointer border text-start transition-colors"
+            :data-testid="`first-destination-${choice.type}`"
+            :disabled="isLinking"
+            @click="choice.pick"
+          >
+            <div class="card-body gap-1 p-3">
+              <div class="flex items-center gap-2 font-semibold">
+                <component :is="choice.icon" :class="choice.type === 'cloud' ? 'text-info' : 'text-base-content/50'" />
+                {{ choice.label }}
+              </div>
+              <div class="text-base-content/60 text-xs">{{ $t(`notifications.alert-form.${choice.type}-hint`) }}</div>
+            </div>
+          </button>
+        </div>
         <div v-else class="text-base-content/60 text-sm">{{ $t("notifications.alert-form.no-destinations") }}</div>
-        <button type="button" class="btn btn-ghost btn-sm mt-2 gap-1" @click="addDestination">
+        <button
+          v-if="destinations.length || !offersCloud"
+          type="button"
+          class="btn btn-ghost btn-sm mt-2 gap-1"
+          @click="addDestination"
+        >
           <mdi:plus />
           {{ $t("notifications.add-destination") }}
         </button>
@@ -236,6 +260,8 @@ import type { Dispatcher, NotificationRule } from "@/types/notifications";
 import TextBoxIcon from "~icons/mdi/text-box-outline";
 import ChartLineIcon from "~icons/mdi/chart-line";
 import BellRingIcon from "~icons/mdi/bell-ring-outline";
+import WebhookIcon from "~icons/mdi/webhook";
+import CloudIcon from "~icons/mdi/cloud-outline";
 
 const props = defineProps<{
   close?: () => void;
@@ -385,15 +411,47 @@ async function discard() {
   props.close?.();
 }
 
+// Everything the user has typed so far, for when this form has to go away and come back.
+const carry = (): AlertPrefill => ({
+  name: nameTouched.value ? alertName.value : undefined,
+  alertType: alertType.value,
+  containerExpression: containerExpression.value,
+  ...(savedFields.value as Partial<AlertPrefill>),
+});
+
+// With nowhere to send an alert yet, both ways of getting one are side by side.
+const { linked: cloudLinked, canLink: canLinkCloud } = useCloudSurface();
+const offersCloud = computed(() => !isEditing.value && canLinkCloud.value && !cloudLinked.value);
+const isLinking = ref(false);
+const firstDestinations = computed(() => [
+  { type: "cloud", icon: CloudIcon, label: t("notifications.destination.dozzle-cloud"), pick: linkCloud },
+  {
+    type: "webhook",
+    icon: WebhookIcon,
+    label: t("notifications.destination.http-webhook"),
+    pick: () => {
+      trackUsage("alert.destination.webhook");
+      addDestination();
+    },
+  },
+]);
+
+async function linkCloud() {
+  trackUsage("alert.destination.cloud");
+  isLinking.value = true;
+  saveError.value = null;
+  try {
+    await linkToAlert(carry());
+  } catch {
+    saveError.value = t("error.something-went-wrong");
+    isLinking.value = false;
+  }
+}
+
 // The drawer holds one component at a time, so adding a destination means handing it over
-// and coming back with everything the user has typed so far.
+// and coming back.
 function addDestination() {
-  const carried: AlertPrefill = {
-    name: nameTouched.value ? alertName.value : undefined,
-    alertType: alertType.value,
-    containerExpression: containerExpression.value,
-    ...(savedFields.value as Partial<AlertPrefill>),
-  };
+  const carried = carry();
   registerGuard(null);
   showDrawer(
     DestinationForm,

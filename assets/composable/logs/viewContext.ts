@@ -68,7 +68,7 @@ const MAX_TOTAL_CHARS = 120_000;
  * The assistant should read the log, not the markup, so decode it back. The
  * parser starts in body mode because a full document drops leading whitespace
  * into <head>, which would flatten an indented traceback. */
-function htmlToText(html: string): string {
+export function htmlToText(html: string): string {
   return new DOMParser().parseFromString("<body>" + html, "text/html").body.textContent ?? "";
 }
 

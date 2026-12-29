@@ -32,6 +32,7 @@ declare global {
   const PREFERENCE_PAGES: typeof import('./composable/app/settingsPages').PREFERENCE_PAGES
   const RAIL_WIDTH: typeof import('./composable/cloud/cloudRail').RAIL_WIDTH
   const RELATIVE_SPANS: typeof import('./composable/logs/timeRange').RELATIVE_SPANS
+  const REPEATED_ERROR_MIN: typeof import('./composable/logs/repeatedError').REPEATED_ERROR_MIN
   const SAMPLE_WINDOW_STOPS: typeof import('./composable/notifications/alertForm').SAMPLE_WINDOW_STOPS
   const SCROLL_JITTER_PX: typeof import('./composable/ui/compactOnScroll').SCROLL_JITTER_PX
   const SEEN_LIMIT: typeof import('./composable/cloud/cloudFindings').SEEN_LIMIT
@@ -54,7 +55,9 @@ declare global {
   const aggregateHosts: typeof import('./composable/cloud/hostMetrics').aggregateHosts
   const aimAt: typeof import('./composable/ui/pointerAim').aimAt
   const aimOwner: typeof import('./composable/ui/pointerAim').aimOwner
+  const alertForError: typeof import('./composable/notifications/alertForm').alertForError
   const alertTargetFor: typeof import('./composable/notifications/alertForm').alertTargetFor
+  const alertToFinish: typeof import('./composable/cloud/askAfterLink').alertToFinish
   const allLevels: typeof import('./composable/logs/logContext').allLevels
   const analyticsLogsParams: typeof import('./composable/logs/analyticsTable').analyticsLogsParams
   const appendBatch: typeof import('./composable/logs/logWindow').appendBatch
@@ -148,6 +151,7 @@ declare global {
   const drawerGuardContext: typeof import('./composable/app/drawer').drawerGuardContext
   const eagerComputed: typeof import('@vueuse/core').eagerComputed
   const effectScope: typeof import('vue').effectScope
+  const errorKey: typeof import('./composable/logs/repeatedError').errorKey
   const escapeHtml: typeof import('./utils/index').escapeHtml
   const extendRef: typeof import('@vueuse/core').extendRef
   const factsLine: typeof import('./composable/cloud/chatVisuals').factsLine
@@ -155,6 +159,7 @@ declare global {
   const fetchFindings: typeof import('./composable/cloud/cloudFindings').fetchFindings
   const fetchPatternContext: typeof import('./composable/cloud/patternMemory').fetchPatternContext
   const fetchRemoved: typeof import('./composable/containers/removedHistory').fetchRemoved
+  const findRepeatedError: typeof import('./composable/logs/repeatedError').findRepeatedError
   const findingMoment: typeof import('./composable/cloud/cloudFindings').findingMoment
   const findingsUrl: typeof import('./composable/cloud/cloudFindings').findingsUrl
   const firstLineByContainer: typeof import('./composable/logs/updateMarkers').firstLineByContainer
@@ -196,6 +201,7 @@ declare global {
   const hostStats: typeof import('./composable/cloud/hostMetrics').hostStats
   const hourStyle: typeof import('./stores/settings').hourStyle
   const hoverSpan: typeof import('./composable/cloud/metricsTime').hoverSpan
+  const htmlToText: typeof import('./composable/logs/viewContext').htmlToText
   const iconSlugForImage: typeof import('./utils/index').iconSlugForImage
   const iconUrl: typeof import('./utils/index').iconUrl
   const ignorableWatch: typeof import('@vueuse/core').ignorableWatch
@@ -235,6 +241,7 @@ declare global {
   const lightTheme: typeof import('./stores/settings').lightTheme
   const lineStyle: typeof import('./stores/settings').lineStyle
   const linesNeedingMemory: typeof import('./composable/cloud/patternMemory').linesNeedingMemory
+  const linkToAlert: typeof import('./composable/cloud/askAfterLink').linkToAlert
   const linkToAsk: typeof import('./composable/cloud/askAfterLink').linkToAsk
   const liveMinutes: typeof import('./composable/cloud/liveMetrics').liveMinutes
   const loadBetween: typeof import('./composable/logs/loadBetween').loadBetween
@@ -270,6 +277,7 @@ declare global {
   const newerThanOnScreen: typeof import('./composable/logs/logWindow').newerThanOnScreen
   const newestOnScreen: typeof import('./composable/logs/logWindow').newestOnScreen
   const nextCompact: typeof import('./composable/ui/compactOnScroll').nextCompact
+  const nextRepeatedError: typeof import('./composable/logs/repeatedError').nextRepeatedError
   const nextTick: typeof import('vue').nextTick
   const notOnScreen: typeof import('./composable/logs/logWindow').notOnScreen
   const notifiedLevel: typeof import('./composable/cloud/alertsTimeline').notifiedLevel
@@ -403,6 +411,7 @@ declare global {
   const syncRef: typeof import('@vueuse/core').syncRef
   const syncRefs: typeof import('@vueuse/core').syncRefs
   const syntaxHighlightJson: typeof import('./utils/index').syntaxHighlightJson
+  const takeLinkAlert: typeof import('./composable/cloud/askAfterLink').takeLinkAlert
   const takeLinkQuestion: typeof import('./composable/cloud/askAfterLink').takeLinkQuestion
   const templateRef: typeof import('@vueuse/core').templateRef
   const terminalFontSize: typeof import('./stores/settings').terminalFontSize
@@ -836,6 +845,9 @@ declare global {
   export type { AppendBatchOptions } from './composable/logs/logWindow'
   import('./composable/logs/logWindow')
   // @ts-ignore
+  export type { RepeatedError } from './composable/logs/repeatedError'
+  import('./composable/logs/repeatedError')
+  // @ts-ignore
   export type { SimilarSearch } from './composable/logs/similarSearch'
   import('./composable/logs/similarSearch')
   // @ts-ignore
@@ -908,6 +920,7 @@ declare module 'vue' {
     readonly PREFERENCE_PAGES: UnwrapRef<typeof import('./composable/app/settingsPages')['PREFERENCE_PAGES']>
     readonly RAIL_WIDTH: UnwrapRef<typeof import('./composable/cloud/cloudRail')['RAIL_WIDTH']>
     readonly RELATIVE_SPANS: UnwrapRef<typeof import('./composable/logs/timeRange')['RELATIVE_SPANS']>
+    readonly REPEATED_ERROR_MIN: UnwrapRef<typeof import('./composable/logs/repeatedError')['REPEATED_ERROR_MIN']>
     readonly SAMPLE_WINDOW_STOPS: UnwrapRef<typeof import('./composable/notifications/alertForm')['SAMPLE_WINDOW_STOPS']>
     readonly SCROLL_JITTER_PX: UnwrapRef<typeof import('./composable/ui/compactOnScroll')['SCROLL_JITTER_PX']>
     readonly SEEN_LIMIT: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['SEEN_LIMIT']>
@@ -930,7 +943,9 @@ declare module 'vue' {
     readonly aggregateHosts: UnwrapRef<typeof import('./composable/cloud/hostMetrics')['aggregateHosts']>
     readonly aimAt: UnwrapRef<typeof import('./composable/ui/pointerAim')['aimAt']>
     readonly aimOwner: UnwrapRef<typeof import('./composable/ui/pointerAim')['aimOwner']>
+    readonly alertForError: UnwrapRef<typeof import('./composable/notifications/alertForm')['alertForError']>
     readonly alertTargetFor: UnwrapRef<typeof import('./composable/notifications/alertForm')['alertTargetFor']>
+    readonly alertToFinish: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['alertToFinish']>
     readonly allLevels: UnwrapRef<typeof import('./composable/logs/logContext')['allLevels']>
     readonly analyticsLogsParams: UnwrapRef<typeof import('./composable/logs/analyticsTable')['analyticsLogsParams']>
     readonly appendBatch: UnwrapRef<typeof import('./composable/logs/logWindow')['appendBatch']>
@@ -1019,6 +1034,7 @@ declare module 'vue' {
     readonly drawerGuardContext: UnwrapRef<typeof import('./composable/app/drawer')['drawerGuardContext']>
     readonly eagerComputed: UnwrapRef<typeof import('@vueuse/core')['eagerComputed']>
     readonly effectScope: UnwrapRef<typeof import('vue')['effectScope']>
+    readonly errorKey: UnwrapRef<typeof import('./composable/logs/repeatedError')['errorKey']>
     readonly escapeHtml: UnwrapRef<typeof import('./utils/index')['escapeHtml']>
     readonly extendRef: UnwrapRef<typeof import('@vueuse/core')['extendRef']>
     readonly factsLine: UnwrapRef<typeof import('./composable/cloud/chatVisuals')['factsLine']>
@@ -1026,6 +1042,7 @@ declare module 'vue' {
     readonly fetchFindings: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['fetchFindings']>
     readonly fetchPatternContext: UnwrapRef<typeof import('./composable/cloud/patternMemory')['fetchPatternContext']>
     readonly fetchRemoved: UnwrapRef<typeof import('./composable/containers/removedHistory')['fetchRemoved']>
+    readonly findRepeatedError: UnwrapRef<typeof import('./composable/logs/repeatedError')['findRepeatedError']>
     readonly findingMoment: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['findingMoment']>
     readonly findingsUrl: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['findingsUrl']>
     readonly firstLineByContainer: UnwrapRef<typeof import('./composable/logs/updateMarkers')['firstLineByContainer']>
@@ -1064,6 +1081,7 @@ declare module 'vue' {
     readonly hostStats: UnwrapRef<typeof import('./composable/cloud/hostMetrics')['hostStats']>
     readonly hourStyle: UnwrapRef<typeof import('./stores/settings')['hourStyle']>
     readonly hoverSpan: UnwrapRef<typeof import('./composable/cloud/metricsTime')['hoverSpan']>
+    readonly htmlToText: UnwrapRef<typeof import('./composable/logs/viewContext')['htmlToText']>
     readonly iconSlugForImage: UnwrapRef<typeof import('./utils/index')['iconSlugForImage']>
     readonly iconUrl: UnwrapRef<typeof import('./utils/index')['iconUrl']>
     readonly ignorableWatch: UnwrapRef<typeof import('@vueuse/core')['ignorableWatch']>
@@ -1102,6 +1120,7 @@ declare module 'vue' {
     readonly lightTheme: UnwrapRef<typeof import('./stores/settings')['lightTheme']>
     readonly lineStyle: UnwrapRef<typeof import('./stores/settings')['lineStyle']>
     readonly linesNeedingMemory: UnwrapRef<typeof import('./composable/cloud/patternMemory')['linesNeedingMemory']>
+    readonly linkToAlert: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['linkToAlert']>
     readonly linkToAsk: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['linkToAsk']>
     readonly liveMinutes: UnwrapRef<typeof import('./composable/cloud/liveMetrics')['liveMinutes']>
     readonly loadBetween: UnwrapRef<typeof import('./composable/logs/loadBetween')['loadBetween']>
@@ -1134,6 +1153,7 @@ declare module 'vue' {
     readonly newerThanOnScreen: UnwrapRef<typeof import('./composable/logs/logWindow')['newerThanOnScreen']>
     readonly newestOnScreen: UnwrapRef<typeof import('./composable/logs/logWindow')['newestOnScreen']>
     readonly nextCompact: UnwrapRef<typeof import('./composable/ui/compactOnScroll')['nextCompact']>
+    readonly nextRepeatedError: UnwrapRef<typeof import('./composable/logs/repeatedError')['nextRepeatedError']>
     readonly nextTick: UnwrapRef<typeof import('vue')['nextTick']>
     readonly notOnScreen: UnwrapRef<typeof import('./composable/logs/logWindow')['notOnScreen']>
     readonly notifiedLevel: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['notifiedLevel']>
@@ -1264,6 +1284,7 @@ declare module 'vue' {
     readonly stripVersion: UnwrapRef<typeof import('./utils/index')['stripVersion']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
     readonly syncRefs: UnwrapRef<typeof import('@vueuse/core')['syncRefs']>
+    readonly takeLinkAlert: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['takeLinkAlert']>
     readonly takeLinkQuestion: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['takeLinkQuestion']>
     readonly terminalFontSize: UnwrapRef<typeof import('./stores/settings')['terminalFontSize']>
     readonly throttledRef: UnwrapRef<typeof import('@vueuse/core')['throttledRef']>

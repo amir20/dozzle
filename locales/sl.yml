@@ -585,6 +585,8 @@ notifications:
     preview-fix-expression: Popravite izraz, da vidite predogled.
     destination: Cilj
     no-destinations: Ciljev še ni nastavljenih.
+    cloud-hint: "E-pošta, telefon, Slack ali Telegram, razloženo s preprostimi besedami. Brezplačen račun."
+    webhook-hint: "Pošljite na svoj URL. Račun ni potreben."
     preview: Predogled
     cancel: Prekliči
     save: Shrani
@@ -706,6 +708,16 @@ cloud:
   ask:
     crash-link: "Vprašaj Dozzle Cloud, zakaj se je sesul"
     log-link: "Vprašaj Dozzle Cloud"
+    repeat-count: "Ta napaka se ponavlja v teh dnevnikih: {count}×"
+    repeat-link: "Poišči vzrok"
+    repeat-alert: "Naslednjič me obvesti"
+    panel-title: "Naj to razišče Dozzle Cloud"
+    panel-cause: "Prebere vrstice pred napako in preveri druge vsebnike, da najde vzrok."
+    panel-alerts: "Opozorila razloži s preprostimi besedami, po e-pošti, na telefonu, v Slacku ali Telegramu."
+    panel-watch: "Prebere preostale dnevnike in vas opozori na težave, ki jih niste opazili."
+    panel-note: "Nato se prijavite ali ustvarite brezplačen račun. Pred povezavo se dnevniki ne pošiljajo."
+    repeat-hide: "Ne prikazuj več"
+    repeat-question: "Zakaj se ta napaka ponavlja in kako jo odpravim?"
     crash-question: "Zakaj se je ta vsebnik sesul in kako to popravim?"
     log-question: "Kaj pomeni ta napaka in kako jo popravim?"
   pitch:

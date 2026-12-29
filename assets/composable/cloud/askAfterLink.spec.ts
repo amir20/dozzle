@@ -7,7 +7,7 @@ const { startCloudLink } = vi.hoisted(() => ({ startCloudLink: vi.fn() }));
 vi.mock("@/composable/cloud/cloudLink", async (original) => ({ ...(await original<object>()), startCloudLink }));
 vi.mock("@/stores/config", () => ({ __esModule: true, default: { base: "" }, withBase: (p: string) => p }));
 
-import { linkToAsk, takeLinkQuestion } from "./askAfterLink";
+import { linkToAlert, linkToAsk, takeLinkAlert, takeLinkQuestion } from "./askAfterLink";
 
 const asked = { container: { id: "c1", name: "db", host: "local" }, question: "Why?" };
 
@@ -23,6 +23,16 @@ describe("askAfterLink", () => {
     expect(startCloudLink).toHaveBeenCalledWith("crash");
     expect(takeLinkQuestion()).toEqual(asked);
     expect(takeLinkQuestion()).toBeUndefined();
+  });
+
+  test("keeps a half-written alert, and only the last thing asked for", async () => {
+    const draft = { name: "db: boom", logExpression: 'message contains "boom"' };
+    await linkToAsk("log", asked);
+    await linkToAlert(draft);
+    expect(startCloudLink).toHaveBeenLastCalledWith("notifications");
+    expect(takeLinkQuestion()).toBeUndefined();
+    expect(takeLinkAlert()).toEqual(draft);
+    expect(takeLinkAlert()).toBeUndefined();
   });
 
   test("drops a question from a link given up on", async () => {

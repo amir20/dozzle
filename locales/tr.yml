@@ -583,6 +583,8 @@ notifications:
     preview-fix-expression: Önizleme görmek için ifadeyi düzeltin.
     destination: Hedef
     no-destinations: Henüz hedef yapılandırılmadı.
+    cloud-hint: "E-posta, telefon, Slack veya Telegram, sade bir dille. Ücretsiz hesap."
+    webhook-hint: "Kendi URL'nize gönderin. Hesap gerekmez."
     preview: Önizleme
     cancel: İptal
     save: Kaydet
@@ -704,6 +706,16 @@ cloud:
   ask:
     crash-link: "Neden çöktüğünü Dozzle Cloud'a sor"
     log-link: "Dozzle Cloud'a sor"
+    repeat-count: "Bu hata bu loglarda {count} kez geçiyor."
+    repeat-link: "Nedenini bul"
+    repeat-alert: "Bir dahaki sefere haber ver"
+    panel-title: "Dozzle Cloud incelesin"
+    panel-cause: "Nedeni bulmak için hatadan önceki satırları okur ve diğer container'larınızı kontrol eder."
+    panel-alerts: "Uyarıları e-postayla, telefonunuzda, Slack'te veya Telegram'da sade bir dille açıklar."
+    panel-watch: "Geri kalan loglarınızı okur ve fark etmediğiniz sorunları bildirir."
+    panel-note: "Ardından giriş yapın veya ücretsiz hesap oluşturun. Bağlanana kadar hiçbir log gönderilmez."
+    repeat-hide: "Bunu bir daha gösterme"
+    repeat-question: "Bu hata neden sürekli tekrarlanıyor ve nasıl düzeltirim?"
     crash-question: "Bu konteyner neden çöktü ve nasıl düzeltirim?"
     log-question: "Bu hata ne anlama geliyor ve nasıl düzeltirim?"
   pitch:

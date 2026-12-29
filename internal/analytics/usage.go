@@ -23,6 +23,7 @@ var UsageKeys = []string{
 	"wizard.shown", "wizard.finished", "wizard.skip.login", "wizard.skip.actions", "wizard.skip.hosts", "wizard.skip.cloud", "wizard.skip.update",
 	"wizard.step.login", "wizard.step.actions", "wizard.step.cloud", "wizard.step.hosts", "wizard.step.update", "wizard.step.restart",
 	"cloud.welcome", "cloud.connect", "cloud.chat", "stream.reconnect", "agent.disconnect",
+	"cloud.offer.repeat.shown", "cloud.offer.repeat.alert", "cloud.offer.repeat.cause", "alert.destination.cloud", "alert.destination.webhook",
 	"memory.chip.shown", "memory.chip.hover", "memory.chip.open",
 	"megaphone.open", "megaphone.update", "megaphone.release",
 	"mcp.list_containers", "mcp.get_container_logs", "mcp.search_container_logs", "mcp.list_hosts", "mcp.get_container_stats",
@@ -38,6 +39,8 @@ var BrowserUsageKeys = map[string]bool{
 	"wizard.step.login": true, "wizard.step.actions": true, "wizard.step.cloud": true, "wizard.step.hosts": true,
 	"wizard.step.update": true, "wizard.step.restart": true,
 	"cloud.welcome": true, "cloud.connect": true, "cloud.chat": true, "stream.reconnect": true,
+	"cloud.offer.repeat.shown": true, "cloud.offer.repeat.alert": true, "cloud.offer.repeat.cause": true,
+	"alert.destination.cloud": true, "alert.destination.webhook": true,
 	"memory.chip.shown": true, "memory.chip.hover": true, "memory.chip.open": true,
 	"megaphone.open": true, "megaphone.update": true, "megaphone.release": true,
 }
