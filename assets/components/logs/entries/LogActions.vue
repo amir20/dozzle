@@ -86,8 +86,9 @@
 
 <script lang="ts" setup>
 import stripAnsi from "strip-ansi";
+import { htmlToText } from "@/utils/format";
 import { Container } from "@/models/Container";
-import { LogEntry, SimpleLogEntry, ComplexLogEntry, GroupedLogEntry, JSONObject } from "@/models/LogEntry";
+import { LogEntry, SimpleLogEntry, ComplexLogEntry, GroupedLogEntry, type LogMessage } from "@/models/LogEntry";
 import { toViewLogLine } from "@/composable/logs/viewContext";
 import { useCloudConfig } from "@/composable/cloud/cloudConfig";
 import { similarSearch, similarSource } from "@/composable/logs/similarSearch";
@@ -96,7 +97,7 @@ const LogDetails = defineAsyncComponent(() => import("./LogDetails.vue"));
 const AlertForm = defineAsyncComponent(() => import("@/components/notifications/AlertForm.vue"));
 
 const { logEntry, container } = defineProps<{
-  logEntry: LogEntry<string | JSONObject>;
+  logEntry: LogEntry<LogMessage>;
   container: Container;
 }>();
 
@@ -150,7 +151,7 @@ async function copyLogMessage() {
   } else if (logEntry instanceof SimpleLogEntry) {
     await copy(stripAnsi(logEntry.rawMessage));
   } else if (logEntry instanceof GroupedLogEntry) {
-    await copy(stripAnsi(logEntry.message.join("\n")));
+    await copy(stripAnsi(logEntry.message.map(htmlToText).join("\n")));
   }
 }
 

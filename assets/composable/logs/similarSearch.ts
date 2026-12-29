@@ -1,4 +1,5 @@
-import { ComplexLogEntry, GroupedLogEntry, LogEntry, SimpleLogEntry, type JSONObject } from "@/models/LogEntry";
+import { ComplexLogEntry, GroupedLogEntry, LogEntry, SimpleLogEntry, type LogMessage } from "@/models/LogEntry";
+import { htmlToText } from "@/utils/format";
 
 /**
  * The parts of a log line that change from one occurrence to the next. Order
@@ -107,14 +108,18 @@ function splitColor(text: string): { clean: string; colored: Set<number> } {
 }
 
 /** The text of an entry worth matching on, and whether it is a whole field value. */
-export function similarSource(entry: LogEntry<string | JSONObject>): { text: string; whole: boolean } | null {
+export function similarSource(entry: LogEntry<LogMessage>): { text: string; whole: boolean } | null {
   if (entry instanceof ComplexLogEntry) {
     const key = messageKeyOf(entry.unfilteredMessage);
     // Without a message field, the serialized object varies by every field and finds nothing.
-    return key ? { text: entry.unfilteredMessage[key] as string, whole: true } : null;
+    return key ? { text: htmlToText(entry.unfilteredMessage[key] as string), whole: true } : null;
   }
-  if (entry instanceof GroupedLogEntry) return { text: entry.message[0] ?? "", whole: false };
-  if (entry instanceof SimpleLogEntry) return { text: entry.rawMessage || entry.message || "", whole: false };
+  if (entry instanceof GroupedLogEntry) {
+    return { text: entry.message[0] ? htmlToText(entry.message[0]) : "", whole: false };
+  }
+  if (entry instanceof SimpleLogEntry) {
+    return { text: entry.rawMessage || (entry.message ? htmlToText(entry.message) : ""), whole: false };
+  }
   return null;
 }
 

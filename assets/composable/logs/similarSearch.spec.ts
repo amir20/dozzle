@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { describe, expect, test } from "vitest";
-import { similarSearch } from "./similarSearch";
+import { ComplexLogEntry, GroupedLogEntry, SimpleLogEntry } from "@/models/LogEntry";
+import { similarSearch, similarSource } from "./similarSearch";
 
 // The regex runs in Go on the server, but every construct used here means the
 // same thing in JS, so matching it locally is a fair check of what it finds.
@@ -91,5 +92,77 @@ describe("similarSearch", () => {
   test("gives up on a line with no words to hold on to", () => {
     expect(similarSearch("12 34 56")).toBeNull();
     expect(similarSearch("   ")).toBeNull();
+  });
+});
+
+describe("similarSource", () => {
+  test("decodes server HTML in a structured log message field", () => {
+    const entry = new ComplexLogEntry(
+      {
+        msg: 'Failed to reach <a href="https://db.local" target="_blank" rel="noopener noreferrer external">https://db.local</a>: &lt;timeout&gt; &#34;<mark>retry</mark>&#34; &amp; log',
+      },
+      "c1",
+      1,
+      new Date(),
+      "error",
+      "stderr",
+      '{"msg":"Failed to reach https://db.local: <timeout> \\"retry\\" & log"}',
+    );
+    const source = similarSource(entry);
+    expect(source).toEqual({
+      text: 'Failed to reach https://db.local: <timeout> "retry" & log',
+      whole: true,
+    });
+    expect(finds(source!.text, 'Failed to reach https://db.local: <timeout> "retry" & log', true)).toBe(true);
+  });
+
+  test("preserves surrounding whitespace when decoding a structured log message field", () => {
+    const entry = new ComplexLogEntry(
+      { msg: "\t Deleted <mark>5</mark> rows  \n" },
+      "c1",
+      1,
+      new Date(),
+      "info",
+      "stdout",
+      '{"msg":"\\t Deleted 5 rows  \\n"}',
+    );
+    expect(similarSource(entry)).toEqual({
+      text: "\t Deleted 5 rows  \n",
+      whole: true,
+    });
+  });
+
+  test("decodes server HTML in a grouped log entry", () => {
+    const entry = new GroupedLogEntry(
+      [
+        'File &#34;&lt;stdin&gt;&#34;, <mark>line</mark> 12 &amp; <a href="https://example.com" target="_blank" rel="noopener noreferrer external">https://example.com</a>',
+        "  at main.py:12",
+      ],
+      "c1",
+      1,
+      new Date(),
+      "error",
+      "stderr",
+    );
+    expect(similarSource(entry)).toEqual({
+      text: 'File "<stdin>", line 12 & https://example.com',
+      whole: false,
+    });
+  });
+
+  test("keeps rawMessage untouched for a simple entry, and decodes message fallback", () => {
+    const withRaw = new SimpleLogEntry("Error &lt;nil&gt;", "c1", 1, new Date(), "error", "stderr", "Error <nil>");
+    expect(similarSource(withRaw)).toEqual({ text: "Error <nil>", whole: false });
+
+    const fallback = new SimpleLogEntry(
+      "Error &lt;nil&gt; <mark>ptr</mark>",
+      "c1",
+      2,
+      new Date(),
+      "error",
+      "stderr",
+      "",
+    );
+    expect(similarSource(fallback)).toEqual({ text: "Error <nil> ptr", whole: false });
   });
 });

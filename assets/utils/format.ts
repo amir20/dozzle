@@ -87,6 +87,16 @@ export function escapeHtml(value: string) {
 }
 
 /**
+ * Decodes server-rendered log HTML (escaped entities, URL anchors, `<mark>` search hits)
+ * back to plain text. Starts in body mode so leading whitespace is not dropped into `<head>`,
+ * preserving indented tracebacks and padded field values.
+ */
+export function htmlToText(html: string): string {
+  if (!html.includes("<") && !html.includes("&")) return html;
+  return new DOMParser().parseFromString("<body>" + html, "text/html").body.textContent ?? "";
+}
+
+/**
  * Wraps a value spliced into a translated sentence (a container name, an image, a path)
  * in Unicode isolates, the text form of `<bdi>`. Without them, in a right-to-left
  * sentence a name like `api-v2` or a trailing `/` reorders with the words around it.
