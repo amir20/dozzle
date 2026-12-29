@@ -103,7 +103,9 @@ const canSave = computed(() => !!logExpression.value.trim() && !logError.value);
 const typeFields = computed(() => ({
   logExpression: logExpression.value,
   metricExpression: "",
+  eventExpression: "",
   cooldown: cooldown.value,
+  sampleWindow: 0,
 }));
 
 defineExpose({ canSave, typeFields });

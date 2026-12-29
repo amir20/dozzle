@@ -115,4 +115,15 @@ describe("log alert cooldown", () => {
     expect(wrapper.vm.typeFields.cooldown).toBe(60);
     wrapper.unmount();
   });
+
+  it("clears inactive alert type fields in typeFields", () => {
+    const wrapper = mountFields({ prefill: { logExpression: 'level == "error"' } });
+    expect(wrapper.vm.typeFields).toMatchObject({
+      logExpression: 'level == "error"',
+      metricExpression: "",
+      eventExpression: "",
+      sampleWindow: 0,
+    });
+    wrapper.unmount();
+  });
 });
