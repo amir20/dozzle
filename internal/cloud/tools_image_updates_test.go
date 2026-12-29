@@ -2,6 +2,10 @@ package cloud
 
 import (
 	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/amir20/dozzle/internal/container"
@@ -87,4 +91,37 @@ func TestExecuteTool_checkImageUpdates_offNeverTouchesDocker(t *testing.T) {
 	assert.False(t, resp.Success)
 	assert.Contains(t, resp.Error, "--image-check-mode")
 	host.AssertNotCalled(t, "ListAllContainers", container.ContainerLabels(nil))
+}
+
+func TestExecuteTool_listImageTags(t *testing.T) {
+	registry := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/v2/team/app/tags/list", r.URL.Path)
+		fmt.Fprint(w, `{"tags":["1.0","1.1"]}`)
+	}))
+	defer registry.Close()
+	image := strings.TrimPrefix(registry.URL, "http://") + "/team/app:1.0"
+	// Rolled back: it runs from an image id and keeps its tag in a label.
+	host := imageUpdateHost(&MockClientService{}, container.Container{ID: "api", Name: "api", Image: "sha256:abc", State: "running", Host: "local",
+		Labels: map[string]string{container.ImageRefLabel: image}})
+
+	resp := ExecuteTool(context.Background(), toolListImageTags, `{"container_id":"api"}`, ToolDeps{HostService: host, ImageCheckMode: imagecheck.ModeManual})
+	require.True(t, resp.Success, resp.Error)
+	assert.Equal(t, image, resp.GetListImageTags().GetImage())
+	assert.ElementsMatch(t, []string{"1.0", "1.1"}, resp.GetListImageTags().GetTags())
+	assert.True(t, resp.GetListImageTags().GetComplete())
+
+	resp = ExecuteTool(context.Background(), toolListImageTags, `{"container_id":"api"}`, ToolDeps{HostService: host, ImageCheckMode: imagecheck.ModeOff})
+	assert.False(t, resp.Success, "off means Dozzle never contacts a registry")
+}
+
+func TestListImageTagsIsInternalAndReadOnly(t *testing.T) {
+	assert.NotContains(t, toolNames(AvailableTools(ToolDeps{ImageCheckMode: imagecheck.ModeOff})), toolListImageTags)
+	for _, d := range AvailableTools(ToolDeps{ImageCheckMode: imagecheck.ModeManual}) {
+		if d.Name == toolListImageTags {
+			assert.True(t, d.Internal, "never offered to a model")
+			assert.True(t, d.ReadOnly)
+			return
+		}
+	}
+	t.Fatal("not offered")
 }

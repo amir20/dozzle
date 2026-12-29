@@ -46,6 +46,7 @@ const (
 	toolDeleteNotification       = "delete_notification"
 	toolRetroScan                = "retro_scan"
 	toolCheckImageUpdates        = "check_image_updates"
+	toolListImageTags            = "list_image_tags"
 )
 
 type paramProperty struct {
@@ -376,6 +377,13 @@ func AvailableTools(deps ToolDeps) []*pb.ToolDefinition {
 			ParametersJson: checkImageUpdatesParams,
 			Scope:          pb.ToolScope_TOOL_SCOPE_INSTANCE,
 			ReadOnly:       true,
+		}, &pb.ToolDefinition{
+			Name:           toolListImageTags,
+			Description:    "List the tags in the registry of the image a container follows. For the cloud's version picker; never offered to a model.",
+			ParametersJson: targetedParams,
+			Scope:          pb.ToolScope_TOOL_SCOPE_CONTAINER,
+			ReadOnly:       true,
+			Internal:       true,
 		})
 	}
 
@@ -567,6 +575,8 @@ func executeTool(ctx context.Context, name string, argsJSON string, deps ToolDep
 		return executeListNotifications(deps)
 	case toolCheckImageUpdates:
 		return executeCheckImageUpdates(ctx, argsJSON, deps)
+	case toolListImageTags:
+		return executeListImageTags(ctx, argsJSON, deps)
 	case toolStartContainer, toolStopContainer, toolRestartContainer, toolRemoveContainer:
 		return executeContainerAction(ctx, name, argsJSON, deps)
 	case toolUpdateContainer:
