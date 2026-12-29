@@ -1,5 +1,5 @@
 <template>
-  <LogList :messages="visibleMessages" />
+  <LogList :messages="visibleMessages" offer-cloud />
 </template>
 
 <script lang="ts" setup>

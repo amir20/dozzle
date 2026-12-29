@@ -2,6 +2,9 @@ import { Container } from "@/models/Container";
 import type { ContainerJson } from "@/types/Container";
 import type { Dispatcher, NotificationRule, PreviewResult } from "@/types/notifications";
 import { createContainerHints } from "@/composable/editor/exprEditor";
+import { ComplexLogEntry, SimpleLogEntry, type JSONObject, type LogEntry } from "@/models/LogEntry";
+import { messageKeyOf, similarSearch, similarSource } from "@/composable/logs/similarSearch";
+import { htmlToText } from "@/composable/logs/viewContext";
 
 export type AlertType = "log" | "metric" | "event";
 
@@ -70,6 +73,30 @@ export function alertTargetFor(container: Pick<Container, "name" | "labels">): {
   }
 
   return { name: container.name, expression: `name contains ${q(container.name)}` };
+}
+
+/** An alert for one error coming back, not for every error its container logs. */
+export function alertForError(
+  container: Pick<Container, "name" | "labels">,
+  entry: LogEntry<string | JSONObject>,
+): AlertPrefill {
+  const target = alertTargetFor(container);
+  const source = similarSource(entry);
+  // A plain line keeps its raw text; the other kinds reach the browser HTML-escaped,
+  // and the rule is matched against what the container wrote.
+  const text = source && (entry instanceof SimpleLogEntry ? source.text : htmlToText(source.text));
+  // The longest part that never changes, without the separator that led up to the part that does.
+  const phrase = text && similarSearch(text)?.phrase.replace(/[\s:=,;([{"'-]+$/, "");
+  const key = entry instanceof ComplexLogEntry ? messageKeyOf(entry.unfilteredMessage) : undefined;
+  const field = key ? (/^\w+$/.test(key) ? `message.${key}` : `message[${JSON.stringify(key)}]`) : "message";
+  const level = `level == ${JSON.stringify(entry.level)}`;
+  return {
+    name: `${target.name}: ${phrase ? phrase.slice(0, 60) : entry.level}`,
+    containerExpression: target.expression,
+    logExpression: phrase ? `${level} && ${field} contains ${JSON.stringify(phrase)}` : level,
+    // It repeats by definition, so once an hour rather than once a line.
+    cooldown: 3600,
+  };
 }
 
 /** What is still missing before the alert can be saved, in the order the form asks for it. */

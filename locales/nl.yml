@@ -581,6 +581,8 @@ notifications:
     preview-fix-expression: Corrigeer de expressie om een voorbeeld te zien.
     destination: Bestemming
     no-destinations: Nog geen bestemmingen geconfigureerd.
+    cloud-hint: "E-mail, telefoon, Slack of Telegram, uitgelegd in gewone taal. Gratis account."
+    webhook-hint: "Stuur het naar je eigen URL. Geen account nodig."
     preview: Voorbeeld
     cancel: Annuleren
     save: Opslaan
@@ -702,6 +704,16 @@ cloud:
   ask:
     crash-link: "Vraag Dozzle Cloud waarom hij crashte"
     log-link: "Vraag Dozzle Cloud"
+    repeat-count: "Deze fout komt {count} keer voor in deze logs."
+    repeat-link: "Oorzaak vinden"
+    repeat-alert: "Volgende keer melden"
+    panel-title: "Laat Dozzle Cloud het uitzoeken"
+    panel-cause: "Leest de regels vóór de fout en controleert je andere containers om de oorzaak te vinden."
+    panel-alerts: "Legt meldingen uit in gewone taal, per e-mail, op je telefoon, in Slack of Telegram."
+    panel-watch: "Leest de rest van je logs en meldt problemen die je nog niet had opgemerkt."
+    panel-note: "Log daarna in of maak een gratis account. Er worden geen logs verstuurd totdat je verbindt."
+    repeat-hide: "Niet meer tonen"
+    repeat-question: "Waarom blijft deze fout optreden en hoe los ik het op?"
     crash-question: "Waarom is deze container gecrasht en hoe los ik het op?"
     log-question: "Wat betekent deze fout en hoe los ik die op?"
   pitch:

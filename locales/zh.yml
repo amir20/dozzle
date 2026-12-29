@@ -580,6 +580,8 @@ notifications:
     preview-fix-expression: 修正表达式后即可看到预览。
     destination: 目标
     no-destinations: 尚未配置接收目标。
+    cloud-hint: "邮件、手机、Slack 或 Telegram，用通俗的话说明。免费账户。"
+    webhook-hint: "发送到你自己的 URL。无需账户。"
     preview: 预览
     cancel: 取消
     save: 保存
@@ -701,6 +703,16 @@ cloud:
   ask:
     crash-link: "问 Dozzle Cloud 它为什么崩溃"
     log-link: "问 Dozzle Cloud"
+    repeat-count: "此错误在这些日志中出现了 {count} 次。"
+    repeat-link: "查找原因"
+    repeat-alert: "下次提醒我"
+    panel-title: "让 Dozzle Cloud 查一查"
+    panel-cause: "读取错误之前的日志行，并检查其他容器，找出原因。"
+    panel-alerts: "用通俗的话解释告警，通过邮件、手机、Slack 或 Telegram 发送。"
+    panel-watch: "读取其余日志，告诉你尚未发现的问题。"
+    panel-note: "接下来登录或创建免费账户。连接之前不会发送任何日志。"
+    repeat-hide: "不再显示"
+    repeat-question: "这个错误为什么一直出现？如何修复？"
     crash-question: "这个容器为什么崩溃？如何修复？"
     log-question: "这个错误是什么意思？如何修复？"
   pitch:

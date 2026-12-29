@@ -822,6 +822,8 @@ notifications:
     preview-fix-expression: Corrige la expresión para ver una vista previa.
     destination: Destino
     no-destinations: Todavía no hay destinos configurados.
+    cloud-hint: "Correo, teléfono, Slack o Telegram, explicado con palabras sencillas. Cuenta gratuita."
+    webhook-hint: "Envíalo a tu propia URL. No necesitas cuenta."
     preview: Vista previa
     cancel: Cancelar
     save: Guardar
@@ -943,6 +945,16 @@ cloud:
   ask:
     crash-link: "Preguntar a Dozzle Cloud por qué falló"
     log-link: "Preguntar a Dozzle Cloud"
+    repeat-count: "Este error aparece {count} veces en estos logs."
+    repeat-link: "Encontrar la causa"
+    repeat-alert: "Avisarme la próxima vez"
+    panel-title: "Deja que Dozzle Cloud lo investigue"
+    panel-cause: "Lee las líneas anteriores al error y revisa tus otros contenedores para encontrar la causa."
+    panel-alerts: "Explica las alertas con palabras sencillas, por correo, en tu teléfono, Slack o Telegram."
+    panel-watch: "Lee el resto de tus logs y te avisa de problemas que no habías notado."
+    panel-note: "A continuación, inicia sesión o crea una cuenta gratuita. No se envía ningún log hasta que conectes."
+    repeat-hide: "No volver a mostrar"
+    repeat-question: "¿Por qué sigue apareciendo este error y cómo lo arreglo?"
     crash-question: "¿Por qué falló este contenedor y cómo lo arreglo?"
     log-question: "¿Qué significa este error y cómo lo arreglo?"
   pitch:

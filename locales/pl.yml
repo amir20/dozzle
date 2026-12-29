@@ -582,6 +582,8 @@ notifications:
     preview-fix-expression: Popraw wyrażenie, aby zobaczyć podgląd.
     destination: Miejsce docelowe
     no-destinations: Nie skonfigurowano jeszcze żadnych celów.
+    cloud-hint: "E-mail, telefon, Slack lub Telegram, wyjaśnione prostym językiem. Darmowe konto."
+    webhook-hint: "Wyślij na własny adres URL. Konto nie jest potrzebne."
     preview: Podgląd
     cancel: Anuluj
     save: Zapisz
@@ -703,6 +705,16 @@ cloud:
   ask:
     crash-link: "Zapytaj Dozzle Cloud o przyczynę awarii"
     log-link: "Zapytaj Dozzle Cloud"
+    repeat-count: "Ten błąd powtarza się w tych logach: {count}×"
+    repeat-link: "Znajdź przyczynę"
+    repeat-alert: "Powiadom mnie następnym razem"
+    panel-title: "Niech Dozzle Cloud to sprawdzi"
+    panel-cause: "Czyta wiersze sprzed błędu i sprawdza inne kontenery, aby znaleźć przyczynę."
+    panel-alerts: "Wyjaśnia alerty prostym językiem: e-mailem, na telefonie, w Slacku lub Telegramie."
+    panel-watch: "Czyta pozostałe logi i informuje o problemach, które mogły umknąć."
+    panel-note: "Następnie zaloguj się lub załóż darmowe konto. Żadne logi nie są wysyłane przed połączeniem."
+    repeat-hide: "Nie pokazuj ponownie"
+    repeat-question: "Dlaczego ten błąd ciągle się pojawia i jak go naprawić?"
     crash-question: "Dlaczego ten kontener uległ awarii i jak to naprawić?"
     log-question: "Co oznacza ten błąd i jak go naprawić?"
   pitch:

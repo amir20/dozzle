@@ -580,6 +580,8 @@ notifications:
     preview-fix-expression: Corrigez l'expression pour voir un aperçu.
     destination: Destination
     no-destinations: Aucune destination configurée pour le moment.
+    cloud-hint: "E-mail, téléphone, Slack ou Telegram, expliqué en mots simples. Compte gratuit."
+    webhook-hint: "Envoyer vers votre propre URL. Aucun compte requis."
     preview: Aperçu
     cancel: Annuler
     save: Enregistrer
@@ -701,6 +703,16 @@ cloud:
   ask:
     crash-link: "Demander à Dozzle Cloud pourquoi il a planté"
     log-link: "Demander à Dozzle Cloud"
+    repeat-count: "Cette erreur apparaît {count} fois dans ces logs."
+    repeat-link: "Trouver la cause"
+    repeat-alert: "M'alerter la prochaine fois"
+    panel-title: "Laisser Dozzle Cloud enquêter"
+    panel-cause: "Lit les lignes avant l'erreur et vérifie vos autres conteneurs pour trouver la cause."
+    panel-alerts: "Explique les alertes en mots simples, par e-mail, sur votre téléphone, Slack ou Telegram."
+    panel-watch: "Lit le reste de vos logs et signale les problèmes que vous n'avez pas remarqués."
+    panel-note: "Ensuite, connectez-vous ou créez un compte gratuit. Aucun log n'est envoyé avant la connexion à Cloud."
+    repeat-hide: "Ne plus afficher"
+    repeat-question: "Pourquoi cette erreur revient-elle sans cesse, et comment la corriger ?"
     crash-question: "Pourquoi ce conteneur a-t-il planté, et comment le réparer ?"
     log-question: "Que signifie cette erreur, et comment la corriger ?"
   pitch:

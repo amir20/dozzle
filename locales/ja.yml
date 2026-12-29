@@ -823,6 +823,8 @@ notifications:
     preview-fix-expression: プレビューを表示するには式を修正してください。
     destination: 送信先
     no-destinations: 送信先はまだ設定されていません。
+    cloud-hint: "メール、スマートフォン、Slack、Telegram に、わかりやすい言葉で届きます。無料アカウント。"
+    webhook-hint: "自分の URL に送信します。アカウントは不要です。"
     preview: プレビュー
     cancel: キャンセル
     save: 保存
@@ -944,6 +946,16 @@ cloud:
   ask:
     crash-link: "クラッシュの原因を Dozzle Cloud に聞く"
     log-link: "Dozzle Cloud に聞く"
+    repeat-count: "このエラーはこれらのログに {count} 回出ています。"
+    repeat-link: "原因を調べる"
+    repeat-alert: "次回は通知する"
+    panel-title: "Dozzle Cloud に調べてもらう"
+    panel-cause: "エラーの前の行を読み、ほかのコンテナも確認して原因を探します。"
+    panel-alerts: "アラートをわかりやすい言葉で説明し、メール、スマートフォン、Slack、Telegram に届けます。"
+    panel-watch: "残りのログも読み、気づいていない問題を知らせます。"
+    panel-note: "次にサインインするか、無料アカウントを作成します。接続するまでログは送信されません。"
+    repeat-hide: "今後表示しない"
+    repeat-question: "このエラーはなぜ繰り返し発生しますか？どうすれば直せますか？"
     crash-question: "このコンテナはなぜクラッシュしましたか？どうすれば直せますか？"
     log-question: "このエラーは何を意味しますか？どうすれば直せますか？"
   pitch:
