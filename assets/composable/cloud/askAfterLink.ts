@@ -27,15 +27,14 @@ export const linkToAlert = (draft: AlertPrefill) => linkKeeping(ALERT_KEY, draft
 
 async function linkKeeping(key: string, value: object, from: "crash" | "log" | "notifications") {
   // Only one thing waits for a link at a time.
-  take(KEY);
-  take(ALERT_KEY);
+  dropLinkAsk();
   try {
     sessionStorage.setItem(key, JSON.stringify({ ...value, at: Date.now() }));
   } catch {
     // Blocked storage: linking still works, it just ends on the usual welcome.
   }
   try {
-    await startCloudLink(from);
+    await startCloudLink(from, true);
   } catch (e) {
     take(key);
     throw e;
@@ -47,6 +46,11 @@ export const takeLinkQuestion = () => take<LinkQuestion>(KEY);
 
 /** The alert that was being written when this link started, once. */
 export const takeLinkAlert = () => take<AlertPrefill>(ALERT_KEY);
+
+export function dropLinkAsk() {
+  take(KEY);
+  take(ALERT_KEY);
+}
 
 /** Set by the welcome when a link lands with an alert half written; the notifications page opens it. */
 export const alertToFinish = shallowRef<AlertPrefill>();

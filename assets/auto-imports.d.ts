@@ -149,6 +149,7 @@ declare global {
   const downloadFrom: typeof import('./composable/logs/copyLogs').downloadFrom
   const drawerContext: typeof import('./composable/app/drawer').drawerContext
   const drawerGuardContext: typeof import('./composable/app/drawer').drawerGuardContext
+  const dropLinkAsk: typeof import('./composable/cloud/askAfterLink').dropLinkAsk
   const eagerComputed: typeof import('@vueuse/core').eagerComputed
   const effectScope: typeof import('vue').effectScope
   const errorKey: typeof import('./composable/logs/repeatedError').errorKey
@@ -1032,6 +1033,7 @@ declare module 'vue' {
     readonly dismissedLinkHint: UnwrapRef<typeof import('./composable/app/storage')['dismissedLinkHint']>
     readonly drawerContext: UnwrapRef<typeof import('./composable/app/drawer')['drawerContext']>
     readonly drawerGuardContext: UnwrapRef<typeof import('./composable/app/drawer')['drawerGuardContext']>
+    readonly dropLinkAsk: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['dropLinkAsk']>
     readonly eagerComputed: UnwrapRef<typeof import('@vueuse/core')['eagerComputed']>
     readonly effectScope: UnwrapRef<typeof import('vue')['effectScope']>
     readonly errorKey: UnwrapRef<typeof import('./composable/logs/repeatedError')['errorKey']>

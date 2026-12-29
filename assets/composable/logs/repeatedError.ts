@@ -1,6 +1,5 @@
 import { ComplexLogEntry, GroupedLogEntry, SimpleLogEntry, type LogEntry, type LogMessage } from "@/models/LogEntry";
 import { repeatKey } from "@/utils/readable";
-import { htmlToText } from "@/composable/logs/viewContext";
 
 /** How many times an error has to come up in the loaded lines before it is worth a question. */
 export const REPEATED_ERROR_MIN = 10;
@@ -29,7 +28,7 @@ function readKey(entry: LogEntry<LogMessage>): string | undefined {
   if (entry instanceof SimpleLogEntry) says = entry.message.slice(entry.timestampPrefix);
   else if (entry instanceof GroupedLogEntry) says = entry.message[0]?.slice(entry.timestampPrefixes[0] ?? 0);
   else if (entry instanceof ComplexLogEntry) says = repeatKey(entry.message);
-  const text = says && mask(htmlToText(says));
+  const text = says && mask(says);
   return text ? `${entry.containerID}\u0000${text}` : undefined;
 }
 
@@ -57,7 +56,9 @@ export function findRepeatedError(messages: LogEntry<LogMessage>[]): RepeatedErr
  * someone reading them.
  */
 export function nextRepeatedError(messages: LogEntry<LogMessage>[], held?: RepeatedError): RepeatedError | undefined {
-  if (!held || !messages.includes(held.line)) return findRepeatedError(messages);
+  // By id: the viewer builds structured entries anew on every render.
+  const line = held && messages.find((m) => m.id === held.line.id && m.containerID === held.line.containerID);
+  if (!held || !line) return findRepeatedError(messages);
   const count = messages.reduce((n, line) => (errorKey(line) === held.key ? n + 1 : n), 0);
-  return count === held.count ? held : { ...held, count };
+  return count === held.count && line === held.line ? held : { ...held, count, line };
 }

@@ -55,4 +55,16 @@ describe("repeatedError", () => {
     expect(nextRepeatedError(lines.slice(3), held)?.line).toBe(held!.line);
     expect(nextRepeatedError([line("fine", "info")], held)).toBeUndefined();
   });
+
+  test("a structured offer holds though every render builds its lines anew", () => {
+    const render = (n: number) =>
+      Array.from(
+        { length: n },
+        (_, i) => new ComplexLogEntry({ msg: "refused" }, "c1", i + 1, new Date(i + 1), "error", "stdout", ""),
+      );
+    const held = findRepeatedError(render(REPEATED_ERROR_MIN));
+    const next = render(REPEATED_ERROR_MIN + 1);
+    // The list finds its row by the entry it draws, so the held line has to be this render's.
+    expect(nextRepeatedError(next, held)?.line).toBe(next[REPEATED_ERROR_MIN - 1]);
+  });
 });
