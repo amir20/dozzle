@@ -298,6 +298,14 @@ func TestGuessLogLevel(t *testing.T) {
 		{"[Nest] 7  - 10/12/2026, 10:00:00 AM   ERROR [Microservices:JobService] Unable to run job handler", "error"},
 		{"[Nest] 7  - 10/12/2026, 10:00:00 AM VERBOSE [Api:LoggingInterceptor] GET /api/server/ping 200", "trace"},
 		{"[Nest] 7  - 10/12/2026, 10:00:00 AM     LOG [Microservices:MetadataService] Error reading exif, falling back", "info"},
+		// Loguru
+		{"2026-12-30 19:54:28.960 +00:00 | SUCCESS  | __main__:<module>:4 - Backup finished", "info"},
+		{"\x1b[32m2026-12-30 19:54:29.060 +00:00\x1b[0m | \x1b[32m\x1b[1mSUCCESS \x1b[0m | \x1b[36m__main__\x1b[0m - \x1b[32m\x1b[1mRetried after error: timeout\x1b[0m", "info"},
+		{"2026-12-30 19:54:28.959 +00:00 | ERROR    | __main__:<module>:4 - got SUCCESS from the wrong host", "error"},
+		{"2026-12-30 19:54:28.960 | SUCCESS  | app:run:4 - Retried after error: timeout", "info"},
+		{"2026-12-30 19:54:28 Payment SUCCESS but error: webhook failed", "error"},
+		{"  status: SUCCESS", "unknown"},
+		{"| SUCCESS | 3s |", "info"},
 		// Postgres default prefix. DETAIL/STATEMENT are not levels.
 		{"2026-10-08 19:37:00.681 UTC [61] LOG:  database system is ready to accept connections", "info"},
 		{"2026-10-08 19:37:00.681 UTC [61] LOG:  could not receive data from client: Connection reset by peer", "info"},
@@ -501,6 +509,26 @@ func TestGuessLogLevel(t *testing.T) {
 				assertErrorLineAgrees(t, ts+line)
 			}
 		})
+	}
+}
+
+func TestCutTimestamp(t *testing.T) {
+	for _, test := range []struct{ input, expected string }{
+		{"2024-05-27T10:17:22.125+0200\tinfo", "info"},
+		{"2024-05-27 10:17:22,125-07:00 info", "info"},
+		{"2024/05/27 10:17:22Z info", "info"},
+		{"2024-05-27 10:17AM info", "info"},
+		{"2024-05-27 10:17:22 +00:00 | INFO", "+00:00 | INFO"},
+		{"2024-05-27  info", "info"},
+		{"2024-05-27 10:17:22] info", "10:17:22] info"},
+		{"2024-05-27T10:17:22", "2024-05-27T10:17:22"},
+		{"2024-05-27", "2024-05-27"},
+		{"2024-05 info", "2024-05 info"},
+		{"", ""},
+	} {
+		if actual := cutTimestamp(test.input); actual != test.expected {
+			t.Errorf("cutTimestamp(%q) = %q, want %q", test.input, actual, test.expected)
+		}
 	}
 }
 

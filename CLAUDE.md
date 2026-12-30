@@ -683,7 +683,7 @@ Implementation (internal/container/{docker,k8s,agent})
    - JSON structure → `ComplexLogEntry`
    - Multi-line patterns (stack traces) → `GroupedLogEntry`
    - Single lines → `SimpleLogEntry`
-5. Log level extraction via regex patterns
+5. `container/logparse/level_guesser.go` (plain text) and `level_fields.go` (JSON, logfmt) read the level. To support another format, read `internal/container/logparse/README.md` first
 6. `LogEvent` serialized to JSON and sent via SSE
 7. Frontend deserializes and renders with appropriate component
 
