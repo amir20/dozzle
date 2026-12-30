@@ -2,9 +2,11 @@ on:
   push:
     branches:
       - main
+      - v12
   pull_request:
     branches:
       - main
+      - v12
 name: Test
 
 permissions:

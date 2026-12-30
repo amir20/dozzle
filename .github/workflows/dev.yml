@@ -2,6 +2,7 @@ on:
   push:
     branches:
       - main
+      - v12
   # No branches filter: a stacked PR targets the PR below it, not main, and
   # would never get its pr-N image. Forks are kept out by the job's `if`.
   pull_request:
@@ -45,6 +46,14 @@ jobs:
           images: |
             amir20/dozzle
             ghcr.io/amir20/dozzle
+          flavor: |
+            latest=false
+          # The v12 branch publishes v12-next: a plain v12 tag is the one the
+          # release will own.
+          tags: |
+            type=ref,event=branch,enable=${{ github.ref != 'refs/heads/v12' }}
+            type=ref,event=pr
+            type=raw,value=v12-next,enable=${{ github.ref == 'refs/heads/v12' }}
       - name: Docker meta for alpine variant
         id: meta-alpine
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
@@ -53,7 +62,12 @@ jobs:
             amir20/dozzle
             ghcr.io/amir20/dozzle
           flavor: |
+            latest=false
             suffix=-alpine,onlatest=true
+          tags: |
+            type=ref,event=branch,enable=${{ github.ref != 'refs/heads/v12' }}
+            type=ref,event=pr
+            type=raw,value=v12-next,enable=${{ github.ref == 'refs/heads/v12' }}
       - name: Short SHA
         id: sha
         run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
