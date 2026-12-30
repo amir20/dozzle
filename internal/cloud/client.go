@@ -38,7 +38,7 @@ const (
 	// A connection must stay up this long before backoff resets, so a cloud that
 	// accepts and then drops every stream is not redialed every second.
 	stableConnection = 30 * time.Second
-	// goodbyeTimeout is how long a stopping client waits for Cloud to end the stream.
+	// goodbyeTimeout is how long a stopping or reconnecting client waits for Cloud to end the stream.
 	goodbyeTimeout = 1 * time.Second
 )
 
@@ -176,7 +176,9 @@ func (c *Client) Notify() {
 }
 
 // Reconnect drops the current cloud connection (if any), causing the Run loop
-// to dial again so settings like the log-streaming toggle take effect.
+// to dial again so settings like the log-streaming toggle take effect. The stream
+// ends with a goodbye: after an unlink or a link to another account it never
+// comes back, and Cloud must not take that for a server that went offline.
 func (c *Client) Reconnect() {
 	// Queued first so Run redials at once instead of waiting out a grown backoff.
 	c.Notify()
@@ -345,9 +347,11 @@ func (c *Client) connect(ctx context.Context) (wasConnected bool, err error) {
 
 	client := pb.NewCloudToolServiceClient(conn)
 
-	// Per-connection context that Reconnect() can cancel to force a redial.
-	// Cancelling it looks like a lost connection to Cloud, so ctx only does that
-	// until the stream is open; after that a stop goes through goodbye below.
+	// Reconnect() and Refresh() cancel ctx for this connection only. Cancelling
+	// connCtx looks like a lost connection to Cloud, so ctx only does that until
+	// the stream is open; after that a stop goes through goodbye below.
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
 	connCtx, connCancel := context.WithCancel(context.WithoutCancel(ctx))
 	defer connCancel()
 	stopDialing := context.AfterFunc(ctx, connCancel)
@@ -361,7 +365,7 @@ func (c *Client) connect(ctx context.Context) (wasConnected bool, err error) {
 		return false, errors.New("cloud config removed while connecting")
 	}
 	streamLogs := c.streamLogsEnabled()
-	c.cancelCurrent = connCancel
+	c.cancelCurrent = stop
 	c.connAPIKey = apiKey
 	c.connStreamLogs = streamLogs
 	c.connMu.Unlock()

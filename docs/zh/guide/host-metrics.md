@@ -1,7 +1,7 @@
 ---
 title: 主机指标
 description: 在 Dozzle 的主机卡片上显示 Docker 主机的运行时间、平均负载和磁盘使用率，以及每种部署方式所需的 /proc 和磁盘挂载。
-sourceHash: 528ad84a2cd0
+sourceHash: b5e27ef86dae
 ---
 
 # 主机指标
@@ -44,7 +44,7 @@ volumes:
 
 :::
 
-磁盘读数不需要额外挂载。Docker 把每个容器的 `/etc/hostname` 存放在它自己的数据目录中，所以 Dozzle 测量该文件所在的文件系统，得到的就是 Docker 所在的磁盘，即使 `/data` 是绑定挂载在另一块磁盘上的目录也一样。Podman 则把这个文件放在一个很小的 tmpfs 上，所以在 Podman 下 Dozzle 测量的是它自己的 `/data`：如果那里是命名卷，它就位于 Podman 所在的磁盘上；如果绑定挂载的是主机目录（`./data:/data`），读数描述的就是该目录所在的磁盘。
+磁盘读数不需要额外挂载。Docker 把每个容器的 `/etc/hostname` 存放在它自己的数据目录中，所以 Dozzle 测量该文件所在的文件系统，得到的就是 Docker 所在的磁盘，即使 `/data` 是绑定挂载在另一块磁盘上的目录也一样。Podman 则把这个文件放在一个很小的 tmpfs 上，所以在 Podman 下 Dozzle 测量的是它自己容器的根文件系统，该文件系统位于 Podman 所在的磁盘上。
 
 ## 直接在主机上运行 Dozzle
 

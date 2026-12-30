@@ -1,7 +1,7 @@
 ---
 title: Métriques de l'hôte
 description: Affichez la durée de fonctionnement, la charge et l'occupation disque de l'hôte Docker sur la carte de l'hôte Dozzle, avec les montages /proc et disques requis.
-sourceHash: 528ad84a2cd0
+sourceHash: b5e27ef86dae
 ---
 
 # Métriques de l'hôte
@@ -44,7 +44,7 @@ volumes:
 
 :::
 
-Le disque ne demande aucun montage supplémentaire. Docker range le `/etc/hostname` de chaque conteneur dans son propre répertoire de données, donc Dozzle mesure le système de fichiers derrière ce fichier et obtient le disque de Docker, même quand `/data` est un montage lié sur un autre disque. Podman range en revanche ce fichier sur un petit tmpfs, donc sous Podman Dozzle mesure son propre `/data` : un volume nommé à cet endroit repose sur le disque de Podman, tandis qu'un dossier de l'hôte monté (`./data:/data`) indique le disque sur lequel se trouve ce dossier.
+Le disque ne demande aucun montage supplémentaire. Docker range le `/etc/hostname` de chaque conteneur dans son propre répertoire de données, donc Dozzle mesure le système de fichiers derrière ce fichier et obtient le disque de Docker, même quand `/data` est un montage lié sur un autre disque. Podman range en revanche ce fichier sur un petit tmpfs, donc sous Podman Dozzle mesure le système de fichiers racine de son propre conteneur, qui se trouve sur le disque de Podman.
 
 ## Dozzle en natif
 

@@ -60,8 +60,9 @@ func hostProcRoot() (string, bool) {
 // Docker bind mounts it from <data root>/containers/<id>/hostname, so it is on
 // Docker's disk whatever the operator mounted at /data. Podman mounts it from its
 // run root instead, usually a tmpfs under /run, so it is only trusted on Docker.
-// /data is the last resort; a bind mount there can sit on another disk. A native
-// install has no such stand-in, since its /etc/hostname and /data are unrelated.
+// The container's own root is the last resort: an overlay reports the disk its
+// writable layer is on, which is the engine's. Never /data, where a bind mount can
+// sit on another disk. A native install has no such stand-in.
 func diskPaths(dockerRootDir string, containerized, docker bool) []string {
 	var paths []string
 	if dockerRootDir != "" {
@@ -71,7 +72,7 @@ func diskPaths(dockerRootDir string, containerized, docker bool) []string {
 		if docker {
 			paths = append(paths, "/etc/hostname")
 		}
-		paths = append(paths, "/data")
+		paths = append(paths, "/")
 	}
 	return paths
 }
