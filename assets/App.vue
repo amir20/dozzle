@@ -4,6 +4,7 @@
 
 <script lang="ts" setup>
 const { theme } = useResolvedTheme();
+useVisibleArea();
 watchEffect(() => {
   if (smallerScrollbars.value) {
     document.documentElement.classList.add("has-custom-scrollbars");

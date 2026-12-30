@@ -707,6 +707,7 @@ declare global {
   const useViewAlerts: typeof import('./composable/cloud/cloudRail').useViewAlerts
   const useViewContext: typeof import('./composable/logs/viewContext').useViewContext
   const useVirtualList: typeof import('@vueuse/core').useVirtualList
+  const useVisibleArea: typeof import('./composable/ui/visibleArea').useVisibleArea
   const useVisibleFilter: typeof import('./composable/logs/visible').useVisibleFilter
   const useVisibleKeysByContainer: typeof import('./composable/logs/visible').useVisibleKeysByContainer
   const useVisiblePinnedLogs: typeof import('./composable/containers/pinnedColumns').useVisiblePinnedLogs
@@ -1581,6 +1582,7 @@ declare module 'vue' {
     readonly useViewAlerts: UnwrapRef<typeof import('./composable/cloud/cloudRail')['useViewAlerts']>
     readonly useViewContext: UnwrapRef<typeof import('./composable/logs/viewContext')['useViewContext']>
     readonly useVirtualList: UnwrapRef<typeof import('@vueuse/core')['useVirtualList']>
+    readonly useVisibleArea: UnwrapRef<typeof import('./composable/ui/visibleArea')['useVisibleArea']>
     readonly useVisibleFilter: UnwrapRef<typeof import('./composable/logs/visible')['useVisibleFilter']>
     readonly useVisibleKeysByContainer: UnwrapRef<typeof import('./composable/logs/visible')['useVisibleKeysByContainer']>
     readonly useVisiblePinnedLogs: UnwrapRef<typeof import('./composable/containers/pinnedColumns')['useVisiblePinnedLogs']>
