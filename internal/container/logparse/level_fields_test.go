@@ -208,6 +208,13 @@ func TestGuessLevelKeys(t *testing.T) {
 		{`{"level":"info","log":{"level":"ERROR"}}`, "info"},
 		{`{"log":"error","message":"x"}`, "unknown"},
 		{`{"log":{"level":3},"message":"x"}`, "unknown"},
+		// Loguru with serialize=True, which nests the level in the record.
+		{`{"text":"x\n","record":{"exception":null,"level":{"icon":"❌","name":"ERROR","no":40},"message":"x"}}`, "error"},
+		{`{"text":"error: x\n","record":{"exception":null,"level":{"icon":"⚠️","name":"WARNING","no":30},"message":"error: x"}}`, "warn"},
+		{`{"text":"x\n","record":{"exception":null,"level":{"icon":"✅","name":"SUCCESS","no":25},"message":"x"}}`, "info"},
+		{`{"level":"info","record":{"level":{"name":"ERROR"}}}`, "info"},
+		{`{"record":{"level":3},"message":"x"}`, "unknown"},
+		{`{"record":"error","message":"x"}`, "unknown"},
 		// The established keys keep their priority.
 		{`{"LogLevel":"Error","level":"info"}`, "info"},
 		{`{"Level":"5","player":"x"}`, "unknown"},

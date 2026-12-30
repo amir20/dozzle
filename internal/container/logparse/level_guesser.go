@@ -42,9 +42,9 @@ var upperOnlyLevels = map[string]string{"LOG": "info", "PANIC": "fatal", "ERRO":
 // is a token. "[System]" is what MySQL 8 writes for startup and shutdown.
 var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal", "ftl": "fatal", "pnc": "fatal", "system": "info", "trc": "trace"}
 
-// fieldOnlyLevels are the winston (npm) levels that are ordinary words in text,
-// so they only count as a level field.
-var fieldOnlyLevels = map[string]string{"http": "info", "silly": "trace"}
+// fieldOnlyLevels are the winston (npm) and Loguru levels that are ordinary words in
+// text, so they only count as a level field.
+var fieldOnlyLevels = map[string]string{"http": "info", "silly": "trace", "success": "info"}
 
 // klogPrefix matches the Kubernetes klog/glog header, where the single-letter
 // level is glued straight onto the timestamp with no separator, e.g.
