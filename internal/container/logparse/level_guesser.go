@@ -85,6 +85,13 @@ var redisLevels = map[byte]string{'.': "debug", '-': "info", '*': "info", '#': "
 // after which a taggedOnlyLevels word is a level: "7:00AM FTL cannot start".
 var zerologTime = regexp.MustCompile(`^\d{1,2}:\d{2}(?:AM|PM) $`)
 
+// loguruSuccess matches what follows the time in Loguru's default format when the
+// level is SUCCESS, which is just above INFO. The word is a common status in other
+// text, so it is not a level anywhere else:
+//
+//	2026-12-30 19:54:28.960 | SUCCESS  | __main__:<module>:4 - Backup finished
+var loguruSuccess = regexp.MustCompile(`^(?:[+-]\d{2}:\d{2} )?\| SUCCESS +\| `)
+
 // timestampRegex matches a timestamp at the start of the line. The offset is there
 // when the program uses a time zone other than UTC, e.g. VictoriaMetrics:
 //
@@ -134,6 +141,9 @@ func guessFromString(value string) string {
 	}
 	if stamp := timestampRegex.FindStringIndex(s); stamp != nil {
 		s = s[stamp[1]:]
+		if loguruSuccess.MatchString(s) {
+			return "info"
+		}
 	}
 	if klogPrefix.MatchString(s) {
 		return singleLetterToLevel[s[0]]

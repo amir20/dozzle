@@ -298,6 +298,14 @@ func TestGuessLogLevel(t *testing.T) {
 		{"[Nest] 7  - 10/12/2026, 10:00:00 AM   ERROR [Microservices:JobService] Unable to run job handler", "error"},
 		{"[Nest] 7  - 10/12/2026, 10:00:00 AM VERBOSE [Api:LoggingInterceptor] GET /api/server/ping 200", "trace"},
 		{"[Nest] 7  - 10/12/2026, 10:00:00 AM     LOG [Microservices:MetadataService] Error reading exif, falling back", "info"},
+		// Loguru
+		{"2026-12-30 19:54:28.960 +00:00 | SUCCESS  | __main__:<module>:4 - Backup finished", "info"},
+		{"\x1b[32m2026-12-30 19:54:29.060 +00:00\x1b[0m | \x1b[32m\x1b[1mSUCCESS \x1b[0m | \x1b[36m__main__\x1b[0m - \x1b[32m\x1b[1mRetried after error: timeout\x1b[0m", "info"},
+		{"2026-12-30 19:54:28.959 +00:00 | ERROR    | __main__:<module>:4 - got SUCCESS from the wrong host", "error"},
+		{"2026-12-30 19:54:28.960 | SUCCESS  | app:run:4 - Retried after error: timeout", "info"},
+		{"2026-12-30 19:54:28 Payment SUCCESS but error: webhook failed", "error"},
+		{"  status: SUCCESS", "unknown"},
+		{"| SUCCESS | 3s |", "unknown"},
 		// Postgres default prefix. DETAIL/STATEMENT are not levels.
 		{"2026-10-08 19:37:00.681 UTC [61] LOG:  database system is ready to accept connections", "info"},
 		{"2026-10-08 19:37:00.681 UTC [61] LOG:  could not receive data from client: Connection reset by peer", "info"},
