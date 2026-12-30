@@ -1,12 +1,14 @@
 /** @vitest-environment jsdom */
-import { mount } from "@vue/test-utils";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { reactive, ref } from "vue";
 import { ComplexLogEntry, GroupedLogEntry, SimpleLogEntry } from "@/models/LogEntry";
+import { useToast } from "@/composable/app/toast";
 import { allLevels, loggingContextKey } from "@/composable/logs/logContext";
 import { containerFixture } from "@/testing/containerFixture";
 import LogActions from "./LogActions.vue";
 
+const canLink = ref(false);
 const copyMock = vi.fn(async (_text: string) => {});
 
 vi.mock("@/stores/config", () => ({
@@ -23,7 +25,7 @@ vi.mock("@/composable/app/drawer", () => ({
 }));
 
 vi.mock("@/composable/cloud/cloudSurface", () => ({
-  useCloudSurface: () => ({ linked: ref(false), canLink: ref(false) }),
+  useCloudSurface: () => ({ linked: ref(false), canLink }),
 }));
 
 vi.mock("@/composable/cloud/cloudChat", () => ({
@@ -129,5 +131,24 @@ describe("<LogActions /> copy", () => {
     );
     await mountActions(complex).find('button[title="action.copy-log"]').trigger("click");
     expect(copyMock).toHaveBeenLastCalledWith('{"msg":"<tag>"}');
+  });
+});
+
+describe("<LogActions /> ask Cloud", () => {
+  afterEach(() => {
+    canLink.value = false;
+    vi.unstubAllGlobals();
+  });
+
+  test("says so when linking fails", async () => {
+    canLink.value = true;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 500 })),
+    );
+    const entry = new SimpleLogEntry("boom", "c1", 1, new Date(), "error", "stderr", "boom");
+    await mountActions(entry).find("[data-testid=ask-cloud-log]").trigger("click");
+    await flushPromises();
+    expect(useToast().toasts.value.map(({ toast }) => toast.message)).toEqual(["error.something-went-wrong"]);
   });
 });

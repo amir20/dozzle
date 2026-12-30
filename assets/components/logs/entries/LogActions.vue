@@ -103,6 +103,7 @@ const { logEntry, container } = defineProps<{
 
 const showDrawer = useDrawer();
 const { t } = useI18n();
+const { showToast } = useToast();
 // Cloud owns the answer, so without a linked account the row says so and links first.
 const { linked: hasCloudChat, canLink: canLinkCloud } = useCloudSurface();
 const { askAboutLine } = useCloudChat();
@@ -129,8 +130,13 @@ const similar = computed(() => {
 const router = useRouter();
 
 const isError = computed(() => logEntry.level === "error" || logEntry.level === "fatal");
-const linkToAskAboutLine = () =>
-  linkToAsk("log", { container, question: t("cloud.ask.log-question"), line: toViewLogLine(logEntry) });
+async function linkToAskAboutLine() {
+  try {
+    await linkToAsk("log", { container, question: t("cloud.ask.log-question"), line: toViewLogLine(logEntry) });
+  } catch {
+    showToast({ type: "error", message: t("error.something-went-wrong") });
+  }
+}
 
 function searchSimilar() {
   if (!similar.value) return;

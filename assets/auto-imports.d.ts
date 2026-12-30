@@ -204,7 +204,7 @@ declare global {
   const hostStats: typeof import('./composable/cloud/hostMetrics').hostStats
   const hourStyle: typeof import('./stores/settings').hourStyle
   const hoverSpan: typeof import('./composable/cloud/metricsTime').hoverSpan
-  const htmlToText: typeof import('./composable/logs/viewContext').htmlToText
+  const htmlToText: typeof import('./utils/index').htmlToText
   const iconSlugForImage: typeof import('./utils/index').iconSlugForImage
   const iconUrl: typeof import('./utils/index').iconUrl
   const ignorableWatch: typeof import('@vueuse/core').ignorableWatch
@@ -1091,7 +1091,7 @@ declare module 'vue' {
     readonly hostStats: UnwrapRef<typeof import('./composable/cloud/hostMetrics')['hostStats']>
     readonly hourStyle: UnwrapRef<typeof import('./stores/settings')['hourStyle']>
     readonly hoverSpan: UnwrapRef<typeof import('./composable/cloud/metricsTime')['hoverSpan']>
-    readonly htmlToText: UnwrapRef<typeof import('./composable/logs/viewContext')['htmlToText']>
+    readonly htmlToText: UnwrapRef<typeof import('./utils/index')['htmlToText']>
     readonly iconSlugForImage: UnwrapRef<typeof import('./utils/index')['iconSlugForImage']>
     readonly iconUrl: UnwrapRef<typeof import('./utils/index')['iconUrl']>
     readonly ignorableWatch: UnwrapRef<typeof import('@vueuse/core')['ignorableWatch']>

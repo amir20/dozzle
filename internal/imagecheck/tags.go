@@ -73,11 +73,14 @@ func (c *Checker) Tags(ctx context.Context, image string, labels map[string]stri
 var (
 	versionInTag = regexp.MustCompile(`\d+(\.\d+)*`)
 	plainVersion = regexp.MustCompile(`^v?\d+(\.\d+)*$`)
+	dateTag      = regexp.MustCompile(`^v?\d{8}`)
 )
 
 // rankTags orders tags to offer someone on current, newest version first. The ones
 // written like it lead, so 1.28-alpine is offered 1.31-alpine before the rest; from
-// a tag with no version, such as latest, plain versions lead.
+// a tag with no version, such as latest, plain versions lead. A date such as alpine's
+// 20250108 is a snapshot and not newer than 3.22, so it follows the versions, unless
+// current is a date too.
 func rankTags(tags []string, current string) []string {
 	shape := func(tag string) string { return versionInTag.ReplaceAllString(tag, "0") }
 	like := shape(current)
@@ -93,7 +96,14 @@ func rankTags(tags []string, current string) []string {
 			rest = append(rest, tag)
 		}
 	}
-	newestFirst := func(a, b string) int { return compareVersions(b, a) }
+	dated := dateTag.MatchString(current)
+	group := func(tag string) int {
+		if dateTag.MatchString(tag) == dated {
+			return 0
+		}
+		return 1
+	}
+	newestFirst := func(a, b string) int { return cmp.Or(group(a)-group(b), compareVersions(b, a)) }
 	slices.SortFunc(first, newestFirst)
 	slices.SortFunc(rest, newestFirst)
 	return append(first, rest...)
