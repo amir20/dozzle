@@ -292,11 +292,46 @@ func (s *Store) handleEvent(event ContainerEvent) {
 	}
 }
 
+// refreshSettings re-reads what `docker update` can change on a container and broadcasts
+// an "update" when it did, the same way applySize does.
+func (s *Store) refreshSettings(id string) {
+	if _, known := s.containers.Load(id); !known {
+		return
+	}
+	found, err := s.inspect(s.ctx, id)
+	if err != nil {
+		log.Warn().Err(err).Str("id", id).Msg("failed to inspect updated container")
+		return
+	}
+
+	updated, ok := s.patch(id, func(c *Container) bool {
+		if c.MemoryLimit == found.MemoryLimit && c.CPULimit == found.CPULimit && c.RestartPolicy == found.RestartPolicy {
+			return false
+		}
+		c.MemoryLimit = found.MemoryLimit
+		c.CPULimit = found.CPULimit
+		c.RestartPolicy = found.RestartPolicy
+		return true
+	})
+	if !ok {
+		return
+	}
+
+	s.broadcast(ContainerEvent{
+		Name:      "update",
+		Host:      updated.Host,
+		ActorID:   updated.ID,
+		Time:      time.Now(),
+		Container: updated,
+	})
+}
+
 // handleUpdate applies an update that carries the container's new state. Only
-// Kubernetes sends these.
+// Kubernetes sends these. Docker sends one without a container for `docker update`.
 func (s *Store) handleUpdate(event ContainerEvent) {
 	update := event.Container
 	if update == nil {
+		s.refreshSettings(event.ActorID)
 		return
 	}
 

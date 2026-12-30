@@ -617,6 +617,38 @@ func TestStore_lifecycleEvents(t *testing.T) {
 	assert.Empty(t, containers)
 }
 
+// `docker update` sends an event that names the container but not what changed.
+func TestStore_dockerUpdate(t *testing.T) {
+	before := loadedContainer("1234", "running")
+	before.MemoryLimit, before.CPULimit, before.RestartPolicy = 256, 1, "no"
+	after := before
+	after.MemoryLimit, after.CPULimit, after.RestartPolicy = 512, 2, "always"
+
+	client := new(mockedClient)
+	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{before}, nil)
+	client.On("FindContainer", mock.Anything, "1234").Return(after, nil)
+	client.On("Host").Return(Host{ID: "localhost"})
+	feed := feedEvents(client)
+
+	store := NewStore(t.Context(), client, newCaptureStatsCollector(), ContainerLabels{})
+	events := make(chan ContainerEvent, 16)
+	store.SubscribeEvents(t.Context(), events)
+
+	feed <- ContainerEvent{Name: "update", ActorID: "1234"}
+	// this is what tells the browser
+	event := waitForEvent(t, events, "update")
+	if assert.NotNil(t, event.Container) {
+		assert.Equal(t, uint64(512), event.Container.MemoryLimit)
+		assert.Equal(t, 2.0, event.Container.CPULimit)
+	}
+
+	found, err := store.FindContainer(t.Context(), "1234", nil)
+	assert.NoError(t, err)
+	assert.Equal(t, uint64(512), found.MemoryLimit)
+	assert.Equal(t, 2.0, found.CPULimit)
+	assert.Equal(t, "always", found.RestartPolicy)
+}
+
 // The store's filter can hold docker filters that are not labels, so the list decides
 // membership. A create the list does not report must not reach the map, or the host
 // would show containers the operator filtered out.
