@@ -58,6 +58,13 @@
           <p class="text-base-content/60 text-xs">
             {{ $t("toolbar.update-tag-hint", { image: `${current.name}:${current.tag}` }) }}
           </p>
+          <p
+            v-if="isSelf(target) || current.name.includes('amir20/dozzle')"
+            class="text-warning text-xs"
+            data-testid="dozzle-warning"
+          >
+            {{ $t("toolbar.update-tag-dozzle") }}
+          </p>
         </div>
         <!-- On a phone the dialog is a bottom sheet, so its buttons clear the home indicator. -->
         <div
@@ -79,7 +86,7 @@
 
 <script lang="ts" setup>
 import type { Container } from "@/models/Container";
-import { followedImage } from "@/composable/containers/imageUpdate";
+import { followedImage, isSelf } from "@/composable/containers/imageUpdate";
 
 const emit = defineEmits<{ confirm: [tag: string, container: Container] }>();
 
@@ -120,7 +127,7 @@ async function loadTags(container: Container) {
   }
   // Opened for another container meanwhile.
   if (target.value !== container) return;
-  tags.value = rankTags(found.tags, current.value.tag);
+  tags.value = found.tags;
   complete.value = found.complete;
   loading.value = false;
 }

@@ -43,6 +43,7 @@ toolbar:
   update-tag-label: "Versi"
   update-tag-hint: "Ubah juga tag di tempat kontainer didefinisikan, seperti berkas compose. Jika tidak, deploy berikutnya akan kembali ke {image}."
   update-tag-more: "Image ini memiliki lebih banyak tag daripada yang ditampilkan. Anda tetap bisa mengetik tag apa pun."
+  update-tag-dozzle: "Versi Dozzle yang lebih lama mungkin tidak bisa diubah kembali dari sini, hanya di server."
   update-pulling-tag: "Mengunduh {tag}..."
   update-pulling: Mengunduh image terbaru...
   update-recreating: Membuat ulang kontainer...

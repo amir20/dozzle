@@ -330,8 +330,8 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, ta
 	if tag != "" {
 		switch {
 		// Swarm replaces a service's tasks, Dozzle's own included.
-		case c.Labels[container.SwarmServiceNameLabel] == "" && (isSelf(c.ID) || mayBeSelf(inspectResp)):
-			return fail(fmt.Errorf("%w for Dozzle's own container", container.ErrTagUnsupported))
+		case c.Labels[container.SwarmServiceNameLabel] == "" && mayBeSelf(inspectResp):
+			return fail(fmt.Errorf("%w for Dozzle's own container when it can't be identified", container.ErrTagUnsupported))
 		case swap.IsImageID(currentRef):
 			return fail(fmt.Errorf("%w for a container created from an image id", container.ErrTagUnsupported))
 		}
@@ -388,9 +388,9 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, ta
 	}
 
 	// 5. Standalone container: stopping Dozzle's own container would kill this
-	// process mid-update, so a helper container on the new image does the swap.
+	// process mid-update, so a helper container does the swap.
 	if isSelf(c.ID) {
-		return startSelfUpdate(ctx, inspectResp.ID, progress)
+		return startSelfUpdate(ctx, inspectResp.ID, imageName, progress)
 	}
 	if mayBeSelf(inspectResp) {
 		progress(container.UpdateProgress{Status: container.UpdateError, Error: "Dozzle cannot identify its own container, so it cannot update it. Please update it manually."})

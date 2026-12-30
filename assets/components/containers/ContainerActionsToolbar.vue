@@ -205,14 +205,14 @@
       </template>
     </ul>
     <ContainerActionConfirm v-model:plan="pending" skip-hint @confirm="confirm" />
-    <UpdateToTagDialog ref="tagDialog" @confirm="(tag, target) => update({ tag, target })" />
+    <UpdateToTagDialog ref="tagDialog" @confirm="(tag, target) => update({ tag, target, self: isSelf(target) })" />
   </Popover>
 </template>
 
 <script lang="ts" setup>
 import type { Shortcut } from "@/composable/ui/keys";
 import { Container, canRestart, powerAction } from "@/models/Container";
-import { canUpdateToTag } from "@/composable/containers/imageUpdate";
+import { canUpdateToTag, isSelf } from "@/composable/containers/imageUpdate";
 import UpdateToTagDialog from "./UpdateToTagDialog.vue";
 // Drawer-only, and it drags in apache-arrow; loading it eagerly put both on every log view.
 const LogAnalytics = defineAsyncComponent(() => import("@/components/logs/LogAnalytics.vue"));

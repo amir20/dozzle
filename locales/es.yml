@@ -43,6 +43,7 @@ toolbar:
   update-tag-label: "Versión"
   update-tag-hint: "Cambia también la etiqueta donde está definido el contenedor, como su archivo compose. Si no, el próximo despliegue volverá a {image}."
   update-tag-more: "Esta imagen tiene más etiquetas de las que se muestran. Aun así, puedes escribir cualquiera."
+  update-tag-dozzle: "Una versión anterior de Dozzle quizá no se pueda volver a cambiar desde aquí, solo en el servidor."
   update-pulling-tag: "Descargando {tag}..."
   update-pulling: Descargando última imagen...
   update-recreating: Recreando contenedor...

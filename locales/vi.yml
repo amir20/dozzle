@@ -43,6 +43,7 @@ toolbar:
   update-tag-label: "Phiên bản"
   update-tag-hint: "Hãy đổi cả thẻ ở nơi định nghĩa container, chẳng hạn tệp compose. Nếu không, lần triển khai sau sẽ quay lại {image}."
   update-tag-more: "Image này có nhiều tag hơn danh sách hiển thị. Bạn vẫn có thể nhập bất kỳ tag nào."
+  update-tag-dozzle: "Phiên bản Dozzle cũ hơn có thể không đổi lại được từ đây, mà chỉ trên máy chủ."
   update-pulling-tag: "Đang tải {tag}..."
   update-pulling: "Đang tải image mới nhất..."
   update-recreating: "Đang tạo lại container..."

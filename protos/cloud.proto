@@ -935,7 +935,7 @@ message ImageUpdate {
 }
 
 // list_image_tags: the tags in the repository of the image a container follows,
-// in no useful order.
+// the ones to offer first leading.
 message ListImageTagsResult {
   // The reference they were listed for, e.g. nginx:1.28-alpine.
   string image = 1;

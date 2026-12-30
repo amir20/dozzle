@@ -1,12 +1,15 @@
 package imagecheck
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,7 +22,7 @@ const maxTagPages = 5
 
 const tagsTimeout = 15 * time.Second
 
-// TagList is the tags of an image's repository, in no useful order.
+// TagList is the tags of an image's repository, as rankTags orders them.
 type TagList struct {
 	Tags []string `json:"tags"`
 	// Complete is false when the registry has more than were read.
@@ -39,7 +42,7 @@ func (c *Checker) Tags(ctx context.Context, image string, labels map[string]stri
 	// Docker Hub sends every tag at once unless a page size is asked for.
 	if ref.Registry == defaultRegistry {
 		tags, complete, err := c.registry.tags(ctx, ref, "", nil)
-		return TagList{Tags: tags, Complete: complete}, err
+		return TagList{Tags: rankTags(tags, ref.Tag), Complete: complete}, err
 	}
 
 	// ghcr.io lists the oldest first, so the newer tags are read from the current
@@ -64,7 +67,58 @@ func (c *Checker) Tags(ctx context.Context, image string, labels map[string]stri
 	if err != nil && len(newer) == 0 {
 		return TagList{}, err
 	}
-	return TagList{Tags: append(newer, older...), Complete: complete && reached && err == nil}, nil
+	return TagList{Tags: rankTags(append(newer, older...), ref.Tag), Complete: complete && reached && err == nil}, nil
+}
+
+var (
+	versionInTag = regexp.MustCompile(`\d+(\.\d+)*`)
+	plainVersion = regexp.MustCompile(`^v?\d+(\.\d+)*$`)
+)
+
+// rankTags orders tags to offer someone on current, newest version first. The ones
+// written like it lead, so 1.28-alpine is offered 1.31-alpine before the rest; from
+// a tag with no version, such as latest, plain versions lead.
+func rankTags(tags []string, current string) []string {
+	shape := func(tag string) string { return versionInTag.ReplaceAllString(tag, "0") }
+	like := shape(current)
+	leads := func(tag string) bool { return shape(tag) == like }
+	if !versionInTag.MatchString(current) {
+		leads = plainVersion.MatchString
+	}
+	first, rest := make([]string, 0, len(tags)), []string{}
+	for _, tag := range tags {
+		if leads(tag) {
+			first = append(first, tag)
+		} else {
+			rest = append(rest, tag)
+		}
+	}
+	newestFirst := func(a, b string) int { return compareVersions(b, a) }
+	slices.SortFunc(first, newestFirst)
+	slices.SortFunc(rest, newestFirst)
+	return append(first, rest...)
+}
+
+// compareVersions orders text with its numbers read as numbers, so 1.9 < 1.10.
+func compareVersions(a, b string) int {
+	digits := func(s string) int { return len(s) - len(strings.TrimLeft(s, "0123456789")) }
+	for a != "" && b != "" {
+		na, nb := digits(a), digits(b)
+		if na == 0 || nb == 0 {
+			if a[0] != b[0] {
+				return cmp.Compare(a[0], b[0])
+			}
+			a, b = a[1:], b[1:]
+			continue
+		}
+		// Compared by length first, since a date or a hash can overflow an int.
+		x, y := strings.TrimLeft(a[:na], "0"), strings.TrimLeft(b[:nb], "0")
+		if c := cmp.Or(cmp.Compare(len(x), len(y)), cmp.Compare(x, y)); c != 0 {
+			return c
+		}
+		a, b = a[na:], b[nb:]
+	}
+	return cmp.Compare(len(a), len(b))
 }
 
 // tags reads pages until the last one, or one that holds a tag in seen, and

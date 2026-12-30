@@ -357,6 +357,25 @@ func TestUpdateContainerToTagMovesDozzleAsAService(t *testing.T) {
 	}
 }
 
+// Dozzle's own container goes through its helper, which is told the tag asked for.
+func TestUpdateContainerToTagHandsDozzleToItsHelper(t *testing.T) {
+	prevID, prevStart := selfContainerID, startSelfUpdate
+	t.Cleanup(func() { selfContainerID, startSelfUpdate = prevID, prevStart })
+	var ref string
+	startSelfUpdate = func(_ context.Context, _, r string, _ func(container.UpdateProgress)) (bool, error) {
+		ref = r
+		return true, nil
+	}
+	old := appInspect(nil)
+	old.Config.Image = "amir20/dozzle:v11"
+	cli := newUpdateClient(t, old)
+	selfContainerID = func() string { return appID }
+	run := runUpdateToTag(cli, "v10")
+	require.NoError(t, run.err)
+	assert.Equal(t, "amir20/dozzle:v10", ref)
+	assert.Empty(t, cli.engine.Calls, "nothing is swapped from inside Dozzle")
+}
+
 // A stopped container is refused before anything is pulled, whoever asked.
 func TestUpdateContainerRefusesStoppedContainer(t *testing.T) {
 	old := appInspect(nil)

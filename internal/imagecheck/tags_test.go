@@ -94,3 +94,16 @@ func TestTagsReportsARefusal(t *testing.T) {
 	_, err := tagChecker().Tags(t.Context(), strings.TrimPrefix(srv.URL, "http://")+"/app:1", nil)
 	assert.ErrorIs(t, err, ErrNotFound)
 }
+
+func TestRankTags(t *testing.T) {
+	tags := []string{"1.9", "latest", "1.10", "1.9-alpine", "1.28-alpine", "stable", "1.10-alpine", "1.10.0", "1.10.11", "1.10.2"}
+	assert.Equal(t, []string{"1.28-alpine", "1.10-alpine", "1.9-alpine", "stable", "latest", "1.10.11", "1.10.2", "1.10.0", "1.10", "1.9"}, rankTags(tags, "1.9-alpine"))
+	assert.Equal(t, []string{"1.10.11", "1.10.2", "1.10.0", "1.10", "1.9", "stable", "latest", "1.28-alpine", "1.10-alpine", "1.9-alpine"}, rankTags(tags, "latest"))
+}
+
+func TestTagsAreRanked(t *testing.T) {
+	image, _ := tagRegistry(t, []string{"1.9", "1.10", "1.2", "edge"})
+	list, err := tagChecker().Tags(t.Context(), image+":latest", nil)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"1.10", "1.9", "1.2", "edge"}, list.Tags)
+}
