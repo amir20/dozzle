@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -661,8 +662,26 @@ func messageToSearchString(msg any) string {
 	}
 }
 
-func (s *Server) handleListHosts(ctx context.Context, _ *mcp.CallToolRequest, _ *struct{}) (*mcp.CallToolResult, any, error) {
+// visibleHosts returns the hosts the requesting user may see. A user with their own
+// filter only sees the hosts that run a container they can see, like on the page.
+func (s *Server) visibleHosts(ctx context.Context) []container.Host {
 	hosts := s.hostService.Hosts()
+	user := auth.UserFromContext(ctx)
+	if user == nil || !user.ContainerLabels.Exists() {
+		return hosts
+	}
+
+	containers, errs := s.hostService.ListAllContainers(user.ContainerLabels)
+	for _, err := range errs {
+		log.Warn().Err(err).Msg("partial failure listing containers from a host")
+	}
+	return slices.DeleteFunc(hosts, func(host container.Host) bool {
+		return !slices.ContainsFunc(containers, func(c container.Container) bool { return c.Host == host.ID })
+	})
+}
+
+func (s *Server) handleListHosts(ctx context.Context, _ *mcp.CallToolRequest, _ *struct{}) (*mcp.CallToolResult, any, error) {
+	hosts := s.visibleHosts(ctx)
 
 	type hostInfo struct {
 		ID            string `json:"id"`

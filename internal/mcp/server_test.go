@@ -221,6 +221,27 @@ func TestListContainersPartialFailure(t *testing.T) {
 	assert.Contains(t, text, "abc123")
 }
 
+func TestListHostsUsesRequestingUsersFilter(t *testing.T) {
+	names := func(ctx context.Context) string {
+		// the mock only knows the containers that the user's filter lets through
+		svc := &mockHostService{
+			containers: []container.Container{{ID: "abc123", Host: "h1"}},
+			hosts:      []container.Host{{ID: "h1", Name: "team"}, {ID: "h2", Name: "payments"}},
+		}
+		result, _, err := NewServer(svc, nil, "test").handleListHosts(ctx, nil, nil)
+		require.NoError(t, err)
+		return result.Content[0].(*mcp.TextContent).Text
+	}
+
+	filter := container.ContainerLabels{"label": {"team=a"}}
+	restricted := names(auth.WithUser(t.Context(), auth.User{ContainerLabels: filter}))
+	assert.Contains(t, restricted, "team")
+	assert.NotContains(t, restricted, "payments")
+
+	assert.Contains(t, names(auth.WithUser(t.Context(), auth.User{})), "payments", "a user without a filter sees every host")
+	assert.Contains(t, names(t.Context()), "payments", "without auth every host is listed")
+}
+
 func TestListHosts(t *testing.T) {
 	svc := &mockHostService{
 		hosts: []container.Host{
