@@ -128,16 +128,23 @@ func requireReturns(t *testing.T, done <-chan struct{}, within time.Duration) {
 }
 
 // Cloud warns about a server that went away unless it hears the clean end of the
-// stream, so a stop must send it and nothing that comes back by itself may.
-func TestOnlyAStopSaysGoodbye(t *testing.T) {
+// stream, so everything done on purpose must send it and a lost connection may not.
+func TestOnlyALostConnectionSaysNoGoodbye(t *testing.T) {
 	t.Parallel()
 	for name, tt := range map[string]struct {
 		end     func(c *Client, stop context.CancelFunc, conn net.Conn)
 		goodbye bool
+		back    bool
 	}{
-		"stopped":         {func(_ *Client, stop context.CancelFunc, _ net.Conn) { stop() }, true},
-		"reconnect":       {func(c *Client, _ context.CancelFunc, _ net.Conn) { c.Reconnect() }, false},
-		"connection lost": {func(_ *Client, _ context.CancelFunc, conn net.Conn) { conn.Close() }, false},
+		"stopped":   {func(_ *Client, stop context.CancelFunc, _ net.Conn) { stop() }, true, false},
+		"reconnect": {func(c *Client, _ context.CancelFunc, _ net.Conn) { c.Reconnect() }, true, true},
+		"linked to another account": {func(c *Client, _ context.CancelFunc, _ net.Conn) {
+			c.connMu.Lock()
+			c.connAPIKey = "the old key"
+			c.connMu.Unlock()
+			c.Refresh()
+		}, true, true},
+		"connection lost": {func(_ *Client, _ context.CancelFunc, conn net.Conn) { conn.Close() }, false, true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -157,10 +164,13 @@ func TestOnlyAStopSaysGoodbye(t *testing.T) {
 			}
 			if tt.goodbye {
 				assert.Equal(t, io.EOF, err)
+			} else {
+				assert.Equal(t, codes.Canceled, status.Code(err), "got %v", err)
+			}
+			if !tt.back {
 				requireReturns(t, done, 5*time.Second)
 				return
 			}
-			assert.Equal(t, codes.Canceled, status.Code(err), "got %v", err)
 			before := cloud.received.Load()
 			require.Eventually(t, func() bool { return cloud.received.Load() > before }, 5*time.Second, time.Millisecond, "must connect again")
 		})

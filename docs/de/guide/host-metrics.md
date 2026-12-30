@@ -1,7 +1,7 @@
 ---
 title: Host-Metriken
 description: Zeige Laufzeit, Last und Speicherplatz des Docker-Hosts auf Dozzles Host-Karte an, mit den /proc- und Laufwerks-Mounts, die jedes Setup braucht.
-sourceHash: 528ad84a2cd0
+sourceHash: b5e27ef86dae
 ---
 
 # Host-Metriken
@@ -44,7 +44,7 @@ volumes:
 
 :::
 
-Für den Datenträgerwert brauchst du keinen zusätzlichen Mount. Docker legt die `/etc/hostname` jedes Containers in seinem eigenen Datenverzeichnis ab. Dozzle misst also das Dateisystem hinter dieser Datei und erhält so den Datenträger von Docker, auch wenn `/data` ein Bind-Mount auf einem anderen Datenträger ist. Podman legt diese Datei dagegen auf ein kleines tmpfs, deshalb misst Dozzle unter Podman sein eigenes `/data`: Ein benanntes Volume dort liegt auf dem Datenträger von Podman, ein eingebundener Ordner des Hosts (`./data:/data`) zeigt dagegen den Datenträger, auf dem dieser Ordner liegt.
+Für den Datenträgerwert brauchst du keinen zusätzlichen Mount. Docker legt die `/etc/hostname` jedes Containers in seinem eigenen Datenverzeichnis ab. Dozzle misst also das Dateisystem hinter dieser Datei und erhält so den Datenträger von Docker, auch wenn `/data` ein Bind-Mount auf einem anderen Datenträger ist. Podman legt diese Datei dagegen auf ein kleines tmpfs, deshalb misst Dozzle unter Podman das Root-Dateisystem des eigenen Containers, das auf dem Datenträger von Podman liegt.
 
 ## Dozzle nativ betreiben
 
