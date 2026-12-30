@@ -1,6 +1,7 @@
 package selfupdate
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 
@@ -13,15 +14,16 @@ import (
 
 // Run recreates targetID from the image its tag now points to, keeping its
 // config, networks and volumes, and puts the old container back if the new one
-// does not come up. The swap itself, and why its order keeps --rm containers
+// does not come up. ref moves it to another tag of its image; empty keeps the
+// one it follows. The swap itself, and why its order keeps --rm containers
 // safe, is in internal/container/docker/swap.
-func Run(ctx context.Context, targetID string) error {
+func Run(ctx context.Context, targetID, ref string) error {
 	cli, err := newClient(ctx)
 	if err != nil {
 		return err
 	}
 	defer cli.Close()
-	return run(ctx, cli, targetID, "")
+	return run(ctx, cli, targetID, ref, "")
 }
 
 // Rejoin recreates targetID the same way Run does, but joined to networkMode
@@ -34,10 +36,10 @@ func Rejoin(ctx context.Context, targetID string, networkMode string) error {
 		return err
 	}
 	defer cli.Close()
-	return run(ctx, cli, targetID, networkMode)
+	return run(ctx, cli, targetID, "", networkMode)
 }
 
-func run(ctx context.Context, cli dockerAPI, targetID string, networkMode string) error {
+func run(ctx context.Context, cli dockerAPI, targetID, ref, networkMode string) error {
 	result, err := cli.ContainerInspect(ctx, targetID, client.ContainerInspectOptions{})
 	if err != nil {
 		return fmt.Errorf("inspect %s: %w", targetID, err)
@@ -52,12 +54,13 @@ func run(ctx context.Context, cli dockerAPI, targetID string, networkMode string
 
 	logger := log.With().Str("container", trimName(old.Name)).Str("id", shortID(old.ID)).Logger()
 
-	ref := swap.ImageRef(old.Config)
+	current := swap.ImageRef(old.Config)
+	ref = cmp.Or(ref, current)
 	newImage, err := cli.ImageInspect(ctx, ref)
 	if err != nil {
 		return fmt.Errorf("resolve image %s: %w", ref, err)
 	}
-	if newImage.ID == old.Image && networkMode == "" {
+	if newImage.ID == old.Image && ref == current && networkMode == "" {
 		logger.Info().Str("image", ref).Msg("self-update: already on the latest image, nothing to do")
 		return nil
 	}
@@ -77,9 +80,9 @@ func run(ctx context.Context, cli dockerAPI, targetID string, networkMode string
 		Msg("self-update: starting")
 
 	// A new image is stamped and cleaned up exactly as any other container
-	// update does it (see docker.Service.UpdateContainer). A rejoin onto the
-	// image Dozzle already runs is not an update: the replacement keeps the
-	// old container's labels and no image is removed.
+	// update does it (see docker.Service.UpdateContainer). A rejoin, or another
+	// tag, onto the image Dozzle already runs is not an update: the replacement
+	// keeps the old container's labels and no image is removed.
 	imageChanged := newImage.ID != old.Image
 	var labels map[string]string
 	if imageChanged {
@@ -91,6 +94,7 @@ func run(ctx context.Context, cli dockerAPI, targetID string, networkMode string
 
 	swapped, err := swap.Swap(ctx, cli, old, swap.Options{
 		OldImage:    oldImage,
+		Ref:         ref,
 		NetworkMode: networkMode,
 		Labels:      labels,
 		LogPrefix:   "self-update",

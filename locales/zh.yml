@@ -43,6 +43,7 @@ toolbar:
   update-tag-label: "版本"
   update-tag-hint: "请同时修改容器定义处的标签，例如 compose 文件。否则下次部署会回到 {image}。"
   update-tag-more: "该镜像的标签多于此处列出的数量。你仍可输入任意标签。"
+  update-tag-dozzle: "较旧的 Dozzle 版本可能无法在这里改回，只能在服务器上更改。"
   update-pulling-tag: "正在拉取 {tag}..."
   update-pulling: 正在拉取最新镜像...
   update-recreating: 正在重新创建容器...

@@ -1,11 +1,12 @@
 // Package selfupdate replaces the container Dozzle itself runs in with one on a
 // newer image. A process cannot stop its own container and keep going, so the
 // work is split in two: Start runs inside Dozzle and only pulls the image and
-// launches a short-lived helper container from it; Run is what that helper
+// launches a short-lived helper container; Run is what that helper
 // executes (dozzle self-update) to swap the containers and roll back on failure.
 package selfupdate
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -58,8 +59,9 @@ func Pinned(ref string) bool {
 // Start pulls the image that container selfID runs, reporting progress the same
 // way container updates do. If the tag now resolves to a different image it
 // launches the helper and returns updated=true; Dozzle goes away shortly after.
-// It returns updated=false when the image is already current.
-func Start(ctx context.Context, selfID string, progress func(container.UpdateProgress)) (updated bool, err error) {
+// It returns updated=false when the image is already current. ref moves Dozzle to
+// another tag of its image; empty keeps the one it follows.
+func Start(ctx context.Context, selfID, ref string, progress func(container.UpdateProgress)) (updated bool, err error) {
 	if progress == nil {
 		progress = func(container.UpdateProgress) {}
 	}
@@ -69,14 +71,14 @@ func Start(ctx context.Context, selfID string, progress func(container.UpdatePro
 		return false, err
 	}
 	defer cli.Close()
-	return start(ctx, cli, selfID, progress)
+	return start(ctx, cli, selfID, ref, progress)
 }
 
 // startMu serializes every caller in this process (the wizard, the scheduler and
 // the container update action), so two starts never race over the helper.
 var startMu sync.Mutex
 
-func start(ctx context.Context, cli dockerAPI, selfID string, progress func(container.UpdateProgress)) (bool, error) {
+func start(ctx context.Context, cli dockerAPI, selfID, ref string, progress func(container.UpdateProgress)) (bool, error) {
 	fail := func(format string, args ...any) (bool, error) {
 		err := fmt.Errorf(format, args...)
 		progress(container.UpdateProgress{Status: container.UpdateError, Error: err.Error()})
@@ -102,7 +104,9 @@ func start(ctx context.Context, cli dockerAPI, selfID string, progress func(cont
 	}
 	swarmTask := SwarmTask(self.Config.Labels)
 
-	ref := swap.ImageRef(self.Config)
+	current := swap.ImageRef(self.Config)
+	ref = cmp.Or(ref, current)
+	moved := ref != current
 	if swap.IsImageID(ref) {
 		// Created from an image id: there is no tag to pull.
 		progress(container.UpdateProgress{Status: container.UpdateUpToDate})
@@ -118,7 +122,7 @@ func start(ctx context.Context, cli dockerAPI, selfID string, progress func(cont
 	if err != nil {
 		return fail("unable to resolve pulled image: %w", err)
 	}
-	if img.ID == self.Image {
+	if img.ID == self.Image && !moved {
 		log.Info().Str("image", ref).Msg("self-update: already running the latest image")
 		progress(container.UpdateProgress{Status: container.UpdateUpToDate})
 		return false, nil
@@ -130,6 +134,12 @@ func start(ctx context.Context, cli dockerAPI, selfID string, progress func(cont
 
 	progress(container.UpdateProgress{Status: container.UpdateRecreating})
 	spec := helperSpec(self, img.ID)
+	if moved {
+		// The version asked for may be too old to have a helper, or this flag.
+		// The one running now has both.
+		spec.Config.Image = self.Image
+		spec.Config.Cmd = append(spec.Config.Cmd, "--image", ref)
+	}
 	if err := launchHelper(ctx, cli, spec); err != nil {
 		return fail("%w", err)
 	}

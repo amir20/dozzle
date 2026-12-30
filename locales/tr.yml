@@ -43,6 +43,7 @@ toolbar:
   update-tag-label: "Sürüm"
   update-tag-hint: "Etiketi, compose dosyası gibi konteynerin tanımlandığı yerde de değiştirin. Aksi halde bir sonraki dağıtım {image} sürümüne döner."
   update-tag-more: "Bu imajın listelenenden daha fazla etiketi var. Yine de istediğiniz etiketi yazabilirsiniz."
+  update-tag-dozzle: "Daha eski bir Dozzle sürümü buradan geri değiştirilemeyebilir, yalnızca sunucuda değiştirilebilir."
   update-pulling-tag: "{tag} çekiliyor..."
   update-pulling: En son imaj indiriliyor...
   update-recreating: Konteyner yeniden oluşturuluyor...

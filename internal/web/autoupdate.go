@@ -59,7 +59,9 @@ type selfImage struct {
 
 // Seams for tests, so nothing here reaches docker or a registry.
 var (
-	selfUpdateStart       = selfupdate.Start
+	selfUpdateStart = func(ctx context.Context, id string, progress func(container.UpdateProgress)) (bool, error) {
+		return selfupdate.Start(ctx, id, "", progress)
+	}
 	selfUpdateSwarmReason = selfupdate.SwarmReason
 	selfUpdateInspect     = inspectSelf
 	selfUpdateCheck       = func(ctx context.Context, image string, digests []string, force bool) imagecheck.Result {

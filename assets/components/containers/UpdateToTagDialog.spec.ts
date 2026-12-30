@@ -31,10 +31,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function openDialog(response: Partial<Response>) {
+async function openDialog(response: Partial<Response>, image = "nginx:1.28-alpine") {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
   const wrapper = mount(UpdateToTagDialog, { global: { plugins: [i18n] }, attachTo: document.body });
-  await wrapper.vm.open(containerFixture({ image: "nginx:1.28-alpine" }));
+  await wrapper.vm.open(containerFixture({ image }));
   await flushPromises();
   const input = document.querySelector<HTMLInputElement>("[data-testid=update-tag]")!;
   return {
@@ -75,6 +75,15 @@ describe("<UpdateToTagDialog />", () => {
     expect(input.value).toBe("1.29-alpine");
     expect(wrapper.emitted("confirm")).toBeUndefined();
     expect((await key("Enter")).defaultPrevented, "nothing highlighted, so the form submits").toBe(false);
+  });
+
+  test("warns only when the container is a Dozzle", async () => {
+    const warning = () => document.querySelector("[data-testid=dozzle-warning]");
+    await openDialog({ ok: false });
+    expect(warning()).toBeNull();
+    document.body.innerHTML = "";
+    await openDialog({ ok: false }, "ghcr.io/amir20/dozzle:v11");
+    expect(warning()).not.toBeNull();
   });
 
   test("any tag can be typed when the registry can't be asked", async () => {
