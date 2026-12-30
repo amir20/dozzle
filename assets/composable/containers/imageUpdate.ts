@@ -121,13 +121,10 @@ export const followedImage = (container: Container) =>
 
 /**
  * Whether Dozzle can move this container, or the service of a swarm task, to
- * another tag of its image. A Dozzle refuses for its own container unless swarm swaps
- * it. An agent's own can't be told apart from here, so any Dozzle outside swarm is left out.
+ * another tag of its image. Dozzle itself only as a service, which swarm swaps.
  */
 export function canUpdateToTag(container: Container) {
-  const image = followedImage(container);
-  const dozzle = isSelf(container) || (!container.isSwarm && image.includes("amir20/dozzle"));
-  return canUpdate(container) && !dozzle && !isImageId(image);
+  return canUpdate(container) && !isSelf(container) && !isImageId(followedImage(container));
 }
 
 // "1.0 → 1.1" for the notification, which is HTML. Image versions are
