@@ -7,7 +7,7 @@
           <h2 :id="titleId" class="text-2xl font-bold">{{ $t("toolbar.update-to-tag") }}</h2>
           <p class="text-base-content/60 truncate font-mono text-sm">{{ target.name }}</p>
         </div>
-        <div class="flex flex-col gap-2 px-6 py-5">
+        <div class="flex min-h-0 flex-col gap-2 overflow-y-auto px-6 py-5">
           <label class="input w-full font-mono" :class="{ 'input-error': tag && !valid }">
             <span class="text-base-content/60 max-w-3/5 shrink-0 truncate" :title="current.name"
               >{{ current.name }}:</span
@@ -32,8 +32,12 @@
             />
             <span v-if="loading" class="loading loading-spinner loading-xs text-base-content/60"></span>
           </label>
-          <!-- One height while loading and filtering, so the buttons stay put. -->
-          <div v-if="loading || tags.length" class="border-base-content/10 h-48 overflow-y-auto rounded-md border">
+          <!-- One height while loading and filtering, so the buttons stay put. Shrinks when a
+               phone's keyboard leaves less room. -->
+          <div
+            v-if="loading || tags.length"
+            class="border-base-content/10 h-48 min-h-20 overflow-y-auto rounded-md border"
+          >
             <ul :id="listId" ref="list" role="listbox" :aria-label="$t('toolbar.update-tag-label')" class="p-1">
               <li
                 v-for="(suggestion, index) in suggestions"

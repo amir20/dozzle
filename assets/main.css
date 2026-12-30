@@ -67,6 +67,19 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* On top of daisyUI's modal-bottom, which puts a box narrower than the screen at the right
+ * edge and leaves it under the on-screen keyboard. --visible-* come from visibleArea.ts. */
+@utility modal-bottom {
+  top: var(--visible-top, 0);
+  height: var(--visible-height, 100%);
+  justify-items: center;
+  /* Dims what shows through the keyboard too, below the dialog's own background. */
+  box-shadow: 0 0 0 100vmax oklch(0% 0 0 / 0.4);
+  > .modal-box {
+    max-height: calc(var(--visible-height, 100dvh) - 1rem);
+  }
+}
+
 /* Fill for floating chrome on a phone (the tab bar, the log header, bottom sheets):
  * the iOS 26+ glass look. It lands on a near-opaque base-200 first, so a browser
  * without backdrop-filter still gets a readable solid surface, and anyone who asked
