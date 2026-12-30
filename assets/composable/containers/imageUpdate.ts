@@ -124,7 +124,7 @@ export const followedImage = (container: Container) =>
  * another tag of its image. Dozzle itself only as a service, which swarm swaps.
  */
 export function canUpdateToTag(container: Container) {
-  return canUpdate(container) && (container.isSwarm || !isSelf(container)) && !isImageId(followedImage(container));
+  return canUpdate(container) && !isSelf(container) && !isImageId(followedImage(container));
 }
 
 // "1.0 → 1.1" for the notification, which is HTML. Image versions are
