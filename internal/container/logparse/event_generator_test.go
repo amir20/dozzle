@@ -363,6 +363,23 @@ func TestEventGenerator_GroupsSerilogStackTrace(t *testing.T) {
 	assert.Len(t, event.Message.([]container.LogFragment), len(messages))
 }
 
+// Loguru's SUCCESS has to be read as a level, or the line joins the error before it.
+func TestEventGenerator_LoguruSuccessLeavesErrorGroup(t *testing.T) {
+	messages := []string{
+		"2026-12-30T19:54:28.959Z 2026-12-30 19:54:28.959 +00:00 | ERROR    | __main__:<module>:4 - Backup failed, retrying",
+		"2026-12-30T19:54:28.960Z 2026-12-30 19:54:28.960 +00:00 | SUCCESS  | __main__:<module>:4 - Backup finished",
+	}
+	types := []container.StdType{container.STDERR, container.STDERR}
+
+	g := NewEventGenerator(context.Background(), &mockLogReader{messages: messages, types: types}, container.Container{})
+
+	var levels []string
+	for event := range g.Events {
+		levels = append(levels, event.Level)
+	}
+	assert.Equal(t, []string{"error", "info"}, levels)
+}
+
 func TestEventGenerator_GroupIsCapped(t *testing.T) {
 	baseTime := "2020-05-13T18:55:37.772853839Z"
 	total := maxGroupLines + 10
