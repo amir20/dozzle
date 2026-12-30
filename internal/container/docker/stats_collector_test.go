@@ -392,6 +392,40 @@ func TestRestartAfterIdleStopStreamsRunningContainers(t *testing.T) {
 	}
 }
 
+// Unpausing a container sends no start event, so one that is paused when the
+// collector starts has to get its stream right away.
+func TestPausedContainerGetsStats(t *testing.T) {
+	client := new(mockedClient)
+	client.On("Host").Return(container.Host{ID: "localhost"})
+	client.On("ListContainers", mock.Anything, mock.Anything).Return([]container.Container{
+		{ID: "1234", Name: "test", State: "paused"},
+	}, nil)
+	client.On("ContainerEvents", mock.Anything, mock.Anything).
+		Return(nil).
+		Run(func(args mock.Arguments) { <-args.Get(0).(context.Context).Done() })
+	client.On("ContainerStats", mock.Anything, "1234", mock.Anything).
+		Return(nil).
+		Run(func(args mock.Arguments) {
+			select {
+			case args.Get(2).(chan<- container.ContainerStat) <- container.ContainerStat{ID: "1234"}:
+			case <-args.Get(0).(context.Context).Done():
+			}
+			<-args.Get(0).(context.Context).Done()
+		})
+
+	collector := NewStatsCollector(client, container.ContainerLabels{})
+	stats := make(chan container.ContainerStat)
+	collector.Subscribe(t.Context(), stats)
+	go collector.Start(t.Context())
+
+	select {
+	case s := <-stats:
+		assert.Equal(t, "1234", s.ID)
+	case <-time.After(5 * time.Second):
+		t.Fatal("paused container got no stats")
+	}
+}
+
 // A subscriber that never reads must cost its own stats, not every other
 // subscriber's: the collector fans out on one goroutine.
 func TestStalledSubscriberDoesNotStarveOthers(t *testing.T) {
