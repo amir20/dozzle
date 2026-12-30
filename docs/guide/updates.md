@@ -59,7 +59,7 @@ Checking is separate from actions. Knowing a container is out of date is useful 
 
 **Update to version** in a container's menu moves it to another tag of the same image, newer or older. The popup starts with the current tag and lists the ones in the registry, filtered as you type. Change it, and Dozzle pulls that tag and swaps the container [the same way as any update](#how-an-update-works), putting the old one back if the new one does not stay up. From then on the container follows the new tag. With Dozzle Cloud linked, you can ask its chat for the same thing.
 
-Dozzle does not edit the file the container was created from. Change the tag there too, or the next `docker compose up` goes back to the old one. On Swarm the whole service moves, every replica included, and Swarm rolls it out by the service's own update settings; a later `docker stack deploy` goes back to the tag in the stack file. Dozzle itself can be moved this way only when it runs as a Swarm service, and Kubernetes not at all, and a [remote agent](/guide/agent) has to run a version that supports it.
+Dozzle does not edit the file the container was created from. Change the tag there too, or the next `docker compose up` goes back to the old one. On Swarm the whole service moves, every replica included, and Swarm rolls it out by the service's own update settings; a later `docker stack deploy` goes back to the tag in the stack file. Dozzle itself and its agents can be moved this way too, but an older version may not let you change it back from Dozzle, only on the server. Kubernetes doesn't support it, and a [remote agent](/guide/agent) has to run a version that does.
 
 ### Release notes {#release-notes}
 

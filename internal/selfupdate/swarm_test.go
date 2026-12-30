@@ -69,7 +69,7 @@ func TestSwarmReason(t *testing.T) {
 func TestStartSwarmKeepsAPinnedStackImage(t *testing.T) {
 	f := swarmFake()
 	f.service.Spec.Labels = map[string]string{swap.StackImageLabel: "amir20/dozzle:latest@sha256:abc"}
-	_, err := start(t.Context(), f, selfID, func(container.UpdateProgress) {})
+	_, err := start(t.Context(), f, selfID, "", func(container.UpdateProgress) {})
 	require.ErrorIs(t, err, container.ErrServicePinned)
 	assert.Empty(t, f.serviceUpdates)
 }
@@ -77,7 +77,7 @@ func TestStartSwarmKeepsAPinnedStackImage(t *testing.T) {
 func TestStartSwarmUpdatesTheService(t *testing.T) {
 	f := swarmFake()
 	var got []string
-	updated, err := start(context.Background(), f, selfID, func(p container.UpdateProgress) { got = append(got, p.Status) })
+	updated, err := start(context.Background(), f, selfID, "", func(p container.UpdateProgress) { got = append(got, p.Status) })
 	require.NoError(t, err)
 	assert.True(t, updated)
 	assert.Equal(t, []string{"pulling", "recreating", "done"}, got)
@@ -93,7 +93,7 @@ func TestStartSwarmUpdatesTheService(t *testing.T) {
 func TestStartSwarmUpToDate(t *testing.T) {
 	f := swarmFake()
 	f.images["amir20/dozzle:latest"] = image.InspectResponse{ID: oldImgID}
-	updated, err := start(context.Background(), f, selfID, func(container.UpdateProgress) {})
+	updated, err := start(context.Background(), f, selfID, "", func(container.UpdateProgress) {})
 	require.NoError(t, err)
 	assert.False(t, updated)
 	assert.Empty(t, f.serviceUpdates)
@@ -102,7 +102,7 @@ func TestStartSwarmUpToDate(t *testing.T) {
 func TestStartSwarmRefusesWhileUpdating(t *testing.T) {
 	f := swarmFake()
 	f.service.UpdateStatus = &swarm.UpdateStatus{State: swarm.UpdateStateUpdating}
-	_, err := start(context.Background(), f, selfID, func(container.UpdateProgress) {})
+	_, err := start(context.Background(), f, selfID, "", func(container.UpdateProgress) {})
 	require.ErrorContains(t, err, "already in progress")
 	assert.Empty(t, f.serviceUpdates)
 }
@@ -111,7 +111,7 @@ func TestStartSwarmSkipsARolloutThatJustHappened(t *testing.T) {
 	f := swarmFake()
 	f.service.Spec.TaskTemplate.ContainerSpec.Image = "amir20/dozzle:latest"
 	f.service.UpdatedAt = time.Now().Add(-time.Minute)
-	updated, err := start(context.Background(), f, selfID, func(container.UpdateProgress) {})
+	updated, err := start(context.Background(), f, selfID, "", func(container.UpdateProgress) {})
 	require.NoError(t, err)
 	assert.True(t, updated, "another replica already rolled the service onto this tag")
 	assert.Empty(t, f.serviceUpdates)
@@ -121,7 +121,7 @@ func TestStartSwarmOnWorkerFails(t *testing.T) {
 	f := swarmFake()
 	f.service = nil
 	var last container.UpdateProgress
-	_, err := start(context.Background(), f, selfID, func(p container.UpdateProgress) { last = p })
+	_, err := start(context.Background(), f, selfID, "", func(p container.UpdateProgress) { last = p })
 	require.Error(t, err)
 	assert.Equal(t, "error", last.Status)
 	assert.Empty(t, f.serviceUpdates)

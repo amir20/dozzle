@@ -196,6 +196,7 @@ describe("useImageUpdate", () => {
     expect(canUpdateToTag(container({ state: "exited" }))).toBe(false);
     expect(canUpdateToTag(container({ isSwarm: true }))).toBe(true);
     expect(canUpdateToTag(container({ isSwarm: true, image: "amir20/dozzle:latest" }))).toBe(true);
+    expect(canUpdateToTag(container({ id: SELF_ID, image: "amir20/dozzle:latest" }))).toBe(true);
     expect(canUpdateToTag(container({ image: id }))).toBe(false);
 
     const rolledBack = container({ image: id, labels: { "dev.dozzle.self-update.image": "nginx:1.28" } });

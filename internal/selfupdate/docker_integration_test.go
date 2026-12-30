@@ -71,7 +71,7 @@ func runProbe(t *testing.T, name string, rm, fail bool) {
 	alpineID := dockerCmd(t, "image", "inspect", "-f", "{{.Id}}", "alpine:latest")
 	busyboxID := dockerCmd(t, "image", "inspect", "-f", "{{.Id}}", "busybox:latest")
 
-	err := Run(context.Background(), oldID)
+	err := Run(context.Background(), oldID, "")
 	if fail {
 		require.Error(t, err)
 	} else {

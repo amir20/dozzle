@@ -1,7 +1,7 @@
 ---
 title: Container-Updates
 description: Wie Dozzle Docker-Container auf neuere Images prüft und sie von Hand oder nach Zeitplan aktualisiert, mit automatischem Zurückrollen und Aufräumen alter Images.
-sourceHash: f26f28643ec9
+sourceHash: 0e01d6b1acca
 ---
 
 # Container-Updates
@@ -60,7 +60,7 @@ Die Prüfung ist unabhängig von den Aktionen. Zu wissen, dass ein Container ver
 
 **Auf Version aktualisieren** im Menü eines Containers wechselt ihn auf ein anderes Tag desselben Images, neuer oder älter. Im Dialog steht zunächst das aktuelle Tag, darunter die Tags aus der Registry, die sich beim Tippen filtern. Nach der Änderung lädt Dozzle dieses Tag und tauscht den Container [wie bei jedem Update](#how-an-update-works) aus. Bleibt der neue nicht am Laufen, kommt der alte zurück. Ab dann folgt der Container dem neuen Tag. Ist Dozzle Cloud verknüpft, kannst du dasselbe auch dort im Chat anfragen.
 
-Dozzle ändert die Datei nicht, aus der der Container erstellt wurde. Ändere das Tag auch dort, sonst kehrt das nächste `docker compose up` zum alten zurück. Bei Swarm wechselt der ganze Service mit allen Replikas, und Swarm rollt ihn nach den Update-Einstellungen des Services aus; ein späteres `docker stack deploy` kehrt zum Tag in der Stack-Datei zurück. Dozzle selbst lässt sich so nur umstellen, wenn es als Swarm-Service läuft, Kubernetes gar nicht, und ein [entfernter Agent](/de/guide/agent) braucht eine Version, die das unterstützt.
+Dozzle ändert die Datei nicht, aus der der Container erstellt wurde. Ändere das Tag auch dort, sonst kehrt das nächste `docker compose up` zum alten zurück. Bei Swarm wechselt der ganze Service mit allen Replikas, und Swarm rollt ihn nach den Update-Einstellungen des Services aus; ein späteres `docker stack deploy` kehrt zum Tag in der Stack-Datei zurück. Auch Dozzle selbst und seine Agents lassen sich so umstellen, aber eine ältere Version lässt sich eventuell nicht mehr aus Dozzle zurückändern, nur auf dem Server. Kubernetes unterstützt das nicht, und ein [entfernter Agent](/de/guide/agent) braucht eine Version, die es unterstützt.
 
 ### Release Notes {#release-notes}
 

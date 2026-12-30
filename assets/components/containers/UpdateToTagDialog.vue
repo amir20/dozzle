@@ -58,6 +58,9 @@
           <p class="text-base-content/60 text-xs">
             {{ $t("toolbar.update-tag-hint", { image: `${current.name}:${current.tag}` }) }}
           </p>
+          <p v-if="current.name.includes('amir20/dozzle')" class="text-warning text-xs" data-testid="dozzle-warning">
+            {{ $t("toolbar.update-tag-dozzle") }}
+          </p>
         </div>
         <!-- On a phone the dialog is a bottom sheet, so its buttons clear the home indicator. -->
         <div

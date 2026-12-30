@@ -43,6 +43,7 @@ toolbar:
   update-tag-label: "Versão"
   update-tag-hint: "Altere também a tag onde o contêiner é definido, como no arquivo compose. Caso contrário, a próxima implantação voltará para {image}."
   update-tag-more: "Esta imagem tem mais tags do que as listadas. Você ainda pode digitar qualquer tag."
+  update-tag-dozzle: "Uma versão mais antiga do Dozzle talvez não possa ser alterada de volta por aqui, só no servidor."
   update-pulling-tag: "Baixando {tag}..."
   update-pulling: Baixando imagem mais recente...
   update-recreating: Recriando container...
