@@ -3,6 +3,7 @@ package dispatcher
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -387,4 +388,40 @@ func TestJSONTemplateSendsNumbersAsTyped(t *testing.T) {
 	out, err := executeJSONTemplate(`{"channel":1872934567890123457,"price":10.50,"text":"{{ . }}"}`, "hi")
 	require.NoError(t, err)
 	assert.Equal(t, `{"channel":1872934567890123457,"price":10.50,"text":"hi"}`, string(out))
+}
+
+func TestSendTest_Redirects(t *testing.T) {
+	tests := []struct {
+		status    int
+		success   bool
+		delivered bool
+	}{
+		// the client turns a redirected POST into a GET without a body, except for 307 and 308
+		{status: http.StatusMovedPermanently, success: false, delivered: false},
+		{status: http.StatusFound, success: true, delivered: false},
+		{status: http.StatusPermanentRedirect, success: true, delivered: true},
+	}
+	for _, tt := range tests {
+		t.Run(http.StatusText(tt.status), func(t *testing.T) {
+			var body []byte
+			mux := http.NewServeMux()
+			mux.Handle("/old", http.RedirectHandler("/new", tt.status))
+			mux.HandleFunc("/new", func(_ http.ResponseWriter, r *http.Request) {
+				body, _ = io.ReadAll(r.Body)
+			})
+			server := httptest.NewServer(mux)
+			defer server.Close()
+
+			w, err := NewWebhookDispatcher("test", server.URL+"/old", "", nil)
+			require.NoError(t, err)
+			w.client.Transport = server.Client().Transport // safeDialContext refuses loopback
+
+			result := w.SendTest(t.Context(), newTestNotification("disk full"))
+			assert.Equal(t, tt.success, result.Success)
+			assert.Equal(t, tt.delivered, strings.Contains(string(body), "disk full"))
+			if !tt.success {
+				assert.Equal(t, tt.status, result.StatusCode)
+			}
+		})
+	}
 }

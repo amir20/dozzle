@@ -202,7 +202,8 @@ func NewWebhookDispatcher(name, rawURL, templateStr string, headers map[string]s
 		TemplateText: templateStr,
 		Headers:      headers,
 		client: &http.Client{
-			Timeout: 10 * time.Second,
+			Timeout:       10 * time.Second,
+			CheckRedirect: checkRedirect,
 			Transport: &http.Transport{
 				DialContext:           safeDialContext,
 				TLSHandshakeTimeout:   10 * time.Second,
@@ -224,6 +225,20 @@ func NewWebhookDispatcher(name, rawURL, templateStr string, headers map[string]s
 	}
 
 	return w, nil
+}
+
+// checkRedirect stops at a 301 to a POST. The client would follow it with a GET
+// that has no body, and the 200 for that GET would count as a delivered alert.
+// 307 and 308 repeat the POST. 302 and 303 can also be the answer of a webhook
+// that has handled the alert, so they are followed.
+func checkRedirect(req *http.Request, via []*http.Request) error {
+	if req.Response.StatusCode == http.StatusMovedPermanently && via[len(via)-1].Method == http.MethodPost {
+		return http.ErrUseLastResponse
+	}
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	return nil
 }
 
 // validateWebhookURL checks expanded, the URL after ${VAR} expansion. When raw
