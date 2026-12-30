@@ -242,7 +242,7 @@ const { visibleContainers, removedContainers } = storeToRefs(containerStore);
 
 const pinnedStore = usePinnedLogsStore();
 
-const { isStreaming, isMerged } = useStreamedContainers();
+const { isStreaming, isMerged, ids: streamedIds } = useStreamedContainers();
 
 const { hosts } = useHosts();
 
@@ -473,7 +473,6 @@ const historyId = computed(() =>
 );
 
 // An app on one host opens that host. A swarm or Kubernetes one can be on many.
-const { ids: streamedIds } = useStreamedContainers();
 watch(
   () => (route.name === "/app/[...path]" ? streamedIds.value[0] : undefined),
   (id) => {
