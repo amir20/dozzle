@@ -54,6 +54,11 @@ func (u *updateClient) ImagePull(_ context.Context, ref string) (io.ReadCloser, 
 	return io.NopCloser(strings.NewReader(u.pullBody)), nil
 }
 
+func (u *updateClient) UpdateService(_ context.Context, id, tag string, _ bool) error {
+	u.calls = append(u.calls, "service "+id+" "+tag)
+	return nil
+}
+
 func (u *updateClient) ImageID(context.Context, string) (string, error) {
 	return newImageID, nil
 }
@@ -328,15 +333,28 @@ func TestUpdateContainerToTagRefused(t *testing.T) {
 	}
 }
 
-// Every Dozzle task but this one is on another node, so the image has to tell.
-func TestUpdateContainerToTagRefusesDozzleAsAService(t *testing.T) {
+// Swarm swaps Dozzle's own task, so its service moves like any other.
+func TestUpdateContainerToTagMovesDozzleAsAService(t *testing.T) {
 	old := appInspect(nil)
 	old.Config.Image = "amir20/dozzle:v10@sha256:abc"
-	cli := newUpdateClient(t, old)
-	task := container.Container{ID: appID, Name: "app", Labels: map[string]string{container.SwarmServiceNameLabel: "dozzle"}}
-	_, err := (&Service{client: cli}).UpdateContainer(t.Context(), task, "v11", make(chan container.UpdateProgress, 100))
-	require.ErrorIs(t, err, container.ErrTagUnsupported)
-	assert.Empty(t, cli.pulled)
+	labels := map[string]string{container.SwarmServiceNameLabel: "dozzle", container.SwarmServiceIDLabel: "svc1"}
+	for name, tt := range map[string]struct {
+		labels map[string]string
+		want   error
+	}{
+		"service":    {labels, nil},
+		"standalone": {nil, container.ErrTagUnsupported},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cli := newUpdateClient(t, old)
+			updated, err := (&Service{client: cli}).UpdateContainer(t.Context(), container.Container{ID: appID, Name: "app", Labels: tt.labels}, "v11", make(chan container.UpdateProgress, 100))
+			require.ErrorIs(t, err, tt.want)
+			assert.Equal(t, tt.want == nil, updated)
+			if updated {
+				assert.Equal(t, []string{"service svc1 v11"}, cli.calls)
+			}
+		})
+	}
 }
 
 // A stopped container is refused before anything is pulled, whoever asked.

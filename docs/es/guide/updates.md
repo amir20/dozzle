@@ -1,7 +1,7 @@
 ---
 title: Actualizaciones de contenedores
 description: Cómo Dozzle comprueba si tus contenedores de Docker tienen imágenes más nuevas y los actualiza a mano o según una programación, con reversión automática y limpieza de imágenes antiguas.
-sourceHash: 101f8eda4f1c
+sourceHash: f26f28643ec9
 ---
 
 # Actualizaciones de contenedores
@@ -60,7 +60,7 @@ La comprobación es independiente de las acciones. Saber que un contenedor está
 
 **Actualizar a una versión**, en el menú de un contenedor, lo pasa a otro tag de la misma imagen, más nuevo o más antiguo. La ventana empieza con el tag actual y muestra los del registro, que se filtran mientras escribes. Al cambiarlo, Dozzle descarga ese tag y sustituye el contenedor [igual que en cualquier actualización](#how-an-update-works), y recupera el anterior si el nuevo no se mantiene en marcha. A partir de ahí el contenedor sigue el tag nuevo. Con Dozzle Cloud vinculado, también puedes pedirlo en su chat.
 
-Dozzle no edita el archivo con el que se creó el contenedor. Cambia el tag también ahí, o el próximo `docker compose up` volverá al anterior. En Swarm cambia el servicio entero, con todas sus réplicas, y Swarm lo despliega según la configuración de actualización del propio servicio; un `docker stack deploy` posterior vuelve al tag del archivo de stack. Kubernetes y el propio contenedor de Dozzle no se pueden pasar a otro tag de esta forma, y un [agente remoto](/es/guide/agent) tiene que ejecutar una versión que lo admita.
+Dozzle no edita el archivo con el que se creó el contenedor. Cambia el tag también ahí, o el próximo `docker compose up` volverá al anterior. En Swarm cambia el servicio entero, con todas sus réplicas, y Swarm lo despliega según la configuración de actualización del propio servicio; un `docker stack deploy` posterior vuelve al tag del archivo de stack. Dozzle solo se puede pasar a otro tag de esta forma cuando se ejecuta como servicio de Swarm, y Kubernetes no lo admite, y un [agente remoto](/es/guide/agent) tiene que ejecutar una versión que lo admita.
 
 ### Notas de la versión {#release-notes}
 

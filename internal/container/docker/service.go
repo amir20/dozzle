@@ -329,8 +329,8 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, ta
 	tagMoved := false
 	if tag != "" {
 		switch {
-		// Run as a service, each Dozzle task but this one is on another node.
-		case isSelf(c.ID) || mayBeSelf(inspectResp) || c.Labels[container.SwarmServiceNameLabel] != "" && strings.Contains(currentRef, "amir20/dozzle"):
+		// Swarm replaces a service's tasks, Dozzle's own included.
+		case c.Labels[container.SwarmServiceNameLabel] == "" && (isSelf(c.ID) || mayBeSelf(inspectResp)):
 			return fail(fmt.Errorf("%w for Dozzle's own container", container.ErrTagUnsupported))
 		case swap.IsImageID(currentRef):
 			return fail(fmt.Errorf("%w for a container created from an image id", container.ErrTagUnsupported))
