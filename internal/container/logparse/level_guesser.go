@@ -2,7 +2,6 @@ package logparse
 
 import (
 	"cmp"
-	"regexp"
 	"strings"
 	"time"
 	"unicode"
@@ -46,7 +45,32 @@ var taggedOnlyLevels = map[string]string{"alert": "fatal", "emergency": "fatal",
 // text, so they only count as a level field.
 var fieldOnlyLevels = map[string]string{"http": "info", "silly": "trace", "success": "info"}
 
-// klogPrefix matches the Kubernetes klog/glog header, where the single-letter
+// cutShape cuts a prefix of the given shape off s. In the shape a 0 stands for any
+// digit, A for an upper-case and a for a lower-case letter. The rest is literal.
+func cutShape(s, shape string) (rest string, ok bool) {
+	if len(s) < len(shape) {
+		return s, false
+	}
+	for i := range len(shape) {
+		c := s[i]
+		switch shape[i] {
+		case '0':
+			ok = isDigit(c)
+		case 'A':
+			ok = c >= 'A' && c <= 'Z'
+		case 'a':
+			ok = c >= 'a' && c <= 'z'
+		default:
+			ok = c == shape[i]
+		}
+		if !ok {
+			return s, false
+		}
+	}
+	return s[len(shape):], true
+}
+
+// hasKlogPrefix matches the Kubernetes klog/glog header, where the single-letter
 // level is glued straight onto the timestamp with no separator, e.g.
 //
 //	E0806 14:55:55.980915       1 fsHandler.go:121] failed to collect ...
@@ -56,47 +80,101 @@ var fieldOnlyLevels = map[string]string{"http": "info", "silly": "trace", "succe
 // tooling). glog in C++ also writes the year, as Typesense does. The full
 // "L[yyyy]mmdd hh:mm:ss.uuuuuu" shape is required so ordinary prose starting
 // with a capital letter cannot match.
-var klogPrefix = regexp.MustCompile(`^[EWIDFTV]\d{4}(?:\d{4})? \d{2}:\d{2}:\d{2}\.\d{6}`)
+func hasKlogPrefix(s string) bool {
+	if s == "" || strings.IndexByte("EWIDFTV", s[0]) < 0 {
+		return false
+	}
+	rest, ok := cutShape(s[1:], "0000")
+	if !ok {
+		return false
+	}
+	rest, _ = cutShape(rest, "0000")
+	_, ok = cutShape(rest, " 00:00:00.000000")
+	return ok
+}
 
-// tornadoPrefix matches the header of Tornado's log format, which Jupyter uses
+// isTornado matches the header of Tornado's log format, which Jupyter uses
 // too. The date is left out by older Jupyter versions, e.g.
 //
 //	[E 261224 18:28:39 web:1871] Uncaught exception GET /
 //	[W 2026-12-24 18:28:39.123 ServerApp] 404 GET /api/x
 //	[I 18:28:39.123 NotebookApp] Serving notebooks
-var tornadoPrefix = regexp.MustCompile(`^\[[EWIDC] (?:(?:\d{6}|\d{4}-\d{2}-\d{2}) )?\d{2}:\d{2}:\d{2}`)
+func isTornado(s string) bool {
+	if len(s) < 3 || s[0] != '[' || strings.IndexByte("EWIDC", s[1]) < 0 || s[2] != ' ' {
+		return false
+	}
+	rest, ok := cutShape(s[3:], "000000 ")
+	if !ok {
+		rest, _ = cutShape(rest, "0000-00-00 ")
+	}
+	_, ok = cutShape(rest, "00:00:00")
+	return ok
+}
 
-// redisPrefix matches the header Redis and Valkey write, where the level is a
-// single character after the pid, role letter and timestamp, e.g.
-//
-//	1:M 25 Dec 2026 07:30:00.123 * Ready to accept connections tcp
-//	1:M 25 Dec 2026 07:30:00.128 # Could not create server TCP listening socket
-//
-// The role is X (sentinel), C (RDB/AOF child), S (replica) or M (primary).
-// Valkey can stamp the same header in ISO 8601 or epoch millis instead of the
-// legacy date. The character is "." debug, "-" verbose, "*" notice or "#"
-// warning; verbose and notice both map to info, as in the syslog levels Redis
-// itself maps them to (LOG_INFO and LOG_NOTICE). There is no error level.
-var redisPrefix = regexp.MustCompile(`^\d+:[XCSM] (?:\d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2}\.\d{3}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}|\d{13}) ([.\-*#]) `)
+var redisTimes = []string{
+	"00 Aaa 0000 00:00:00.000 ",
+	"0000-00-00T00:00:00.000+00:00 ",
+	"0000-00-00T00:00:00.000-00:00 ",
+	"0000000000000 ",
+}
 
 var redisLevels = map[byte]string{'.': "debug", '-': "info", '*': "info", '#': "warn"}
 
-// zerologTime is the default time of zerolog's console writer, the only one
+// isZerologTime matches the default time of zerolog's console writer, the only one
 // after which a taggedOnlyLevels word is a level: "7:00AM FTL cannot start".
-var zerologTime = regexp.MustCompile(`^\d{1,2}:\d{2}(?:AM|PM) $`)
+func isZerologTime(s string) bool {
+	rest, ok := cutShape(s, "00:00")
+	if !ok {
+		rest, ok = cutShape(s, "0:00")
+	}
+	return ok && (rest == "AM " || rest == "PM ")
+}
 
-// loguruSuccess matches what follows the time in Loguru's default format when the
-// level is SUCCESS, which is just above INFO. The word is a common status in other
-// text, so it is not a level anywhere else:
-//
-//	2026-12-30 19:54:28.960 | SUCCESS  | __main__:<module>:4 - Backup finished
-var loguruSuccess = regexp.MustCompile(`^(?:[+-]\d{2}:\d{2} )?\| SUCCESS +\| `)
-
-// timestampRegex matches a timestamp at the start of the line. The offset is there
-// when the program uses a time zone other than UTC, e.g. VictoriaMetrics:
+// cutTimestamp cuts a timestamp and the space after it off the start of the line.
+// The offset is there when the program uses a time zone other than UTC, e.g. VictoriaMetrics:
 //
 //	2024-05-27T10:17:22.125+0200	info	VictoriaMetrics/lib/logger/flag.go:12	build version: ...
-var timestampRegex = regexp.MustCompile(`^(?:\d{4}[-/]\d{2}[-/]\d{2}(?:[T ](?:\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?|\d{2}:\d{2}(?:AM|PM)))?\s+)`)
+func cutTimestamp(s string) string {
+	rest, ok := cutShape(s, "0000-00-00")
+	if !ok {
+		if rest, ok = cutShape(s, "0000/00/00"); !ok {
+			return s
+		}
+	}
+	if rest != "" && (rest[0] == 'T' || rest[0] == ' ') {
+		if afterClock, ok := cutClock(rest[1:]); ok && startsWithSpace(afterClock) {
+			rest = afterClock
+		}
+	}
+	if !startsWithSpace(rest) {
+		return s
+	}
+	return strings.TrimLeft(rest, " \t\n\f\r")
+}
+
+// cutClock cuts "10:17:22", with an optional fraction and offset, or "10:17AM".
+func cutClock(s string) (rest string, ok bool) {
+	rest, ok = cutShape(s, "00:00:00")
+	if !ok {
+		if rest, ok = cutShape(s, "00:00"); !ok || !strings.HasPrefix(rest, "AM") && !strings.HasPrefix(rest, "PM") {
+			return s, false
+		}
+		return rest[2:], true
+	}
+	if len(rest) > 1 && (rest[0] == '.' || rest[0] == ',') && isDigit(rest[1]) {
+		rest = strings.TrimLeft(rest[1:], "0123456789")
+	}
+	for _, zone := range []string{"Z", "+00:00", "-00:00", "+0000", "-0000"} {
+		if afterZone, ok := cutShape(rest, zone); ok {
+			return afterZone, true
+		}
+	}
+	return rest, true
+}
+
+func startsWithSpace(s string) bool {
+	return s != "" && strings.IndexByte(" \t\n\f\r", s[0]) >= 0
+}
 
 func init() {
 	SupportedLogLevels = map[string]struct{}{"unknown": {}}
@@ -139,16 +217,11 @@ func guessFromString(value string) string {
 	if level := telegrafLevel(s); level != "" {
 		return level
 	}
-	if stamp := timestampRegex.FindStringIndex(s); stamp != nil {
-		s = s[stamp[1]:]
-		if loguruSuccess.MatchString(s) {
-			return "info"
-		}
-	}
-	if klogPrefix.MatchString(s) {
+	s = cutTimestamp(s)
+	if hasKlogPrefix(s) {
 		return singleLetterToLevel[s[0]]
 	}
-	if tornadoPrefix.MatchString(s) {
+	if isTornado(s) {
 		return cmp.Or(singleLetterToLevel[s[1]], "fatal") // C is critical
 	}
 	if level := redisLevel(s); level != "" {
@@ -216,19 +289,26 @@ func telegrafLevel(s string) string {
 	return singleLetterToLevel[rest[0]]
 }
 
-// redisLevel returns the level of a Redis or Valkey line, or "" when the line
-// does not start with their header. The pid and role check runs first so the
-// regexp only sees lines that could match.
+// redisLevel returns the level of a Redis or Valkey line, or "" when it is not
+// one. The level is a single character after the pid, role letter and timestamp, e.g.
+//
+//	1:M 25 Dec 2026 07:30:00.123 * Ready to accept connections tcp
+//	1:M 25 Dec 2026 07:30:00.128 # Could not create server TCP listening socket
+//
+// The role is X (sentinel), C (RDB/AOF child), S (replica) or M (primary).
+// Valkey can stamp the same header in ISO 8601 or epoch millis instead of the
+// legacy date. The character is "." debug, "-" verbose, "*" notice or "#"
+// warning; verbose and notice both map to info, as in the syslog levels Redis
+// itself maps them to (LOG_INFO and LOG_NOTICE). There is no error level.
 func redisLevel(s string) string {
-	i := 0
-	for i < len(s) && isDigit(s[i]) {
-		i++
-	}
-	if i == 0 || i+2 >= len(s) || s[i] != ':' || strings.IndexByte("XCSM", s[i+1]) < 0 || s[i+2] != ' ' {
+	rest := strings.TrimLeft(s, "0123456789")
+	if len(rest) == len(s) || len(rest) < 3 || rest[0] != ':' || strings.IndexByte("XCSM", rest[1]) < 0 || rest[2] != ' ' {
 		return ""
 	}
-	if m := redisPrefix.FindStringIndex(s); m != nil {
-		return redisLevels[s[m[1]-2]] // the level character, before the trailing space
+	for _, shape := range redisTimes {
+		if level, ok := cutShape(rest[3:], shape); ok && len(level) > 1 && level[1] == ' ' {
+			return redisLevels[level[0]]
+		}
 	}
 	return ""
 }
@@ -305,6 +385,10 @@ func (w levelWord) read() (string, levelPlace) {
 	if w.start == 0 && after == ' ' {
 		word = strings.TrimRight(word, "0123456789") // "Warning0806 14:55:55"
 	}
+	// Loguru's level column: "| SUCCESS  | app:run:9 - Backup finished"
+	if word == "SUCCESS" && w.words == 0 && w.runeBefore() == '|' && strings.HasPrefix(strings.TrimLeft(w.s[w.end:], " "), "|") {
+		return "info", inHeader
+	}
 	level, upper, taggedOnly := lookupLevel(word)
 	if level == "" {
 		return "", notLevel
@@ -338,7 +422,7 @@ func (w levelWord) read() (string, levelPlace) {
 	case before == '.' && upper && after == ':' && w.words == 0: // "production.ERROR: ..."
 		return level, inHeader
 	case taggedOnly:
-		if upper && after == ' ' && zerologTime.MatchString(w.s[:w.start]) {
+		if upper && after == ' ' && isZerologTime(w.s[:w.start]) {
 			return level, inHeader
 		}
 		return "", notLevel

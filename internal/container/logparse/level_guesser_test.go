@@ -305,7 +305,7 @@ func TestGuessLogLevel(t *testing.T) {
 		{"2026-12-30 19:54:28.960 | SUCCESS  | app:run:4 - Retried after error: timeout", "info"},
 		{"2026-12-30 19:54:28 Payment SUCCESS but error: webhook failed", "error"},
 		{"  status: SUCCESS", "unknown"},
-		{"| SUCCESS | 3s |", "unknown"},
+		{"| SUCCESS | 3s |", "info"},
 		// Postgres default prefix. DETAIL/STATEMENT are not levels.
 		{"2026-10-08 19:37:00.681 UTC [61] LOG:  database system is ready to accept connections", "info"},
 		{"2026-10-08 19:37:00.681 UTC [61] LOG:  could not receive data from client: Connection reset by peer", "info"},
@@ -509,6 +509,26 @@ func TestGuessLogLevel(t *testing.T) {
 				assertErrorLineAgrees(t, ts+line)
 			}
 		})
+	}
+}
+
+func TestCutTimestamp(t *testing.T) {
+	for _, test := range []struct{ input, expected string }{
+		{"2024-05-27T10:17:22.125+0200\tinfo", "info"},
+		{"2024-05-27 10:17:22,125-07:00 info", "info"},
+		{"2024/05/27 10:17:22Z info", "info"},
+		{"2024-05-27 10:17AM info", "info"},
+		{"2024-05-27 10:17:22 +00:00 | INFO", "+00:00 | INFO"},
+		{"2024-05-27  info", "info"},
+		{"2024-05-27 10:17:22] info", "10:17:22] info"},
+		{"2024-05-27T10:17:22", "2024-05-27T10:17:22"},
+		{"2024-05-27", "2024-05-27"},
+		{"2024-05 info", "2024-05 info"},
+		{"", ""},
+	} {
+		if actual := cutTimestamp(test.input); actual != test.expected {
+			t.Errorf("cutTimestamp(%q) = %q, want %q", test.input, actual, test.expected)
+		}
 	}
 }
 
