@@ -266,14 +266,6 @@ alert:
     title: "Na voljo je posodobitev"
     message: "Za {image} je bila objavljena novejša slika."
     enable-actions: '<a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">Omogoči dejanja</a> za prenos in ponovno ustvarjanje od tu.'
-  redirected:
-    title: Preusmerjeno v nov zabojnik
-    message: Dozzle vas je samodejno preusmeril v nov zabojnik {containerId}.
-  similar-container-found:
-    title: Najden podoben zabojnik
-    message: Dozzle je našel podoben zabojnik {containerId}, ki se izvaja na
-      istem gostitelju in bo samodejno preklopil nanj, razen če kliknete
-      »Prekliči«.
   stale-ui:
     title: Osvežite, da dokončate posodobitev
     message: >-
@@ -368,10 +360,6 @@ settings:
     auto: Samodejno
     dark: Temna
     light: Svetla
-  redirect:
-    instant: Takojšnje
-    delayed: Zakasnelo
-    none: Brez
   grouping:
     always: Vedno
     at-least-2: "Skupine z 2 ali več"
@@ -393,8 +381,6 @@ settings:
       onemogočite mehke ovoje, bi to onemogočili. Lorem ipsum dolor sit amet,
       consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et
       dolore magna aliqua.
-  automatic-redirect: Sledi ponovno ustvarjenim zabojnikom
-  automatic-redirect-desc: "Ko je zabojnik zamenjan, skoči na novega."
 releases:
   features: ena nova funkcija | {count} funkcij
   bugFixes: en popravek napake | {count} popravkov

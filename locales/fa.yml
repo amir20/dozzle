@@ -264,14 +264,6 @@ error:
       مهلت اتصال رابط کاربری Dozzle به API به پایان رسید. لطفاً اتصال شبکه را
       بررسی کرده و دوباره تلاش کنید.
 alert:
-  redirected:
-    title: "به کانتینر جدید هدایت شدید"
-    message: "Dozzle شما را به‌طور خودکار به کانتینر جدید {containerId} هدایت کرد."
-  similar-container-found:
-    title: "کانتینر مشابه یافت شد"
-    message: >-
-      Dozzle کانتینر مشابه {containerId} را یافت که روی همان میزبان در حال اجراست
-      و به‌طور خودکار به آن تغییر می‌کند مگر اینکه روی 'لغو' کلیک کنید.
   image-update:
     title: "به‌روزرسانی موجود است"
     message: "ایمیج جدیدتری برای {image} منتشر شده است."
@@ -606,8 +598,6 @@ settings:
   search-desc: "هنگام مشاهده یک کانتینر جایگزین جستجوی مرورگر می‌شود."
   show-std: "نمایش برچسب‌های stdout و stderr"
   show-std-desc: "مشخص کند هر خط از stdout آمده یا stderr."
-  automatic-redirect: "دنبال کردن کانتینرهای بازسازی‌شده"
-  automatic-redirect-desc: "وقتی کانتینری جایگزین می‌شود، به کانتینر جدید برو."
   compact: "حالت فشرده"
   compact-desc: "فاصله‌گذاری فشرده‌تر تا خطوط بیشتری روی صفحه جا شوند."
   size:
@@ -618,10 +608,6 @@ settings:
     auto: "خودکار"
     dark: "تیره"
     light: "روشن"
-  redirect:
-    instant: "فوری"
-    delayed: "با تأخیر"
-    none: "هیچ"
   grouping:
     always: "همیشه"
     at-least-2: "گروه‌های 2 تایی یا بیشتر"

@@ -261,13 +261,6 @@ error:
     message: >-
       Dozzle UI が API への接続中にタイムアウトしました。ネットワーク接続を確認して、もう一度お試しください。
 alert:
-  redirected:
-    title: 新しいコンテナにリダイレクトしました
-    message: Dozzle は新しいコンテナ {containerId} に自動的にリダイレクトしました。
-  similar-container-found:
-    title: 似たコンテナが見つかりました
-    message: >-
-      Dozzle は同じホストで実行中の似たコンテナ {containerId} を見つけました。「キャンセル」をクリックしない限り、自動的にそのコンテナに切り替わります。
   image-update:
     title: 更新があります
     message: "{image} の新しいイメージが公開されました。"
@@ -599,8 +592,6 @@ settings:
   search-desc: コンテナの表示中は、ブラウザの検索の代わりに使用されます。
   show-std: stdout と stderr のラベルを表示
   show-std-desc: 各行が stdout と stderr のどちらから出力されたかを示します。
-  automatic-redirect: 再作成されたコンテナに追従
-  automatic-redirect-desc: コンテナが置き換えられたときに、新しいコンテナへ移動します。
   compact: コンパクトモード
   compact-desc: 間隔を詰めて、画面に表示できる行数を増やします。
   size:
@@ -611,10 +602,6 @@ settings:
     auto: 自動
     dark: ダーク
     light: ライト
-  redirect:
-    instant: 即時
-    delayed: 遅延
-    none: なし
   grouping:
     always: 常に
     at-least-2: "2 件以上のグループ"

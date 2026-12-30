@@ -69,8 +69,7 @@ declare global {
   const attachPatternMemory: typeof import('./composable/cloud/patternMemory').attachPatternMemory
   const autoResetRef: typeof import('@vueuse/core').autoResetRef
   const autoUpdates: typeof import('./composable/containers/updatePolicy').autoUpdates
-  const automaticRedirect: typeof import('./stores/settings').automaticRedirect
-  const baseContainerName: typeof import('./composable/containers/removedContainer').baseContainerName
+  const baseContainerName: typeof import('./composable/containers/baseContainerName').baseContainerName
   const bucketEnd: typeof import('./composable/cloud/alertsTimeline').bucketEnd
   const buildTimeline: typeof import('./composable/cloud/alertsTimeline').buildTimeline
   const buildViewContext: typeof import('./composable/logs/viewContext').buildViewContext
@@ -276,6 +275,7 @@ declare global {
   const messageKeyOf: typeof import('./composable/logs/similarSearch').messageKeyOf
   const modKey: typeof import('./composable/app/commands').modKey
   const movingAverage: typeof import('./stores/settings').movingAverage
+  const nameBeforeUpdate: typeof import('./composable/containers/baseContainerName').nameBeforeUpdate
   const narrowBellWiden: typeof import('./composable/cloud/cloudScope').narrowBellWiden
   const narrowedLevels: typeof import('./composable/logs/viewContext').narrowedLevels
   const newerThanOnScreen: typeof import('./composable/logs/logWindow').newerThanOnScreen
@@ -455,6 +455,8 @@ declare global {
   const useAnchoredPopover: typeof import('./composable/ui/popover').useAnchoredPopover
   const useAnimate: typeof import('@vueuse/core').useAnimate
   const useAnnouncements: typeof import('./stores/announcements').useAnnouncements
+  const useAppForwarding: typeof import('./composable/containers/appForwarding').useAppForwarding
+  const useAppStream: typeof import('./composable/logs/eventStreams').useAppStream
   const useArrayDifference: typeof import('@vueuse/core').useArrayDifference
   const useArrayEvery: typeof import('@vueuse/core').useArrayEvery
   const useArrayFilter: typeof import('@vueuse/core').useArrayFilter
@@ -638,6 +640,7 @@ declare global {
   const useResolvedTheme: typeof import('./composable/app/theme').useResolvedTheme
   const useRolloutRestart: typeof import('./composable/containers/rolloutRestart').useRolloutRestart
   const useRoute: typeof import('vue-router/auto').useRoute
+  const useRouteApp: typeof import('./composable/containers/routeApp').useRouteApp
   const useRouter: typeof import('vue-router/auto').useRouter
   const useSQLEditorField: typeof import('./composable/editor/useSQLEditorField').useSQLEditorField
   const useSSRWidth: typeof import('@vueuse/core').useSSRWidth
@@ -965,8 +968,7 @@ declare module 'vue' {
     readonly attachPatternMemory: UnwrapRef<typeof import('./composable/cloud/patternMemory')['attachPatternMemory']>
     readonly autoResetRef: UnwrapRef<typeof import('@vueuse/core')['autoResetRef']>
     readonly autoUpdates: UnwrapRef<typeof import('./composable/containers/updatePolicy')['autoUpdates']>
-    readonly automaticRedirect: UnwrapRef<typeof import('./stores/settings')['automaticRedirect']>
-    readonly baseContainerName: UnwrapRef<typeof import('./composable/containers/removedContainer')['baseContainerName']>
+    readonly baseContainerName: UnwrapRef<typeof import('./composable/containers/baseContainerName')['baseContainerName']>
     readonly bucketEnd: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['bucketEnd']>
     readonly buildTimeline: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['buildTimeline']>
     readonly buildViewContext: UnwrapRef<typeof import('./composable/logs/viewContext')['buildViewContext']>
@@ -1161,6 +1163,7 @@ declare module 'vue' {
     readonly mergeTop: UnwrapRef<typeof import('./composable/cloud/hostMetrics')['mergeTop']>
     readonly messageKeyOf: UnwrapRef<typeof import('./composable/logs/similarSearch')['messageKeyOf']>
     readonly movingAverage: UnwrapRef<typeof import('./stores/settings')['movingAverage']>
+    readonly nameBeforeUpdate: UnwrapRef<typeof import('./composable/containers/baseContainerName')['nameBeforeUpdate']>
     readonly narrowedLevels: UnwrapRef<typeof import('./composable/logs/viewContext')['narrowedLevels']>
     readonly newerThanOnScreen: UnwrapRef<typeof import('./composable/logs/logWindow')['newerThanOnScreen']>
     readonly newestOnScreen: UnwrapRef<typeof import('./composable/logs/logWindow')['newestOnScreen']>
@@ -1332,6 +1335,8 @@ declare module 'vue' {
     readonly useAnchoredPopover: UnwrapRef<typeof import('./composable/ui/popover')['useAnchoredPopover']>
     readonly useAnimate: UnwrapRef<typeof import('@vueuse/core')['useAnimate']>
     readonly useAnnouncements: UnwrapRef<typeof import('./stores/announcements')['useAnnouncements']>
+    readonly useAppForwarding: UnwrapRef<typeof import('./composable/containers/appForwarding')['useAppForwarding']>
+    readonly useAppStream: UnwrapRef<typeof import('./composable/logs/eventStreams')['useAppStream']>
     readonly useArrayDifference: UnwrapRef<typeof import('@vueuse/core')['useArrayDifference']>
     readonly useArrayEvery: UnwrapRef<typeof import('@vueuse/core')['useArrayEvery']>
     readonly useArrayFilter: UnwrapRef<typeof import('@vueuse/core')['useArrayFilter']>
@@ -1513,6 +1518,7 @@ declare module 'vue' {
     readonly useResolvedTheme: UnwrapRef<typeof import('./composable/app/theme')['useResolvedTheme']>
     readonly useRolloutRestart: UnwrapRef<typeof import('./composable/containers/rolloutRestart')['useRolloutRestart']>
     readonly useRoute: UnwrapRef<typeof import('vue-router/auto')['useRoute']>
+    readonly useRouteApp: UnwrapRef<typeof import('./composable/containers/routeApp')['useRouteApp']>
     readonly useRouter: UnwrapRef<typeof import('vue-router/auto')['useRouter']>
     readonly useSQLEditorField: UnwrapRef<typeof import('./composable/editor/useSQLEditorField')['useSQLEditorField']>
     readonly useSSRWidth: UnwrapRef<typeof import('@vueuse/core')['useSSRWidth']>

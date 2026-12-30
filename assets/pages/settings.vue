@@ -134,7 +134,6 @@ const resettable: (keyof Settings)[] = [
   "showAllContainers",
   "groupContainers",
   "showAppIcons",
-  "automaticRedirect",
   "search",
   "showImageUpdateAlert",
   "showStd",

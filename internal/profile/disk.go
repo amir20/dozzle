@@ -34,7 +34,6 @@ type Settings struct {
 	SoftWrap          bool    `json:"softWrap"`
 	CollapseNav       bool    `json:"collapseNav"`
 	CollapseRail      bool    `json:"collapseRail"`
-	AutomaticRedirect string  `json:"automaticRedirect"`
 	Size              string  `json:"size,omitempty"`
 	Compact           bool    `json:"compact"`
 	LightTheme        string  `json:"lightTheme,omitempty"`

@@ -267,14 +267,6 @@ alert:
     title: "Güncelleme mevcut"
     message: "{image} için daha yeni bir imaj yayımlandı."
     enable-actions: 'Buradan indirip yeniden oluşturmak için <a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">eylemleri etkinleştirin</a>.'
-  redirected:
-    title: Yeni konteynere yönlendirildi
-    message: Dozzle sizi otomatik olarak yeni {containerId} konteynerine yönlendirdi.
-  similar-container-found:
-    title: Benzer konteyner bulundu
-    message: >-
-      Dozzle, aynı sunucuda çalışan benzer bir {containerId} konteyneri buldu ve
-      'İptal'e tıklamadığınız sürece otomatik olarak ona geçecektir.
   stale-ui:
     title: Güncellemeyi tamamlamak için yenileyin
     message: >-
@@ -359,8 +351,6 @@ settings:
   search-desc: "Bir konteyner görüntülenirken tarayıcının bulma özelliğinin yerini alır."
   show-std: stdout ve stderr etiketlerini göster
   show-std-desc: "Satırın stdout'tan mı stderr'den mi geldiğini gösterir."
-  automatic-redirect: Yeniden oluşturulan konteynerleri takip et
-  automatic-redirect-desc: "Bir konteyner değiştirildiğinde yenisine geç."
   compact: Kompakt mod
   compact-desc: "Ekrana daha fazla satır sığması için daha sıkı aralık."
   size:
@@ -371,10 +361,6 @@ settings:
     auto: Otomatik
     dark: Karanlık
     light: Açık
-  redirect:
-    instant: Anında
-    delayed: Gecikmeli
-    none: Hiçbiri
   grouping:
     always: Her zaman
     at-least-2: "2 veya daha fazla grup"

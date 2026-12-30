@@ -20,6 +20,6 @@ test("shows the labeled remote host", async ({ page }) => {
 
 test("select running container", async ({ page }) => {
   await page.getByTestId("side-menu").getByRole("link", { name: "dozzle_e2e_dozzle", exact: true }).click();
-  await expect(page).toHaveURL(/\/container/);
+  await expect(page).toHaveURL(/\/app\//);
   await expect(page.getByText("Accepting connections")).toBeVisible();
 });

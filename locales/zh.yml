@@ -265,13 +265,6 @@ alert:
     title: "有可用更新"
     message: "{image} 已发布更新的镜像。"
     enable-actions: '<a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">启用操作</a>即可在此拉取并重建容器。'
-  redirected:
-    title: 重定向到新容器
-    message: Dozzle自动将您重定向到新容器 {containerId}。
-  similar-container-found:
-    title: 找到相似的容器
-    message: >-
-      Dozzle发现了一个相似的容器 {containerId}，它在同一主机上运行。您想切换到它吗？
   stale-ui:
     title: 刷新以完成更新
     message: >-
@@ -356,8 +349,6 @@ settings:
   search-desc: "查看容器时替代浏览器的查找功能。"
   show-std: 显示stdout和stderr标签
   show-std-desc: "标示该行来自 stdout 还是 stderr。"
-  automatic-redirect: 跟随重新创建的容器
-  automatic-redirect-desc: "容器被替换时，跳转到新容器。"
   compact: 紧凑模式
   compact-desc: "缩小间距，让屏幕显示更多行。"
   size:
@@ -368,10 +359,6 @@ settings:
     auto: 自动
     dark: 深色
     light: 浅色
-  redirect:
-    instant: 即时
-    delayed: 延迟
-    none: 无
   grouping:
     always: 始终
     at-least-2: "2 个以上的分组"

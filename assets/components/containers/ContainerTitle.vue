@@ -16,7 +16,7 @@
                  in the one place the eye already looks for it. -->
             <div v-if="siblingCount <= 1" class="flex min-w-0 items-center gap-1.5">
               <ContainerIcon v-bind="iconProps" class="size-4 shrink-0" />
-              <span class="truncate">{{ container.name }}</span>
+              <span class="truncate">{{ name }}</span>
             </div>
             <div v-else class="min-w-0">
               <!-- The anchor is inline-block, so it sizes to its content and silently
@@ -32,7 +32,7 @@
                        permanent button frame made it read as one more chip. -->
                   <button type="button" class="btn btn-ghost btn-xs md:btn-sm max-w-full min-w-0 px-1.5">
                     <ContainerIcon v-bind="iconProps" class="size-4 shrink-0" />
-                    <span class="truncate">{{ container.name }}</span>
+                    <span class="truncate">{{ name }}</span>
                     <!-- The count and caret are the only affordance for the menu, so they
                          must survive a long image tag squeezing this button. -->
                     <span class="badge badge-xs badge-neutral shrink-0 font-sans">{{ siblingCount }}</span>
@@ -46,7 +46,7 @@
                   <li v-for="other in sameNameContainers" :key="other.id">
                     <router-link
                       :to="{ name: '/container/[id]', params: { id: other.id } }"
-                      active-class="menu-active"
+                      :class="{ 'menu-active': other.id === container.id }"
                       class="grid grid-cols-[auto_1fr_auto] items-center gap-x-3"
                       :title="other.isSwarm ? other.swarmId : other.name"
                     >
@@ -152,6 +152,8 @@ const { container, pinnable = true } = defineProps<{ container: Container; pinna
 
 const { copy } = useCopy();
 
+// An update renames the old container before it removes it.
+const name = computed(() => baseContainerName(container.name));
 const iconProps = computed(() => ({ state: container.state, health: container.health, slug: container.icon }));
 
 const imageTag = computed(() => stripImageDigest(container.image));

@@ -13,6 +13,7 @@ import {
   RangeEdgeLogEntry,
 } from "@/models/LogEntry";
 import { timeRangeRoute } from "./timeRange";
+import type { App } from "@/models/appKey";
 import { Service, Stack } from "@/models/Stack";
 import { Container, GroupedContainers } from "@/models/Container";
 import { parseMessage } from "./loadBetween";
@@ -42,6 +43,23 @@ export function useContainerStream(container: Ref<Container>): LogStreamSource {
   return useLogStream(
     computed(() => containersStreamUrl([container.value])),
     container,
+  );
+}
+
+/**
+ * Every copy of an app. The server adds the ones that start while it is open, so an
+ * update neither changes the url nor starts the view over.
+ */
+export function useAppStream(app: Ref<App>): LogStreamSource {
+  // Read once: an app opened with nothing running shows what stopped, and keeps to it.
+  const stopped = !app.value.copies.some((c) => c.state === "running");
+  return useLogStream(
+    computed(() => {
+      const query = new URLSearchParams({ app: app.value.key });
+      if (stopped || showAllContainers.value) query.set("all", "1");
+      return `/api/apps/logs/stream?${query}`;
+    }),
+    computed(() => (app.value.copies.length === 1 ? app.value.copies[0] : undefined)),
   );
 }
 
@@ -105,7 +123,7 @@ type LogStream = {
   "search-status": Omit<SearchStatus, "active">;
 };
 
-function useLogStream(url: Ref<string>, container?: Ref<Container>) {
+function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>) {
   const messages: ShallowRef<LogEntry<LogMessage>[]> = shallowRef([]);
   // A plain array, not a ref: nothing renders the buffer, and rebuilding a new
   // array per arriving line turned the ~100-line opening burst into O(n^2)
@@ -120,7 +138,9 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
   const router = useRouter();
   // "Live, from 15 minutes ago": the tail starts there and loading older stops there.
   // Only a single container's view carries one.
-  const floor = computed(() => (container && timeRange.value.kind === "since" ? timeRange.value.since : undefined));
+  const floor = computed(() =>
+    container?.value && timeRange.value.kind === "since" ? timeRange.value.since : undefined,
+  );
   let initial = true;
   // Set while a reconnected stream replays lines the view already shows.
   let resuming: ((entry: LogEntry<LogMessage>) => boolean) | null = null;
@@ -134,7 +154,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
 
   const params = useLogFilterParams();
 
-  const allContainers = computed(() => (container ? [container.value] : containers.value));
+  const allContainers = computed(() => (container?.value ? [container.value] : containers.value));
   // The alert layer — dedupe state, the 15s poll, and the merge itself — lives
   // in useAlertMerger, shared with the historical view. All the stream has to
   // do is say when it has assembled a new window.
@@ -153,7 +173,9 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
       startEdge: () => {
         const start = floor.value!;
         const earlier = (ms: number) => () =>
-          router.replace(timeRangeRoute(container!.value.id, { kind: "since", since: new Date(start.getTime() - ms) }));
+          router.replace(
+            timeRangeRoute(container!.value!.id, { kind: "since", since: new Date(start.getTime() - ms) }),
+          );
         return new RangeEdgeLogEntry(start, "start", [
           { label: "5m", run: earlier(5 * 60_000) },
           { label: "15m", run: earlier(15 * 60_000) },
@@ -163,7 +185,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
     },
   );
 
-  const canLoadOlder = () => Boolean(container) || containers.value.length > 0;
+  const canLoadOlder = () => Boolean(container?.value) || containers.value.length > 0;
 
   // The window under its load-more row: the one on screen, or a new one if it has
   // none yet. The row is dated now, so it is held out of the merge.

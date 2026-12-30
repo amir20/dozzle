@@ -7,6 +7,7 @@ import { isRtl } from "@/modules/i18n";
  * carries a back button instead.
  */
 const LOG_ROUTES = new Set<string>([
+  "/app/[...path]",
   "/container/[id]",
   "/container/[id].time.[datetime]",
   "/merged/[ids]",

@@ -265,13 +265,6 @@ alert:
     title: "Opdatering tilgængelig"
     message: "Et nyere image er udgivet til {image}."
     enable-actions: '<a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">Aktivér handlinger</a> for at hente den og genskabe containeren herfra.'
-  redirected:
-    title: Omdirigeret til ny container
-    message: Dozzle omdirigerede dig automatisk til en ny container {containerId}.
-  similar-container-found:
-    title: Lignende container fundet
-    message: >-
-      Dozzle fandt en lignende container {containerId} som kører på den samme host og vil automatisk skifte til den, med mindre du trykker 'Cancel'.
   stale-ui:
     title: Opdater for at fuldføre opdateringen
     message: >-
@@ -356,8 +349,6 @@ settings:
   search-desc: "Erstatter browserens søgning, mens du ser en container."
   show-std: Vis stdout og stderr mærker
   show-std-desc: "Markér om en linje kom fra stdout eller stderr."
-  automatic-redirect: Følg genskabte containere
-  automatic-redirect-desc: "Når en container udskiftes, hop til den nye."
   compact: Kompakt tilstand
   compact-desc: "Tættere afstand, så flere linjer kan være på skærmen."
   size:
@@ -368,10 +359,6 @@ settings:
     auto: Auto
     dark: Mørk
     light: Lys
-  redirect:
-    instant: Øjeblikkelig
-    delayed: Forsinket
-    none: Ingen
   grouping:
     always: Altid
     at-least-2: "Grupper med 2 eller flere"

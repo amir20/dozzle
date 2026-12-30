@@ -265,13 +265,6 @@ alert:
     title: "Доступно обновление"
     message: "Для {image} опубликован более новый образ."
     enable-actions: '<a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">Включите действия</a>, чтобы загрузить его и пересоздать контейнер отсюда.'
-  redirected:
-    title: Перенаправлен на новый контейнер
-    message: Dozzle автоматически перенаправил вас на новый контейнер {containerId}.
-  similar-container-found:
-    title: Найден похожий контейнер
-    message: >-
-      Dozzle нашел похожий контейнер {containerId}, который работает на том же хосте. Хотите переключиться на него?
   stale-ui:
     title: Обновите страницу, чтобы завершить обновление
     message: >-
@@ -356,8 +349,6 @@ settings:
   search-desc: "Заменяет поиск браузера при просмотре контейнера."
   show-std: Показывать метки stdout и stderr
   show-std-desc: "Помечает, из stdout или stderr пришла строка."
-  automatic-redirect: Следовать за пересозданными контейнерами
-  automatic-redirect-desc: "Когда контейнер заменён, переходить к новому."
   compact: Компактный режим
   compact-desc: "Меньшие отступы, чтобы на экране помещалось больше строк."
   size:
@@ -368,10 +359,6 @@ settings:
     auto: Авто
     dark: Тёмная
     light: Светлая
-  redirect:
-    instant: Мгновенное
-    delayed: Отложенное
-    none: Нет
   grouping:
     always: Всегда
     at-least-2: "Группы от 2"

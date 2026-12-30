@@ -145,7 +145,7 @@
               </NavItem>
               <Popup v-else>
                 <NavItem
-                  :to="{ name: '/container/[id]', params: { id: entry.item.id } }"
+                  :to="containerStore.appRoute(entry.item)"
                   :label="entry.item.name"
                   :title="entry.item.name"
                   :class="[
@@ -470,6 +470,17 @@ const containerRoutes = ["/container/[id]", "/container/[id].time.[datetime]"];
 
 const historyId = computed(() =>
   route.name === "/container/[id].time.[datetime]" ? (route.params as { id: string }).id : undefined,
+);
+
+// An app on one host opens that host. A swarm or Kubernetes one can be on many.
+const { ids: streamedIds } = useStreamedContainers();
+watch(
+  () => (route.name === "/app/[...path]" ? streamedIds.value[0] : undefined),
+  (id) => {
+    const container = id && containerStore.findContainerById(id);
+    if (container) setHost(container.host);
+  },
+  { immediate: true },
 );
 
 watch(

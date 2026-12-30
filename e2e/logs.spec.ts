@@ -6,7 +6,7 @@ import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   await page.goto("http://logs-viewer:8080/");
   await page.getByTestId("side-menu").getByRole("link", { name: "dozzle_e2e_logspam", exact: true }).click();
-  await expect(page).toHaveURL(/\/container\//);
+  await expect(page).toHaveURL(/\/app\//);
 });
 
 test("renders historical logs on load", async ({ page }) => {

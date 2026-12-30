@@ -13,7 +13,7 @@ const { defaultBrowserType: _, ...pixel5 } = devices["Pixel 5"];
 async function openContainer(page: Page) {
   const row = page.locator("tr").filter({ has: page.getByTitle(CONTAINER, { exact: true }) });
   await row.getByTitle(CONTAINER, { exact: true }).click();
-  await expect(page).toHaveURL(/\/container\//);
+  await expect(page).toHaveURL(/\/app\//);
 }
 
 test.describe("mobile shell", () => {

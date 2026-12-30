@@ -149,6 +149,15 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 	// The sidebar and a removed container's page name what was removed lately.
 	hostService.FollowRemovals(ctx, container.Removed)
 
+	// Links to a container an update replaced go to its app, also after a restart.
+	container.Apps = container.OpenAppIndex("./data/app-links.json")
+	hostService.FollowApps(ctx, container.Apps)
+	appsSaved := make(chan struct{})
+	go func() {
+		defer close(appsSaved)
+		container.Apps.Run(ctx)
+	}()
+
 	// Create cloud tool client — does nothing until Notify() is called
 	apiKeyFunc := func() string {
 		if cc := hostService.CloudConfig(); cc != nil {
@@ -265,6 +274,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 	case <-cloudDone:
 	case <-shutdownCtx.Done():
 	}
+	<-appsSaved
 	log.Debug().Msg("shut down complete")
 	return nil
 }

@@ -265,13 +265,6 @@ alert:
     title: "Update verfügbar"
     message: "Für {image} wurde ein neueres Image veröffentlicht."
     enable-actions: '<a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">Aktionen aktivieren</a>, um es von hier aus zu laden und neu zu erstellen.'
-  redirected:
-    title: Zu neuem Container umgeleitet
-    message: Dozzle hat dich automatisch zu dem Container {containerId} umgeleitet.
-  similar-container-found:
-    title: Ähnlicher Container gefunden
-    message: >-
-      Dozzle hat einen ähnlichen Container {containerId} gefunden, der auf dem gleichen Host ausgeführt wird. Möchtest Du zu ihm wechseln?
   stale-ui:
     title: Aktualisieren, um das Update abzuschließen
     message: >-
@@ -356,8 +349,6 @@ settings:
   search-desc: "Ersetzt die Browsersuche, während ein Container angezeigt wird."
   show-std: Zeige stdout und stderr Labels
   show-std-desc: "Kennzeichnen, ob eine Zeile von stdout oder stderr stammt."
-  automatic-redirect: Neu erstellten Containern folgen
-  automatic-redirect-desc: "Wird ein Container ersetzt, zum neuen springen."
   compact: Kompaktmodus
   compact-desc: "Engere Abstände, damit mehr Zeilen auf den Bildschirm passen."
   size:
@@ -368,10 +359,6 @@ settings:
     auto: Auto
     dark: Dunkel
     light: Hell
-  redirect:
-    instant: Sofort
-    delayed: Verzögert
-    none: Keine
   grouping:
     always: Immer
     at-least-2: "Gruppen ab 2"

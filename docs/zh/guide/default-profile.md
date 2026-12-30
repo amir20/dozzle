@@ -1,7 +1,7 @@
 ---
 title: 默认配置文件
 description: 提供一个默认的 profile.json，让新用户和匿名用户打开 Dozzle 时就使用你选定的主题、时间戳、侧边栏分组等界面设置。
-sourceHash: 3059321bba13
+sourceHash: f9efe1a0d7d0
 ---
 
 # 默认配置文件
@@ -37,8 +37,7 @@ Dozzle 会把每个用户的界面偏好（主题、语言、置顶的容器、�
     "hourStyle": "auto",
     "dateLocale": "auto",
     "locale": "en",
-    "groupContainers": "at-least-2",
-    "automaticRedirect": "delayed"
+    "groupContainers": "at-least-2"
   },
   "pinned": [],
   "visibleKeys": [],
@@ -67,7 +66,6 @@ Dozzle 会把每个用户的界面偏好（主题、语言、置顶的容器、�
 | `dateLocale`        | string  | 日期/时间格式：`auto`、`en-US`、`en-GB`、`de-DE`、`en-CA` |
 | `locale`            | string  | 界面语言（例如 `en`、`fr`、`de`）                         |
 | `groupContainers`   | string  | 侧边栏分组方式：`always`、`at-least-2`、`never`           |
-| `automaticRedirect` | string  | 跳转到新容器的方式：`instant`、`delayed`、`none`          |
 
 这些集合之外的值不会被接受，所以 `groupContainers: "stack"` 或者写成 `fr-FR` 的 `dateLocale` 不会产生你期望的效果。
 

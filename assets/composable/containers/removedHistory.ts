@@ -1,7 +1,7 @@
 import type { MaybeRefOrGetter } from "vue";
 import type { RemovedContainer } from "@/types/generated/container";
 import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
-import { baseContainerName } from "@/composable/containers/removedContainer";
+import { baseContainerName } from "@/composable/containers/baseContainerName";
 
 /** One page of /api/cloud/containers/removed. Mirrors cloud.RemovedPage in Go. */
 export interface RemovedPage {

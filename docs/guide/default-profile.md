@@ -36,8 +36,7 @@ If the file does not exist, Dozzle starts with built-in defaults. You only need 
     "hourStyle": "auto",
     "dateLocale": "auto",
     "locale": "en",
-    "groupContainers": "at-least-2",
-    "automaticRedirect": "delayed"
+    "groupContainers": "at-least-2"
   },
   "pinned": [],
   "visibleKeys": [],
@@ -66,7 +65,6 @@ All fields are optional — include only the ones you want to override.
 | `dateLocale`        | string  | Date/time formatting: `auto`, `en-US`, `en-GB`, `de-DE`, `en-CA` |
 | `locale`            | string  | UI language (e.g. `en`, `fr`, `de`)                              |
 | `groupContainers`   | string  | Sidebar grouping: `always`, `at-least-2`, `never`                |
-| `automaticRedirect` | string  | Redirect to a new container: `instant`, `delayed`, `none`        |
 
 Values outside these sets are not accepted, so `groupContainers: "stack"` or a `dateLocale` of `fr-FR` will not do what you expect.
 

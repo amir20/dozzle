@@ -1144,3 +1144,47 @@ func (m *MultiHostService) FollowRemovals(ctx context.Context, records *containe
 		return container.RunningNames(containers)
 	})
 }
+
+const appsRelistInterval = time.Minute
+
+// FollowApps records the app of every container on every host in index until ctx
+// ends, hosts that join later included.
+func (m *MultiHostService) FollowApps(ctx context.Context, index *container.AppIndex) {
+	events := make(chan container.ContainerEvent, 64)
+	named := container.WithoutStats(container.WithSubscriberName(ctx, "app-index"))
+	rememberAll := func() {
+		// a host that could not be listed is caught when it joins again
+		containers, _ := m.ListAllContainers(nil)
+		index.Remember(containers)
+	}
+	m.followClients(ctx, func(client container.ClientService, late bool) {
+		client.SubscribeEvents(named, events)
+		if late {
+			go rememberAll()
+		}
+	})
+	go rememberAll()
+	go func() {
+		// catches what started while an agent's stream was down
+		ticker := time.NewTicker(appsRelistInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				go rememberAll()
+			case event := <-events:
+				switch {
+				case event.Name != "start" && event.Name != "create":
+				case event.Container != nil && event.Container.Host != "":
+					index.Remember([]container.Container{*event.Container})
+				default:
+					if containers, err := m.ListContainersForHost(event.Host, nil); err == nil {
+						index.Remember(containers)
+					}
+				}
+			}
+		}
+	}()
+}

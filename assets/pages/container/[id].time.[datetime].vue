@@ -4,13 +4,14 @@
        kept the first window on screen. The key throws away every piece of
        per-window state at once (loaded range, alert dedupe, the scroll to
        ?logId) instead of trying to reset each one. -->
+  <template v-if="forwarding" />
   <HistoricalContainerLog
     :id
     :date
     :until
     show-title
     :scrollable="pinnedLogs.length > 0"
-    v-if="currentContainer"
+    v-else-if="currentContainer"
     :key="route.params.datetime"
   />
   <RemovedContainerLog
@@ -47,6 +48,7 @@ const pinnedLogsStore = usePinnedLogsStore();
 const { pinnedLogs } = storeToRefs(pinnedLogsStore);
 
 const { removed, removedMode, onLoaded } = useRemovedContainer(id);
+const { forwarding } = useAppForwarding(id, removedMode);
 
 watchEffect(() => {
   if (ready.value) {
