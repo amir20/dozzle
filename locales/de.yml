@@ -117,7 +117,6 @@ label:
   host-unreachable: "nicht erreichbar"
   agent-unreachable: "Agent unter {endpoint} nicht erreichbar"
   agent-outdated: "Agent {version}"
-  historical-at: "Historische Logs · {time}"
   containers: Container
   container: Keine Container | 1 Container | {count} Container
   alert-events: Keine Ereignisse | 1 Ereignis | {count} Ereignisse
@@ -1267,6 +1266,7 @@ update-marker:
   updated: "Aktualisiert"
   rolled-back: "Zurückgesetzt"
   undone: "Update rückgängig gemacht"
+  replaced: "Container ersetzt"
   roll-back: "Zurücksetzen"
   by:
     schedule: "durch den Auto-Update-Zeitplan"

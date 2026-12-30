@@ -324,6 +324,7 @@ declare module 'vue' {
     RepeatCount: typeof import('./components/logs/RepeatCount.vue')['default']
     RepeatedErrorOffer: typeof import('./components/cloud/RepeatedErrorOffer.vue')['default']
     RepeatedErrorPanel: typeof import('./components/cloud/RepeatedErrorPanel.vue')['default']
+    ReplacedLogItem: typeof import('./components/logs/entries/ReplacedLogItem.vue')['default']
     'Ri:terminalWindowFill': typeof import('~icons/ri/terminal-window-fill')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']

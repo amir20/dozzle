@@ -66,6 +66,7 @@ export function useLogLoader(
     startEdge,
     loadedOlder,
     markersTrimmed,
+    anchor,
   }: {
     // The start the person picked; nothing older is loaded.
     floor?: Ref<Date | undefined>;
@@ -76,9 +77,11 @@ export function useLogLoader(
     loadedOlder?: (reachedStart: Set<string>) => void;
     // Called with the update markers a trim took off the window.
     markersTrimmed?: (markers: DeployLogEntry[]) => void;
+    // The moment the view was opened on, which an alert can sit on without a line.
+    anchor?: () => Date | undefined;
   } = {},
 ) {
-  const { withAlerts, decorateVisible, forgetTrimmed } = useAlertMerger(messages, containers, params);
+  const { withAlerts, decorateVisible, forgetTrimmed } = useAlertMerger(messages, containers, params, anchor);
 
   // Every trim goes through here. Scrolling back reloads those lines, and their
   // decorations have to come with them.
@@ -228,5 +231,5 @@ export function useLogLoader(
     }
   }
 
-  return { loadOlderLogs, loadSkippedLogs, decorateWithAlerts: decorateVisible, windowTrimmed };
+  return { loadOlderLogs, loadSkippedLogs, withAlerts, decorateWithAlerts: decorateVisible, windowTrimmed };
 }

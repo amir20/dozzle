@@ -6,9 +6,13 @@ import type { RouteLocationRaw } from "vue-router";
  * and only a range that ends at a fixed time freezes into the historical view.
  */
 export type TimeRange =
-  | { kind: "live" }
+  // `at` opens it on a moment in the past, from where it reads on to now.
+  | { kind: "live"; at?: Date }
   | { kind: "since"; since: Date; relative?: RelativeSpan }
   | { kind: "range"; from: Date; until: Date };
+
+/** The moment in the past a live view was opened on. */
+export const momentOf = (range: TimeRange) => (range.kind === "live" ? range.at : undefined);
 
 export const RELATIVE_SPANS = {
   "15m": 15 * 60_000,
@@ -42,7 +46,13 @@ export function parseSince(value: unknown, now = Date.now()): TimeRange {
   return since ? { kind: "since", since } : { kind: "live" };
 }
 
-/** `/container/:id/time/:datetime?until=`; without `until` it is a single moment, not a range. */
+/** `?at=` on an app's page: the moment it opens on. */
+export function parseAt(value: unknown): TimeRange | undefined {
+  const at = validDate(value);
+  return at && { kind: "live", at };
+}
+
+/** `/container/:id/time/:datetime?until=`; without `until` it is a single moment, which opens on the app's page. */
 export function parseRange(datetime: string, until: unknown): TimeRange | undefined {
   const from = validDate(datetime);
   const end = validDate(until);

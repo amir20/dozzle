@@ -11,6 +11,7 @@ import RangeEdgeLogItem from "@/components/logs/entries/RangeEdgeLogItem.vue";
 import AlertLogItem from "@/components/logs/entries/AlertLogItem.vue";
 import CloudEventLogItem from "@/components/logs/entries/CloudEventLogItem.vue";
 import DeployLogItem from "@/components/logs/entries/DeployLogItem.vue";
+import ReplacedLogItem from "@/components/logs/entries/ReplacedLogItem.vue";
 import type { ContainerUpdate, DeployVerdict } from "@/models/ContainerUpdate";
 
 export type JSONValue = string | number | boolean | JSONObject | Array<JSONValue>;
@@ -230,6 +231,21 @@ export class ContainerEventLogEntry extends LogEntry<string> {
   }
   getComponent(): Component {
     return ContainerEventLogItem;
+  }
+}
+
+/** Where an app's log goes from a container it replaced to a newer one, above that one's first line. */
+export class ReplacedLogEntry extends LogEntry<string> {
+  constructor(
+    first: LogEntry<LogMessage>,
+    public readonly from: string,
+    public readonly to: string,
+  ) {
+    // Log ids are unsigned, so the negated one is free.
+    super(`Container replaced: ${from} -> ${to}`, first.containerID, -first.id, first.date, "stderr", "");
+  }
+  getComponent(): Component {
+    return ReplacedLogItem;
   }
 }
 

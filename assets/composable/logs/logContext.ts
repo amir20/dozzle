@@ -1,6 +1,6 @@
 import { Container } from "@/models/Container";
 import { Level } from "@/models/LogEntry";
-import type { TimeRange } from "./timeRange";
+import { momentOf, type TimeRange } from "./timeRange";
 
 type LogContext = {
   streamConfig: { stdout: boolean; stderr: boolean };
@@ -13,6 +13,8 @@ type LogContext = {
   // Prefix every container in the view shares, dropped from the name tag.
   namePrefix: string;
   historical: boolean;
+  // False while a view opened on a moment in the past has not read on to now yet.
+  caughtUp: boolean;
   // The slice of the log the view was opened on. Only a route's own view has
   // one; a pinned column is always plain live.
   timeRange: TimeRange;
@@ -50,6 +52,7 @@ export const provideLoggingContext = (
     showHostname,
     namePrefix: computed(() => sharedNamePrefix(containers.value)),
     historical,
+    caughtUp: !momentOf(toValue(timeRange)),
     timeRange,
   });
   provide(loggingContextKey, context);
@@ -91,6 +94,7 @@ export const useLoggingContext = () => {
       showHostname: false,
       namePrefix: "",
       historical: false,
+      caughtUp: true,
       timeRange: { kind: "live" } as TimeRange,
     }),
   );

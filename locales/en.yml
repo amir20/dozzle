@@ -117,7 +117,6 @@ label:
   host-unreachable: "unreachable"
   agent-unreachable: "Can't reach agent at {endpoint}"
   agent-outdated: "agent {version}"
-  historical-at: "Historical logs · {time}"
   containers: Containers
   container: No containers | 1 container | {count} containers
   alert-events: No events | 1 event | {count} events
@@ -1274,6 +1273,7 @@ update-marker:
   updated: "Updated"
   rolled-back: "Rolled back"
   undone: "Update undone"
+  replaced: "Container replaced"
   roll-back: "Roll back"
   by:
     schedule: "by the auto-update schedule"

@@ -14,8 +14,8 @@ export type LogMoment = {
 };
 
 /**
- * Build the route for "show me the lines": the historical view of one
- * container, scrolled to the moment something happened.
+ * Build the route for "show me the lines": the moment
+ * something happened in a container, which the router opens on its app's page.
  *
  * This is the one move Dozzle can make that Cloud cannot, so alerts, findings
  * and assistant answers all end here rather than linking back out. Everything

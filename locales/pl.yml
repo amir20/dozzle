@@ -117,7 +117,6 @@ label:
   host-unreachable: "niedostępny"
   agent-unreachable: "Nie można połączyć się z agentem pod adresem {endpoint}"
   agent-outdated: "agent {version}"
-  historical-at: "Logi historyczne · {time}"
   service: Brak usług | 1 usługa | {count} usług
   services: Usługi
   host-count: Brak Hostów | 1 Host | {count} Hostów
@@ -1268,6 +1267,7 @@ update-marker:
   updated: "Zaktualizowano"
   rolled-back: "Przywrócono"
   undone: "Aktualizacja cofnięta"
+  replaced: "Kontener zastąpiony"
   roll-back: "Przywróć"
   by:
     schedule: "przez harmonogram automatycznych aktualizacji"

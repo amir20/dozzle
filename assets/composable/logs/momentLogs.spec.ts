@@ -1,0 +1,124 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { effectScope, ref, shallowRef, type Ref } from "vue";
+import { flushPromises } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { Container } from "@/models/Container";
+import { LoadMoreLogEntry, SimpleLogEntry, type LogEntry, type LogMessage } from "@/models/LogEntry";
+import { loadBetween } from "./loadBetween";
+import { useMomentLogs } from "./momentLogs";
+
+vi.mock("./loadBetween", () => ({ loadBetween: vi.fn() }));
+
+const T0 = Date.UTC(2026, 9, 2, 3, 0, 0);
+const at = new Date(T0 + 1_000);
+
+// What each container wrote, served the way the server does: `min` lines up to `to`, or
+// the first `maxStart` from `from`, for every container asked.
+let written: LogEntry<LogMessage>[] = [];
+const line = (c: string, ms: number, n = 0) =>
+  new SimpleLogEntry(`${c}${ms}${n ? `#${n}` : ""}`, c, ms * 1000 + n, new Date(T0 + ms), "info", "stdout", "l");
+const every = (c: string, from: number, count: number, step: number) =>
+  Array.from({ length: count }, (_, i) => line(c, from + i * step));
+
+function serve() {
+  vi.mocked(loadBetween).mockImplementation(async (containers, _params, from, to, { min, maxStart } = {}) => {
+    const logs = containers.flatMap((c) => {
+      const own = written.filter((l) => l.containerID === c.id && l.date <= to);
+      return min ? own.slice(-min) : own.filter((l) => l.date >= from).slice(0, maxStart);
+    });
+    logs.sort((a, b) => a.date.getTime() - b.date.getTime());
+    return { logs, signal: new AbortController().signal };
+  });
+}
+
+function setup(ids: string[]) {
+  const messages = shallowRef<LogEntry<LogMessage>[]>([]);
+  const goLive = vi.fn();
+  const scope = effectScope();
+  const { open } = scope.run(() =>
+    useMomentLogs({
+      at,
+      messages,
+      containers: ref(ids.map((id) => ({ id }) as Container)) as Ref<Container[]>,
+      params: ref(new URLSearchParams()),
+      loadingMore: ref(false),
+      loadOlderLogs: async () => false,
+      withAlerts: async (logs) => logs,
+      goLive,
+    }),
+  )!;
+  const texts = () => messages.value.filter((m) => !(m instanceof LoadMoreLogEntry)).map((m) => m.message);
+  const bottom = () => messages.value.at(-1) as LoadMoreLogEntry;
+  return { messages, goLive, open, scope, texts, bottom };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(T0 + 3_600_000);
+  serve();
+});
+afterEach(() => vi.useRealTimers());
+
+describe("useMomentLogs", () => {
+  test("opens around the moment, then reads on to now without a gap or a repeat, and goes live once", async () => {
+    // One busy copy and one slow one, whose pages end at different times.
+    written = [...every("a", 0, 450, 10), ...every("b", 5, 60, 70)];
+    const { open, goLive, texts, bottom, messages } = setup(["a", "b"]);
+    await open();
+    expect(goLive).not.toHaveBeenCalled();
+    expect(messages.value[0].id).not.toBe(bottom().id);
+
+    for (let i = 0; i < 40 && !goLive.mock.calls.length; i++) {
+      await bottom().loadMore();
+      // Whatever is on screen is complete up to its last line, in time order.
+      const last = messages.value.findLast((m) => m instanceof SimpleLogEntry)!.date;
+      const upTo = written.filter((l) => l.date >= at && l.date <= last);
+      expect(new Set(texts())).toEqual(new Set([...texts(), ...upTo.map((l) => l.message)]));
+      const times = messages.value.filter((m) => m instanceof SimpleLogEntry).map((m) => m.date.getTime());
+      expect(times).toEqual([...times].sort((x, y) => x - y));
+    }
+
+    expect(goLive).toHaveBeenCalledOnce();
+    expect(texts()).toHaveLength(new Set(texts()).size);
+    expect(texts()).toEqual(expect.arrayContaining(written.filter((l) => l.date >= at).map((l) => l.message)));
+    expect(bottom()).not.toBeInstanceOf(LoadMoreLogEntry);
+  });
+
+  test("gets past more lines in one millisecond than a page holds", async () => {
+    written = [...Array.from({ length: 300 }, (_, i) => line("a", 2_000, i + 1)), line("a", 3_000)];
+    const { open, goLive, texts, bottom } = setup(["a"]);
+    await open();
+    for (let i = 0; i < 10 && !goLive.mock.calls.length; i++) await bottom().loadMore();
+    expect(texts()).toHaveLength(301);
+    expect(goLive).toHaveBeenCalledOnce();
+  });
+
+  test("a moment with nothing after it is live at once", async () => {
+    written = [line("a", 500)];
+    const { open, goLive, texts } = setup(["a"]);
+    await open();
+    expect(texts()).toEqual(["a500"]);
+    expect(goLive).toHaveBeenCalledWith(at);
+  });
+
+  test("a failed load still opens the live log", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(loadBetween).mockRejectedValue(new Error("offline"));
+    const { open, goLive } = setup(["a"]);
+    await open();
+    expect(goLive).toHaveBeenCalledWith();
+  });
+
+  test("a view that was left opens no stream", async () => {
+    written = [line("a", 500)];
+    const { open, goLive, scope, messages } = setup(["a"]);
+    const done = open();
+    scope.stop();
+    await done;
+    await flushPromises();
+    expect(goLive).not.toHaveBeenCalled();
+    expect(messages.value).toEqual([]);
+  });
+});

@@ -173,9 +173,9 @@ export class GroupedContainers {
 export class HistoricalContainer {
   constructor(
     public readonly container: Container,
+    // The start and the end of the range it shows.
     public readonly date: Date,
-    // Set for a time range, where `date` is its start; absent for a single moment.
-    public readonly until?: Date,
+    public readonly until: Date,
   ) {}
 }
 

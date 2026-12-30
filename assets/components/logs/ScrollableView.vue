@@ -48,7 +48,7 @@
         <button
           class="icon-btn btn btn-primary text-primary-content fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] rounded-sm p-3 shadow-sm transition-colors md:bottom-8"
           :class="hasMore ? 'btn-secondary animate-bounce-fast text-secondary-content' : ''"
-          @click="scrollToBottom()"
+          @click="caughtUp ? scrollToBottom() : jumpToLive()"
           v-show="scrollContext.paused"
         >
           <mdi:chevron-double-down />
@@ -104,16 +104,20 @@ const readoutStyle = computed(() => ({
 
 const scrollContext = provideScrollContext();
 
-const { loadingMore, historical } = useLoggingContext();
+const { loadingMore, historical, caughtUp } = useLoggingContext();
 provideViewContextOwner(ownsViewContext);
 if (ownsViewContext) publishViewContext(buildViewContext(scrollContext));
 
 const { isSearching, searchOverlayHeight } = useSearchFilter();
 if (!historical.value) {
-  useIntersectionObserver(scrollObserver, ([entry]) => (scrollContext.paused = entry.intersectionRatio == 0), {
-    threshold: [0, 1],
-    rootMargin: "40px 0px",
-  });
+  // Reading on from the past, the bottom is only the end of a page. Following starts at now.
+  scrollContext.paused = !caughtUp.value;
+  const { resume } = useIntersectionObserver(
+    scrollObserver,
+    ([entry]) => (scrollContext.paused = entry.intersectionRatio == 0),
+    { threshold: [0, 1], rootMargin: "40px 0px", immediate: caughtUp.value },
+  );
+  watch(caughtUp, resume, { flush: "post" });
 
   useMutationObserver(
     scrollableContent,
@@ -131,6 +135,14 @@ if (!historical.value) {
     },
     { childList: true, subtree: true },
   );
+}
+
+const route = useRoute();
+const router = useRouter();
+// Opens the page again without its moment, rather than loading everything in between.
+function jumpToLive() {
+  const { at: _, logId: __, ...query } = route.query;
+  router.replace({ path: route.path, query });
 }
 
 function scrollToBottom(behavior: "auto" | "smooth" = "auto") {

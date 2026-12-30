@@ -117,7 +117,6 @@ label:
   host-unreachable: "دسترس‌ناپذیر"
   agent-unreachable: "دسترسی به عامل در {endpoint} ممکن نیست"
   agent-outdated: "عامل {version}"
-  historical-at: "لاگ‌های تاریخی · {time}"
   containers: "کانتینرها"
   container: "بدون کانتینر | 1 کانتینر | {count} کانتینر"
   alert-events: "بدون رویداد | 1 رویداد | {count} رویداد"
@@ -1274,6 +1273,7 @@ update-marker:
   updated: "به‌روزرسانی شد"
   rolled-back: "بازگردانده شد"
   undone: "به‌روزرسانی لغو شد"
+  replaced: "کانتینر جایگزین شد"
   roll-back: "بازگرداندن"
   by:
     schedule: "توسط زمان‌بندی به‌روزرسانی خودکار"

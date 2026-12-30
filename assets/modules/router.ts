@@ -5,6 +5,7 @@ import { setupLayouts } from "virtual:generated-layouts";
 import config from "@/stores/config";
 import { guardSettingsRoutes, isSettingsPageSwitch, settingsPages } from "@/composable/app/settingsPages";
 import { isLogRoute } from "@/composable/app/mobileShell";
+import { momentRoute } from "@/composable/containers/appForwarding";
 
 export const router = createRouter({
   history: createWebHistory(withBase("/")),
@@ -54,6 +55,9 @@ export const install = (app: App) => {
   });
   // Every link by container id lands on its app, without the container page in between.
   router.beforeEach((to) => {
+    if (to.name === "/container/[id].time.[datetime]") {
+      return momentRoute(to.params.id, to.params.datetime, to.query);
+    }
     if (to.name !== "/container/[id]") return;
     const path = useContainerStore().soleCopyRoute(to.params.id);
     if (path) return { path, query: to.query, hash: to.hash };

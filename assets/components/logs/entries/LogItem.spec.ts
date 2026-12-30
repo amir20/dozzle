@@ -49,6 +49,7 @@ function mountItem(containerID: string, namePrefix = "") {
           showHostname: true,
           namePrefix,
           historical: false,
+          caughtUp: true,
         }),
       },
     },

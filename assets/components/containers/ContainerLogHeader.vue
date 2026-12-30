@@ -28,7 +28,7 @@
 
     <!-- A phone or a pinned column has no room for the chip, so the toolbar's
          menu carries its rows instead. -->
-    <LogFilterMenu v-if="!closable && !isMobile" :container="container" :range="timeRange" />
+    <LogFilterMenu v-if="!closable && !isMobile" :container="container" :range="timeRange" :anchor />
     <TimeRangeDialog v-if="!closable" />
     <ContainerActionsToolbar @clear="emit('clear')" :container="container" :filters="closable || isMobile" />
     <button
@@ -45,11 +45,18 @@
 </template>
 
 <script lang="ts" setup>
-import type { TimeRange } from "@/composable/logs/timeRange";
+import { momentOf, type TimeRange } from "@/composable/logs/timeRange";
 import { type Container, isStopped } from "@/models/Container";
 
-const { closable = false } = defineProps<{ container: Container; closable?: boolean; timeRange: TimeRange }>();
+const { closable = false, timeRange } = defineProps<{
+  container: Container;
+  closable?: boolean;
+  timeRange: TimeRange;
+}>();
 const emit = defineEmits<{ clear: []; close: [] }>();
+
+const { caughtUp } = useLoggingContext();
+const anchor = computed(() => (caughtUp.value ? undefined : momentOf(timeRange)));
 
 // Only someone who can link sees the hint; for everyone else it is not theirs to act on.
 const { linked: cloudLinked, canLink: canLinkCloud } = useCloudSurface();

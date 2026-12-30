@@ -1,5 +1,19 @@
 import type { Container } from "@/models/Container";
+import type { LocationQuery, RouteLocationRaw } from "vue-router";
 import { appHref, appKey } from "@/models/appKey";
+import { parseRange } from "@/composable/logs/timeRange";
+
+/** Where a link to a moment in a container's log goes on to: the same moment on its app's page. */
+export function momentRoute(id: string, datetime: string, query: LocationQuery): RouteLocationRaw | undefined {
+  // A range with an end is a slice of its own.
+  if (parseRange(datetime, query.until)) return undefined;
+  const { until: _, ...rest } = query;
+  const store = useContainerStore();
+  const container = store.findContainerById(id);
+  const app = container && store.appByKey(appKey(container));
+  if (!app?.all.some((c) => c.id === id)) return undefined;
+  return { path: appHref(app.path), query: { ...rest, at: datetime } };
+}
 
 /**
  * Takes a link by container id on to the app, when the container is gone or is all
@@ -18,18 +32,24 @@ export function useAppForwarding(id: Ref<string>, removedMode: Ref<"cloud" | "lo
   const fromOutside = computed(() => id.value && !window.history.state?.back);
 
   const leaving = ref<string>();
-  function go(path: string) {
+  function go(to: RouteLocationRaw) {
     leaving.value = id.value;
-    // A moment in the old container's log means nothing in the new one's.
-    router.replace(live ? { path, query: route.query, hash: route.hash } : { path });
+    router.replace(to);
   }
+  // A moment in the old container's log means nothing in the new one's.
+  const toApp = (path: string) => (live ? { path, query: route.query, hash: route.hash } : { path });
 
   // Loaded cold: the router could not know the containers yet when it opened this page.
   whenever(
     ready,
     () => {
-      const path = live && store.soleCopyRoute(id.value);
-      if (path) go(path);
+      if (route.name === "/container/[id].time.[datetime]") {
+        const to = momentRoute(id.value, route.params.datetime, route.query);
+        if (to) go(to);
+        return;
+      }
+      const path = store.soleCopyRoute(id.value);
+      if (path) go(toApp(path));
     },
     { immediate: true },
   );
@@ -49,7 +69,7 @@ export function useAppForwarding(id: Ref<string>, removedMode: Ref<"cloud" | "lo
       if (current.value && current.value.state !== "deleted") return undefined;
       return store.appByKey(appKey(lastRunning.value))?.path;
     },
-    (path) => go(appHref(path)),
+    (path) => go(toApp(appHref(path))),
   );
 
   const answered = ref<string>();
@@ -72,7 +92,7 @@ export function useAppForwarding(id: Ref<string>, removedMode: Ref<"cloud" | "lo
         console.warn("Could not look up the app of a removed container", e);
       }
       if (id.value !== asked) return;
-      if (app) go(appHref(app.path));
+      if (app) go(toApp(appHref(app.path)));
       else answered.value = asked;
     },
     { immediate: true },

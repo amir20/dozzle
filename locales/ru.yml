@@ -117,7 +117,6 @@ label:
   host-unreachable: "недоступен"
   agent-unreachable: "Не удаётся связаться с агентом по адресу {endpoint}"
   agent-outdated: "агент {version}"
-  historical-at: "Исторические логи · {time}"
   containers: Контейнеры
   container: Нет контейнеров | 1 контейнер | {count} контейнеров
   alert-events: Нет событий | 1 событие | {count} событий
@@ -1267,6 +1266,7 @@ update-marker:
   updated: "Обновлено"
   rolled-back: "Откачено"
   undone: "Обновление отменено"
+  replaced: "Контейнер заменён"
   roll-back: "Откатить"
   by:
     schedule: "по расписанию автообновления"

@@ -117,7 +117,6 @@ label:
   host-unreachable: "không kết nối được"
   agent-unreachable: "Không thể kết nối tới agent tại {endpoint}"
   agent-outdated: "agent {version}"
-  historical-at: "Log cũ · {time}"
   containers: "Container"
   container: "Không có container nào | 1 container | {count} container"
   alert-events: "Không có sự kiện nào | 1 sự kiện | {count} sự kiện"
@@ -1264,6 +1263,7 @@ update-marker:
   updated: "Đã cập nhật"
   rolled-back: "Đã khôi phục bản trước"
   undone: "Đã hoàn tác bản cập nhật"
+  replaced: "Đã thay container"
   roll-back: "Khôi phục bản trước"
   by:
     schedule: "theo lịch cập nhật tự động"

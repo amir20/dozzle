@@ -117,7 +117,6 @@ label:
   host-unreachable: "接続不可"
   agent-unreachable: "{endpoint} のエージェントに接続できません"
   agent-outdated: "エージェント {version}"
-  historical-at: "過去のログ · {time}"
   containers: コンテナ
   container: コンテナなし | コンテナ 1 件 | コンテナ {count} 件
   alert-events: イベントなし | イベント 1 件 | イベント {count} 件
@@ -1268,6 +1267,7 @@ update-marker:
   updated: "更新済み"
   rolled-back: "ロールバック済み"
   undone: "更新を取り消しました"
+  replaced: "コンテナが置き換えられました"
   roll-back: "ロールバック"
   by:
     schedule: "自動更新のスケジュールによる"

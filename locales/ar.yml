@@ -117,7 +117,6 @@ label:
   host-unreachable: "غير قابل للوصول"
   agent-unreachable: "تعذّر الوصول إلى الوكيل على {endpoint}"
   agent-outdated: "الوكيل {version}"
-  historical-at: "سجلات تاريخية · {time}"
   containers: "الحاويات"
   container: "لا توجد حاويات | حاوية واحدة | حاويتان | {count} حاويات | {count} حاوية | {count} حاوية"
   alert-events: "لا توجد أحداث | حدث واحد | حدثان | {count} أحداث | {count} حدثاً | {count} حدث"
@@ -1270,6 +1269,7 @@ update-marker:
   updated: "تم التحديث"
   rolled-back: "تم التراجع"
   undone: "أُلغي التحديث"
+  replaced: "استُبدلت الحاوية"
   roll-back: "التراجع"
   by:
     schedule: "بواسطة جدول التحديث التلقائي"

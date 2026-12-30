@@ -117,7 +117,6 @@ label:
   host-unreachable: "injoignable"
   agent-unreachable: "Impossible de joindre l'agent à {endpoint}"
   agent-outdated: "agent {version}"
-  historical-at: "Logs historiques · {time}"
   containers: Conteneurs
   container: Pas de conteneur | 1 conteneur | {count} conteneurs
   alert-events: Aucun événement | 1 événement | {count} événements
@@ -1267,6 +1266,7 @@ update-marker:
   updated: "Mis à jour"
   rolled-back: "Retour en arrière"
   undone: "Mise à jour annulée"
+  replaced: "Conteneur remplacé"
   roll-back: "Revenir en arrière"
   by:
     schedule: "par la planification des mises à jour"

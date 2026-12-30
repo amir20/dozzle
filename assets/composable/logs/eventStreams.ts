@@ -12,7 +12,8 @@ import {
   LoadMoreLogEntry,
   RangeEdgeLogEntry,
 } from "@/models/LogEntry";
-import { timeRangeRoute } from "./timeRange";
+import { momentOf, timeRangeRoute } from "./timeRange";
+import { useMomentLogs } from "./momentLogs";
 import type { App } from "@/models/appKey";
 import { Service, Stack } from "@/models/Stack";
 import { Container, GroupedContainers } from "@/models/Container";
@@ -60,6 +61,7 @@ export function useAppStream(app: Ref<App>): LogStreamSource {
       return `/api/apps/logs/stream?${query}`;
     }),
     computed(() => (app.value.copies.length === 1 ? app.value.copies[0] : undefined)),
+    computed(() => app.value.all),
   );
 }
 
@@ -123,7 +125,8 @@ type LogStream = {
   "search-status": Omit<SearchStatus, "active">;
 };
 
-function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>) {
+// `history` is what older lines are read from, when that is more than what streams.
+function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, history?: Ref<Container[]>) {
   const messages: ShallowRef<LogEntry<LogMessage>[]> = shallowRef([]);
   // A plain array, not a ref: nothing renders the buffer, and rebuilding a new
   // array per arriving line turned the ~100-line opening burst into O(n^2)
@@ -134,14 +137,20 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>) 
   const error = ref(false);
   const searchStatus = ref<SearchStatus>({ active: false, done: false, matches: 0 });
   const { paused: scrollingPaused } = useScrollContext();
-  const { hasComplexLogs, loadingMore, containers, timeRange } = useLoggingContext();
+  const { hasComplexLogs, loadingMore, containers, timeRange, caughtUp } = useLoggingContext();
   const router = useRouter();
   // "Live, from 15 minutes ago": the tail starts there and loading older stops there.
   // Only a single container's view carries one.
   const floor = computed(() =>
     container?.value && timeRange.value.kind === "since" ? timeRange.value.since : undefined,
   );
+  // Read once: another moment is another view.
+  const at = momentOf(timeRange.value);
   let initial = true;
+  // Whether the window still holds that moment.
+  let anchored = true;
+  // Where the stream took over from a view that read on from the past.
+  let replayFrom: Date | undefined;
   // Set while a reconnected stream replays lines the view already shows.
   let resuming: ((entry: LogEntry<LogMessage>) => boolean) | null = null;
   let sortNext = false;
@@ -158,9 +167,9 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>) 
   // The alert layer — dedupe state, the 15s poll, and the merge itself — lives
   // in useAlertMerger, shared with the historical view. All the stream has to
   // do is say when it has assembled a new window.
-  const { loadOlderLogs, loadSkippedLogs, decorateWithAlerts, windowTrimmed } = useLogLoader(
+  const { loadOlderLogs, loadSkippedLogs, withAlerts, decorateWithAlerts, windowTrimmed } = useLogLoader(
     messages,
-    allContainers,
+    history ?? allContainers,
     params,
     loadingMore,
     {
@@ -169,7 +178,11 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>) 
         messages.value = repositionMarkers(messages.value);
         settleMarkers({ reachedStart });
       },
-      markersTrimmed: (markers) => pendingMarkers.push(...markers),
+      anchor: () => (anchored ? at : undefined),
+      markersTrimmed: (markers) => {
+        anchored = false;
+        pendingMarkers.push(...markers);
+      },
       startEdge: () => {
         const start = floor.value!;
         const earlier = (ms: number) => () =>
@@ -274,7 +287,8 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>) 
   const flushBuffer = useAdaptiveFlush(flushNow, () => initial);
   let es: EventSource | null = null;
   const reconnect = useSseReconnect({
-    connect: () => connect({ clear: false }),
+    // A view still reading the past has no stream to bring back.
+    connect: () => caughtUp.value && connect({ clear: false }),
     source: () => es,
     onClosed: checkSession,
   });
@@ -311,8 +325,35 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>) 
     resuming = newerThanOnScreen(messages.value);
   }
 
+  const moment =
+    at &&
+    useMomentLogs({
+      at,
+      messages,
+      containers: history ?? allContainers,
+      params,
+      loadingMore,
+      loadOlderLogs,
+      withAlerts,
+      goLive(since) {
+        caughtUp.value = true;
+        replayFrom = since;
+        connect({ clear: false });
+        decorateWithAlerts();
+      },
+    });
+
+  function openMoment() {
+    close();
+    clearMessages();
+    opened.value = false;
+    loading.value = true;
+    void moment?.open();
+  }
+
   function connect({ clear } = { clear: true }) {
     close();
+    if (clear) replayFrom = undefined;
     if (clear || (messages.value.length === 0 && buffer.length === 0)) {
       clearMessages();
       resuming = null;
@@ -324,7 +365,11 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>) 
     }
     error.value = false;
     searchStatus.value = { active: isSearching.value, done: false, matches: 0 };
-    es = new EventSource(urlWithParams.value);
+    // Keeps older lines out of the replay, of every reconnect too. A container with none on
+    // screen would otherwise send its last ones, however old, to the bottom of the view.
+    es = new EventSource(
+      urlWithParams.value + (replayFrom ? `&since=${encodeURIComponent(replayFrom.toISOString())}` : ""),
+    );
     const on = typedEvents<LogStream>(es, parseLogJson);
     on("container-event", (event) => {
       const containerEvent = new ContainerEventLogEntry(
@@ -425,7 +470,15 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>) 
     };
   }
 
-  watch(urlWithParams, () => connect(), { immediate: true });
+  watch(urlWithParams, () => (caughtUp.value ? connect() : openMoment()), { immediate: true });
+
+  // The lines around the moment are in: show them without waiting for a stream.
+  watch(messages, () => {
+    if (!caughtUp.value && messages.value.length > 0) {
+      loading.value = false;
+      opened.value = true;
+    }
+  });
 
   onScopeDispose(() => {
     reconnect.dispose();

@@ -47,6 +47,8 @@ export interface App {
   name: string;
   /** The copies to show and count, without one an update is only now putting in or taking away. */
   copies: Container[];
+  /** Every container of the app that still exists, so the log can go back past an update. */
+  all: Container[];
 }
 
 const isSwapping = (c: Container) => c.state === "created" || nameBeforeUpdate(c.name) !== c.name;
@@ -84,6 +86,7 @@ export function groupApps(
       path: shared.get(short) === 1 ? short : key,
       name: short.slice(short.lastIndexOf("/") + 1),
       copies: settled.length ? settled : live,
+      all,
     };
   });
 }

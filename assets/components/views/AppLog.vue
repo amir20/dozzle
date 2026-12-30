@@ -15,7 +15,13 @@
       </div>
     </template>
     <template #default>
-      <ViewerWithSource ref="viewer" :stream-source="useAppStream" :entity="app" :visible-keys="visibleKeys" />
+      <ViewerWithSource
+        ref="viewer"
+        :stream-source="useAppStream"
+        :entity="app"
+        :visible-keys="visibleKeys"
+        :decorate="(messages) => markReplaced(messages, app)"
+      />
     </template>
   </ScrollableView>
 </template>
@@ -25,6 +31,7 @@ import ViewerWithSource from "@/components/logs/ViewerWithSource.vue";
 import type { ComponentExposed } from "vue-component-type-helpers";
 import type { TimeRange } from "@/composable/logs/timeRange";
 import type { App } from "@/models/appKey";
+import { markReplaced } from "@/composable/logs/replacedContainers";
 import { visibleKeysForContainer } from "@/composable/app/storage";
 
 const {

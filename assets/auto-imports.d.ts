@@ -262,6 +262,7 @@ declare global {
   const markFindingsSeen: typeof import('./composable/cloud/cloudFindings').markFindingsSeen
   const markLoggedOut: typeof import('./composable/app/loginRedirect').markLoggedOut
   const markRaw: typeof import('vue').markRaw
+  const markReplaced: typeof import('./composable/logs/replacedContainers').markReplaced
   const matchesActionLabels: typeof import('./composable/containers/actionLabels').matchesActionLabels
   const memoryBars: typeof import('./composable/cloud/chatVisuals').memoryBars
   const menuWidth: typeof import('./stores/settings').menuWidth
@@ -274,6 +275,8 @@ declare global {
   const mergeTop: typeof import('./composable/cloud/hostMetrics').mergeTop
   const messageKeyOf: typeof import('./composable/logs/similarSearch').messageKeyOf
   const modKey: typeof import('./composable/app/commands').modKey
+  const momentOf: typeof import('./composable/logs/timeRange').momentOf
+  const momentRoute: typeof import('./composable/containers/appForwarding').momentRoute
   const movingAverage: typeof import('./stores/settings').movingAverage
   const nameBeforeUpdate: typeof import('./composable/containers/baseContainerName').nameBeforeUpdate
   const narrowBellWiden: typeof import('./composable/cloud/cloudScope').narrowBellWiden
@@ -310,6 +313,7 @@ declare global {
   const orderHosts: typeof import('./composable/nav/hostOrder').orderHosts
   const ownerMembershipLabel: typeof import('./stores/k8s').ownerMembershipLabel
   const ownsViewContext: typeof import('@/composable/logs/viewContext').ownsViewContext
+  const parseAt: typeof import('./composable/logs/timeRange').parseAt
   const parseLogJson: typeof import('./utils/index').parseLogJson
   const parseMessage: typeof import('./composable/logs/loadBetween').parseMessage
   const parseRange: typeof import('./composable/logs/timeRange').parseRange
@@ -596,6 +600,7 @@ declare global {
   const useMergedStream: typeof import('./composable/logs/eventStreams').useMergedStream
   const useMetricsClock: typeof import('./composable/cloud/metricsTime').useMetricsClock
   const useModel: typeof import('vue').useModel
+  const useMomentLogs: typeof import('./composable/logs/momentLogs').useMomentLogs
   const useMounted: typeof import('@vueuse/core').useMounted
   const useMouse: typeof import('@vueuse/core').useMouse
   const useMouseInElement: typeof import('@vueuse/core').useMouseInElement
@@ -1151,6 +1156,7 @@ declare module 'vue' {
     readonly markFindingsSeen: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['markFindingsSeen']>
     readonly markLoggedOut: UnwrapRef<typeof import('./composable/app/loginRedirect')['markLoggedOut']>
     readonly markRaw: UnwrapRef<typeof import('vue')['markRaw']>
+    readonly markReplaced: UnwrapRef<typeof import('./composable/logs/replacedContainers')['markReplaced']>
     readonly matchesActionLabels: UnwrapRef<typeof import('./composable/containers/actionLabels')['matchesActionLabels']>
     readonly memoryBars: UnwrapRef<typeof import('./composable/cloud/chatVisuals')['memoryBars']>
     readonly menuWidth: UnwrapRef<typeof import('./stores/settings')['menuWidth']>
@@ -1162,6 +1168,8 @@ declare module 'vue' {
     readonly mergeRemoved: UnwrapRef<typeof import('./composable/containers/removedHistory')['mergeRemoved']>
     readonly mergeTop: UnwrapRef<typeof import('./composable/cloud/hostMetrics')['mergeTop']>
     readonly messageKeyOf: UnwrapRef<typeof import('./composable/logs/similarSearch')['messageKeyOf']>
+    readonly momentOf: UnwrapRef<typeof import('./composable/logs/timeRange')['momentOf']>
+    readonly momentRoute: UnwrapRef<typeof import('./composable/containers/appForwarding')['momentRoute']>
     readonly movingAverage: UnwrapRef<typeof import('./stores/settings')['movingAverage']>
     readonly nameBeforeUpdate: UnwrapRef<typeof import('./composable/containers/baseContainerName')['nameBeforeUpdate']>
     readonly narrowedLevels: UnwrapRef<typeof import('./composable/logs/viewContext')['narrowedLevels']>
@@ -1196,6 +1204,7 @@ declare module 'vue' {
     readonly onWatcherCleanup: UnwrapRef<typeof import('vue')['onWatcherCleanup']>
     readonly orderHosts: UnwrapRef<typeof import('./composable/nav/hostOrder')['orderHosts']>
     readonly ownerMembershipLabel: UnwrapRef<typeof import('./stores/k8s')['ownerMembershipLabel']>
+    readonly parseAt: UnwrapRef<typeof import('./composable/logs/timeRange')['parseAt']>
     readonly parseLogJson: UnwrapRef<typeof import('./utils/index')['parseLogJson']>
     readonly parseMessage: UnwrapRef<typeof import('./composable/logs/loadBetween')['parseMessage']>
     readonly parseRange: UnwrapRef<typeof import('./composable/logs/timeRange')['parseRange']>
@@ -1474,6 +1483,7 @@ declare module 'vue' {
     readonly useMergedStream: UnwrapRef<typeof import('./composable/logs/eventStreams')['useMergedStream']>
     readonly useMetricsClock: UnwrapRef<typeof import('./composable/cloud/metricsTime')['useMetricsClock']>
     readonly useModel: UnwrapRef<typeof import('vue')['useModel']>
+    readonly useMomentLogs: UnwrapRef<typeof import('./composable/logs/momentLogs')['useMomentLogs']>
     readonly useMounted: UnwrapRef<typeof import('@vueuse/core')['useMounted']>
     readonly useMouse: UnwrapRef<typeof import('@vueuse/core')['useMouse']>
     readonly useMouseInElement: UnwrapRef<typeof import('@vueuse/core')['useMouseInElement']>

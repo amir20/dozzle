@@ -117,7 +117,6 @@ label:
   host-unreachable: "無法連線"
   agent-unreachable: "無法連線至位於 {endpoint} 的代理程式"
   agent-outdated: "代理程式 {version}"
-  historical-at: "歷史日誌 · {time}"
   containers: 容器
   container: 無容器 | 1 個容器 | {count} 個容器
   alert-events: 無事件 | 1 個事件 | {count} 個事件
@@ -1268,6 +1267,7 @@ update-marker:
   updated: "已更新"
   rolled-back: "已回復"
   undone: "更新已撤銷"
+  replaced: "容器已替換"
   roll-back: "回復"
   by:
     schedule: "由自動更新排程"

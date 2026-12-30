@@ -117,7 +117,6 @@ label:
   host-unreachable: "पहुंच से बाहर"
   agent-unreachable: "{endpoint} पर एजेंट तक नहीं पहुंच पा रहे"
   agent-outdated: "एजेंट {version}"
-  historical-at: "पुराने लॉग · {time}"
   containers: "कंटेनर"
   container: "कोई कंटेनर नहीं | 1 कंटेनर | {count} कंटेनर"
   alert-events: "कोई इवेंट नहीं | 1 इवेंट | {count} इवेंट"
@@ -1264,6 +1263,7 @@ update-marker:
   updated: "अपडेट हुआ"
   rolled-back: "रोल बैक हुआ"
   undone: "अपडेट वापस लिया गया"
+  replaced: "कंटेनर बदला गया"
   roll-back: "रोल बैक करें"
   by:
     schedule: "ऑटो-अपडेट शेड्यूल से"
