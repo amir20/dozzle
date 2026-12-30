@@ -165,9 +165,43 @@ export function createEventHints(): Completion[] {
   ];
 }
 
+/** Where the string literal that `text` ends inside of starts, or -1 when it ends outside one. */
+function openStringStart(text: string): number {
+  let start = -1;
+  for (let i = 0; i < text.length; i++) {
+    if (start === -1) {
+      if (/["'`]/.test(text[i])) start = i;
+    } else if (text[i] === "\\" && text[start] !== "`") {
+      i++;
+    } else if (text[i] === text[start]) {
+      start = -1;
+    }
+  }
+  return start;
+}
+
 function createAutocomplete(getHints: () => Completion[]): CompletionSource {
   return (context: CompletionContext) => {
-    const word = context.matchBefore(/[\w"=!&|.]+/);
+    const before = context.state.sliceDoc(0, context.pos);
+    const quoteAt = openStringStart(before);
+    if (quoteAt !== -1) {
+      // The hint brings its own quotes, and `attributes["exitCode"]` its brackets too, so it
+      // replaces the whole literal, including what the editor closed on its own. A space
+      // means the quote further on belongs to another string.
+      const key = before.slice(0, quoteAt).match(/\w+\[$/)?.[0] ?? "";
+      const from = quoteAt - key.length;
+      const typed = before.slice(from).toLowerCase();
+      const rest = context.state.sliceDoc(context.pos).match(key ? /^[\w./:@-]*["']\]?/ : /^[\w./:@-]*["']/)?.[0] ?? "";
+      return {
+        from,
+        to: context.pos + rest.length,
+        options: getHints().filter((h) => h.label.toLowerCase().startsWith(typed)),
+        // CodeMirror would match against the text after the cursor too, and finds nothing for `""`.
+        filter: false,
+      };
+    }
+
+    const word = context.matchBefore(/[\w=!&|.]+/);
     if (!word && !context.explicit) return null;
 
     const currentWord = word ? word.text.toLowerCase() : "";
