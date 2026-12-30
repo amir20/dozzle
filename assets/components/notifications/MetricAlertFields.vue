@@ -114,7 +114,7 @@ const { t } = useI18n();
 
 const metricExpression = ref(props.alert?.metricExpression ?? props.prefill?.metricExpression ?? "");
 const metricError = ref<string | null>(null);
-const sampleWindow = ref(props.alert?.sampleWindow ?? props.prefill?.sampleWindow ?? 15);
+const sampleWindow = ref(props.alert?.sampleWindow || props.prefill?.sampleWindow || 15);
 const cooldown = ref(props.alert?.cooldown ?? props.prefill?.cooldown ?? 300);
 const samples = shallowRef<MetricSample[]>([]);
 
@@ -125,6 +125,7 @@ const canSave = computed(() => !!metricExpression.value.trim() && !metricError.v
 const typeFields = computed(() => ({
   metricExpression: metricExpression.value,
   logExpression: "",
+  eventExpression: "",
   cooldown: cooldown.value,
   sampleWindow: sampleWindow.value,
 }));
