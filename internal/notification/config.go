@@ -109,6 +109,11 @@ func (m *Manager) HandleNotificationConfig(subscriptions []types.SubscriptionCon
 		if sub.ID > maxSubID {
 			maxSubID = sub.ID
 		}
+		// A rule keeps the ID of its deleted destination. A new destination must not
+		// get that ID, or the rule would start to send there.
+		if sub.DispatcherID > maxDispatcherID {
+			maxDispatcherID = sub.DispatcherID
+		}
 	}
 	for _, d := range dispatchers {
 		if d.ID > maxDispatcherID {
