@@ -59,6 +59,9 @@ func guessLogLevel(logEvent *container.LogEvent) string {
 		if level := ecsLevel(value); level != "" {
 			return level
 		}
+		if level := loguruLevel(value); level != "" {
+			return level
+		}
 		return mongoLevel(value)
 
 	case container.Fields[string]:
@@ -217,6 +220,24 @@ func ecsLevel(fields container.Fields[any]) string {
 	nested, _ := v.(container.Fields[any])
 	level, _ := nested.Get("level")
 	if s, ok := level.(string); ok {
+		return normalizeLogLevel(s)
+	}
+	return ""
+}
+
+// loguruLevel returns the level of a line Python's Loguru writes with serialize=True,
+// or "" when it is not one:
+//
+//	{"text":"...","record":{"level":{"icon":"❌","name":"ERROR","no":40},"message":"..."}}
+//
+// See https://loguru.readthedocs.io/en/stable/api/logger.html#record
+func loguruLevel(fields container.Fields[any]) string {
+	v, _ := fields.Get("record")
+	record, _ := v.(container.Fields[any])
+	v, _ = record.Get("level")
+	level, _ := v.(container.Fields[any])
+	v, _ = level.Get("name")
+	if s, ok := v.(string); ok {
 		return normalizeLogLevel(s)
 	}
 	return ""
