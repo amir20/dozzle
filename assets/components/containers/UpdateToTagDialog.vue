@@ -58,7 +58,11 @@
           <p class="text-base-content/60 text-xs">
             {{ $t("toolbar.update-tag-hint", { image: `${current.name}:${current.tag}` }) }}
           </p>
-          <p v-if="current.name.includes('amir20/dozzle')" class="text-warning text-xs" data-testid="dozzle-warning">
+          <p
+            v-if="isSelf(target) || current.name.includes('amir20/dozzle')"
+            class="text-warning text-xs"
+            data-testid="dozzle-warning"
+          >
             {{ $t("toolbar.update-tag-dozzle") }}
           </p>
         </div>
@@ -82,7 +86,7 @@
 
 <script lang="ts" setup>
 import type { Container } from "@/models/Container";
-import { followedImage } from "@/composable/containers/imageUpdate";
+import { followedImage, isSelf } from "@/composable/containers/imageUpdate";
 
 const emit = defineEmits<{ confirm: [tag: string, container: Container] }>();
 

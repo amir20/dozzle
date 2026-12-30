@@ -415,7 +415,7 @@ func AvailableTools(deps ToolDeps) []*pb.ToolDefinition {
 			},
 			&pb.ToolDefinition{
 				Name:           toolUpdateContainer,
-				Description:    "Update a Docker container by pulling the latest version of its image and recreating it with the same configuration. If the image is already up to date, no recreation occurs. Pass tag to change to another version of the image, newer or older. For swarm service containers, updates the service instead. A stopped container is never updated: it has to be started first.",
+				Description:    "Update a Docker container by pulling the latest version of its image and recreating it with the same configuration. If the image is already up to date, no recreation occurs. Pass tag to change to another version of the image, newer or older. Moving Dozzle itself to an older version may only be undone on the server, so say so and confirm first. For swarm service containers, updates the service instead. A stopped container is never updated: it has to be started first.",
 				ParametersJson: updateContainerParams,
 				Scope:          pb.ToolScope_TOOL_SCOPE_CONTAINER,
 			},

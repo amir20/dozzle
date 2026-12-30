@@ -1,7 +1,7 @@
 ---
 title: 容器更新
 description: Dozzle 如何检查 Docker 容器是否有更新的镜像，并手动或按计划更新它们，失败时自动回滚，并清理旧镜像。
-sourceHash: 0e01d6b1acca
+sourceHash: 94d179063b27
 ---
 
 # 容器更新
@@ -60,7 +60,7 @@ Dozzle 只会跟随容器镜像引用中的那个确切标签，这一点和 Wat
 
 容器菜单中的 **更新到指定版本** 会把容器换到同一镜像的另一个标签，可以更新也可以更旧。弹窗中预先填好当前标签，并列出镜像仓库中的标签，输入时会随之筛选。修改后，Dozzle 会拉取该标签，并[像其他更新一样](#how-an-update-works)替换容器；如果新容器无法保持运行，就恢复旧容器。此后容器会跟随新标签。关联 Dozzle Cloud 后，也可以在它的聊天中提出同样的请求。
 
-Dozzle 不会修改创建容器所用的文件。请在那里同时修改标签，否则下次 `docker compose up` 会回到旧标签。在 Swarm 上，整个服务连同所有副本一起更换标签，并由 Swarm 按服务自身的更新设置滚动执行；之后再次运行 `docker stack deploy` 会回到 stack 文件中的标签。Dozzle 自身及其代理也可以用这种方式更换标签，但较旧的版本可能无法再从 Dozzle 中改回，只能在服务器上更改。Kubernetes 不支持此功能，[远程代理](/zh/guide/agent)也必须运行支持此功能的版本。
+Dozzle 不会修改创建容器所用的文件。请在那里同时修改标签，否则下次 `docker compose up` 会回到旧标签。在 Swarm 上，整个服务连同所有副本一起更换标签，并由 Swarm 按服务自身的更新设置滚动执行；之后再次运行 `docker stack deploy` 会回到 stack 文件中的标签。Dozzle 自身及其代理也可以用这种方式更换标签，但较旧的版本可能无法再从 Dozzle 中改回，只能在服务器上更改。Kubernetes 不支持此功能，在 Podman 中运行的 Dozzle 也无法这样更换自身容器，[远程代理](/zh/guide/agent)也必须运行支持此功能的版本。
 
 ### 发布说明 {#release-notes}
 
