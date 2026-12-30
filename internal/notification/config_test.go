@@ -96,3 +96,39 @@ func TestLoadConfigKeepsInvalidWebhookDisabled(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed validation")
 }
+
+// Rules of a deleted destination must stay without one after a restart, not send
+// to the next destination that is added.
+func TestLoadConfigDoesNotReuseIDOfDeletedDestination(t *testing.T) {
+	ctx := t.Context()
+	m := &Manager{
+		ctx:           ctx,
+		listener:      NewContainerLogListener(ctx, nil),
+		statsListener: NewContainerStatsListener(ctx, nil),
+		eventListener: NewContainerEventListener(ctx, nil),
+		subscriptions: xsync.NewMap[int, *Subscription](),
+		dispatchers:   xsync.NewMap[int, dispatcher.Dispatcher](),
+	}
+
+	in := `subscriptions:
+  - id: 1
+    name: errors
+    enabled: true
+    dispatcherId: 2
+    logExpression: 'level == "error"'
+    containerExpression: 'name == "api"'
+dispatchers:
+  - id: 1
+    name: hook
+    type: webhook
+    url: https://example.com/hook
+`
+	require.NoError(t, m.LoadConfig(bytes.NewBufferString(in)))
+
+	unrelated, err := dispatcher.NewWebhookDispatcher("unrelated", "https://example.com/unrelated", "", nil)
+	require.NoError(t, err)
+	assert.Equal(t, 3, m.AddDispatcher(unrelated))
+
+	_, ok := m.getDispatcher(m.Subscriptions()[0].DispatcherID)
+	assert.False(t, ok, "the rule sends to the new destination")
+}
