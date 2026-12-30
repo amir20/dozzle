@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -384,6 +385,32 @@ func TestStreamContainerLogsKeepsTimestampPrefix(t *testing.T) {
 		case <-ctx.Done():
 			t.Fatal("timed out waiting for log event")
 		}
+	}
+}
+
+// The hub shows io.EOF as a stopped container, so any other failure has to
+// arrive as itself.
+func TestStreamContainerLogsReturnsAgentError(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		err     error
+		stopped bool
+	}{
+		{"container stopped", io.EOF, true},
+		{"stream failed", errors.New("configured logging driver does not support reading"), false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			svc := new(MockedClientService)
+			svc.On("FindContainer", mock.Anything, "123456", mock.Anything).Return(wantedContainer, nil)
+			svc.On("StreamLogs", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(test.err)
+			rpc := newTestAgent(t, svc, &mockNotificationHandler{})
+
+			err := rpc.StreamContainerLogs(t.Context(), "123456", time.Time{}, container.STDALL, make(chan *container.LogEvent))
+
+			require.Error(t, err)
+			assert.Equal(t, test.stopped, errors.Is(err, io.EOF))
+			assert.ErrorContains(t, err, test.err.Error())
+		})
 	}
 }
 
