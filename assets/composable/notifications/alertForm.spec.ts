@@ -78,6 +78,16 @@ describe("alertForError", () => {
       'level == "error" && message contains "Error: a < b"',
     ],
     [
+      "a structured line with a literal tag in it",
+      new ComplexLogEntry({ msg: "unexpected &lt;EOF&gt; near token" }, "c", 1, at, "error", "stdout", "{}"),
+      'level == "error" && message.msg contains "unexpected <EOF> near token"',
+    ],
+    [
+      "a stack trace with a literal tag in it",
+      new GroupedLogEntry(["TypeError: bad List&lt;String&gt; given", "  at x.js:3"], "c", 1, at, "error", "stdout"),
+      'level == "error" && message contains "TypeError: bad List<String> given"',
+    ],
+    [
       "nothing worded to match, so its level",
       new ComplexLogEntry({ code: 7 }, "c", 1, at, "error", "stdout", "{}"),
       'level == "error"',

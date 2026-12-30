@@ -2,9 +2,8 @@ import { Container } from "@/models/Container";
 import type { ContainerJson } from "@/types/Container";
 import type { Dispatcher, NotificationRule, PreviewResult } from "@/types/notifications";
 import { createContainerHints } from "@/composable/editor/exprEditor";
-import { ComplexLogEntry, SimpleLogEntry, type JSONObject, type LogEntry } from "@/models/LogEntry";
+import { ComplexLogEntry, type JSONObject, type LogEntry } from "@/models/LogEntry";
 import { messageKeyOf, similarSearch, similarSource } from "@/composable/logs/similarSearch";
-import { htmlToText } from "@/composable/logs/viewContext";
 
 export type AlertType = "log" | "metric" | "event";
 
@@ -81,10 +80,8 @@ export function alertForError(
   entry: LogEntry<string | JSONObject>,
 ): AlertPrefill {
   const target = alertTargetFor(container);
-  const source = similarSource(entry);
-  // A plain line keeps its raw text; the other kinds reach the browser HTML-escaped,
-  // and the rule is matched against what the container wrote.
-  const text = source && (entry instanceof SimpleLogEntry ? source.text : htmlToText(source.text));
+  // Already decoded to what the container wrote. Decoding again would drop a literal <EOF>.
+  const text = similarSource(entry)?.text;
   // The longest part that never changes, without the separator that led up to the part that does.
   const phrase = text && similarSearch(text)?.phrase.replace(/[\s:=,;([{"'-]+$/, "");
   const key = entry instanceof ComplexLogEntry ? messageKeyOf(entry.unfilteredMessage) : undefined;

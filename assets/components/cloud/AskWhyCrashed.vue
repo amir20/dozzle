@@ -17,6 +17,7 @@ import type { Container } from "@/models/Container";
 
 const { container } = defineProps<{ container: Container }>();
 const { t } = useI18n();
+const { showToast } = useToast();
 
 // Exits that mean someone stopped it, the same list as the starter alert's rule.
 const STOPPED_ON_PURPOSE = [0, 130, 143, 137];
@@ -34,5 +35,11 @@ onMounted(async () => {
   }
 });
 
-const askWhy = () => linkToAsk("crash", { container, question: t("cloud.ask.crash-question") });
+async function askWhy() {
+  try {
+    await linkToAsk("crash", { container, question: t("cloud.ask.crash-question") });
+  } catch {
+    showToast({ type: "error", message: t("error.something-went-wrong") });
+  }
+}
 </script>

@@ -101,6 +101,15 @@ func TestRankTags(t *testing.T) {
 	assert.Equal(t, []string{"1.10.11", "1.10.2", "1.10.0", "1.10", "1.9", "stable", "latest", "1.28-alpine", "1.10-alpine", "1.9-alpine"}, rankTags(tags, "latest"))
 }
 
+func TestRankTagsKeepsDatesApart(t *testing.T) {
+	tags := []string{"20240329", "3.21", "20250108", "3.22.1", "edge"}
+	versionsFirst := []string{"3.22.1", "3.21", "20250108", "20240329", "edge"}
+	assert.Equal(t, versionsFirst, rankTags(tags, "3.21"))
+	assert.Equal(t, versionsFirst, rankTags(tags, "latest"))
+	assert.Equal(t, []string{"20250108", "20240329", "3.22.1", "3.21", "edge"}, rankTags(tags, "20240329"))
+	assert.Equal(t, []string{"3.21-slim", "3.22", "20250108"}, rankTags([]string{"20250108", "3.22", "3.21-slim"}, "3.20-slim"))
+}
+
 func TestTagsAreRanked(t *testing.T) {
 	image, _ := tagRegistry(t, []string{"1.9", "1.10", "1.2", "edge"})
 	list, err := tagChecker().Tags(t.Context(), image+":latest", nil)
