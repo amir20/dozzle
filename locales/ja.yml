@@ -43,6 +43,7 @@ toolbar:
   update-tag-label: "バージョン"
   update-tag-hint: "compose ファイルなど、コンテナを定義している場所のタグも変更してください。変更しないと、次回のデプロイで {image} に戻ります。"
   update-tag-more: "このイメージには、表示されているより多くのタグがあります。任意のタグを入力できます。"
+  update-tag-dozzle: "古いバージョンの Dozzle にすると、ここからは元に戻せず、サーバー上でしか変更できない場合があります。"
   update-pulling-tag: "{tag} を取得しています..."
   update-pulling: 最新のイメージを取得しています...
   update-recreating: コンテナを再作成しています...

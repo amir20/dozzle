@@ -67,6 +67,7 @@ toolbar:
   update-tag-label: "Različica"
   update-tag-hint: "Oznako spremenite tudi tam, kjer je vsebnik določen, na primer v datoteki compose. Sicer se bo naslednja namestitev vrnila na {image}."
   update-tag-more: "Ta slika ima več oznak, kot jih je navedenih. Še vedno lahko vpišete poljubno oznako."
+  update-tag-dozzle: "Starejše različice Dozzle morda ne bo mogoče spremeniti nazaj od tod, temveč le na strežniku."
   update-pulling-tag: "Prenašanje {tag}..."
   update-pulling: Prenašanje najnovejše slike...
   update-recreating: Ponovno ustvarjanje zabojnika...

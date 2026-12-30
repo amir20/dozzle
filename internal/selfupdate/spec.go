@@ -29,7 +29,7 @@ func helperName(selfID string) string {
 	return "dozzle-self-update-" + shortID(selfID)
 }
 
-// helperSpec is the container Start launches: the new image running
+// helperSpec is the container Start launches: newImageID running
 // "dozzle self-update --target <self>", with the same way into the engine that
 // Dozzle itself has.
 func helperSpec(self dcontainer.InspectResponse, newImageID string) client.ContainerCreateOptions {

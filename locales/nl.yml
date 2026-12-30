@@ -43,6 +43,7 @@ toolbar:
   update-tag-label: "Versie"
   update-tag-hint: "Pas de tag ook aan waar de container is gedefinieerd, zoals in het compose-bestand. Anders gaat de volgende deploy terug naar {image}."
   update-tag-more: "Deze image heeft meer tags dan hier staan. Je kunt nog steeds elke tag typen."
+  update-tag-dozzle: "Een oudere Dozzle-versie kun je hier misschien niet meer terugzetten, alleen op de server."
   update-pulling-tag: "{tag} ophalen..."
   update-pulling: Laatste image ophalen...
   update-recreating: Container opnieuw aanmaken...

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { rankTags, searchTags, shortImageRef, splitImageTag, stripImageDigest } from "./image";
+import { searchTags, shortImageRef, splitImageTag, stripImageDigest } from "./image";
 
 const digest = "sha256:" + "a".repeat(64);
 
@@ -48,39 +48,10 @@ describe("splitImageTag", () => {
   });
 });
 
-describe("tag suggestions", () => {
-  const tags = [
-    "1.10",
-    "1.28.3-alpine",
-    "1.9-alpine",
-    "1.10-alpine",
-    "1.28-alpine",
-    "1.10-perl",
+test("searchTags finds what was typed anywhere, at the start first", () => {
+  expect(searchTags(["1.28-alpine", "1.10-alpine", "1.10", "latest", "alpine"], "ALP")).toEqual([
     "alpine",
-    "latest",
-    "v2",
-  ];
-
-  test("leads with tags written like the current one, newest first", () => {
-    expect(rankTags(tags, "1.9-alpine").slice(0, 4)).toEqual([
-      "1.28.3-alpine",
-      "1.28-alpine",
-      "1.10-alpine",
-      "1.9-alpine",
-    ]);
-  });
-
-  test("leads with plain versions from a tag without one", () => {
-    expect(rankTags(tags, "latest").slice(0, 2)).toEqual(["v2", "1.10"]);
-  });
-
-  test("finds what was typed anywhere, at the start first", () => {
-    expect(searchTags(rankTags(tags, "latest"), "ALP")).toEqual([
-      "alpine",
-      "1.28.3-alpine",
-      "1.28-alpine",
-      "1.10-alpine",
-      "1.9-alpine",
-    ]);
-  });
+    "1.28-alpine",
+    "1.10-alpine",
+  ]);
 });

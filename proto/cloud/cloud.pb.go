@@ -5271,7 +5271,7 @@ func (x *ImageUpdate) GetCheckedAt() int64 {
 }
 
 // list_image_tags: the tags in the repository of the image a container follows,
-// in no useful order.
+// the ones to offer first leading.
 type ListImageTagsResult struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The reference they were listed for, e.g. nginx:1.28-alpine.

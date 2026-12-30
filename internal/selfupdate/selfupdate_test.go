@@ -332,7 +332,7 @@ func TestStartUpToDate(t *testing.T) {
 	f := newFake()
 	f.images["amir20/dozzle:latest"] = image.InspectResponse{ID: oldImgID}
 	var got []container.UpdateProgress
-	updated, err := start(context.Background(), f, selfID, func(p container.UpdateProgress) { got = append(got, p) })
+	updated, err := start(context.Background(), f, selfID, "", func(p container.UpdateProgress) { got = append(got, p) })
 	require.NoError(t, err)
 	assert.False(t, updated)
 	assert.Equal(t, "pulling", got[0].Status)
@@ -343,7 +343,7 @@ func TestStartUpToDate(t *testing.T) {
 func TestStartLaunchesHelper(t *testing.T) {
 	f := newFake()
 	var got []string
-	updated, err := start(context.Background(), f, selfID, func(p container.UpdateProgress) { got = append(got, p.Status) })
+	updated, err := start(context.Background(), f, selfID, "", func(p container.UpdateProgress) { got = append(got, p.Status) })
 	require.NoError(t, err)
 	assert.True(t, updated)
 	assert.Equal(t, []string{"pulling", "recreating", "done"}, got)
@@ -351,11 +351,27 @@ func TestStartLaunchesHelper(t *testing.T) {
 	assert.Equal(t, newImgID, f.created[0].Config.Image)
 }
 
+// The helper runs on the version Dozzle has now: the one asked for may have none.
+func TestStartToTagRunsTheHelperOnTheCurrentImage(t *testing.T) {
+	for name, id := range map[string]string{"another image": newImgID, "the same image": oldImgID} {
+		t.Run(name, func(t *testing.T) {
+			f := newFake()
+			f.images["amir20/dozzle:v8"] = image.InspectResponse{ID: id}
+			updated, err := start(context.Background(), f, selfID, "amir20/dozzle:v8", func(container.UpdateProgress) {})
+			require.NoError(t, err)
+			assert.True(t, updated)
+			assert.Equal(t, "pull amir20/dozzle:v8", f.calls[0])
+			assert.Equal(t, oldImgID, f.created[0].Config.Image)
+			assert.Equal(t, []string{"self-update", "--target", selfID, "--image", "amir20/dozzle:v8"}, f.created[0].Config.Cmd)
+		})
+	}
+}
+
 func TestStartReplacesStaleHelper(t *testing.T) {
 	f := newFake()
 	f.createErr = conflictErr{}
 	f.containers["dozzle-self-update-aaaaaaaaaaaa"] = dcontainer.InspectResponse{State: &dcontainer.State{Status: "exited"}}
-	updated, err := start(context.Background(), f, selfID, func(container.UpdateProgress) {})
+	updated, err := start(context.Background(), f, selfID, "", func(container.UpdateProgress) {})
 	require.NoError(t, err)
 	assert.True(t, updated)
 	assert.Contains(t, f.calls, "remove dozzle-self-update-aaaaaaaaaaaa volumes=false")
@@ -367,7 +383,7 @@ func TestStartRefusesConcurrentStart(t *testing.T) {
 	defer startMu.Unlock()
 	f := newFake()
 	var last container.UpdateProgress
-	updated, err := start(context.Background(), f, selfID, func(p container.UpdateProgress) { last = p })
+	updated, err := start(context.Background(), f, selfID, "", func(p container.UpdateProgress) { last = p })
 	require.ErrorContains(t, err, "already in progress")
 	assert.False(t, updated)
 	assert.Equal(t, "error", last.Status)
@@ -377,7 +393,7 @@ func TestStartRefusesConcurrentStart(t *testing.T) {
 func TestStartHelperStartFailureIsNotForced(t *testing.T) {
 	f := newFake()
 	f.startErrFor = "new1"
-	_, err := start(context.Background(), f, selfID, func(container.UpdateProgress) {})
+	_, err := start(context.Background(), f, selfID, "", func(container.UpdateProgress) {})
 	require.ErrorContains(t, err, "start helper failed")
 	assert.Contains(t, f.calls, "remove new1 volumes=false")
 	assert.Empty(t, f.forced)
@@ -387,7 +403,7 @@ func TestStartPullError(t *testing.T) {
 	f := newFake()
 	f.pullBody = `{"errorDetail":{"message":"manifest unknown"}}`
 	var last container.UpdateProgress
-	_, err := start(context.Background(), f, selfID, func(p container.UpdateProgress) { last = p })
+	_, err := start(context.Background(), f, selfID, "", func(p container.UpdateProgress) { last = p })
 	require.Error(t, err)
 	assert.Equal(t, "error", last.Status)
 	assert.Contains(t, last.Error, "manifest unknown")
@@ -396,7 +412,7 @@ func TestStartPullError(t *testing.T) {
 func TestRunSuccess(t *testing.T) {
 	fastTimings(t)
 	f := newFake()
-	require.NoError(t, run(context.Background(), f, selfID, ""))
+	require.NoError(t, run(context.Background(), f, selfID, "", ""))
 	assert.Equal(t, []string{
 		"rename " + selfID + " dozzle-dozzle-old-aaaaaaaaaaaa",
 		"create dozzle",
@@ -415,7 +431,7 @@ func TestRunFirstSelfUpdateStampsPreviousImage(t *testing.T) {
 	old.RepoDigests = []string{"amir20/dozzle@sha256:v1"}
 	f.images[oldImgID] = old
 
-	require.NoError(t, run(context.Background(), f, selfID, ""))
+	require.NoError(t, run(context.Background(), f, selfID, "", ""))
 	labels := f.created[0].Config.Labels
 	assert.Equal(t, oldImgID, labels[container.PreviousImageLabel])
 	assert.Equal(t, "amir20/dozzle@sha256:v1", labels[container.PreviousRefLabel])
@@ -429,7 +445,7 @@ func TestRunSelfUpdateLocalImageHasNoPreviousRef(t *testing.T) {
 	self.Config.Labels[container.PreviousRefLabel] = "amir20/dozzle@sha256:stale"
 	f.containers[selfID] = self
 
-	require.NoError(t, run(context.Background(), f, selfID, ""))
+	require.NoError(t, run(context.Background(), f, selfID, "", ""))
 	labels := f.created[0].Config.Labels
 	assert.Equal(t, oldImgID, labels[container.PreviousImageLabel])
 	assert.NotContains(t, labels, container.PreviousRefLabel, "a built image has no digest, and the old container's is stale")
@@ -441,7 +457,7 @@ func TestRunSecondSelfUpdateRemovesTheImageBeforeThePrevious(t *testing.T) {
 	fastTimings(t)
 	const v3 = "sha256:0000000000000000000000000000000000000000000000000000000000000003"
 	f := newFake()
-	require.NoError(t, run(context.Background(), f, selfID, ""))
+	require.NoError(t, run(context.Background(), f, selfID, "", ""))
 	require.Empty(t, f.removedImages)
 
 	// Dozzle now runs the replacement, on v2, and the tag has moved to v3.
@@ -454,7 +470,7 @@ func TestRunSecondSelfUpdateRemovesTheImageBeforeThePrevious(t *testing.T) {
 	g.images[newImgID] = image.InspectResponse{ID: newImgID}
 	g.images["amir20/dozzle:latest"] = image.InspectResponse{ID: v3}
 
-	require.NoError(t, run(context.Background(), g, second.ID, ""))
+	require.NoError(t, run(context.Background(), g, second.ID, "", ""))
 	assert.Equal(t, []string{oldImgID}, g.removedImages, "v1 goes, v2 stays as the rollback target")
 	assert.Equal(t, []client.ImageRemoveOptions{{}}, g.removeOpts, "never forced, never pruning")
 	assert.Contains(t, g.images, newImgID)
@@ -472,7 +488,7 @@ func TestRunRolledBackSelfUpdateRemovesNothing(t *testing.T) {
 	f.images[v0] = image.InspectResponse{ID: v0}
 	f.startErrFor = "new1"
 
-	require.Error(t, run(context.Background(), f, selfID, ""))
+	require.Error(t, run(context.Background(), f, selfID, "", ""))
 	assert.Empty(t, f.removedImages)
 }
 
@@ -485,14 +501,27 @@ func TestRunSelfUpdateKeepsATaggedImage(t *testing.T) {
 	f.containers[selfID] = self
 	f.images[v0] = image.InspectResponse{ID: v0, RepoTags: []string{"amir20/dozzle:v8.11.0"}}
 
-	require.NoError(t, run(context.Background(), f, selfID, ""))
+	require.NoError(t, run(context.Background(), f, selfID, "", ""))
 	assert.Empty(t, f.removedImages)
+}
+
+func TestRunToTag(t *testing.T) {
+	for name, id := range map[string]string{"another image": newImgID, "the same image": oldImgID} {
+		t.Run(name, func(t *testing.T) {
+			fastTimings(t)
+			f := newFake()
+			f.images["amir20/dozzle:v8"] = image.InspectResponse{ID: id}
+			require.NoError(t, run(context.Background(), f, selfID, "amir20/dozzle:v8", ""))
+			assert.Equal(t, "amir20/dozzle:v8", f.created[0].Config.Image)
+			assert.Contains(t, f.calls, "remove "+selfID+" volumes=false")
+		})
+	}
 }
 
 func TestRunNothingToDo(t *testing.T) {
 	f := newFake()
 	f.images["amir20/dozzle:latest"] = image.InspectResponse{ID: oldImgID}
-	require.NoError(t, run(context.Background(), f, selfID, ""))
+	require.NoError(t, run(context.Background(), f, selfID, "", ""))
 	assert.Empty(t, f.calls)
 }
 
@@ -502,7 +531,7 @@ func TestRunRejoin(t *testing.T) {
 	fastTimings(t)
 	f := newFake()
 	f.images["amir20/dozzle:latest"] = image.InspectResponse{ID: oldImgID}
-	require.NoError(t, run(context.Background(), f, selfID, "container:sidecar-new"))
+	require.NoError(t, run(context.Background(), f, selfID, "", "container:sidecar-new"))
 	assert.Contains(t, f.calls, "create dozzle")
 	assert.Equal(t, dcontainer.NetworkMode("container:sidecar-new"), f.created[0].HostConfig.NetworkMode)
 }
@@ -519,7 +548,7 @@ func TestRunRejoinKeepsPreviousImage(t *testing.T) {
 	f.images[v0] = image.InspectResponse{ID: v0}
 	f.images["amir20/dozzle:latest"] = image.InspectResponse{ID: oldImgID}
 
-	require.NoError(t, run(context.Background(), f, selfID, "container:sidecar-new"))
+	require.NoError(t, run(context.Background(), f, selfID, "", "container:sidecar-new"))
 	assert.Equal(t, v0, f.created[0].Config.Labels[container.PreviousImageLabel])
 	assert.Empty(t, f.removedImages)
 }

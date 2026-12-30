@@ -469,7 +469,8 @@ var (
 	// fine. The UI never offers either, so the text is not translated.
 	ErrSwarmTask = errors.New("swarm manages this container, restart the service instead")
 	// ErrTagUnsupported is returned where a container cannot be moved to another
-	// tag: a swarm task, Dozzle itself, or one created from an image id.
+	// tag: one created from an image id, or a Dozzle that can't tell which container is
+	// its own.
 	ErrTagUnsupported = errors.New("updating to a tag is not supported")
 	// ErrRollbackUnsupported is returned where a rollback cannot run: a swarm
 	// service, Kubernetes, Dozzle's own container.
