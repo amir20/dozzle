@@ -88,6 +88,10 @@ var errorLineCorpus = []string{
 	" {\"level\":50,\"msg\":\"leading space pino\"}",
 	`{"t":{"$date":"2026-12-23T04:10:00.561+00:00"},"s":"E",  "c":"STORAGE",  "id":22435,   "ctx":"thread1","msg":"WiredTiger message"}`,
 	`{"t":{"$date":"2026-12-23T04:10:00.561+00:00"},"s":"F",  "c":"CONTROL",  "id":20573,   "ctx":"initandlisten","msg":"Wrong mongod version"}`,
+	`{"s": "E", "c": "STORAGE", "ctx": "thread1", "msg": "WiredTiger message"}`,
+	`{"s" : "F", "c": "CONTROL", "ctx": "initandlisten", "msg": "Wrong mongod version"}`,
+	`{"s": "I", "c": "NETWORK", "ctx": "listener", "msg": "Connection accepted"}`,
+	`{"s": "E", "msg": "not a MongoDB log"}`,
 	`{"text":"x\n","record":{"exception":null,"level":{"icon":"☠️","name":"CRITICAL","no":50},"message":"x"}}`,
 	"nginx: [emerg] host not found in upstream \"app\"",
 	"2026/12/23 06:00:00 [alert] 1#1: worker process 7 exited on signal 11",
@@ -154,6 +158,7 @@ func TestMayBeErrorRejectsPlainLines(t *testing.T) {
 		"INFO request handled path=/v1/orders/1 status=200",
 		`{"level":30,"msg":"ok"}`,
 		`{"level" : 30,"msg":"ok"}`,
+		`{"s": "I", "c": "NETWORK", "ctx": "listener"}`,
 	} {
 		assert.False(t, mayBeError(ts+message), message)
 	}

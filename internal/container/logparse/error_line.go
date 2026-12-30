@@ -123,9 +123,11 @@ func mayBeError(line string) bool {
 	// to open the line: parsePrefixedJSON also reads one after a text prefix,
 	// and a plain object may carry leading whitespace.
 	if sawBrace {
+		// Re-encoding a MongoDB log can add spaces around the colon.
+		// Check the key and code separately and let mongoLevel verify the fields.
 		return hasNumericErrorLevel(message) || strings.Contains(message, `"severityNumber"`) ||
 			strings.Contains(message, `"short_message"`) ||
-			strings.Contains(message, `"s":"E"`) || strings.Contains(message, `"s":"F"`)
+			strings.Contains(message, `"s"`) && (strings.Contains(message, `"E"`) || strings.Contains(message, `"F"`))
 	}
 	return false
 }
