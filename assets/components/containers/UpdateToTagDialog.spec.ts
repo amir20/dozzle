@@ -55,7 +55,8 @@ async function openDialog(response: Partial<Response>) {
   };
 }
 
-const tags = ["1.28", "1.28-alpine", "1.29-alpine", "1.30-alpine", "latest"];
+// As the API ranks them.
+const tags = ["1.30-alpine", "1.29-alpine", "1.28-alpine", "latest", "1.28"];
 
 describe("<UpdateToTagDialog />", () => {
   test("offers every tag until something is typed, then narrows", async () => {

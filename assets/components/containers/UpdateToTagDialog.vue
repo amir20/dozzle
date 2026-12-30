@@ -120,7 +120,7 @@ async function loadTags(container: Container) {
   }
   // Opened for another container meanwhile.
   if (target.value !== container) return;
-  tags.value = rankTags(found.tags, current.value.tag);
+  tags.value = found.tags;
   complete.value = found.complete;
   loading.value = false;
 }

@@ -1213,7 +1213,6 @@ declare module 'vue' {
     readonly publishViewContext: UnwrapRef<typeof import('./composable/logs/viewContext')['publishViewContext']>
     readonly publishVisibleLogs: UnwrapRef<typeof import('./composable/logs/viewContext')['publishVisibleLogs']>
     readonly rangeAround: UnwrapRef<typeof import('./composable/logs/timeRange')['rangeAround']>
-    readonly rankTags: UnwrapRef<typeof import('./utils/index')['rankTags']>
     readonly reachedStartIn: UnwrapRef<typeof import('./composable/logs/logLoader')['reachedStartIn']>
     readonly reactify: UnwrapRef<typeof import('@vueuse/core')['reactify']>
     readonly reactifyObject: UnwrapRef<typeof import('@vueuse/core')['reactifyObject']>

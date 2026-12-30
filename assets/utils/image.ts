@@ -12,22 +12,6 @@ export function splitImageTag(image: string): { name: string; tag: string } {
   return { name: ref.slice(0, colon), tag: ref.slice(colon + 1) };
 }
 
-const byVersion = new Intl.Collator("en", { numeric: true });
-// "1.28-alpine" and "1.31.2-alpine" have one shape, "1.31" another.
-const tagShape = (tag: string) => tag.replace(/\d+(\.\d+)*/g, "0");
-
-/**
- * Tags to offer someone on `current`, newest version first. The ones written like
- * it lead, so 1.28-alpine is offered 1.31-alpine before the rest; from a tag with
- * no version, such as latest, plain versions lead.
- */
-export function rankTags(tags: string[], current: string): string[] {
-  const shape = tagShape(current);
-  const leads = (tag: string) => (/\d/.test(current) ? tagShape(tag) === shape : /^v?\d+(\.\d+)*$/.test(tag));
-  const sorted = tags.toSorted((a, b) => byVersion.compare(b, a));
-  return [...sorted.filter(leads), ...sorted.filter((tag) => !leads(tag))];
-}
-
 /** The tags containing what was typed, those starting with it first. */
 export function searchTags(ranked: string[], query: string): string[] {
   const q = query.toLowerCase();
