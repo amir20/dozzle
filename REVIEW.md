@@ -25,6 +25,10 @@ Each of these shipped at least once and was fixed later. Treat any of them as **
   needs a limit: a log line with no newline (a TTY progress bar) grew memory with the
   size of the log, and MCP log tools read a whole time range. Reading must also stop
   once the client is gone.
+- **A regular expression on every log line.** `internal/container/logparse` reads each
+  line once, by hand. A new log format is a rule in that scan or a `cutShape` header,
+  not another regex run before it: six of those made lines with a timestamp 3x slower to
+  read (#6021). See the README there. Regexes elsewhere are fine.
 - **Shared work on one caller's context, or a cached failure.** A lookup shared across
   callers ran on the first caller's ctx, and its timeout was cached for 5 minutes for
   every container on that digest. Shared work runs detached with its own timeout, and
