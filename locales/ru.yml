@@ -118,7 +118,6 @@ label:
   updates-waiting: "Ожидающие обновления"
   memory-day: "Память, 24 ч"
   app-updated: "Приложение обновлено"
-  found-in-logs: "Найдено в логах"
   all-good: "Всё в порядке"
   logs-clear: "В логах нет ничего, что требует внимания."
   image: "Образ"

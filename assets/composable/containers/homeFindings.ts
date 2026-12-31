@@ -12,6 +12,9 @@ export type HomeAttention =
   | (Attention & { findings?: CloudFinding[] })
   | { kind: "finding"; key: string; app: App; lead: Container; findings: CloudFinding[] };
 
+const SEVERITY = ["high", "medium", "low"];
+const bySeverity = (a: CloudFinding, b: CloudFinding) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity);
+
 /** What Cloud found, put under the broken app it is about, or in one row for each app that is running. */
 export function withFindings(broken: Attention[], apps: App[], findings: CloudFinding[]): HomeAttention[] {
   const left = new Set(findings);
@@ -20,18 +23,19 @@ export function withFindings(broken: Attention[], apps: App[], findings: CloudFi
       f.containers.some((x) => copies.some((c) => c.host === x.host && c.id === x.id)),
     );
     its.forEach((f) => left.delete(f));
-    return its;
+    return its.sort(bySeverity);
   };
   const rows: HomeAttention[] = broken.map((item) =>
     item.kind === "app" ? { ...item, findings: take(item.app) } : item,
   );
+  const running: Extract<HomeAttention, { kind: "finding" }>[] = [];
   for (const app of apps) {
     const its = take(app);
     if (!its.length) continue;
     const lead = app.copies.find((c) => its[0].containers.some((x) => c.host === x.host && c.id === x.id))!;
-    rows.push({ kind: "finding", key: `finding/${app.key}`, app, lead, findings: its });
+    running.push({ kind: "finding", key: `finding/${app.key}`, app, lead, findings: its });
   }
-  return rows;
+  return [...rows, ...running.sort((a, b) => bySeverity(a.findings[0], b.findings[0]))];
 }
 
 // A review runs once a day, or once a week. One older than that says nothing about now.

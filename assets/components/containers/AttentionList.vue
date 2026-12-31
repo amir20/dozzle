@@ -2,16 +2,23 @@
   <ul class="rounded-box border-base-content/10 bg-base-100 divide-base-content/10 divide-y overflow-hidden border">
     <li v-for="item in shown" :key="item.key" data-testid="attention">
       <component
-        :is="item.kind === 'disk' ? 'div' : RouterLink"
-        v-bind="item.kind === 'disk' ? {} : { to: appHref(item.app.path), class: 'hover:bg-base-200/60' }"
-        class="flex min-h-11 items-center gap-3 px-4 py-2.5 transition-colors"
+        :is="item.kind === 'disk' ? 'div' : item.kind === 'finding' ? 'button' : RouterLink"
+        v-bind="linkOf(item)"
+        class="flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-start transition-colors"
       >
-        <mdi:alert-circle-outline class="size-4 shrink-0" :class="colorOf(item)" />
-        <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
-          <span class="max-w-full truncate font-medium">{{
-            item.kind === "disk" ? item.host.name : appLabel(item.app)
-          }}</span>
-          <span class="text-base-content/70 text-sm">{{ textOf(item) }}</span>
+        <component
+          :is="item.kind === 'finding' ? CloudIcon : AlertIcon"
+          class="size-5 shrink-0"
+          :class="colorOf(item)"
+        />
+        <span class="min-w-0 flex-1 md:flex md:items-baseline md:gap-3">
+          <span class="block max-w-full truncate font-medium md:shrink-0">{{ nameOf(item) }}</span>
+          <span class="text-base-content/60 flex min-w-0 gap-2 text-sm">
+            <span class="truncate" :title="textOf(item)">{{ textOf(item) }}</span>
+            <span v-if="item.kind === 'finding' && item.findings.length > 1" class="shrink-0 tabular-nums"
+              >+{{ item.findings.length - 1 }}</span
+            >
+          </span>
         </span>
         <span v-if="item.kind !== 'disk'" class="text-base-content/50 flex shrink-0 items-baseline gap-3 text-xs">
           <span v-if="multiHost && item.lead.hostLabel" class="max-md:hidden">{{ item.lead.hostLabel }}</span>
@@ -24,22 +31,22 @@
         </span>
       </component>
       <button
-        v-for="finding in item.kind === 'disk' ? [] : item.findings"
-        :key="finding.id"
+        v-if="item.kind === 'app' && item.findings?.length"
         type="button"
-        class="hover:bg-base-200/60 -mt-2 flex w-full items-start gap-2 ps-11 pe-4 pt-1 pb-3 text-start text-sm transition-colors"
+        class="hover:bg-base-200/60 text-base-content/60 -mt-2 flex w-full items-center gap-2 ps-12 pe-4 pt-1 pb-3 text-start text-sm transition-colors"
         data-testid="finding"
-        @click="showFinding(finding)"
+        @click="showFinding(item.findings[0])"
       >
-        <mdi:cloud-outline class="text-info mt-0.5 size-4 shrink-0" />
-        <span class="wrap-anywhere" :class="{ 'text-base-content/60': finding.locked }">{{
-          finding.locked ? $t("cloud-findings.locked") : finding.headline
+        <mdi:cloud-outline class="text-info size-4 shrink-0" />
+        <span class="truncate" :title="headlineOf(item.findings[0], item.app)">{{
+          headlineOf(item.findings[0], item.app)
         }}</span>
+        <span v-if="item.findings.length > 1" class="shrink-0 tabular-nums">+{{ item.findings.length - 1 }}</span>
       </button>
       <!-- One offer on the page, and only until it is hidden. Without a crash to ask about it shows nothing. -->
       <div
         v-if="askAbout && item.key === askAbout.key"
-        class="-mt-1 hidden items-center justify-between ps-11 pe-2 pb-1 has-data-[testid=ask-crash]:flex"
+        class="-mt-1 hidden items-center justify-between ps-12 pe-2 pb-1 has-data-[testid=ask-crash]:flex"
       >
         <AskWhyCrashed :container="askAbout.lead" />
         <button
@@ -65,10 +72,12 @@
 <script lang="ts" setup>
 import { RouterLink } from "vue-router";
 import { lastTransition } from "@/models/Container";
-import { appHref } from "@/models/appKey";
+import { appHref, type App } from "@/models/appKey";
 import { appLabel, troubleText } from "@/models/appStatus";
-import { openFinding, type CloudFinding, type FindingSeverity } from "@/composable/cloud/cloudFindings";
+import { openFinding, type CloudFinding } from "@/composable/cloud/cloudFindings";
 import type { HomeAttention } from "@/composable/containers/homeFindings";
+import AlertIcon from "~icons/mdi/alert-circle-outline";
+import CloudIcon from "~icons/mdi/cloud-outline";
 
 const { items } = defineProps<{ items: HomeAttention[] }>();
 
@@ -76,7 +85,7 @@ const { t } = useI18n();
 const { hosts } = useHosts();
 const multiHost = computed(() => Object.keys(hosts.value).length > 1);
 
-const FIRST = 5;
+const FIRST = 3;
 const all = ref(false);
 const shown = computed(() => (all.value ? items : items.slice(0, FIRST)));
 
@@ -100,14 +109,33 @@ function showFinding({ id }: CloudFinding) {
 
 function colorOf(item: HomeAttention) {
   if (item.kind === "finding") {
-    const has = (severity: FindingSeverity) => item.findings.some((f) => f.severity === severity);
-    return has("high") ? "text-red" : has("medium") ? "text-orange" : "text-base-content/50";
+    const { severity } = item.findings[0];
+    return severity === "high" ? "text-red" : severity === "medium" ? "text-orange" : "text-base-content/50";
   }
   return item.kind === "app" && item.trouble === "restarting" ? "text-orange" : "text-red";
 }
 
+const nameOf = (item: HomeAttention) => (item.kind === "disk" ? item.host.name : appLabel(item.app));
+
+function linkOf(item: HomeAttention) {
+  if (item.kind === "disk") return {};
+  const hover = "hover:bg-base-200/60";
+  return item.kind === "app"
+    ? { to: appHref(item.app.path), class: hover }
+    : { type: "button", class: hover, "data-testid": "finding", onClick: () => showFinding(item.findings[0]) };
+}
+
+// Many headlines start with the name, which the row already shows.
+function headlineOf({ locked, headline }: CloudFinding, app: App) {
+  if (locked) return t("cloud-findings.locked");
+  const name = [appLabel(app), ...app.copies.map((c) => c.name)].find((n) => headline.startsWith(`${n} `));
+  if (!name) return headline;
+  const rest = headline.slice(name.length + 1);
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
 function textOf(item: HomeAttention) {
-  if (item.kind === "finding") return t("label.found-in-logs");
+  if (item.kind === "finding") return headlineOf(item.findings[0], item.app);
   if (item.kind === "app") return troubleText(t, item, item.app);
   const text = t("app-trouble.disk", { percent: item.percent });
   return item.drive ? `${text} · ${item.drive}` : text;

@@ -33,12 +33,12 @@
            disagrees with the server: a matching one said nothing and read like a
            second runtime version. -->
       <div class="text-base-content/50 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums">
-        <template v-if="host.available">
+        <template v-if="host.available && !isMobile">
           <span>{{ $t("label.container", hostContainers.length) }}</span>
           <span class="text-base-content/25">·</span>
           <span>{{ runtimeVersion }}</span>
         </template>
-        <span v-else>{{ $t("label.host-unreachable") }}</span>
+        <span v-else-if="!host.available">{{ $t("label.host-unreachable") }}</span>
         <span
           v-if="agentOutdated"
           class="status-pill status-pill-warning ms-1"
@@ -59,7 +59,7 @@
            what Docker runs and the meters below sum the containers, so without a
            boundary "Load" and "Disk" read as more container numbers. Inside,
            labels stay muted, values carry the weight, and each hides when it is
-           not known. A phone has no room beside the name; see the footer below. -->
+           not known. A phone shows only what can be freed. -->
       <div
         v-if="host.available && hasHostMetrics && !isMobile"
         class="border-base-content/10 text-base-content/50 ms-auto flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-2 py-0.5 text-xs tabular-nums"
@@ -78,6 +78,12 @@
         </span>
         <HostDisks v-if="drives.length" :drives="drives" />
         <HostReclaimable v-if="host.reclaimable" :host="host" :disk-percent="diskPercent" />
+      </div>
+      <div
+        v-else-if="isMobile && host.available && host.reclaimable"
+        class="text-base-content/50 ms-auto text-xs tabular-nums"
+      >
+        <HostReclaimable :host="host" :disk-percent="diskPercent" />
       </div>
     </div>
 
@@ -158,29 +164,6 @@
         bar-class="text-secondary"
         :formatValue="(value) => formatBytes(value, { decimals: 1 })"
       />
-    </div>
-
-    <!-- On a phone, disk is a cell in the strip above and uptime and load trail
-         it as a footer. Under the name they read as facts about Docker; sitting
-         under the host's disk, they read as the machine's. -->
-    <div
-      v-if="isMobile && host.available && (uptimeLabel || host.metricsAvailable || host.reclaimable)"
-      class="text-base-content/50 -mt-1 flex flex-wrap items-center justify-end gap-x-2.5 gap-y-1 px-1 text-xs tabular-nums"
-    >
-      <!-- No separators and no pulse: on a phone they cost the width that keeps
-           this on one line. -->
-      <span v-if="uptimeLabel">
-        {{ $t("label.uptime") }}
-        <span class="text-base-content/80 font-mono [word-spacing:-0.4ch]">{{ uptimeLabel }}</span>
-      </span>
-      <span v-if="host.metricsAvailable" :title="loadTitle">
-        {{ $t("label.load") }} <span class="font-mono" :class="loadClass">{{ loadLabel }}</span>
-      </span>
-      <!-- Wrapped: Popover renders its panel as a second root, which would
-           otherwise take a flex gap of its own. -->
-      <span v-if="host.reclaimable">
-        <HostReclaimable :host="host" :disk-percent="diskPercent" />
-      </span>
     </div>
   </div>
 </template>

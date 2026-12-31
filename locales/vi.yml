@@ -118,7 +118,6 @@ label:
   updates-waiting: "Bản cập nhật đang chờ"
   memory-day: "Bộ nhớ, 24 giờ"
   app-updated: "Ứng dụng đã cập nhật"
-  found-in-logs: "Tìm thấy trong nhật ký"
   all-good: "Mọi thứ đều ổn"
   logs-clear: "Không có gì trong nhật ký cần chú ý."
   image: "Image"

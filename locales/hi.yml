@@ -118,7 +118,6 @@ label:
   updates-waiting: "लंबित अपडेट"
   memory-day: "मेमोरी, 24 घंटे"
   app-updated: "ऐप अपडेट हुआ"
-  found-in-logs: "लॉग में मिला"
   all-good: "सब ठीक है"
   logs-clear: "लॉग में ध्यान देने लायक कुछ नहीं है।"
   image: "इमेज"

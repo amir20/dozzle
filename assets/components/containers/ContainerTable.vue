@@ -39,6 +39,9 @@
         />
       </div>
       <div class="text-base-content/50 flex flex-1 items-center justify-end gap-2 text-xs">
+        <span v-if="isMobile && days.size" class="me-auto flex items-center gap-1.5 max-sm:hidden">
+          <mdi:cloud-outline class="text-info size-4" />{{ $t("label.memory-day") }}
+        </span>
         <div class="flex items-center gap-1 md:hidden">
           {{ $t("label.sort-by") }}
           <DropdownMenu class="btn-xs" plain v-model="mobileSortField" :options="sortOptions" />
@@ -166,12 +169,17 @@
                     <ContainerUpdateDot v-if="showUpdates" :container="app.copies.find(hasUpdate) ?? lead" />
                     <ContainerLink class="relative" :container="lead" />
                     <ContainerLinkHint v-if="!isMobile" :container="lead" />
-                    <RelativeTime
-                      v-if="isMobile"
-                      :date="lead.created"
-                      narrow
-                      class="text-base-content/50 shrink-0 text-xs"
-                    />
+                    <!-- A phone gets the shape of the day where there is room for it, and the two numbers. -->
+                    <template v-if="isMobile && statsOf(app).state === 'running'">
+                      <MemoryDayLine
+                        v-if="days.has(app.key)"
+                        class="max-w-28 max-sm:hidden"
+                        :day="days.get(app.key)!"
+                        plain
+                      />
+                      <ContainerStatCell :container="statsOf(app)" type="cpu" :host="hosts[lead.host]" />
+                      <ContainerStatCell :container="statsOf(app)" type="mem" :host="hosts[lead.host]" />
+                    </template>
                   </div>
                   <!-- The image rides on the muted line under the name rather than in a
                        column of its own: the table has no width to spare. Phones leave
@@ -211,22 +219,6 @@
                         >({{ lead.imageVersion }})</span
                       ></span
                     >
-                  </div>
-                  <!-- The host card's meter strip at row size: two halves spanning the
-                       row, so the bars are long enough to read at a glance. -->
-                  <div
-                    v-if="isMobile && statsOf(app).state === 'running'"
-                    class="bg-base-content/5.5 divide-base-content/10 mt-1.5 grid grid-cols-2 divide-x rounded-lg"
-                  >
-                    <ContainerStatCell :container="statsOf(app)" type="cpu" :host="hosts[lead.host]" :mode="statMode" />
-                    <ContainerStatCell :container="statsOf(app)" type="mem" :host="hosts[lead.host]" :mode="statMode" />
-                  </div>
-                  <div v-if="isMobile && days.has(app.key)" class="mt-1.5 flex items-center gap-2 px-2.5">
-                    <mdi:cloud-outline class="text-base-content/40 size-3.5 shrink-0" />
-                    <MemoryDayLine :day="days.get(app.key)!" />
-                    <span class="text-base-content/50 min-w-11 text-end text-xs">{{
-                      $t("cloud-rail.window-24h")
-                    }}</span>
                   </div>
                 </div>
               </div>
@@ -282,7 +274,7 @@
       </table>
     </div>
     <div
-      v-if="updatedToday && (isMobile || isVisible('memday'))"
+      v-if="updatedToday && isVisible('memday')"
       class="border-base-content/10 text-base-content/50 flex items-center gap-2 border-t px-4 py-2 text-xs"
       data-testid="updated-legend"
     >

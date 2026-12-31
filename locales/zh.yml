@@ -118,7 +118,6 @@ label:
   updates-waiting: "待更新"
   memory-day: "内存，24 小时"
   app-updated: "应用已更新"
-  found-in-logs: "在日志中发现"
   all-good: "一切正常"
   logs-clear: "日志中没有需要关注的内容。"
   image: "镜像"

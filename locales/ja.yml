@@ -118,7 +118,6 @@ label:
   updates-waiting: "保留中の更新"
   memory-day: "メモリ (24時間)"
   app-updated: "アプリを更新"
-  found-in-logs: "ログで検出"
   all-good: "すべて正常"
   logs-clear: "ログに確認が必要なものはありません。"
   image: "イメージ"

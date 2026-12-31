@@ -118,7 +118,6 @@ label:
   updates-waiting: "Bekleyen güncellemeler"
   memory-day: "Bellek, 24 sa"
   app-updated: "Uygulama güncellendi"
-  found-in-logs: "Günlüklerde bulundu"
   all-good: "Her şey yolunda"
   logs-clear: "Günlüklerde ilgilenilmesi gereken bir şey yok."
   image: "İmaj"

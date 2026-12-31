@@ -64,9 +64,9 @@ describe("<AttentionList />", () => {
     expect(render(1).find("[data-testid=ask-crash]").exists()).toBe(false);
   });
 
-  test("shows the first five until asked for all", async () => {
+  test("shows the first three until asked for all", async () => {
     const wrapper = render(7);
-    expect(wrapper.findAll("[data-testid=attention]")).toHaveLength(5);
+    expect(wrapper.findAll("[data-testid=attention]")).toHaveLength(3);
     await wrapper.findAll("button").at(-1)!.trigger("click");
     expect(wrapper.findAll("[data-testid=attention]")).toHaveLength(7);
   });
@@ -79,5 +79,19 @@ describe("<AttentionList />", () => {
     await button.trigger("click");
     expect(openFinding.value).toBe("f1");
     expect(openRail).toHaveBeenCalledWith("findings");
+  });
+
+  test("says once which app a finding is about, and how many more it has", async () => {
+    const { app, lead } = broken(1)[0] as Extract<HomeAttention, { kind: "app" }>;
+    const findings = [
+      { id: "f1", severity: "high", lastSeenAt: 1e18, headline: `${lead.name} uses high memory` },
+      { id: "f2", severity: "low", lastSeenAt: 1e18, headline: "Slow queries" },
+    ] as CloudFinding[];
+    const row = render(0, [{ kind: "finding", key: "k", app, lead, findings }]).get("[data-testid=finding]");
+    expect(row.text()).toContain("Uses high memory");
+    expect(row.text()).toContain("+1");
+    expect(row.text().split(lead.name)).toHaveLength(2);
+    await row.trigger("click");
+    expect(openFinding.value).toBe("f1");
   });
 });

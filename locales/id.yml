@@ -119,7 +119,6 @@ label:
   updates-waiting: "Pembaruan tertunda"
   memory-day: "Memori, 24 jam"
   app-updated: "Aplikasi diperbarui"
-  found-in-logs: "Ditemukan di log"
   all-good: "Semua baik"
   logs-clear: "Tidak ada yang perlu diperhatikan di log."
   image: "Image"

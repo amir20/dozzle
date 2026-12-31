@@ -13,7 +13,7 @@
     <rect width="100" height="24" fill="transparent" />
     <path :d="path" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" />
     <line
-      v-for="at in day.updates"
+      v-for="at in plain ? [] : day.updates"
       :key="at"
       :x1="at * 100"
       :x2="at * 100"
@@ -31,7 +31,8 @@
 <script lang="ts" setup>
 import type { MemoryDay } from "@/composable/containers/memoryDay";
 
-const { day } = defineProps<{ day: MemoryDay }>();
+// `plain` leaves out the marks for updates.
+const { day, plain = false } = defineProps<{ day: MemoryDay; plain?: boolean }>();
 const { t } = useI18n();
 
 const range = computed(() => {

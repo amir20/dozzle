@@ -118,7 +118,6 @@ label:
   updates-waiting: "Actualizaciones pendientes"
   memory-day: "Memoria, 24 h"
   app-updated: "App actualizada"
-  found-in-logs: "Encontrado en los registros"
   all-good: "Todo bien"
   logs-clear: "Nada en los registros requiere atención."
   image: "Imagen"

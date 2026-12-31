@@ -118,7 +118,6 @@ label:
   updates-waiting: "Väntande uppdateringar"
   memory-day: "Minne, 24 h"
   app-updated: "Appen uppdaterad"
-  found-in-logs: "Hittat i loggarna"
   all-good: "Allt är bra"
   logs-clear: "Inget i loggarna behöver åtgärdas."
   image: "Avbildning"
