@@ -146,6 +146,11 @@ describe("ContainerTitle menu", () => {
     expect(rows(wrapper)).toEqual([]);
     await wrapper.setProps({ container: store.containers[1] });
     await vi.waitFor(() => expect(rows(wrapper)).toEqual(expect.arrayContaining(["/container/p1", "/container/p2"])));
+
+    // The log wants the same records: one answer serves both.
+    const asked = vi.mocked(fetch).mock.calls.length;
+    await store.askRemoved("shop_api.1");
+    expect(fetch).toHaveBeenCalledTimes(asked);
   });
 
   test("a pinned container next to an open app is not the app", async () => {

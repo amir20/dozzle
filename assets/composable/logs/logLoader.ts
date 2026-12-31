@@ -205,9 +205,9 @@ export function useLogLoader(
     try {
       started();
       const { lines, more } = await next();
+      const older = await withAlerts(lines.filter(notOnScreen(messages.value)), () => messages.value[0] === loader);
       const current = messages.value;
       if (current[0] !== loader) return false;
-      const older = lines.filter(notOnScreen(current));
       if (older.length > 0) messages.value = [loader, ...mergeByTime(current.slice(1), older)];
       return older.length > 0 || (more && "start");
     } catch (err) {

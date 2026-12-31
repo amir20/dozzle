@@ -2,7 +2,7 @@ import type { App } from "@/models/appKey";
 import type { RemovedContainer } from "@/types/generated/container";
 import type { LogEntry, LogMessage } from "@/models/LogEntry";
 import { baseContainerName } from "@/composable/containers/baseContainerName";
-import { fetchRemoved, mergeRemoved } from "@/composable/containers/removedHistory";
+import { mergeRemoved } from "@/composable/containers/removedHistory";
 import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
 import { fetchStoredLines, storedLine } from "@/composable/cloud/removedContainerLogs";
 
@@ -12,9 +12,6 @@ export function endedAt(r: RemovedContainer): number | undefined {
   const finished = new Date(r.finishedAt);
   return (finished.getFullYear() > 1 ? finished : new Date(r.removedAt)).getTime();
 }
-
-// The server gives 50 a page. shortcut: stops at 500 updates of one app, raise it if anyone scrolls that far.
-const MAX_PAGES = 10;
 
 /**
  * The removed containers that ran the app before, newest first: the ones this Dozzle saw
@@ -37,16 +34,7 @@ export function usePastContainers(app: Ref<Pick<App, "key" | "all">>) {
 
   async function load() {
     if (!available.value) return;
-    await Promise.all(
-      [...names.value].map(async (name) => {
-        let before: number | undefined;
-        for (let page = 0; page < MAX_PAGES; page++) {
-          const got = await fetchRemoved({ name, before });
-          store.rememberRemoved(got.containers);
-          if (!(before = got.nextBefore)) return;
-        }
-      }),
-    );
+    await Promise.all([...names.value].map(store.askRemoved));
   }
 
   return { past, load };
