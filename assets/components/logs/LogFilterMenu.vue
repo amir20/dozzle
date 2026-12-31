@@ -2,7 +2,7 @@
   <Popover hover sheet placement="bottom-end" panel-class="log-menu-panel">
     <template #trigger>
       <!-- Glyphs rather than words, so the chip stays short however much is filtered:
-           the time label, a dot per stream shown, and a funnel once levels are narrowed.
+           the time label, and a funnel that carries a dot once a stream or level is hidden.
            The tooltip spells all of it out. -->
       <button
         type="button"
@@ -23,15 +23,10 @@
             <mdi:clock-outline v-else class="size-3.5 shrink-0 opacity-60" />
             <span class="text-xs whitespace-nowrap">{{ label }}</span>
           </span>
-          <span class="bg-base-content/15 h-3.5 w-px"></span>
         </template>
-        <span class="flex items-center gap-0.5">
-          <carbon:circle-solid class="text-red size-2" v-if="streamConfig.stderr" />
-          <carbon:circle-solid class="text-blue size-2" v-if="streamConfig.stdout" />
-        </span>
-        <span v-if="levelsFiltered" class="relative flex">
-          <mdi:filter-outline class="size-3.5 opacity-70" />
-          <span class="bg-primary absolute -end-0.5 -top-0.5 size-1.5 rounded-full"></span>
+        <span class="relative flex">
+          <mdi:filter-outline class="size-3.5" :class="narrowed ? 'opacity-70' : 'opacity-40'" />
+          <span v-if="narrowed" class="bg-primary absolute -end-0.5 -top-0.5 size-1.5 rounded-full"></span>
         </span>
       </button>
     </template>
@@ -71,6 +66,7 @@ const { label, following } = useTimeRangeMenu(
 const { streamConfig } = useLoggingContext();
 const { streamSummary, levelSummary, levelsFiltered } = useLogFilterSummary();
 const { t } = useI18n();
+const narrowed = computed(() => levelsFiltered.value || !streamConfig.value.stdout || !streamConfig.value.stderr);
 
 const summary = computed(() =>
   [

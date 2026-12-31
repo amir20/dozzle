@@ -55,6 +55,25 @@ function runsOf(app: App, past: RemovedContainer[]) {
   return runs;
 }
 
+// How far apart the old one's end and the new one's creation can be in one update.
+const UPDATE_MS = 5 * 60_000;
+
+/** When a new container took over from one the app has replaced, once an update however many copies it has. */
+export function replacedAt(app: App, past: RemovedContainer[] = []): { at: number; from: string; to: string }[] {
+  const gone = [...runsOf(app, past).values()].filter((r) => r.replaced && r.end !== undefined);
+  const marks: { at: number; from: string; to: string }[] = [];
+  for (const c of app.all.toSorted((a, b) => a.created.getTime() - b.created.getTime())) {
+    const at = c.created.getTime();
+    const before = gone.find((r) => r.id !== c.id && Math.abs(r.end! - at) < UPDATE_MS);
+    if (!before || at - (marks.at(-1)?.at ?? -Infinity) < UPDATE_MS) continue;
+    marks.push({ at, ...labelsOf(before.image, c.image) });
+  }
+  return marks;
+}
+
+const labelsOf = (from: string, to: string) =>
+  updateLabels({ fromRef: from, fromDigest: digest(from), imageRef: to, toDigest: digest(to) });
+
 /**
  * Adds a row where the log goes from a container the app has replaced to a newer one,
  * once an update however many copies it replaced. An update marker already says it. Built
@@ -94,12 +113,7 @@ export function markReplaced(
     if (!before || (marked && before.start < marked.start)) return [entry];
     marked = run;
     if (updated.has(run.id)) return [entry];
-    const { from, to } = updateLabels({
-      fromRef: before.image,
-      fromDigest: digest(before.image),
-      imageRef: run.image,
-      toDigest: digest(run.image),
-    });
+    const { from, to } = labelsOf(before.image, run.image);
     return [new ReplacedLogEntry(entry, from, to, before), entry];
   });
 }

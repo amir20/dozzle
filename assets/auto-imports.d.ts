@@ -357,6 +357,7 @@ declare global {
   const refThrottled: typeof import('@vueuse/core').refThrottled
   const refWithControl: typeof import('@vueuse/core').refWithControl
   const relativeTimeTick: typeof import('./composable/ui/timeTicker').relativeTimeTick
+  const replacedAt: typeof import('./composable/logs/replacedContainers').replacedAt
   const repositionMarkers: typeof import('./composable/logs/updateMarkers').repositionMarkers
   const resetSeenFindings: typeof import('./composable/cloud/cloudFindings').resetSeenFindings
   const resolveComponent: typeof import('vue').resolveComponent
@@ -408,6 +409,7 @@ declare global {
   const showAllContainers: typeof import('./stores/settings').showAllContainers
   const showAppIcons: typeof import('./stores/settings').showAppIcons
   const showImageUpdateAlert: typeof import('./stores/settings').showImageUpdateAlert
+  const showLogVolume: typeof import('./stores/settings').showLogVolume
   const showStd: typeof import('./stores/settings').showStd
   const showTimestamp: typeof import('./stores/settings').showTimestamp
   const similarSearch: typeof import('./composable/logs/similarSearch').similarSearch
@@ -735,6 +737,7 @@ declare global {
   const useWindowSize: typeof import('@vueuse/core').useWindowSize
   const visibleKeysForContainer: typeof import('./composable/app/storage').visibleKeysForContainer
   const volumeColumns: typeof import('./composable/cloud/searchVolume').volumeColumns
+  const volumeWindow: typeof import('./composable/logs/volumeWindow').volumeWindow
   const waitDays: typeof import('./composable/containers/updatePolicy').waitDays
   const watch: typeof import('vue').watch
   const watchArray: typeof import('@vueuse/core').watchArray
@@ -1252,6 +1255,7 @@ declare module 'vue' {
     readonly refThrottled: UnwrapRef<typeof import('@vueuse/core')['refThrottled']>
     readonly refWithControl: UnwrapRef<typeof import('@vueuse/core')['refWithControl']>
     readonly relativeTimeTick: UnwrapRef<typeof import('./composable/ui/timeTicker')['relativeTimeTick']>
+    readonly replacedAt: UnwrapRef<typeof import('./composable/logs/replacedContainers')['replacedAt']>
     readonly repositionMarkers: UnwrapRef<typeof import('./composable/logs/updateMarkers')['repositionMarkers']>
     readonly resetSeenFindings: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['resetSeenFindings']>
     readonly resolveComponent: UnwrapRef<typeof import('vue')['resolveComponent']>
@@ -1302,6 +1306,7 @@ declare module 'vue' {
     readonly showAllContainers: UnwrapRef<typeof import('./stores/settings')['showAllContainers']>
     readonly showAppIcons: UnwrapRef<typeof import('./stores/settings')['showAppIcons']>
     readonly showImageUpdateAlert: UnwrapRef<typeof import('./stores/settings')['showImageUpdateAlert']>
+    readonly showLogVolume: UnwrapRef<typeof import('./stores/settings')['showLogVolume']>
     readonly showStd: UnwrapRef<typeof import('./stores/settings')['showStd']>
     readonly showTimestamp: UnwrapRef<typeof import('./stores/settings')['showTimestamp']>
     readonly similarSearch: UnwrapRef<typeof import('./composable/logs/similarSearch')['similarSearch']>
@@ -1623,6 +1628,7 @@ declare module 'vue' {
     readonly useWindowSize: UnwrapRef<typeof import('@vueuse/core')['useWindowSize']>
     readonly visibleKeysForContainer: UnwrapRef<typeof import('./composable/app/storage')['visibleKeysForContainer']>
     readonly volumeColumns: UnwrapRef<typeof import('./composable/cloud/searchVolume')['volumeColumns']>
+    readonly volumeWindow: UnwrapRef<typeof import('./composable/logs/volumeWindow')['volumeWindow']>
     readonly waitDays: UnwrapRef<typeof import('./composable/containers/updatePolicy')['waitDays']>
     readonly watch: UnwrapRef<typeof import('vue')['watch']>
     readonly watchArray: UnwrapRef<typeof import('@vueuse/core')['watchArray']>

@@ -4,19 +4,32 @@
       <!-- One header or the other: going from one copy to two must not touch the log below. -->
       <ContainerLogHeader v-if="only" :container="only" :time-range="timeRange" @clear="viewer?.clear()" />
       <div v-else class="@container mx-2 flex items-center gap-1 md:ms-4 md:gap-2">
-        <octicon:container-24 />
-        <span v-if="hostLabel" class="font-mono text-sm font-thin max-md:hidden">{{ hostLabel }} ›</span>
-        <AppMenu :app>
-          <button type="button" class="btn btn-ghost btn-xs md:btn-sm">
-            <span class="font-mono">{{ app.name }}</span>
-            <span class="badge badge-xs badge-neutral">{{ app.copies.length }}</span>
-            <mdi:chevron-down class="text-base-content/50" />
-          </button>
-        </AppMenu>
+        <!-- The same row ContainerTitle draws for one copy, so the page keeps its shape. -->
+        <div class="breadcrumbs ms-0 min-w-0 overflow-x-visible p-0 font-mono text-sm">
+          <ul class="ps-0">
+            <li v-if="hostLabel" class="font-thin max-md:hidden">{{ hostLabel }}</li>
+            <li class="min-w-0">
+              <div class="min-w-0">
+                <AppMenu :app>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs md:btn-sm flex max-w-full min-w-0 items-center gap-1.5 px-1.5"
+                  >
+                    <octicon:container-24 class="size-4 shrink-0" />
+                    <span class="truncate">{{ app.name }}</span>
+                    <span class="text-base-content/50 text-xs tabular-nums">×{{ app.copies.length }}</span>
+                    <mdi:chevron-down class="text-base-content/50 shrink-0" />
+                  </button>
+                </AppMenu>
+              </div>
+            </li>
+          </ul>
+        </div>
         <MultiContainerStat class="ms-auto" :containers="app.copies" />
         <LogFilterMenu v-if="!isMobile" />
         <MultiContainerActionToolbar :name="app.name" @clear="viewer?.clear()" />
       </div>
+      <LogVolumeStrip v-if="showLogVolume && !isMobile" :app :past :moment="momentOf(timeRange)" />
     </template>
     <template #default>
       <ViewerWithSource
@@ -33,7 +46,8 @@
 <script lang="ts" setup>
 import ViewerWithSource from "@/components/logs/ViewerWithSource.vue";
 import type { ComponentExposed } from "vue-component-type-helpers";
-import type { TimeRange } from "@/composable/logs/timeRange";
+import { momentOf, type TimeRange } from "@/composable/logs/timeRange";
+import { showLogVolume } from "@/stores/settings";
 import type { App } from "@/models/appKey";
 import { usePastContainers } from "@/composable/containers/pastContainers";
 import { markReplaced } from "@/composable/logs/replacedContainers";

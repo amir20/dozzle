@@ -1,87 +1,64 @@
 <template>
-  <!-- One surface, hairline-separated. Three separately tinted cards made the
-       toolbar read as three competing things; here the sparklines are the only
-       color, so the eye lands on the numbers. -->
-  <div class="bg-base-content/[0.055] divide-base-content/10 flex items-stretch divide-x rounded-lg">
-    <IOCard
-      :network-rx="networkRate.rx"
-      :network-tx="networkRate.tx"
-      :disk-read="diskRate.read"
-      :disk-write="diskRate.write"
-    />
-
-    <StatCard
-      label="CPU"
-      class="@4xl:min-w-52"
-      :title="t('tooltip.cpu-usage', { cpu: totalStat.cpu.toFixed(2), cores: roundCPU(limits.cpu) })"
-    >
-      <template #icon><ph:cpu class="size-3.5" /></template>
-      <template v-if="hovered?.chart === 'cpu'" #aside
-        ><span data-testid="stat-hover-time">{{ hoveredAgo }}</span></template
-      >
-      <template #value="{ hoveredValue }">
-        <span class="tabular-nums">
-          <span class="text-[13px] font-semibold"> {{ Math.max(0, hoveredValue ?? totalStat.cpu).toFixed(1) }}% </span>
-          <span class="text-base-content/45 text-[11px] max-md:hidden"> / {{ roundCPU(limits.cpu) }}</span>
+  <!-- Two numbers in the bar; the charts, limits, network and disk behind them open on hover. -->
+  <Popover
+    hover
+    placement="bottom-end"
+    :close-on-select="false"
+    panel-class="rounded-box border-base-content/10 bg-base-200 w-72 border shadow-lg"
+  >
+    <template #trigger>
+      <button type="button" class="btn btn-ghost btn-sm h-7 min-h-7 gap-3 px-2 text-xs font-normal" data-testid="stats">
+        <span v-for="item in summary" :key="item.label" class="flex items-baseline gap-1.5">
+          <span class="text-base-content/50 text-[10px] font-medium tracking-wider">{{ item.label }}</span>
+          <!-- Room for the usual widest value, so the row does not shift every second. -->
+          <span class="min-w-[5ch] font-mono tabular-nums">{{ item.value }}</span>
         </span>
-      </template>
-      <template #chart="{ onHoverValue, onHoverEnd }">
-        <BarChart
-          ref="cpuChart"
-          :chart-data="cpuData"
-          :sampled-from="sampledFrom"
-          bar-class="text-primary"
-          class="h-4 w-full max-md:hidden"
-          @hover-value="
-            (value: number, index: number, bars: number) => (
-              onHoverValue(value),
-              (hovered = { chart: 'cpu', index, bars })
-            )
-          "
-          @hover-end="(onHoverEnd(), (hovered = null))"
-        />
-      </template>
-    </StatCard>
-
-    <StatCard
-      label="MEM"
-      class="@4xl:min-w-52"
-      :title="
-        t('tooltip.memory-usage', { used: formatBytes(totalStat.memoryUsage), total: formatBytes(limits.memory) })
-      "
-    >
-      <template #icon><ph:memory class="size-3.5" /></template>
-      <template v-if="hovered?.chart === 'mem'" #aside
-        ><span data-testid="stat-hover-time">{{ hoveredAgo }}</span></template
-      >
-      <template #value="{ hoveredValue }">
-        <span class="tabular-nums">
-          <span class="text-[13px] font-semibold">{{
-            formatBytes(hoveredValue ?? totalStat.memoryUsage, { short: true, decimals: 1 })
-          }}</span>
-          <span class="text-base-content/45 text-[11px] max-md:hidden">
-            / {{ formatBytes(limits.memory, { short: true, decimals: 1 }) }}</span
+      </button>
+    </template>
+    <template #default="{ open }">
+      <div v-if="open" class="divide-base-content/10 flex flex-col divide-y">
+        <StatCard
+          v-for="chart in charts"
+          :key="chart.id"
+          class="gap-2 px-4 py-3"
+          :label="chart.label"
+          :title="chart.title"
+        >
+          <template v-if="hovered?.chart === chart.id" #aside
+            ><span data-testid="stat-hover-time">{{ hoveredAgo }}</span></template
           >
-        </span>
-      </template>
-      <template #chart="{ onHoverValue, onHoverEnd }">
-        <BarChart
-          ref="memoryChart"
-          :chart-data="memoryData"
-          :sampled-from="sampledFrom"
-          bar-class="text-secondary"
-          class="h-4 w-full max-md:hidden"
-          @hover-value="
-            (value: number, index: number, bars: number) => (
-              onHoverValue(value),
-              (hovered = { chart: 'mem', index, bars })
-            )
-          "
-          @hover-end="(onHoverEnd(), (hovered = null))"
+          <template #value="{ hoveredValue }">
+            <span class="font-mono tabular-nums">
+              <span class="text-[13px] font-semibold">{{ chart.format(hoveredValue ?? chart.value) }}</span>
+              <span class="text-base-content/45 text-[11px]"> / {{ chart.limit }}</span>
+            </span>
+          </template>
+          <template #chart="{ onHoverValue, onHoverEnd }">
+            <BarChart
+              ref="barCharts"
+              :chart-data="chart.data"
+              :sampled-from="sampledFrom"
+              :bar-class="chart.barClass"
+              class="h-8 w-full"
+              @hover-value="
+                (value: number, index: number, bars: number) => (
+                  onHoverValue(value),
+                  (hovered = { chart: chart.id, index, bars })
+                )
+              "
+              @hover-end="(onHoverEnd(), (hovered = null))"
+            />
+          </template>
+        </StatCard>
+        <IOCard
+          :network-rx="networkRate.rx"
+          :network-tx="networkRate.tx"
+          :disk-read="diskRate.read"
+          :disk-write="diskRate.write"
         />
-      </template>
-    </StatCard>
-  </div>
+      </div>
+    </template>
+  </Popover>
 </template>
 
 <script lang="ts" setup>
@@ -104,8 +81,7 @@ const { history, reset } = useSimpleRefHistory(totalStat, { capacity: 300 });
 const sampledCount = ref(0);
 const sampledFrom = computed(() => Math.max(0, history.value.length - sampledCount.value));
 const { hosts } = useHosts();
-const cpuChart = useTemplateRef("cpuChart");
-const memoryChart = useTemplateRef("memoryChart");
+const barCharts = useTemplateRef<{ recalculate: () => void }[]>("barCharts");
 const networkRate = ref({ rx: 0, tx: 0 });
 const diskRate = ref({ read: 0, write: 0 });
 
@@ -205,8 +181,7 @@ watch(
     // Charts cache their downsampled bars and only patch the last bar per tick;
     // a container switch replaces the whole series, so force a full recalculate.
     nextTick(() => {
-      cpuChart.value?.recalculate();
-      memoryChart.value?.recalculate();
+      barCharts.value?.forEach((chart) => chart.recalculate());
     });
   },
   { immediate: true },
@@ -251,4 +226,38 @@ const memoryData = computed(() =>
     value: stat.memoryUsage,
   })),
 );
+
+const cpuText = (value: number) => `${Math.max(0, value).toFixed(1)}%`;
+const memoryText = (value: number) => formatBytes(value, { short: true, decimals: 1 });
+
+const summary = computed(() => [
+  { label: "CPU", value: cpuText(totalStat.value.cpu) },
+  { label: "MEM", value: memoryText(totalStat.value.memoryUsage) },
+]);
+
+const charts = computed(() => [
+  {
+    id: "cpu" as const,
+    label: "CPU",
+    title: t("tooltip.cpu-usage", { cpu: totalStat.value.cpu.toFixed(2), cores: roundCPU(limits.value.cpu) }),
+    value: totalStat.value.cpu,
+    limit: roundCPU(limits.value.cpu),
+    format: cpuText,
+    data: cpuData.value,
+    barClass: "text-primary",
+  },
+  {
+    id: "mem" as const,
+    label: "MEM",
+    title: t("tooltip.memory-usage", {
+      used: formatBytes(totalStat.value.memoryUsage),
+      total: formatBytes(limits.value.memory),
+    }),
+    value: totalStat.value.memoryUsage,
+    limit: memoryText(limits.value.memory),
+    format: memoryText,
+    data: memoryData.value,
+    barClass: "text-secondary",
+  },
+]);
 </script>

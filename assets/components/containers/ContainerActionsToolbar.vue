@@ -74,6 +74,7 @@
         <LogFilterRows />
       </template>
 
+      <LogVolumeRow />
       <LogExportRows :containers="[container]" :name="container.name" :shortcuts="isMainView" />
       <li>
         <a @click="copyPermalink()">

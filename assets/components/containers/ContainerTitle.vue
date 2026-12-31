@@ -39,20 +39,16 @@
     </div>
     <!-- Sits after the name so the name leads the row, and carries the same map-pin the
          sidebar's "Pinned" section uses: a star here and a pin there read as two unrelated
-         features, which is why people never found this. The word "Pin" would cost too much
-         of the row, so the labelled copy of this lives in the toolbar menu, which is
-         the only copy a phone gets: there the name needs the room more. -->
+         features. Only a pinned one shows it: pinning is a labelled row in the toolbar
+         menu, and the bar stays quiet for everything else. -->
     <button
-      v-if="pinnable"
-      class="icon-btn shrink-0 max-md:hidden"
-      :class="pinned ? 'text-secondary' : 'text-base-content/40 hover:text-base-content'"
-      :aria-pressed="pinned"
-      :title="pinned ? $t('toolbar.unpin') : $t('toolbar.pin')"
-      :aria-label="pinned ? $t('toolbar.unpin') : $t('toolbar.pin')"
-      @click="pinned = !pinned"
+      v-if="pinnable && pinned"
+      class="icon-btn text-secondary shrink-0 max-md:hidden"
+      :title="$t('toolbar.unpin')"
+      :aria-label="$t('toolbar.unpin')"
+      @click="pinned = false"
     >
-      <ph:map-pin-simple-fill v-if="pinned" class="size-4" />
-      <ph:map-pin-simple v-else class="size-4" />
+      <ph:map-pin-simple-fill class="size-4" />
     </button>
 
     <ContainerLink :container="container" />
@@ -65,11 +61,11 @@
          give up space well before the name does when the row gets tight. -->
     <button
       class="group text-base-content/45 hover:text-base-content/80 hidden min-w-0 shrink-4 cursor-copy items-center gap-1.5 font-mono text-xs transition-colors @md:inline-flex"
-      :title="$t('toolbar.copy-image')"
+      :title="`${imageTag}\n${$t('toolbar.copy-image')}`"
       :aria-label="$t('toolbar.copy-image')"
       @click="copyImage"
     >
-      <span class="truncate">{{ imageTag }}</span>
+      <span class="truncate">{{ imageTag.slice(imageTag.lastIndexOf("/") + 1) }}</span>
       <span
         v-if="container.imageVersion"
         class="text-base-content/35 min-w-0 truncate"

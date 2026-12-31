@@ -50,6 +50,7 @@
         </a>
       </li>
 
+      <LogVolumeRow />
       <LogExportRows :containers :name />
 
       <template v-if="workload || scalable || bulkRows.length">

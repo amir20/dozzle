@@ -7,7 +7,7 @@ import type { ContainerUpdate } from "@/models/ContainerUpdate";
 import type { Container } from "@/models/Container";
 import type { App } from "@/models/appKey";
 import type { RemovedContainer } from "@/types/generated/container";
-import { markReplaced } from "./replacedContainers";
+import { markReplaced, replacedAt } from "./replacedContainers";
 
 // Times are seconds; `end` makes it a stopped one.
 const container = (id: string, start: number, image = "shop:1", end?: number, labels = {}) =>
@@ -77,5 +77,24 @@ describe("markReplaced", () => {
     const marker = new DeployLogEntry({ newId: "b" } as ContainerUpdate, new Date(20_000));
     const lines = [line("a", 2), marker, line("b", 21)];
     expect(markReplaced(lines, app([two], [one]))).toEqual(lines);
+  });
+});
+
+describe("replacedAt", () => {
+  const minutes = (n: number) => n * 60;
+
+  test("an update of several copies is one mark, and one long after is another", () => {
+    const old = [container("a1", 1, "shop:1", minutes(100)), container("a2", 1, "shop:1", minutes(101))];
+    const now = [container("b1", minutes(100), "shop:2"), container("b2", minutes(101), "shop:2")];
+    const gone = [removed("x", minutes(20), "shop:0")];
+    const first = container("a0", minutes(20), "shop:1", minutes(50));
+    expect(replacedAt(app(now, [...old, first]), gone)).toEqual([
+      { at: minutes(20) * 1000, from: "0", to: "1" },
+      { at: minutes(100) * 1000, from: "1", to: "2" },
+    ]);
+  });
+
+  test("a copy added while nothing went away is no update", () => {
+    expect(replacedAt(app([container("a", 1), container("b", minutes(60))], []))).toEqual([]);
   });
 });

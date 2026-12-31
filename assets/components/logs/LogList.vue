@@ -53,7 +53,7 @@ import { nextRepeatedError, type RepeatedError } from "@/composable/logs/repeate
 import { foldRepeats } from "@/stores/settings";
 import { isStopped } from "@/models/Container";
 
-const { progress, currentDate, available } = useScrollContext();
+const { progress, currentDate, available, visible } = useScrollContext();
 
 const { messages, offerCloud = false } = defineProps<{
   messages: LogEntry<LogMessage>[];
@@ -168,7 +168,7 @@ const isSet = (date: Date) => date.getFullYear() > 1;
 // continuously instead of stepping a row at a time.
 function measure() {
   const ul = list.value;
-  if (!ul || containers.value.length !== 1) return;
+  if (!ul) return;
   const rows = ul.children;
   if (rows.length === 0) return;
 
@@ -179,25 +179,38 @@ function measure() {
   const header = view?.querySelector("[data-scroll-header]")?.getBoundingClientRect();
   const top = Math.max(scroller?.top ?? 0, header?.bottom ?? 0, 0);
   const bottom = Math.min(scroller?.bottom ?? window.innerHeight, window.innerHeight);
-  const line = (top + bottom) / 2;
 
-  // Rows are in time order, so the last one starting above the line is found
+  // Rows are in time order, so the last one starting above a line is found
   // by bisection: a handful of layout reads per frame however long the list.
-  let lo = 0;
-  let hi = rows.length - 1;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (rows[mid].getBoundingClientRect().top <= line) lo = mid;
-    else hi = mid - 1;
-  }
+  const rowAt = (y: number) => {
+    let lo = 0;
+    let hi = rows.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (rows[mid].getBoundingClientRect().top <= y) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  };
+  const timeAt = (y: number) => Number(rows[rowAt(y)].getAttribute("data-time") || NaN);
 
+  const from = timeAt(top);
+  const to = timeAt(bottom);
+  const shown = visible.value;
+  if (from <= to && (shown?.from.getTime() !== from || shown.to.getTime() !== to)) {
+    visible.value = { from: new Date(from), to: new Date(to) };
+  }
+  if (containers.value.length !== 1) return;
+
+  const line = (top + bottom) / 2;
+  const lo = rowAt(line);
   const row = rows[lo];
   const rect = row.getBoundingClientRect();
-  const from = Number(row.getAttribute("data-time") || NaN);
+  const start = Number(row.getAttribute("data-time") || NaN);
   const next = Number(rows[lo + 1]?.getAttribute("data-time") || NaN);
-  if (!Number.isFinite(from)) return;
+  if (!Number.isFinite(start)) return;
   const through = rect.height > 0 ? Math.min(Math.max((line - rect.top) / rect.height, 0), 1) : 0;
-  const time = Number.isFinite(next) ? from + (next - from) * through : from;
+  const time = Number.isFinite(next) ? start + (next - start) * through : start;
 
   const container = containers.value[0];
   // Only a container that is down for good has an end.

@@ -134,6 +134,7 @@ describe("<ContainerEventSource />", () => {
           progress: ref(1),
           available: ref(false),
           currentDate: ref(new Date()),
+          visible: ref(undefined),
         },
         [loggingContextKey as symbol]: {
           containers: computed(() => [

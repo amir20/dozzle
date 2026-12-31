@@ -1,0 +1,69 @@
+<template>
+  <!-- How much the app logged around what is on screen: the hour up to now, or the hour
+       around the lines being read. -->
+  <div
+    v-if="!unsupported"
+    dir="ltr"
+    class="text-base-content/50 mx-2 mt-1.5 flex items-end gap-2 font-mono text-[10px] leading-none tabular-nums md:mx-4"
+    data-testid="volume-strip"
+  >
+    <span>{{ edge(range.from) }}</span>
+    <LogVolumeChart class="min-w-0 flex-1" height-class="h-5" thin :data="volume" :selection="visible" :marks />
+    <span>{{ edge(range.to) }}</span>
+  </div>
+</template>
+
+<script lang="ts" setup>
+import type { App } from "@/models/appKey";
+import type { RemovedContainer } from "@/types/generated/container";
+import { isStopped } from "@/models/Container";
+import { replacedAt } from "@/composable/logs/replacedContainers";
+import { volumeWindow } from "@/composable/logs/volumeWindow";
+
+const { app, past, moment } = defineProps<{ app: App; past: RemovedContainer[]; moment?: Date }>();
+
+const { visible, paused } = useScrollContext();
+const { t } = useI18n();
+
+const now = ref(new Date());
+useIntervalFn(() => document.hidden || (now.value = new Date()), 15_000);
+
+const range = shallowRef(volumeWindow(now.value, moment));
+watch([now, visible, paused, () => moment?.getTime()], ([, , , at], [, , , before]) => {
+  const next =
+    at !== before
+      ? volumeWindow(now.value, moment)
+      : volumeWindow(now.value, moment, paused.value ? { shown: range.value, visible: visible.value } : undefined);
+  if (+next.from !== +range.value.from || +next.to !== +range.value.to) range.value = next;
+});
+
+// Swarm and Kubernetes keep a pile of old tasks; the ones that ended before the hour have nothing in it.
+const counted = computed(() => {
+  const { from, to } = range.value;
+  const there = app.all.filter(
+    (c) => c.created <= to && !(isStopped(c) && c.finishedAt.getFullYear() > 1 && c.finishedAt < from),
+  );
+  // With nobody there the count still has to say so.
+  return there.length ? there : app.all.slice(0, 1);
+});
+const { data: counts, unsupported } = useLogHistogram(counted, range, 120);
+
+// Lines of a container that is gone are not here to count: before the oldest one left the
+// answer is unknown, which the chart hatches, rather than empty.
+const volume = computed(() => {
+  if (!counts.value || past.length === 0) return counts.value;
+  const oldest = new Date(Math.min(...app.all.map((c) => c.created.getTime())));
+  const { scannedFrom } = counts.value;
+  return { ...counts.value, scannedFrom: scannedFrom && scannedFrom > oldest ? scannedFrom : oldest };
+});
+
+const marks = computed(() =>
+  replacedAt(app, past).map(({ at, from, to }) => ({
+    at,
+    title: `${from && to && from !== to ? `${t("update-marker.updated")} · ${from} → ${to}` : t("update-marker.replaced")} · ${edge(new Date(at))}`,
+  })),
+);
+
+const format = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const edge = (date: Date) => format.format(date);
+</script>

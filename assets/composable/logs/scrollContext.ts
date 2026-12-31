@@ -6,6 +6,8 @@ type ScrollContext = {
    * and group views leave this false and the readout hides the position. */
   available: boolean;
   currentDate: Date;
+  /** The times of the first and last line on screen, in any view. */
+  visible: { from: Date; to: Date } | undefined;
 };
 
 // export for testing
@@ -28,5 +30,6 @@ function defaultValue() {
     progress: 1,
     available: false,
     currentDate: new Date(),
+    visible: undefined as ScrollContext["visible"],
   });
 }

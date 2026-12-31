@@ -32,16 +32,25 @@
       <div
         v-if="overlay"
         class="border-primary/60 bg-primary/5 pointer-events-none absolute -top-1 -bottom-0.5 rounded border"
+        :class="{ 'min-w-2': thin }"
         :style="overlay"
       ></div>
       <span
-        v-if="data && isEmptyHistogram(data)"
+        v-for="mark in placedMarks"
+        :key="mark.at"
+        class="bg-info absolute -top-1 -bottom-0.5 w-0.5 rounded-full"
+        :style="{ left: mark.left }"
+        :title="mark.title"
+        data-testid="volume-mark"
+      ></span>
+      <span
+        v-if="data && isEmptyHistogram(data) && !bars.some((bar) => bar.unknown)"
         class="text-base-content/40 pointer-events-none absolute inset-0 flex items-center justify-center text-xs"
       >
         {{ $t("time-range.empty-window") }}
       </span>
     </div>
-    <div class="text-base-content/40 flex justify-between font-mono text-xs tabular-nums" v-if="data">
+    <div class="text-base-content/40 flex justify-between font-mono text-xs tabular-nums" v-if="data && !thin">
       <span v-for="tick in ticks" :key="tick">{{ tick }}</span>
     </div>
   </div>
@@ -55,12 +64,17 @@ const {
   selection,
   selectable = false,
   heightClass = "h-10",
+  thin = false,
+  marks = [],
 } = defineProps<{
   data?: LogHistogram;
   /** The range the view shows; bars outside it are dimmed and it is outlined. */
   selection?: { from: Date; to: Date };
   selectable?: boolean;
   heightClass?: string;
+  /** Bars alone, none dimmed: the selection says where you are, not what is picked. */
+  thin?: boolean;
+  marks?: { at: number; title: string }[];
 }>();
 
 const emit = defineEmits<{ select: [from: Date, to: Date] }>();
@@ -87,7 +101,7 @@ const bars = computed(() => {
     return {
       start,
       unknown,
-      outside: selection !== undefined && (end <= selection.from.getTime() || start >= selection.to.getTime()),
+      outside: !thin && selection !== undefined && (end <= selection.from.getTime() || start >= selection.to.getTime()),
       okHeight: height(total - errors),
       errorHeight: height(errors),
       title: unknown
@@ -119,9 +133,17 @@ function percent(from: number, to: number) {
   const start = data.start.getTime();
   const left = Math.min(100, Math.max(0, ((from - start) / span.value) * 100));
   const right = Math.min(100, Math.max(0, ((to - start) / span.value) * 100));
-  if (right <= left) return undefined;
-  return { left: `${left}%`, width: `${right - left}%` };
+  if (right <= left && !(thin && to >= start && from <= start + span.value)) return undefined;
+  // Thin, a few seconds of an hour still get the 8px box, kept inside the right edge.
+  return { left: thin ? `min(${left}%, 100% - 0.5rem)` : `${left}%`, width: `${right - left}%` };
 }
+
+const placedMarks = computed(() =>
+  marks.flatMap((mark) => {
+    const left = data && span.value ? ((mark.at - data.start.getTime()) / span.value) * 100 : -1;
+    return left >= 0 && left <= 100 ? [{ ...mark, left: `${left}%` }] : [];
+  }),
+);
 
 const overlay = computed(() => {
   if (dragging.value && data) {

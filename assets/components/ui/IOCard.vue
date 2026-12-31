@@ -1,6 +1,6 @@
 <template>
   <div
-    class="grid grid-cols-[auto_auto_7ch_auto_7ch] items-center gap-1.5 px-3 py-1.5 text-[11.5px] leading-none tabular-nums max-md:hidden @max-5xl:hidden"
+    class="grid grid-cols-[auto_auto_7ch_auto_7ch] items-center gap-1.5 px-4 py-3 text-[11.5px] leading-none tabular-nums"
     :title="tooltip"
   >
     <template v-for="row in rows" :key="row.label">
