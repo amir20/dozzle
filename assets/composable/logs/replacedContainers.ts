@@ -77,9 +77,6 @@ export function replacedAt(app: App, past: RemovedContainer[] = []): { at: numbe
   return marks;
 }
 
-const labelsOf = (from: string, to: string) =>
-  updateLabels({ fromRef: from, fromDigest: digest(from), imageRef: to, toDigest: digest(to) });
-
 /**
  * Adds a row where the log goes from a container the app has replaced to a newer one,
  * once an update however many copies it replaced. An update marker already says it. Built
