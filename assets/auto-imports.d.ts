@@ -166,6 +166,7 @@ declare global {
   const findingMoment: typeof import('./composable/cloud/cloudFindings').findingMoment
   const findingsUrl: typeof import('./composable/cloud/cloudFindings').findingsUrl
   const firstLineByContainer: typeof import('./composable/logs/updateMarkers').firstLineByContainer
+  const fitsVolumeStrip: typeof import('./composable/ui/media').fitsVolumeStrip
   const flattenJSON: typeof import('./utils/index').flattenJSON
   const flattenJSONToMap: typeof import('./utils/index').flattenJSONToMap
   const foldRemoved: typeof import('./composable/containers/removedHistory').foldRemoved
@@ -1073,6 +1074,7 @@ declare module 'vue' {
     readonly findingMoment: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['findingMoment']>
     readonly findingsUrl: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['findingsUrl']>
     readonly firstLineByContainer: UnwrapRef<typeof import('./composable/logs/updateMarkers')['firstLineByContainer']>
+    readonly fitsVolumeStrip: UnwrapRef<typeof import('./composable/ui/media')['fitsVolumeStrip']>
     readonly flattenJSON: UnwrapRef<typeof import('./utils/index')['flattenJSON']>
     readonly flattenJSONToMap: UnwrapRef<typeof import('./utils/index')['flattenJSONToMap']>
     readonly foldRemoved: UnwrapRef<typeof import('./composable/containers/removedHistory')['foldRemoved']>

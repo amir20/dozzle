@@ -112,16 +112,19 @@ export function useLogHistogram(
     }
   }
 
+  // One string: the containers are live objects, and an array would read as new on every change to them.
+  const ids = computed(() =>
+    [containers.value]
+      .flat()
+      .map((c) => c.id)
+      .join(),
+  );
+  // The one on the old agent may be gone from the new list.
+  watch(ids, () => (unsupported.value = false));
+
   const debounced = useDebounceFn(load, 150);
   watch(
-    // One string: the containers are live objects, and an array would read as new on every change to them.
-    () =>
-      [
-        window.value?.from.getTime(),
-        window.value?.to.getTime(),
-        toValue(buckets),
-        ...[containers.value].flat().map((c) => c.id),
-      ].join(),
+    () => [window.value?.from.getTime(), window.value?.to.getTime(), toValue(buckets), ids.value].join(),
     () => debounced(),
     { immediate: true },
   );

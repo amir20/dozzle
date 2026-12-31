@@ -44,11 +44,15 @@ describe("useLogHistogram", () => {
     expect((await count("a", "b")).data.value?.total).toEqual([1, 2, 3]);
   });
 
-  test("is left out when any host cannot count", async () => {
+  test("is left out while any host cannot count", async () => {
     answers.a = counts([1], [0]);
     answers.b = () => new Response("", { status: 501 });
-    const { data, unsupported } = await count("a", "b");
+    const { data, unsupported, list } = await count("a", "b");
     expect([data.value, unsupported.value]).toEqual([undefined, true]);
+
+    list.value = list.value.slice(0, 1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect([data.value?.total, unsupported.value]).toEqual([[1], false]);
   });
 
   test("a new list of the same containers asks nothing", async () => {

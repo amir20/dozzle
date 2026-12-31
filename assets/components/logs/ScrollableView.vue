@@ -8,9 +8,10 @@
       class="border-base-content/10 bg-base-200 max-md:frosted sticky top-0 z-20 border-b py-0.5 shadow-[1px_1px_2px_0_rgb(0,0,0,0.05)] md:py-2"
     >
       <!-- A phone has no sidebar and no tab bar over a log view, so the way out is here. -->
-      <div v-if="showBack" class="flex items-center">
+      <div v-if="showBack" class="flex items-start">
         <MobileBackButton class="ms-0.5 -me-1" />
-        <div class="min-w-0 flex-1"><slot name="header"></slot></div>
+        <!-- The title row is as tall as the button, so they line up with the volume strip below too. -->
+        <div class="min-w-0 flex-1 [&>:first-child]:min-h-10"><slot name="header"></slot></div>
       </div>
       <slot v-else name="header"></slot>
     </header>
