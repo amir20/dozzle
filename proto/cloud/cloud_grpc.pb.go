@@ -112,14 +112,14 @@ type CloudToolServiceClient interface {
 	// and Dozzle starts every container from now, as before. Scoped server-side
 	// to the (user_id, api_key_id) on the connection.
 	GetLogResume(ctx context.Context, in *GetLogResumeRequest, opts ...grpc.CallOption) (*GetLogResumeResponse, error)
-	// Dozzle-initiated unary call: how many lines Cloud stored for these
-	// containers over time, for the volume strip above an app's log. Dozzle counts
-	// the containers it still has itself and asks here about removed ones, whose
-	// lines are nowhere else. Counts only, no lines. Not a SearchLogs with
-	// include_volume: that covers one container or all of them, over the whole
-	// window. Needs the streamLogs opt-in. Scoped server-side to the
-	// (user_id, api_key_id) on the connection. A Cloud without this RPC answers
-	// Unimplemented and the strip shows what Dozzle can count.
+	// Dozzle-initiated unary call: how many lines Cloud stored for an app's
+	// containers over time, running and removed, for the volume strip above its
+	// log. Asked once when the log opens, so it covers everything Cloud can still
+	// show rather than a window the caller picks. Counts only, no lines. Not a
+	// SearchLogs with include_volume: that needs a query and counts one container
+	// or the whole instance. Needs the streamLogs opt-in. Scoped server-side to
+	// the (user_id, api_key_id) on the connection. A Cloud without this RPC
+	// answers Unimplemented and the strip shows what Dozzle can count.
 	GetLogVolume(ctx context.Context, in *GetLogVolumeRequest, opts ...grpc.CallOption) (*GetLogVolumeResponse, error)
 	// Dozzle-initiated unary call, made on connect: the containers Cloud holds
 	// stored logs for, so Dozzle can list the removed ones after a restart.
@@ -371,14 +371,14 @@ type CloudToolServiceServer interface {
 	// and Dozzle starts every container from now, as before. Scoped server-side
 	// to the (user_id, api_key_id) on the connection.
 	GetLogResume(context.Context, *GetLogResumeRequest) (*GetLogResumeResponse, error)
-	// Dozzle-initiated unary call: how many lines Cloud stored for these
-	// containers over time, for the volume strip above an app's log. Dozzle counts
-	// the containers it still has itself and asks here about removed ones, whose
-	// lines are nowhere else. Counts only, no lines. Not a SearchLogs with
-	// include_volume: that covers one container or all of them, over the whole
-	// window. Needs the streamLogs opt-in. Scoped server-side to the
-	// (user_id, api_key_id) on the connection. A Cloud without this RPC answers
-	// Unimplemented and the strip shows what Dozzle can count.
+	// Dozzle-initiated unary call: how many lines Cloud stored for an app's
+	// containers over time, running and removed, for the volume strip above its
+	// log. Asked once when the log opens, so it covers everything Cloud can still
+	// show rather than a window the caller picks. Counts only, no lines. Not a
+	// SearchLogs with include_volume: that needs a query and counts one container
+	// or the whole instance. Needs the streamLogs opt-in. Scoped server-side to
+	// the (user_id, api_key_id) on the connection. A Cloud without this RPC
+	// answers Unimplemented and the strip shows what Dozzle can count.
 	GetLogVolume(context.Context, *GetLogVolumeRequest) (*GetLogVolumeResponse, error)
 	// Dozzle-initiated unary call, made on connect: the containers Cloud holds
 	// stored logs for, so Dozzle can list the removed ones after a restart.
