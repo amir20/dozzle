@@ -188,6 +188,20 @@ describe("with Dozzle Cloud and nothing gone", () => {
     render(60, many);
     await pass(0.1);
     expect(asked).toEqual({ histogram: 201, cloud: 0 });
+
+    past.value = [{ id: "gone", name: "web", image: "web:1", host: "h" }];
+    render(60, many);
+    await pass(0.1);
+    expect(asked).toEqual({ histogram: 402, cloud: 0 });
+  });
+
+  test("a container that keeps lines from Cloud is counted here", async () => {
+    cloud = storedFrom(60, 1);
+    const quiet = app(60);
+    quiet.all[0].labels["dev.dozzle.cloud.min_level"] = "warn";
+    render(60, quiet);
+    await pass(0.1);
+    expect(asked).toEqual({ histogram: 1, cloud: 0 });
   });
 
   test("counts here when Cloud kept only a day of a longer log", async () => {
@@ -195,6 +209,11 @@ describe("with Dozzle Cloud and nothing gone", () => {
     const strip = render(60 * 24 * 10);
     await pass(0.1);
     expect(strip.counts()?.start.getTime()).toBe(NOW - 10 * 24 * 60 * MINUTE);
+
+    // The answer will not change, so it is not asked for again.
+    await pass(60 * 3);
+    expect(asked.cloud).toBe(1);
+    expect(asked.histogram).toBeGreaterThan(1);
   });
 
   test("counts here when Cloud cannot answer", async () => {

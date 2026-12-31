@@ -30,6 +30,12 @@ const { past, load } = usePastContainers(toRef(() => app));
 const stored = shallowRef<StoredVolume>();
 const asking = ref(available.value);
 const ids = computed(() => app.all.map((c) => c.id));
+// Cloud leaves out what these keep from it, and copies over its own cap. Docker has them all.
+const countedByCloud = computed(
+  () => ids.value.length <= MAX_COUNTED && !app.all.some((c) => c.labels["dev.dozzle.cloud.min_level"]),
+);
+// The containers Cloud holds less of than is still here, as on a plan that keeps a day.
+let tooShort = "";
 const created = computed(() => Math.min(...app.all.map((c) => c.created.getTime())));
 watch(
   [available, () => ids.value.join(), now, shown],
@@ -38,18 +44,21 @@ watch(
     onCleanup(() => (stale = true));
     let answer: StoredVolume | undefined;
     if (!shown.value) return;
-    if (available.value) {
+    const key = ids.value.join();
+    if (available.value && countedByCloud.value && key !== tooShort) {
       asking.value = !stored.value;
       try {
         // Most apps have nothing removed, so theirs are counted while that is being asked.
-        // More copies than Cloud counts at once are counted here, where none is left out.
-        const alone = past.value.length || ids.value.length > MAX_COUNTED ? undefined : fetchStoredVolume(ids.value);
+        const alone = past.value.length ? undefined : fetchStoredVolume(ids.value);
         alone?.catch(() => {});
         await load();
         answer = await (past.value.length ? fetchStoredVolume([...ids.value, ...past.value.map((r) => r.id)]) : alone);
         // Linked after these containers started, or keeping a day, it can have less than is still here.
         const enough = Math.max(created.value, now.value.getTime() - CLOUD_WINDOW_MS);
-        if (answer && answer.counts.start.getTime() > enough + answer.counts.width) answer = undefined;
+        if (answer && answer.counts.start.getTime() > enough + answer.counts.width) {
+          answer = undefined;
+          tooShort = key;
+        }
       } catch (e) {
         console.warn(e);
         // One missed refresh is no reason to draw another strip.
