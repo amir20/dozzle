@@ -6732,14 +6732,8 @@ func (x *SearchVolumeBucket) GetCount() int64 {
 
 type GetLogVolumeRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The containers to count, summed. At most 50; more is InvalidArgument.
-	ContainerIds []string `protobuf:"bytes,1,rep,name=container_ids,json=containerIds,proto3" json:"container_ids,omitempty"`
-	// The time to count, unix nanoseconds: from_ns up to, not including, to_ns.
-	FromNs int64 `protobuf:"varint,2,opt,name=from_ns,json=fromNs,proto3" json:"from_ns,omitempty"`
-	ToNs   int64 `protobuf:"varint,3,opt,name=to_ns,json=toNs,proto3" json:"to_ns,omitempty"`
-	// Bucket width, in whole seconds. The first bucket starts at from_ns, so the counts line up with
-	// the ones Dozzle made itself. At most 120 buckets; more is InvalidArgument.
-	StepNs        int64 `protobuf:"varint,4,opt,name=step_ns,json=stepNs,proto3" json:"step_ns,omitempty"`
+	// The containers to count, summed. At most 200; more is InvalidArgument.
+	ContainerIds  []string `protobuf:"bytes,1,rep,name=container_ids,json=containerIds,proto3" json:"container_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6781,36 +6775,17 @@ func (x *GetLogVolumeRequest) GetContainerIds() []string {
 	return nil
 }
 
-func (x *GetLogVolumeRequest) GetFromNs() int64 {
-	if x != nil {
-		return x.FromNs
-	}
-	return 0
-}
-
-func (x *GetLogVolumeRequest) GetToNs() int64 {
-	if x != nil {
-		return x.ToNs
-	}
-	return 0
-}
-
-func (x *GetLogVolumeRequest) GetStepNs() int64 {
-	if x != nil {
-		return x.StepNs
-	}
-	return 0
-}
-
 type GetLogVolumeResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Counts per (bucket, level), oldest first, empty pairs omitted. timestamp_ns
 	// is the start of the bucket.
 	Volume []*SearchVolumeBucket `protobuf:"bytes,1,rep,name=volume,proto3" json:"volume,omitempty"`
+	// Bucket width in nanoseconds. Cloud picks it to fit the window.
+	StepNs int64 `protobuf:"varint,2,opt,name=step_ns,json=stepNs,proto3" json:"step_ns,omitempty"`
 	// The oldest moment Cloud can count: the search window or the plan's
 	// retention, whichever is shorter. Before it a missing bucket is unknown, not
 	// empty.
-	WindowStartNs int64 `protobuf:"varint,2,opt,name=window_start_ns,json=windowStartNs,proto3" json:"window_start_ns,omitempty"`
+	WindowStartNs int64 `protobuf:"varint,3,opt,name=window_start_ns,json=windowStartNs,proto3" json:"window_start_ns,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6850,6 +6825,13 @@ func (x *GetLogVolumeResponse) GetVolume() []*SearchVolumeBucket {
 		return x.Volume
 	}
 	return nil
+}
+
+func (x *GetLogVolumeResponse) GetStepNs() int64 {
+	if x != nil {
+		return x.StepNs
+	}
+	return 0
 }
 
 func (x *GetLogVolumeResponse) GetWindowStartNs() int64 {
@@ -8573,15 +8555,13 @@ const file_cloud_proto_rawDesc = "" +
 	"\x12SearchVolumeBucket\x12!\n" +
 	"\ftimestamp_ns\x18\x01 \x01(\x03R\vtimestampNs\x12\x14\n" +
 	"\x05level\x18\x02 \x01(\tR\x05level\x12\x14\n" +
-	"\x05count\x18\x03 \x01(\x03R\x05count\"\x81\x01\n" +
+	"\x05count\x18\x03 \x01(\x03R\x05count\":\n" +
 	"\x13GetLogVolumeRequest\x12#\n" +
-	"\rcontainer_ids\x18\x01 \x03(\tR\fcontainerIds\x12\x17\n" +
-	"\afrom_ns\x18\x02 \x01(\x03R\x06fromNs\x12\x13\n" +
-	"\x05to_ns\x18\x03 \x01(\x03R\x04toNs\x12\x17\n" +
-	"\astep_ns\x18\x04 \x01(\x03R\x06stepNs\"q\n" +
+	"\rcontainer_ids\x18\x01 \x03(\tR\fcontainerIds\"\x8a\x01\n" +
 	"\x14GetLogVolumeResponse\x121\n" +
-	"\x06volume\x18\x01 \x03(\v2\x19.cloud.SearchVolumeBucketR\x06volume\x12&\n" +
-	"\x0fwindow_start_ns\x18\x02 \x01(\x03R\rwindowStartNs\"\xf3\x01\n" +
+	"\x06volume\x18\x01 \x03(\v2\x19.cloud.SearchVolumeBucketR\x06volume\x12\x17\n" +
+	"\astep_ns\x18\x02 \x01(\x03R\x06stepNs\x12&\n" +
+	"\x0fwindow_start_ns\x18\x03 \x01(\x03R\rwindowStartNs\"\xf3\x01\n" +
 	"\fSearchLogHit\x12!\n" +
 	"\ftimestamp_ns\x18\x01 \x01(\x03R\vtimestampNs\x12\x17\n" +
 	"\ahost_id\x18\x02 \x01(\tR\x06hostId\x12!\n" +
