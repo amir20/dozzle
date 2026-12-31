@@ -140,6 +140,8 @@ declare module 'vue' {
     LogTimeRows: typeof import('./components/logs/LogTimeRows.vue')['default']
     LogViewer: typeof import('./components/logs/LogViewer.vue')['default']
     LogVolumeChart: typeof import('./components/logs/LogVolumeChart.vue')['default']
+    LogVolumeRow: typeof import('./components/logs/LogVolumeRow.vue')['default']
+    LogVolumeStrip: typeof import('./components/logs/LogVolumeStrip.vue')['default']
     'MaterialSymbols:codeBlocksRounded': typeof import('~icons/material-symbols/code-blocks-rounded')['default']
     'MaterialSymbols:eyeTracking': typeof import('~icons/material-symbols/eye-tracking')['default']
     'MaterialSymbols:terminal': typeof import('~icons/material-symbols/terminal')['default']

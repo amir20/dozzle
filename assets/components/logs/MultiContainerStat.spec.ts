@@ -26,6 +26,13 @@ const BarChartStub = defineComponent({
   },
 });
 
+// The charts sit in the panel, which only draws them while it is open.
+const PopoverStub = defineComponent({
+  setup:
+    (_, { slots }) =>
+    () => [slots.trigger?.({ open: true }), slots.default?.({ open: true })],
+});
+
 const i18n = createI18n({ legacy: false, locale: "en", missingWarn: false, fallbackWarn: false, messages: { en: {} } });
 
 function stat(cpu: number): Stat {
@@ -60,7 +67,7 @@ function makeContainer(id: string, cpu: number, cpuLimit = 0): Container {
 function lastCpu(containers: Container[]) {
   const wrapper = mount(MultiContainerStat as any, {
     props: { containers },
-    global: { plugins: [i18n], stubs: { BarChart: BarChartStub, IOCard: true } },
+    global: { plugins: [i18n], stubs: { BarChart: BarChartStub, IOCard: true, Popover: PopoverStub } },
   });
   return () => wrapper.findAllComponents(BarChartStub)[0].props("chartData").at(-1).value;
 }
@@ -76,7 +83,7 @@ describe("<MultiContainerStat />", () => {
       setup: () => () => h(MultiContainerStat as any, { containers: [current.value] }),
     });
     mount(Parent, {
-      global: { plugins: [i18n], stubs: { BarChart: BarChartStub, IOCard: true } },
+      global: { plugins: [i18n], stubs: { BarChart: BarChartStub, IOCard: true, Popover: PopoverStub } },
     });
     await flushPromises();
     recalculate.mockClear();

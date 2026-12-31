@@ -129,6 +129,7 @@ const resettable: (keyof Settings)[] = [
   "showTimestamp",
   "softWrap",
   "highlightErrors",
+  "showLogVolume",
   "dateLocale",
   "hourStyle",
   "showAllContainers",

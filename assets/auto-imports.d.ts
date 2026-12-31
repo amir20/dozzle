@@ -143,6 +143,7 @@ declare global {
   const defineAsyncComponent: typeof import('vue').defineAsyncComponent
   const defineComponent: typeof import('vue').defineComponent
   const defineStore: typeof import('pinia').defineStore
+  const deployMarks: typeof import('./composable/logs/replacedContainers').deployMarks
   const deployOf: typeof import('./composable/cloud/recentDeploys').deployOf
   const dismissedImageUpdates: typeof import('./composable/app/storage').dismissedImageUpdates
   const dismissedLinkHint: typeof import('./composable/app/storage').dismissedLinkHint
@@ -162,10 +163,13 @@ declare global {
   const fetchPatternContext: typeof import('./composable/cloud/patternMemory').fetchPatternContext
   const fetchRemoved: typeof import('./composable/containers/removedHistory').fetchRemoved
   const fetchStoredLines: typeof import('./composable/cloud/removedContainerLogs').fetchStoredLines
+  const fetchStoredVolume: typeof import('./composable/cloud/storedVolume').fetchStoredVolume
+  const fillsTooLittle: typeof import('./composable/logs/volumeWindow').fillsTooLittle
   const findRepeatedError: typeof import('./composable/logs/repeatedError').findRepeatedError
   const findingMoment: typeof import('./composable/cloud/cloudFindings').findingMoment
   const findingsUrl: typeof import('./composable/cloud/cloudFindings').findingsUrl
   const firstLineByContainer: typeof import('./composable/logs/updateMarkers').firstLineByContainer
+  const fitsVolumeStrip: typeof import('./composable/ui/media').fitsVolumeStrip
   const flattenJSON: typeof import('./utils/index').flattenJSON
   const flattenJSONToMap: typeof import('./utils/index').flattenJSONToMap
   const foldRemoved: typeof import('./composable/containers/removedHistory').foldRemoved
@@ -180,6 +184,7 @@ declare global {
   const formatRange: typeof import('./composable/logs/timeRange').formatRange
   const formatRate: typeof import('./utils/index').formatRate
   const formatTime: typeof import('./composable/logs/timeRange').formatTime
+  const fromFirstLine: typeof import('./composable/logs/volumeWindow').fromFirstLine
   const getActivePinia: typeof import('pinia').getActivePinia
   const getCurrentInstance: typeof import('vue').getCurrentInstance
   const getCurrentScope: typeof import('vue').getCurrentScope
@@ -238,6 +243,7 @@ declare global {
   const isStreamLog: typeof import('./composable/cloud/alertMerger').isStreamLog
   const isViewContextOwner: typeof import('./composable/logs/viewContext').isViewContextOwner
   const isolate: typeof import('./utils/index').isolate
+  const knownPart: typeof import('./composable/logs/volumeWindow').knownPart
   const labelPolicy: typeof import('./composable/containers/updatePolicy').labelPolicy
   const levelChart: typeof import('./composable/cloud/metricCharts').levelChart
   const levelDot: typeof import('./composable/cloud/alertsTimeline').levelDot
@@ -357,6 +363,8 @@ declare global {
   const refThrottled: typeof import('@vueuse/core').refThrottled
   const refWithControl: typeof import('@vueuse/core').refWithControl
   const relativeTimeTick: typeof import('./composable/ui/timeTicker').relativeTimeTick
+  const replacedAt: typeof import('./composable/logs/replacedContainers').replacedAt
+  const replacementMarks: typeof import('./composable/logs/replacedContainers').replacementMarks
   const repositionMarkers: typeof import('./composable/logs/updateMarkers').repositionMarkers
   const resetSeenFindings: typeof import('./composable/cloud/cloudFindings').resetSeenFindings
   const resolveComponent: typeof import('vue').resolveComponent
@@ -408,6 +416,7 @@ declare global {
   const showAllContainers: typeof import('./stores/settings').showAllContainers
   const showAppIcons: typeof import('./stores/settings').showAppIcons
   const showImageUpdateAlert: typeof import('./stores/settings').showImageUpdateAlert
+  const showLogVolume: typeof import('./stores/settings').showLogVolume
   const showStd: typeof import('./stores/settings').showStd
   const showTimestamp: typeof import('./stores/settings').showTimestamp
   const similarSearch: typeof import('./composable/logs/similarSearch').similarSearch
@@ -422,6 +431,7 @@ declare global {
   const storeToRefs: typeof import('pinia').storeToRefs
   const storedLine: typeof import('./composable/cloud/removedContainerLogs').storedLine
   const stripImageDigest: typeof import('./utils/index').stripImageDigest
+  const stripStart: typeof import('./composable/logs/volumeWindow').stripStart
   const stripVersion: typeof import('./utils/index').stripVersion
   const syncRef: typeof import('@vueuse/core').syncRef
   const syncRefs: typeof import('@vueuse/core').syncRefs
@@ -735,6 +745,7 @@ declare global {
   const useWindowSize: typeof import('@vueuse/core').useWindowSize
   const visibleKeysForContainer: typeof import('./composable/app/storage').visibleKeysForContainer
   const volumeColumns: typeof import('./composable/cloud/searchVolume').volumeColumns
+  const volumeWindow: typeof import('./composable/logs/volumeWindow').volumeWindow
   const waitDays: typeof import('./composable/containers/updatePolicy').waitDays
   const watch: typeof import('vue').watch
   const watchArray: typeof import('@vueuse/core').watchArray
@@ -756,6 +767,7 @@ declare global {
   const windowClock: typeof import('./composable/cloud/metricsTime').windowClock
   const windowReachesUpdate: typeof import('./composable/logs/updateMarkers').windowReachesUpdate
   const withBase: typeof import('./stores/config').withBase
+  const withStored: typeof import('./composable/logs/volumeWindow').withStored
   const writeSetupResume: typeof import('./composable/setup/setup').writeSetupResume
 }
 // for type re-export
@@ -823,6 +835,9 @@ declare global {
   // @ts-ignore
   export type { VolumeBucket, VolumeColumn } from './composable/cloud/searchVolume'
   import('./composable/cloud/searchVolume')
+  // @ts-ignore
+  export type { StoredVolume } from './composable/cloud/storedVolume'
+  import('./composable/cloud/storedVolume')
   // @ts-ignore
   export type { BulkAction, BulkPlan } from './composable/containers/bulkContainerActions'
   import('./composable/containers/bulkContainerActions')
@@ -1051,6 +1066,7 @@ declare module 'vue' {
     readonly defineAsyncComponent: UnwrapRef<typeof import('vue')['defineAsyncComponent']>
     readonly defineComponent: UnwrapRef<typeof import('vue')['defineComponent']>
     readonly defineStore: UnwrapRef<typeof import('pinia')['defineStore']>
+    readonly deployMarks: UnwrapRef<typeof import('./composable/logs/replacedContainers')['deployMarks']>
     readonly deployOf: UnwrapRef<typeof import('./composable/cloud/recentDeploys')['deployOf']>
     readonly dismissedImageUpdates: UnwrapRef<typeof import('./composable/app/storage')['dismissedImageUpdates']>
     readonly dismissedLinkHint: UnwrapRef<typeof import('./composable/app/storage')['dismissedLinkHint']>
@@ -1069,10 +1085,13 @@ declare module 'vue' {
     readonly fetchPatternContext: UnwrapRef<typeof import('./composable/cloud/patternMemory')['fetchPatternContext']>
     readonly fetchRemoved: UnwrapRef<typeof import('./composable/containers/removedHistory')['fetchRemoved']>
     readonly fetchStoredLines: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['fetchStoredLines']>
+    readonly fetchStoredVolume: UnwrapRef<typeof import('./composable/cloud/storedVolume')['fetchStoredVolume']>
+    readonly fillsTooLittle: UnwrapRef<typeof import('./composable/logs/volumeWindow')['fillsTooLittle']>
     readonly findRepeatedError: UnwrapRef<typeof import('./composable/logs/repeatedError')['findRepeatedError']>
     readonly findingMoment: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['findingMoment']>
     readonly findingsUrl: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['findingsUrl']>
     readonly firstLineByContainer: UnwrapRef<typeof import('./composable/logs/updateMarkers')['firstLineByContainer']>
+    readonly fitsVolumeStrip: UnwrapRef<typeof import('./composable/ui/media')['fitsVolumeStrip']>
     readonly flattenJSON: UnwrapRef<typeof import('./utils/index')['flattenJSON']>
     readonly flattenJSONToMap: UnwrapRef<typeof import('./utils/index')['flattenJSONToMap']>
     readonly foldRemoved: UnwrapRef<typeof import('./composable/containers/removedHistory')['foldRemoved']>
@@ -1086,6 +1105,7 @@ declare module 'vue' {
     readonly formatRange: UnwrapRef<typeof import('./composable/logs/timeRange')['formatRange']>
     readonly formatRate: UnwrapRef<typeof import('./utils/index')['formatRate']>
     readonly formatTime: UnwrapRef<typeof import('./composable/logs/timeRange')['formatTime']>
+    readonly fromFirstLine: UnwrapRef<typeof import('./composable/logs/volumeWindow')['fromFirstLine']>
     readonly getActivePinia: UnwrapRef<typeof import('pinia')['getActivePinia']>
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
@@ -1305,6 +1325,7 @@ declare module 'vue' {
     readonly showAllContainers: UnwrapRef<typeof import('./stores/settings')['showAllContainers']>
     readonly showAppIcons: UnwrapRef<typeof import('./stores/settings')['showAppIcons']>
     readonly showImageUpdateAlert: UnwrapRef<typeof import('./stores/settings')['showImageUpdateAlert']>
+    readonly showLogVolume: UnwrapRef<typeof import('./stores/settings')['showLogVolume']>
     readonly showStd: UnwrapRef<typeof import('./stores/settings')['showStd']>
     readonly showTimestamp: UnwrapRef<typeof import('./stores/settings')['showTimestamp']>
     readonly similarSearch: UnwrapRef<typeof import('./composable/logs/similarSearch')['similarSearch']>
@@ -1319,6 +1340,7 @@ declare module 'vue' {
     readonly storeToRefs: UnwrapRef<typeof import('pinia')['storeToRefs']>
     readonly storedLine: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['storedLine']>
     readonly stripImageDigest: UnwrapRef<typeof import('./utils/index')['stripImageDigest']>
+    readonly stripStart: UnwrapRef<typeof import('./composable/logs/volumeWindow')['stripStart']>
     readonly stripVersion: UnwrapRef<typeof import('./utils/index')['stripVersion']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
     readonly syncRefs: UnwrapRef<typeof import('@vueuse/core')['syncRefs']>

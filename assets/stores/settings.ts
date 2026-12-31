@@ -27,6 +27,8 @@ export type Settings = {
   lineStyle: "raw" | "readable";
   // Lines in a row that say the same thing show once, with how many times.
   foldRepeats: boolean;
+  // The strip of lines over time above an app's log.
+  showLogVolume: boolean;
   terminalFontSize: number;
   // dashboard table columns the user switched off; the name column cannot be
   hiddenColumns: string[];
@@ -54,6 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   highlightErrors: true,
   lineStyle: "raw",
   foldRepeats: false,
+  showLogVolume: true,
   terminalFontSize: 13,
   // Stored as what is hidden, so a column added later shows up unless it is listed here.
   hiddenColumns: ["uptime", "diskio"],
@@ -84,6 +87,7 @@ export const {
   highlightErrors,
   lineStyle,
   foldRepeats,
+  showLogVolume,
   terminalFontSize,
   hiddenColumns,
   movingAverage,

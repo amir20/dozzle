@@ -20,7 +20,7 @@
           :class="{ 'opacity-40': bar.outside }"
           :title="bar.title"
         >
-          <div v-if="bar.unknown" class="unscanned h-full rounded-t-sm"></div>
+          <div v-if="bar.unknown" class="h-full rounded-t-sm" :class="{ unscanned: !nothingKnown }"></div>
           <template v-else>
             <div class="bg-base-content/30 rounded-t-sm" :style="{ height: bar.okHeight }"></div>
             <div class="bg-error" :style="{ height: bar.errorHeight }"></div>
@@ -30,18 +30,27 @@
       <div v-else class="bg-base-content/5 size-full animate-pulse rounded-sm"></div>
 
       <div
-        v-if="overlay"
+        v-if="overlay && !nothingKnown"
         class="border-primary/60 bg-primary/5 pointer-events-none absolute -top-1 -bottom-0.5 rounded border"
+        :class="{ 'min-w-2': thin }"
         :style="overlay"
       ></div>
       <span
-        v-if="data && isEmptyHistogram(data)"
+        v-for="mark in placedMarks"
+        :key="mark.at"
+        class="bg-info absolute -top-1 -bottom-0.5 w-0.5 rounded-full"
+        :style="{ left: mark.left }"
+        :title="mark.title"
+        data-testid="volume-mark"
+      ></span>
+      <span
+        v-if="data && isEmptyHistogram(data) && (nothingKnown || !bars.some((bar) => bar.unknown))"
         class="text-base-content/40 pointer-events-none absolute inset-0 flex items-center justify-center text-xs"
       >
-        {{ $t("time-range.empty-window") }}
+        {{ nothingKnown ? $t("time-range.not-scanned") : $t("time-range.empty-window") }}
       </span>
     </div>
-    <div class="text-base-content/40 flex justify-between font-mono text-xs tabular-nums" v-if="data">
+    <div class="text-base-content/40 flex justify-between font-mono text-xs tabular-nums" v-if="data && !thin">
       <span v-for="tick in ticks" :key="tick">{{ tick }}</span>
     </div>
   </div>
@@ -55,12 +64,17 @@ const {
   selection,
   selectable = false,
   heightClass = "h-10",
+  thin = false,
+  marks = [],
 } = defineProps<{
   data?: LogHistogram;
   /** The range the view shows; bars outside it are dimmed and it is outlined. */
   selection?: { from: Date; to: Date };
   selectable?: boolean;
   heightClass?: string;
+  /** Bars alone, none dimmed: the selection says where you are, not what is picked. */
+  thin?: boolean;
+  marks?: { at: number; title: string }[];
 }>();
 
 const emit = defineEmits<{ select: [from: Date, to: Date] }>();
@@ -83,11 +97,13 @@ const bars = computed(() => {
     const unknown = data.scannedFrom !== undefined && end <= data.scannedFrom.getTime();
     // Never thinner than a sliver, so a bucket with one line is still visible
     // next to one with thousands.
-    const height = (n: number) => (n === 0 ? "0" : `max(2px, ${(n / peak) * 100}%)`);
+    // A thin strip is an overview: by square root, one busy minute does not flatten the quiet hours.
+    const share = thin && total ? Math.sqrt(total / peak) / total : 1 / peak;
+    const height = (n: number) => (n === 0 ? "0" : `max(2px, ${n * share * 100}%)`);
     return {
       start,
       unknown,
-      outside: selection !== undefined && (end <= selection.from.getTime() || start >= selection.to.getTime()),
+      outside: !thin && selection !== undefined && (end <= selection.from.getTime() || start >= selection.to.getTime()),
       okHeight: height(total - errors),
       errorHeight: height(errors),
       title: unknown
@@ -96,6 +112,9 @@ const bars = computed(() => {
     };
   });
 });
+
+// Hatched from end to end, a thin strip reads as broken; it says so in words instead.
+const nothingKnown = computed(() => thin && bars.value.length > 0 && bars.value.every((bar) => bar.unknown));
 
 const ticks = computed(() => {
   if (!data) return [];
@@ -119,9 +138,17 @@ function percent(from: number, to: number) {
   const start = data.start.getTime();
   const left = Math.min(100, Math.max(0, ((from - start) / span.value) * 100));
   const right = Math.min(100, Math.max(0, ((to - start) / span.value) * 100));
-  if (right <= left) return undefined;
-  return { left: `${left}%`, width: `${right - left}%` };
+  if (right <= left && !(thin && to >= start && from <= start + span.value)) return undefined;
+  // Thin, a few seconds of an hour still get the 8px box, kept inside the right edge.
+  return { left: thin ? `min(${left}%, 100% - 0.5rem)` : `${left}%`, width: `${right - left}%` };
 }
+
+const placedMarks = computed(() =>
+  marks.flatMap((mark) => {
+    const left = data && span.value ? ((mark.at - data.start.getTime()) / span.value) * 100 : -1;
+    return left >= 0 && left <= 100 ? [{ ...mark, left: `${left}%` }] : [];
+  }),
+);
 
 const overlay = computed(() => {
   if (dragging.value && data) {
