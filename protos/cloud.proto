@@ -1168,12 +1168,22 @@ message GetLogVolumeResponse {
   // Counts per (bucket, level), oldest first, empty pairs omitted. timestamp_ns
   // is the start of the bucket.
   repeated SearchVolumeBucket volume = 1;
-  // Bucket width in nanoseconds. Cloud picks it to fit the window.
+  // Bucket width in nanoseconds. Cloud picks it to fit the time since the
+  // oldest line it stored for these containers.
   int64 step_ns = 2;
   // The oldest moment Cloud can count: the search window or the plan's
   // retention, whichever is shorter. Before it a missing bucket is unknown, not
   // empty.
   int64 window_start_ns = 3;
+  // The containers Cloud stored lines for, oldest first, so Dozzle can mark when
+  // each took over: it does not know when a removed one started.
+  repeated LogVolumeContainer containers = 4;
+}
+
+message LogVolumeContainer {
+  string container_id = 1;
+  // Its oldest line in the window, unix nanoseconds.
+  int64 first_ts_ns = 2;
 }
 
 message SearchLogHit {
