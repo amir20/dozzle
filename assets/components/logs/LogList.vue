@@ -44,7 +44,6 @@ import {
   CloudEventLogEntry,
   ComplexLogEntry,
   DeployLogEntry,
-  ReplacedLogEntry,
   SimpleLogEntry,
   type LogEntry,
   type LogMessage,
@@ -54,7 +53,7 @@ import { nextRepeatedError, type RepeatedError } from "@/composable/logs/repeate
 import { foldRepeats } from "@/stores/settings";
 import { isStopped } from "@/models/Container";
 
-const { progress, currentDate, available, visible, replaced } = useScrollContext();
+const { progress, currentDate, available, visible } = useScrollContext();
 
 const { messages, offerCloud = false } = defineProps<{
   messages: LogEntry<LogMessage>[];
@@ -130,15 +129,6 @@ const rows = computed<Row[]>(() => {
 
 // Under it a row says so: where the lines Dozzle Cloud kept end and the ones still here begin.
 const lastFromCloud = computed(() => messages.findLast((m) => m.fromCloud));
-
-// The volume strip marks these.
-watchEffect(() => {
-  replaced.value = markRaw(
-    messages.flatMap((m) =>
-      m instanceof ReplacedLogEntry ? [{ by: m.containerID, at: m.date.getTime(), from: m.from, to: m.to }] : [],
-    ),
-  );
-});
 
 // ─── An error that keeps coming back ─────────────────────────────────────
 //

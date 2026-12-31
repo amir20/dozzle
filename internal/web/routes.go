@@ -135,6 +135,9 @@ type CloudHooks struct {
 	// ListRemoved pages the containers Cloud remembers this instance ran, as far
 	// back as the plan keeps logs. Nil when cloud is not wired.
 	ListRemoved func(ctx context.Context, q cloud.RemovedQuery) (*cloud.RemovedPage, error)
+	// GetLogVolume counts the lines Cloud stored for an app's containers over time.
+	// Nil when cloud is not wired.
+	GetLogVolume func(ctx context.Context, containerIDs []string) (*cloud.LogVolume, error)
 	// GetFindings asks what Cloud's scheduled review found about containers,
 	// by name. Nil when cloud is not wired.
 	GetFindings func(ctx context.Context, containerNames []string, status string, ignored bool, limit int32) (*cloud.FindingsResult, error)
@@ -436,6 +439,7 @@ func createRouter(h *handler) *chi.Mux {
 					r.Get("/alerts/recent", h.cloudRecentAlerts)
 					r.Get("/deploys/recent", h.cloudRecentDeploys)
 					r.Get("/containers/removed", h.cloudRemoved)
+					r.Get("/logs/volume", h.cloudLogVolume)
 					r.Get("/findings", h.cloudFindings)
 					r.With(requireJSON).Post("/patterns", h.cloudPatterns)
 					r.Get("/hosts/{host}/containers/{id}/metrics", h.cloudContainerMetrics)

@@ -8,8 +8,6 @@ type ScrollContext = {
   currentDate: Date;
   /** The times of the first and last line on screen, in any view. */
   visible: { from: Date; to: Date } | undefined;
-  /** The rows in the log that say a container was replaced. */
-  replaced: { by: string; at: number; from: string; to: string }[];
 };
 
 // export for testing
@@ -33,6 +31,5 @@ function defaultValue() {
     available: false,
     currentDate: new Date(),
     visible: undefined as ScrollContext["visible"],
-    replaced: [] as ScrollContext["replaced"],
   });
 }

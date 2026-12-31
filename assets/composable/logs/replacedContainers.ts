@@ -68,35 +68,42 @@ function runsOf(app: App, past: RemovedContainer[]) {
 // How far apart the old one's end and the new one's creation can be in one update.
 const UPDATE_MS = 5 * 60_000;
 
-/** When a new container took over from one the app has replaced, once an update however many copies it has. */
-export function replacedAt(app: App, past: RemovedContainer[] = []): { at: number; from: string; to: string }[] {
-  const gone = [...runsOf(app, past).values()].filter((r) => r.replaced && r.end !== undefined);
-  const marks: { at: number; from: string; to: string }[] = [];
-  for (const c of app.all.toSorted((a, b) => a.created.getTime() - b.created.getTime())) {
-    const at = c.created.getTime();
-    const before = gone.find((r) => r.id !== c.id && Math.abs(r.end! - at) < UPDATE_MS);
-    if (!before || at - (marks.at(-1)?.at ?? -Infinity) < UPDATE_MS) continue;
-    marks.push({ at, ...labelsOf(before.image, c.image) });
-  }
-  return marks;
+/** The newest of `above`, containers the app has replaced, that `next` took over from. */
+function takenOver(app: App, above: Run[], next: Run, slack: number) {
+  // Where nothing saw it end, the next one of its name tells: two containers do not run under one
+  // name, unless a label gives every copy the same.
+  const shared = new Set(app.copies.map((c) => c.name)).size < app.copies.length;
+  const ended = (r: Run) => (r.end === undefined ? !shared && r.name === next.name : r.end <= next.start + slack);
+  // Copies of one version that ran side by side did not replace each other.
+  return above
+    .filter((r) => r.start < next.start && (r.version !== next.version || ended(r)))
+    .reduce<Run | undefined>((latest, r) => (latest && latest.start >= r.start ? latest : r), undefined);
 }
 
 /**
- * The marks for the volume strip: containers still here are marked whether their lines are loaded
- * or not, and `rows`, the ones in the log, add what only those lines tell.
+ * When each new container took over from one the app has replaced, once an update however many
+ * copies it has. `starts` is when the removed ones began, which only Dozzle Cloud knows; without
+ * it a removed one is only something the next one replaced.
  */
-export function replacementMarks(
-  app: App,
-  past: RemovedContainer[],
-  rows: { by: string; at: number; from: string; to: string }[],
-) {
-  const there = replacedAt(app, past);
-  // A row is dated by the first line, which a quiet container can write long after it was created.
-  const dated = rows.map(({ by, ...row }) => ({
-    ...row,
-    at: app.all.find((c) => c.id === by)?.created.getTime() ?? row.at,
-  }));
-  return [...dated.filter((row) => !there.some((mark) => Math.abs(mark.at - row.at) < UPDATE_MS)), ...there];
+export function deployMarks(app: App, past: RemovedContainer[], starts: Map<string, number> = new Map()) {
+  const created = new Map(app.all.map((c) => [c.id, c.created.getTime()]));
+  const began = (r: Run) => created.get(r.id) ?? starts.get(r.id);
+  const runs = [...runsOf(app, past).values()]
+    .map((r) => ({ ...r, known: began(r) !== undefined, start: began(r) ?? (r.end ?? Infinity) - 1 }))
+    .sort((a, b) => a.start - b.start);
+
+  const marks: { at: number; from: string; to: string }[] = [];
+  const above: Run[] = [];
+  let marked: Run | undefined;
+  for (const run of runs) {
+    const before = run.known ? takenOver(app, above, run, UPDATE_MS) : undefined;
+    if (run.replaced) above.push(run);
+    if (!before || (marked && before.start < marked.start)) continue;
+    marked = run;
+    if (run.start - (marks.at(-1)?.at ?? -Infinity) < UPDATE_MS) continue;
+    marks.push({ at: run.start, ...labelsOf(before.image, run.image) });
+  }
+  return marks;
 }
 
 /**
@@ -124,22 +131,13 @@ export function markReplaced(
     run.start = Math.min(run.start, m.date.getTime());
   }
 
-  // Where nothing saw it end, the next one of its name tells: two containers do not run under one
-  // name, unless a label gives every copy the same.
-  const shared = new Set(app.copies.map((c) => c.name)).size < app.copies.length;
-  const endedBefore = (r: Run, next: Run) =>
-    r.end === undefined ? !shared && r.name === next.name : r.end <= next.start + SLACK_MS;
-
   const above: Run[] = [];
   // The first container of the latest update marked: older ones have had their row.
   let marked: Run | undefined;
   return messages.flatMap((entry) => {
     const run = first.get(entry);
     if (!run) return [entry];
-    // Copies of one version that ran side by side did not replace each other.
-    const before = above
-      .filter((r) => r.start < run.start && (r.version !== run.version || endedBefore(r, run)))
-      .reduce<Run | undefined>((latest, r) => (latest && latest.start >= r.start ? latest : r), undefined);
+    const before = takenOver(app, above, run, SLACK_MS);
     if (run.replaced) above.push(run);
     if (!before || (marked && before.start < marked.start)) return [entry];
     marked = run;

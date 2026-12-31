@@ -143,6 +143,7 @@ declare global {
   const defineAsyncComponent: typeof import('vue').defineAsyncComponent
   const defineComponent: typeof import('vue').defineComponent
   const defineStore: typeof import('pinia').defineStore
+  const deployMarks: typeof import('./composable/logs/replacedContainers').deployMarks
   const deployOf: typeof import('./composable/cloud/recentDeploys').deployOf
   const dismissedImageUpdates: typeof import('./composable/app/storage').dismissedImageUpdates
   const dismissedLinkHint: typeof import('./composable/app/storage').dismissedLinkHint
@@ -162,6 +163,7 @@ declare global {
   const fetchPatternContext: typeof import('./composable/cloud/patternMemory').fetchPatternContext
   const fetchRemoved: typeof import('./composable/containers/removedHistory').fetchRemoved
   const fetchStoredLines: typeof import('./composable/cloud/removedContainerLogs').fetchStoredLines
+  const fetchStoredVolume: typeof import('./composable/cloud/storedVolume').fetchStoredVolume
   const fillsTooLittle: typeof import('./composable/logs/volumeWindow').fillsTooLittle
   const findRepeatedError: typeof import('./composable/logs/repeatedError').findRepeatedError
   const findingMoment: typeof import('./composable/cloud/cloudFindings').findingMoment
@@ -834,6 +836,9 @@ declare global {
   export type { VolumeBucket, VolumeColumn } from './composable/cloud/searchVolume'
   import('./composable/cloud/searchVolume')
   // @ts-ignore
+  export type { StoredVolume } from './composable/cloud/storedVolume'
+  import('./composable/cloud/storedVolume')
+  // @ts-ignore
   export type { BulkAction, BulkPlan } from './composable/containers/bulkContainerActions'
   import('./composable/containers/bulkContainerActions')
   // @ts-ignore
@@ -1058,6 +1063,7 @@ declare module 'vue' {
     readonly defineAsyncComponent: UnwrapRef<typeof import('vue')['defineAsyncComponent']>
     readonly defineComponent: UnwrapRef<typeof import('vue')['defineComponent']>
     readonly defineStore: UnwrapRef<typeof import('pinia')['defineStore']>
+    readonly deployMarks: UnwrapRef<typeof import('./composable/logs/replacedContainers')['deployMarks']>
     readonly deployOf: UnwrapRef<typeof import('./composable/cloud/recentDeploys')['deployOf']>
     readonly dismissedImageUpdates: UnwrapRef<typeof import('./composable/app/storage')['dismissedImageUpdates']>
     readonly dismissedLinkHint: UnwrapRef<typeof import('./composable/app/storage')['dismissedLinkHint']>
@@ -1076,6 +1082,7 @@ declare module 'vue' {
     readonly fetchPatternContext: UnwrapRef<typeof import('./composable/cloud/patternMemory')['fetchPatternContext']>
     readonly fetchRemoved: UnwrapRef<typeof import('./composable/containers/removedHistory')['fetchRemoved']>
     readonly fetchStoredLines: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['fetchStoredLines']>
+    readonly fetchStoredVolume: UnwrapRef<typeof import('./composable/cloud/storedVolume')['fetchStoredVolume']>
     readonly fillsTooLittle: UnwrapRef<typeof import('./composable/logs/volumeWindow')['fillsTooLittle']>
     readonly findRepeatedError: UnwrapRef<typeof import('./composable/logs/repeatedError')['findRepeatedError']>
     readonly findingMoment: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['findingMoment']>
@@ -1265,8 +1272,6 @@ declare module 'vue' {
     readonly refThrottled: UnwrapRef<typeof import('@vueuse/core')['refThrottled']>
     readonly refWithControl: UnwrapRef<typeof import('@vueuse/core')['refWithControl']>
     readonly relativeTimeTick: UnwrapRef<typeof import('./composable/ui/timeTicker')['relativeTimeTick']>
-    readonly replacedAt: UnwrapRef<typeof import('./composable/logs/replacedContainers')['replacedAt']>
-    readonly replacementMarks: UnwrapRef<typeof import('./composable/logs/replacedContainers')['replacementMarks']>
     readonly repositionMarkers: UnwrapRef<typeof import('./composable/logs/updateMarkers')['repositionMarkers']>
     readonly resetSeenFindings: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['resetSeenFindings']>
     readonly resolveComponent: UnwrapRef<typeof import('vue')['resolveComponent']>

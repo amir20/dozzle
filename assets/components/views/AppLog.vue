@@ -29,7 +29,7 @@
         <LogFilterMenu v-if="!isMobile" />
         <MultiContainerActionToolbar :name="app.name" @clear="viewer?.clear()" />
       </div>
-      <LogVolumeStrip v-if="showLogVolume && fitsVolumeStrip" :app :past />
+      <LogVolumeStrip v-if="showLogVolume && fitsVolumeStrip" :app />
     </template>
     <template #default>
       <ViewerWithSource

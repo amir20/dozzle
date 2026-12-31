@@ -7,7 +7,7 @@ import type { ContainerUpdate } from "@/models/ContainerUpdate";
 import type { Container } from "@/models/Container";
 import type { App } from "@/models/appKey";
 import type { RemovedContainer } from "@/types/generated/container";
-import { markReplaced, replacedAt, replacementMarks } from "./replacedContainers";
+import { deployMarks, markReplaced } from "./replacedContainers";
 
 // Times are seconds; `end` makes it a stopped one.
 const container = (id: string, start: number, image = "shop:1", end?: number, labels = {}) =>
@@ -119,7 +119,7 @@ describe("markReplaced", () => {
   });
 });
 
-describe("replacedAt", () => {
+describe("deployMarks", () => {
   const minutes = (n: number) => n * 60;
 
   test("an update of several copies is one mark, and one long after is another", () => {
@@ -127,22 +127,48 @@ describe("replacedAt", () => {
     const now = [container("b1", minutes(100), "shop:2"), container("b2", minutes(101), "shop:2")];
     const gone = [removed("x", minutes(20), "shop:0")];
     const first = container("a0", minutes(20), "shop:1", minutes(50));
-    expect(replacedAt(app(now, [...old, first]), gone)).toEqual([
+    expect(deployMarks(app(now, [...old, first]), gone)).toEqual([
       { at: minutes(20) * 1000, from: "0", to: "1" },
       { at: minutes(100) * 1000, from: "1", to: "2" },
     ]);
   });
 
-  test("a row in the log adds a mark only for an update that has none", () => {
-    const old = container("a", minutes(20), "shop:1", minutes(100));
-    const now = container("b", minutes(100), "shop:2");
-    const row = (by: string, at: number) => ({ by, at: minutes(at) * 1000, from: "", to: "" });
-    // "b" wrote its first line half an hour in; nothing saw the end of what "a" replaced.
-    const marks = replacementMarks(app([now], [old]), [], [row("x", 5), row("a", 22), row("b", 130)]);
-    expect(marks.map((m) => m.at / 60_000)).toEqual([5, 20, 100]);
+  test("marks every deploy of containers that are gone, at the time Cloud first heard each", () => {
+    const task = (id: string) => `web.1.${id.repeat(25)}`;
+    // Nothing saw them end, and the tag never changed: only their name and start tell.
+    const gone = ["d", "c", "b"].map((id) => removed(id, 0, "shop:1", { name: task(id), fromCloud: true }));
+    const now = { ...container("e", minutes(900), "shop:1"), name: "web.1" } as Container;
+    const starts = new Map([
+      ["b", minutes(10) * 1000],
+      ["c", minutes(300) * 1000],
+      ["d", minutes(302) * 1000],
+      ["e", minutes(901) * 1000],
+    ]);
+    // "d" came right after "c": one mark for the two.
+    expect(deployMarks(app([now], []), gone, starts).map((m) => m.at / 60_000)).toEqual([300, 900]);
+  });
+
+  test("many deploys of several copies are one mark each", () => {
+    const at = (deploy: number, copy: number) => minutes(deploy * 60) + copy * 20;
+    const all = Array.from({ length: 12 }, (_, d) =>
+      [0, 1, 2].map((copy) => ({ id: `d${d}c${copy}`, d, copy })),
+    ).flat();
+    const name = (copy: number) => `web.${copy + 1}`;
+    const gone = all
+      .filter(({ d }) => d < 11)
+      .map(({ id, copy }) =>
+        removed(id, 0, "shop:1", { name: `${name(copy)}.${id.padEnd(25, "x").slice(0, 25)}`, fromCloud: true }),
+      );
+    const now = all
+      .filter(({ d }) => d === 11)
+      .map(({ id, d, copy }) => ({ ...container(id, at(d, copy)), name: name(copy) }) as Container);
+    const starts = new Map(all.map(({ id, d, copy }) => [id, at(d, copy) * 1000]));
+    expect(deployMarks(app(now, []), gone, starts).map((m) => m.at / 3_600_000)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+    ]);
   });
 
   test("a copy added while nothing went away is no update", () => {
-    expect(replacedAt(app([container("a", 1), container("b", minutes(60))], []))).toEqual([]);
+    expect(deployMarks(app([container("a", 1), container("b", minutes(60))], []), [])).toEqual([]);
   });
 });
