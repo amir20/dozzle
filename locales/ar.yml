@@ -114,6 +114,8 @@ log-details:
   memory-last-hour: "آخر ساعة"
   memory-lines: "لا توجد أسطر | سطر واحد | سطران | {count} أسطر | {count} سطراً | {count} سطر"
 label:
+  needs-attention: "يحتاج إلى انتباه"
+  updates-waiting: "تحديثات بالانتظار"
   image: "الصورة"
   web-page: "صفحة الويب"
   no-matches: "لا توجد نتائج مطابقة"
@@ -227,6 +229,7 @@ container-status:
   restarting: "جارٍ إعادة التشغيل، توقفت {time}"
   exited: "توقفت {time}"
 app-trouble:
+  disk: "القرص ممتلئ بنسبة {percent}%"
   unhealthy: "غير سليم"
   restarting: "قيد إعادة التشغيل"
   failed: "رمز الخروج {code}"
@@ -679,6 +682,7 @@ analytics:
   distribution_of: "توزيع {column}"
   rows: "{count} صفوف | صف واحد | صفان | {count} صفوف | {count} صفاً | {count} صف"
 updates:
+  update-all: "تحديث الكل"
   title: "التحديثات"
   count: "{count} تحديثات | تحديث واحد | تحديثان | {count} تحديثات | {count} تحديثاً | {count} تحديث"
   available: "{count} تحديثات متاحة | تحديث واحد متاح | تحديثان متاحان | {count} تحديثات متاحة | {count} تحديثاً متاحاً | {count} تحديث متاح"

@@ -1,4 +1,5 @@
 import { isStopped, lastTransition, type Container } from "@/models/Container";
+import { nameBeforeUpdate } from "@/composable/containers/baseContainerName";
 import { spansHosts, type App } from "@/models/appKey";
 
 export type Trouble = "unhealthy" | "restarting" | "failed";
@@ -22,6 +23,20 @@ export interface AppStatus {
   trouble?: Trouble;
   /** How many copies share that trouble. */
   count: number;
+}
+
+/** An app as lists name it: one copy goes by its own name, as on its page. */
+export const appLabel = ({ name, copies }: Pick<App, "name" | "copies">) =>
+  copies.length > 1 ? name : nameBeforeUpdate(copies[0].name);
+
+export function troubleText(
+  t: (key: string, values: Record<string, unknown>) => string,
+  { trouble, lead, count }: AppStatus,
+  { copies }: Pick<App, "copies">,
+) {
+  if (!trouble) return "";
+  const text = t(`app-trouble.${trouble}`, { code: lead.exitCode });
+  return copies.length > 1 ? `${count}/${copies.length} ${text}` : text;
 }
 
 export function appStatus({ key, copies }: Pick<App, "key" | "copies">): AppStatus {

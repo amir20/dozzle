@@ -114,6 +114,8 @@ log-details:
   memory-last-hour: "Letzte Stunde"
   memory-lines: "Keine Zeilen | 1 Zeile | {count} Zeilen"
 label:
+  needs-attention: "Braucht Aufmerksamkeit"
+  updates-waiting: "Ausstehende Updates"
   image: "Image"
   web-page: "Webseite"
   no-matches: "Keine Treffer"
@@ -227,6 +229,7 @@ container-status:
   restarting: "Startet neu, gestoppt {time}"
   exited: "Beendet {time}"
 app-trouble:
+  disk: "Festplatte zu {percent}% voll"
   unhealthy: "Fehlerhaft"
   restarting: "Startet neu"
   failed: "Exit-Code {code}"
@@ -434,6 +437,7 @@ analytics:
   distribution_of: "Verteilung von {column}"
   rows: 1 Zeile | {count} Zeilen
 updates:
+  update-all: "Alle aktualisieren"
   title: Updates
   count: 1 Update | {count} Updates
   available: 1 Update verfügbar | {count} Updates verfügbar

@@ -66,6 +66,7 @@ type Profile struct {
 	CollapsedHostGroups   []string  `json:"collapsedHostGroups"`
 	DismissedImageUpdates []string  `json:"dismissedImageUpdates,omitempty"`
 	DismissedLinkHint     bool      `json:"dismissedLinkHint,omitempty"`
+	DismissedHomeAsk      bool      `json:"dismissedHomeAsk,omitempty"`
 	SetupSeen             bool      `json:"setupSeen,omitempty"`
 	CloudWelcomeShown     bool      `json:"cloudWelcomeShown,omitempty"`
 	// Nanoseconds of the newest alert this user has opened the history for.

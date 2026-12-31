@@ -69,6 +69,7 @@ declare global {
   const asyncComputed: typeof import('@vueuse/core').asyncComputed
   const attachEvents: typeof import('./composable/cloud/cloudAlerts').attachEvents
   const attachPatternMemory: typeof import('./composable/cloud/patternMemory').attachPatternMemory
+  const attention: typeof import('./composable/containers/attention').attention
   const autoResetRef: typeof import('@vueuse/core').autoResetRef
   const autoUpdates: typeof import('./composable/containers/updatePolicy').autoUpdates
   const baseContainerName: typeof import('./composable/containers/baseContainerName').baseContainerName
@@ -149,6 +150,7 @@ declare global {
   const defineStore: typeof import('pinia').defineStore
   const deployMarks: typeof import('./composable/logs/replacedContainers').deployMarks
   const deployOf: typeof import('./composable/cloud/recentDeploys').deployOf
+  const dismissedHomeAsk: typeof import('./composable/app/storage').dismissedHomeAsk
   const dismissedImageUpdates: typeof import('./composable/app/storage').dismissedImageUpdates
   const dismissedLinkHint: typeof import('./composable/app/storage').dismissedLinkHint
   const downloadFrom: typeof import('./composable/logs/copyLogs').downloadFrom
@@ -211,6 +213,7 @@ declare global {
   const highlightErrors: typeof import('./stores/settings').highlightErrors
   const highlightSubstringInHtml: typeof import('./utils/index').highlightSubstringInHtml
   const hitToLogEvent: typeof import('./composable/cloud/removedContainerLogs').hitToLogEvent
+  const hostDrives: typeof import('./stores/hosts').hostDrives
   const hostPinKey: typeof import('./composable/nav/hostOrder').hostPinKey
   const hostStats: typeof import('./composable/cloud/hostMetrics').hostStats
   const hourStyle: typeof import('./stores/settings').hourStyle
@@ -852,6 +855,9 @@ declare global {
   export type { StoredVolume } from './composable/cloud/storedVolume'
   import('./composable/cloud/storedVolume')
   // @ts-ignore
+  export type { Attention } from './composable/containers/attention'
+  import('./composable/containers/attention')
+  // @ts-ignore
   export type { BulkAction, BulkPlan } from './composable/containers/bulkContainerActions'
   import('./composable/containers/bulkContainerActions')
   // @ts-ignore
@@ -1015,6 +1021,7 @@ declare module 'vue' {
     readonly asyncComputed: UnwrapRef<typeof import('@vueuse/core')['asyncComputed']>
     readonly attachEvents: UnwrapRef<typeof import('./composable/cloud/cloudAlerts')['attachEvents']>
     readonly attachPatternMemory: UnwrapRef<typeof import('./composable/cloud/patternMemory')['attachPatternMemory']>
+    readonly attention: UnwrapRef<typeof import('./composable/containers/attention')['attention']>
     readonly autoResetRef: UnwrapRef<typeof import('@vueuse/core')['autoResetRef']>
     readonly autoUpdates: UnwrapRef<typeof import('./composable/containers/updatePolicy')['autoUpdates']>
     readonly baseContainerName: UnwrapRef<typeof import('./composable/containers/baseContainerName')['baseContainerName']>
@@ -1091,6 +1098,7 @@ declare module 'vue' {
     readonly defineStore: UnwrapRef<typeof import('pinia')['defineStore']>
     readonly deployMarks: UnwrapRef<typeof import('./composable/logs/replacedContainers')['deployMarks']>
     readonly deployOf: UnwrapRef<typeof import('./composable/cloud/recentDeploys')['deployOf']>
+    readonly dismissedHomeAsk: UnwrapRef<typeof import('./composable/app/storage')['dismissedHomeAsk']>
     readonly dismissedImageUpdates: UnwrapRef<typeof import('./composable/app/storage')['dismissedImageUpdates']>
     readonly dismissedLinkHint: UnwrapRef<typeof import('./composable/app/storage')['dismissedLinkHint']>
     readonly drawerContext: UnwrapRef<typeof import('./composable/app/drawer')['drawerContext']>
@@ -1149,6 +1157,7 @@ declare module 'vue' {
     readonly hiddenContainers: UnwrapRef<typeof import('./composable/logs/appPage')['hiddenContainers']>
     readonly highlightErrors: UnwrapRef<typeof import('./stores/settings')['highlightErrors']>
     readonly hitToLogEvent: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['hitToLogEvent']>
+    readonly hostDrives: UnwrapRef<typeof import('./stores/hosts')['hostDrives']>
     readonly hostPinKey: UnwrapRef<typeof import('./composable/nav/hostOrder')['hostPinKey']>
     readonly hostStats: UnwrapRef<typeof import('./composable/cloud/hostMetrics')['hostStats']>
     readonly hourStyle: UnwrapRef<typeof import('./stores/settings')['hourStyle']>

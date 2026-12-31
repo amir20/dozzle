@@ -121,7 +121,7 @@
               lead.customGroup,
               lead.image,
               app.path,
-              troubleText(trouble, lead, count, app),
+              troubleText(t, { trouble, lead, count }, app),
               name,
               host,
               where,
@@ -176,13 +176,13 @@
                     <span
                       v-if="trouble"
                       class="detail text-base-content/80 inline-flex min-w-0 items-center font-medium"
-                      :title="troubleText(trouble, lead, count, app)"
+                      :title="troubleText(t, { trouble, lead, count }, app)"
                       data-testid="trouble"
                     >
                       <mdi:alert-circle-outline
                         class="me-1 size-3.5 shrink-0"
                         :class="trouble === 'restarting' ? 'text-orange' : 'text-red'"
-                      /><span class="truncate">{{ troubleText(trouble, lead, count, app) }}</span>
+                      /><span class="truncate">{{ troubleText(t, { trouble, lead, count }, app) }}</span>
                     </span>
                     <span v-if="where" class="detail min-w-0 truncate" data-testid="where">{{ where }}</span>
                     <span v-if="lead.customGroup" class="detail min-w-0 truncate">{{ lead.customGroup }}</span>
@@ -297,7 +297,7 @@
 <script setup lang="ts">
 import { Container, diskRate, networkRate, uptime } from "@/models/Container";
 import { appHref, type App } from "@/models/appKey";
-import { appStatus, type AppStatus, type Trouble } from "@/models/appStatus";
+import { appLabel, appStatus, troubleText, type AppStatus } from "@/models/appStatus";
 import { showAppIcons } from "@/stores/settings";
 import { toRefs } from "@vueuse/core";
 
@@ -449,8 +449,7 @@ const rows = computed<Row[]>(() => {
   const sameName = new Map<string, number>();
   for (const { name } of apps) sameName.set(name, (sameName.get(name) ?? 0) + 1);
   return apps.map((app) => {
-    // One copy goes by its own name, as on its page.
-    const name = app.copies.length > 1 ? app.name : app.copies[0].name;
+    const name = appLabel(app);
     const names = hostNames(app);
     const host = names.length > 1 ? t("label.host-count", names.length) : names[0];
     // The key without where it runs, the name and the kind of a workload: a project, stack or namespace.
@@ -515,12 +514,6 @@ const mobileSortField = computed({
     if (field !== sortField.value) sort(field);
   },
 });
-
-function troubleText(trouble: Trouble | undefined, lead: Container, count: number, { copies }: App) {
-  if (!trouble) return "";
-  const text = t(`app-trouble.${trouble}`, { code: lead.exitCode });
-  return copies.length > 1 ? `${count}/${copies.length} ${text}` : text;
-}
 
 const { byContainer } = useRecentAlerts();
 const alertedCopy = ({ copies }: App) => (copies.find((c) => byContainer.value.has(c.id)) ?? copies[0]).id;

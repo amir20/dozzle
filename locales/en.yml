@@ -114,6 +114,8 @@ log-details:
   memory-last-hour: "Last hour"
   memory-lines: "No lines | 1 line | {count} lines"
 label:
+  needs-attention: "Needs attention"
+  updates-waiting: "Updates waiting"
   image: Image
   web-page: Web page
   no-matches: "Nothing matches"
@@ -227,6 +229,7 @@ container-status:
   restarting: "Restarting, stopped {time}"
   exited: "Exited {time}"
 app-trouble:
+  disk: "Disk {percent}% full"
   unhealthy: "Unhealthy"
   restarting: "Restarting"
   failed: "Exit code {code}"
@@ -683,6 +686,7 @@ analytics:
   distribution_of: "Distribution of {column}"
   rows: 1 row | {count} rows
 updates:
+  update-all: "Update all"
   title: Updates
   count: 1 update | {count} updates
   available: 1 update available | {count} updates available

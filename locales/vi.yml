@@ -114,6 +114,8 @@ log-details:
   memory-last-hour: "Giờ vừa qua"
   memory-lines: "Không có dòng nào | 1 dòng | {count} dòng"
 label:
+  needs-attention: "Cần chú ý"
+  updates-waiting: "Bản cập nhật đang chờ"
   image: "Image"
   web-page: "Trang web"
   no-matches: "Không có gì khớp"
@@ -227,6 +229,7 @@ container-status:
   restarting: "Đang khởi động lại, đã dừng {time}"
   exited: "Đã thoát {time}"
 app-trouble:
+  disk: "Ổ đĩa đầy {percent}%"
   unhealthy: "Không khỏe mạnh"
   restarting: "Đang khởi động lại"
   failed: "Mã thoát {code}"
@@ -673,6 +676,7 @@ analytics:
   distribution_of: "Phân bố của {column}"
   rows: "1 hàng | {count} hàng"
 updates:
+  update-all: "Cập nhật tất cả"
   title: "Cập nhật"
   count: "1 bản cập nhật | {count} bản cập nhật"
   available: "Có 1 bản cập nhật | Có {count} bản cập nhật"

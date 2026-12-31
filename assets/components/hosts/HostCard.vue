@@ -187,7 +187,7 @@
 
 <script setup lang="ts">
 import type { Component } from "vue";
-import type { Host } from "@/stores/hosts";
+import { hostDrives, type Host } from "@/stores/hosts";
 import { sessionHost } from "@/composable/app/storage";
 import { Container } from "@/models/Container";
 import PhCpu from "~icons/ph/cpu";
@@ -297,14 +297,8 @@ const loadClass = computed(() => {
 
 const uptimeLabel = computed(() => (props.host.metricsAvailable ? formatUptime(props.host.uptime) : undefined));
 
-// Docker's own disk first, then any drive mounted under /host/disks. The bar shows
-// the fullest one, since that is the one that will run out; the popover lists all.
-const drives = computed(() => {
-  const list = (props.host.disks ?? []).map(({ name, total, free }) => ({ name, total, used: total - free }));
-  const total = props.host.diskTotal ?? 0;
-  if (total) list.unshift({ name: runtimeLabel.value, total, used: total - (props.host.diskFree ?? 0) });
-  return list.map((drive) => ({ ...drive, percent: Math.round((drive.used / drive.total) * 100) }));
-});
+// The bar shows the fullest one, since that is the one that will run out; the popover lists all.
+const drives = computed(() => hostDrives(props.host));
 
 const diskPercent = computed(() =>
   drives.value.length ? Math.max(...drives.value.map((drive) => drive.percent)) : undefined,

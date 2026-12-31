@@ -37,7 +37,11 @@ export type UsageKey =
   | "memory.chip.open"
   | "megaphone.open"
   | "megaphone.update"
-  | "megaphone.release";
+  | "megaphone.release"
+  | "home.attention"
+  | "home.updates"
+  | "home.hosts"
+  | "home.apps";
 
 export const USAGE_FLUSH_INTERVAL = 5 * 60 * 1000;
 const MINUTE = 60 * 1000;
