@@ -1,5 +1,11 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { mount } from "@vue/test-utils";
+import { ref } from "vue";
+import { createRouter, createWebHistory } from "vue-router";
 import { describe, expect, test } from "vitest";
-import { logMomentRoute } from "./logJump";
+import { logMomentRoute, repeatedJumps, useGoToMoment } from "./logJump";
 
 describe("logMomentRoute", () => {
   const date = new Date("2026-09-09T14:02:44.123Z");
@@ -31,5 +37,49 @@ describe("logMomentRoute", () => {
 
   test("omits an empty search term rather than sending a blank filter", () => {
     expect(logMomentRoute({ containerId: "abc123", date, query: "" })).toMatchObject({ query: {} });
+  });
+});
+
+describe("useGoToMoment", () => {
+  const seen = new Date("2026-12-24T08:00:00.000Z");
+  const other = new Date("2026-12-25T08:00:00.000Z");
+
+  // The real router: it writes over the address of the page being left.
+  async function setup() {
+    const router = createRouter({
+      history: createWebHistory("/dozzle/"),
+      routes: [{ path: "/app/:path(.*)", component: { template: "<i />" } }],
+    });
+    await router.push("/app/h/web?q=boom");
+    let goTo!: ReturnType<typeof useGoToMoment>;
+    mount(
+      { setup: () => ((goTo = useGoToMoment()), () => null) },
+      {
+        global: {
+          plugins: [router],
+          provide: { [scrollContextKey as symbol]: { paused: ref(true), visible: ref({ from: seen, to: seen }) } },
+        },
+      },
+    );
+    return { router, goTo };
+  }
+
+  test("Back returns to the lines that were on screen", async () => {
+    const { router, goTo } = await setup();
+    await goTo(other);
+    expect(router.currentRoute.value.query).toEqual({ q: "boom", at: other.toISOString() });
+    const back = new Promise<void>((done) => router.afterEach(() => done()));
+    router.back();
+    await back;
+    expect(router.currentRoute.value.query).toEqual({ q: "boom", at: seen.toISOString() });
+  });
+
+  test("going to where the page already is opens it again, and leaves the address alone", async () => {
+    const { router, goTo } = await setup();
+    const jumps = repeatedJumps.value;
+    await goTo();
+    expect(repeatedJumps.value).toBe(jumps + 1);
+    expect(window.location.search).toBe("?q=boom");
+    expect(router.currentRoute.value.query).toEqual({ q: "boom" });
   });
 });

@@ -156,6 +156,16 @@ describe("useMomentLogs", () => {
     expect(goLive).toHaveBeenCalledOnce();
   });
 
+  test("opens on the lines still here while Dozzle Cloud cannot answer", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    written = every("a", 500, 10, 100);
+    const down = async () => Promise.reject(new Error("504"));
+    const { open, goLive, texts } = setup(["a"], { past: { onFrom: down, older: down } });
+    await open();
+    expect(texts()).toEqual(written.map((l) => l.message));
+    expect(goLive).toHaveBeenCalledWith(at);
+  });
+
   test("does not go into the containers that are gone while this one has older lines", async () => {
     written = every("a", -5_000, 1_000, 10);
     const older = vi.fn();

@@ -3,7 +3,7 @@
   <!-- Keyed on the app, so its log outlives every container in it, and on the moment it opens on. -->
   <AppPage v-if="app" :key="app.key" :app="app">
     <AppLog
-      :key="`${route.query.at ?? ''} ${route.query.logId ?? ''}`"
+      :key="`${route.query.at ?? ''} ${route.query.logId ?? ''} ${repeatedJumps}`"
       :app="app"
       :time-range="timeRange"
       :scrollable="pinnedLogs.length > 0"
@@ -15,6 +15,7 @@
 </template>
 
 <script lang="ts" setup>
+import { repeatedJumps } from "@/composable/logs/logJump";
 import { parseAt, parseSince } from "@/composable/logs/timeRange";
 
 const route = useRoute("/app/[...path]");

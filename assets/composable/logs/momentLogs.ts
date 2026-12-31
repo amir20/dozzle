@@ -44,15 +44,18 @@ export function useMomentLogs(options: MomentOptions) {
   let turn = 0;
   onScopeDispose(() => turn++);
 
+  // Opening, the lines still here are shown even while Dozzle Cloud cannot answer.
+  const unlessDown = <T>(page?: Promise<T>) => page?.catch((e) => void console.warn(e));
+
   // Each container sends its own page, and a full one may have more after it. Lines past
   // the earliest such end wait for the next page, or they would show above ones not read yet.
-  async function readForward() {
+  async function readForward(opening = false) {
     const from = readTo;
     let asked = Math.max(20, Math.ceil(PAGE / containers.value.length));
     while (true) {
       const [{ logs: here, signal }, gone] = await Promise.all([
         loadBetween(containers.value, params, from, new Date(Date.now() + AHEAD_MS), { maxStart: asked }),
-        past?.onFrom(from),
+        opening ? unlessDown(past?.onFrom(from)) : past?.onFrom(from),
       ]);
       if (signal.aborted) return undefined;
       const logs = gone?.lines.length ? mergeByTime(gone.lines, here) : here;
@@ -81,12 +84,13 @@ export function useMomentLogs(options: MomentOptions) {
       const min = Math.max(1, Math.ceil(PAGE / containers.value.length));
       const [older, newer] = await Promise.all([
         loadBetween(containers.value, params, new Date(at.getTime() - 5 * 60_000), at, { min }),
-        readForward(),
+        readForward(true),
       ]);
       if (opened !== turn || older.signal.aborted || !newer) return;
       // With every line still here above it on screen, what came before is in the containers that are gone.
       const atStart = reachedStartIn(containers.value, older.logs, min).size === containers.value.length;
-      const before = atStart && past ? mergeByTime((await past.older()).lines, older.logs) : older.logs;
+      const before =
+        atStart && past ? mergeByTime((await unlessDown(past.older()))?.lines ?? [], older.logs) : older.logs;
       if (opened !== turn) return;
       const merged = mergeByTime(before, newer.lines.filter(notOnScreen(before)));
       if (before.length === 0 && merged.length > 0) startsLater?.(merged[0].date);

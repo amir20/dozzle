@@ -57,6 +57,9 @@ export function useLogJump() {
   };
 }
 
+/** Counts jumps to the time a page is already opened on, whose address stays the same. It is part of the page's key. */
+export const repeatedJumps = ref(0);
+
 /**
  * Opens the app's page being read on a moment, or live without one. Back returns to the
  * lines that were on screen, not to the end of the log.
@@ -72,10 +75,14 @@ export function useGoToMoment() {
       path: route.path,
       query: moment ? { ...query, at: moment.toISOString() } : query,
     });
-    // Not through the router: that would load those lines again on the way out.
+    const to = place(at);
+    if (router.resolve(to).fullPath === route.fullPath) return void repeatedJumps.value++;
+    // Not through the router: that would load those lines again on the way out. `current` is
+    // what it writes back over the address as it leaves.
     if (paused.value && visible.value) {
-      window.history.replaceState(window.history.state, "", router.resolve(place(visible.value.from)).href);
+      const { href, fullPath } = router.resolve(place(visible.value.from));
+      window.history.replaceState({ ...window.history.state, current: fullPath }, "", href);
     }
-    return router.push(place(at));
+    return router.push(to);
   };
 }

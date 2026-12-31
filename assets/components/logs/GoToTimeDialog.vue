@@ -1,9 +1,16 @@
 <template>
-  <dialog ref="dialog" class="modal max-md:modal-bottom" @close="open = false">
+  <dialog ref="dialog" class="modal max-md:modal-bottom" aria-labelledby="go-to-time" @close="open = false">
     <form class="modal-box flex w-full max-w-sm flex-col gap-4" @submit.prevent="go">
       <h2 id="go-to-time" class="text-xl font-bold">{{ $t("time-range.go-to") }}</h2>
-      <div class="flex gap-2" role="group" aria-labelledby="go-to-time">
-        <input v-model="day" type="date" required class="input min-w-0 flex-1" :max="dayOf(new Date())" />
+      <div class="flex gap-2">
+        <input
+          v-model="day"
+          type="date"
+          :aria-label="$t('setup.update.when-label')"
+          required
+          class="input min-w-0 flex-1"
+          :max="dayOf(new Date())"
+        />
         <input
           v-model="time"
           autofocus
@@ -39,6 +46,9 @@ const time = ref("");
 // What a date input reads and writes, in the browser's own time zone.
 const dayOf = (d: Date) =>
   [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+
+// A dialog taken off the page says nothing about closing.
+onBeforeUnmount(() => (open.value = false));
 
 // Opens on what is on screen, so a small change is a small edit.
 watch(open, (now) => {

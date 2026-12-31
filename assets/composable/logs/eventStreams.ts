@@ -233,7 +233,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     // Opened on a moment, the first of these goes on from where that did.
     const from = olderThanMoment;
     olderThanMoment = undefined;
-    return from ?? pastLog(past, shown).backFrom();
+    return from ?? pastLog(past, shown).backFrom(anchored ? at : undefined);
   }
 
   let olderThanMoment: (() => Promise<PastPage>) | undefined;
@@ -417,7 +417,10 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
 
   function connect({ clear } = { clear: true }) {
     close();
-    if (clear) replayFrom = undefined;
+    if (clear) {
+      replayFrom = undefined;
+      anchored = false;
+    }
     if (clear || (messages.value.length === 0 && buffer.length === 0)) {
       clearMessages();
       resuming = null;

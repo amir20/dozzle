@@ -15,7 +15,7 @@
       :class="{ 'cursor-pointer': drawn }"
       data-testid="volume-track"
       @pointerdown="press"
-      @pointermove="picked && (picked = timeAt($event))"
+      @pointermove="track!.hasPointerCapture($event.pointerId) && (picked = timeAt($event))"
       @pointerup="release"
       @pointercancel="picked = undefined"
     >
@@ -99,10 +99,13 @@ const track = useTemplateRef("track");
 const picked = ref<{ left: string; at?: Date }>();
 // How near a mark or the end counts as on it.
 const SNAP_PX = 6;
+// Let go this far above or below it and nothing happens, as with any slider.
+const CANCEL_PX = 80;
 
 function timeAt(e: PointerEvent) {
   const { start, width, total } = volume.value!;
   const box = track.value!.getBoundingClientRect();
+  if (e.clientY < box.top - CANCEL_PX || e.clientY > box.bottom + CANCEL_PX) return undefined;
   const span = width * total.length;
   const x = Math.min(box.width, Math.max(0, e.clientX - box.left));
   const place = (at: number) => ((at - start.getTime()) / span) * box.width;

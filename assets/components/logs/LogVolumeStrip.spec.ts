@@ -18,7 +18,7 @@ vi.mock("vue-router", async (original) => ({
   useRoute: () => route,
   useRouter: () => ({
     push,
-    resolve: ({ query }: { query: object }) => ({ href: `/x?${new URLSearchParams({ ...query })}` }),
+    resolve: ({ query }: { query: object }) => ({ fullPath: JSON.stringify(query) }),
   }),
 }));
 
@@ -59,17 +59,14 @@ const storedFrom = (minutesAgo: number, stepMinutes: number) => () => {
   return Response.json({ volume, stepNs: stepMinutes * MINUTE * 1e6, containers: [] });
 };
 
-function render(
-  ageMinutes: number,
-  { paused = false, visible = undefined as { from: Date; to: Date } | undefined } = {},
-) {
+function render(ageMinutes: number) {
   const wrapper = mount(AppPage, {
     props: { app: app(ageMinutes) },
     slots: { default: () => h(LogVolumeStrip, { app: app(ageMinutes) }) },
     global: {
       plugins: [createI18n({ legacy: false, locale: "en", missingWarn: false, fallbackWarn: false })],
       stubs: { LogVolumeChart: true },
-      provide: { [scrollContextKey as symbol]: { visible: ref(visible), paused: ref(paused) } },
+      provide: { [scrollContextKey as symbol]: { visible: ref(undefined), paused: ref(false) } },
     },
   });
   const chart = () => wrapper.findComponent({ name: "LogVolumeChart" });
@@ -180,7 +177,8 @@ describe("going to a time", () => {
     const track = strip.wrapper.find("[data-testid=volume-track]");
     Object.assign(track.element, {
       setPointerCapture: () => {},
-      getBoundingClientRect: () => ({ left: 0, width: WIDTH }),
+      hasPointerCapture: () => true,
+      getBoundingClientRect: () => ({ left: 0, width: WIDTH, top: 0, bottom: 20 }),
     });
     const fire = async (type: string, clientX: number) => {
       track.element.dispatchEvent(new MouseEvent(type, { clientX, button: 0, bubbles: true }));
@@ -227,12 +225,21 @@ describe("going to a time", () => {
     expect((await drag(strip, x + 20)).at).not.toBe(new Date(at).toISOString());
   });
 
-  test("Back returns to the lines that were on screen", async () => {
-    const replace = vi.spyOn(window.history, "replaceState");
-    const visible = { from: new Date(NOW - 30 * MINUTE), to: new Date(NOW) };
-    const strip = render(60 * 20, { paused: true, visible });
+  test("dragged away from it, nothing happens", async () => {
+    const strip = render(60 * 20);
     await pass(0.1);
-    await drag(strip, 200);
-    expect(replace.mock.lastCall![2]).toContain(encodeURIComponent(visible.from.toISOString()));
+    const track = strip.wrapper.find("[data-testid=volume-track]");
+    Object.assign(track.element, {
+      setPointerCapture: () => {},
+      hasPointerCapture: () => true,
+      getBoundingClientRect: () => ({ left: 0, width: WIDTH, top: 0, bottom: 20 }),
+    });
+    for (const [type, clientY] of [
+      ["pointerdown", 10],
+      ["pointermove", 300],
+      ["pointerup", 300],
+    ] as const)
+      track.element.dispatchEvent(new MouseEvent(type, { clientX: 200, clientY, button: 0 }));
+    expect(push).not.toHaveBeenCalled();
   });
 });

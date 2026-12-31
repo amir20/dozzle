@@ -366,6 +366,7 @@ declare global {
   const refThrottled: typeof import('@vueuse/core').refThrottled
   const refWithControl: typeof import('@vueuse/core').refWithControl
   const relativeTimeTick: typeof import('./composable/ui/timeTicker').relativeTimeTick
+  const repeatedJumps: typeof import('./composable/logs/logJump').repeatedJumps
   const replacedAt: typeof import('./composable/logs/replacedContainers').replacedAt
   const replacementMarks: typeof import('./composable/logs/replacedContainers').replacementMarks
   const repositionMarkers: typeof import('./composable/logs/updateMarkers').repositionMarkers
@@ -1288,6 +1289,7 @@ declare module 'vue' {
     readonly refThrottled: UnwrapRef<typeof import('@vueuse/core')['refThrottled']>
     readonly refWithControl: UnwrapRef<typeof import('@vueuse/core')['refWithControl']>
     readonly relativeTimeTick: UnwrapRef<typeof import('./composable/ui/timeTicker')['relativeTimeTick']>
+    readonly repeatedJumps: UnwrapRef<typeof import('./composable/logs/logJump')['repeatedJumps']>
     readonly repositionMarkers: UnwrapRef<typeof import('./composable/logs/updateMarkers')['repositionMarkers']>
     readonly resetSeenFindings: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['resetSeenFindings']>
     readonly resolveComponent: UnwrapRef<typeof import('vue')['resolveComponent']>
