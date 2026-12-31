@@ -84,7 +84,8 @@ export function pastLogReader(
         // Taken out only here: a page that fails leaves them for the next try.
         for (const r of readers) r.lines = r.lines.filter((l) => l.date.getTime() < reach);
         hidden = lines.length ? 0 : hidden + ready.length;
-        lines.sort((a, b) => a.date.getTime() - b.date.getTime());
+        // Cloud answers newest first, also within one millisecond, which the sort leaves as it finds it.
+        lines.reverse().sort((a, b) => a.date.getTime() - b.date.getTime());
         const stopped = more && hidden >= MAX_HIDDEN;
         if (stopped) hidden = 0;
         return { lines, more: more && !stopped, stopped };
