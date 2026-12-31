@@ -64,10 +64,22 @@ func (h *handler) cloudMemoryHistory(w http.ResponseWriter, r *http.Request) {
 	// A host that is down is left out, like it is from the table.
 	containers, _ := h.hostService.ListAllContainers(h.resolveLabels(r))
 	result := memoryHistory{Since: history.Since, Bucket: history.Bucket, Containers: make(map[string][]int64, len(containers))}
+	restricted := h.restrictedUser(r)
 	for _, c := range containers {
-		if usage, ok := history.Series[cloud.MemorySeriesKey{Host: c.Host, Name: container.StoredName(c.Name)}]; ok {
-			result.Containers[c.Host+"/"+c.ID] = usage
+		usage, ok := history.Series[cloud.MemorySeriesKey{Host: c.Host, Name: container.StoredName(c.Name)}]
+		if !ok {
+			continue
 		}
+		// Whatever ran under this name before may have been one a filtered user
+		// could not see, so theirs starts with the container itself.
+		if restricted {
+			for i := range usage {
+				if history.Since+int64(i)*history.Bucket < c.Created.UnixMilli() {
+					usage[i] = -1
+				}
+			}
+		}
+		result.Containers[c.Host+"/"+c.ID] = usage
 	}
 	writeJSON(w, http.StatusOK, result)
 }

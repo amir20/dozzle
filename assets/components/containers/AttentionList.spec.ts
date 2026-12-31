@@ -73,7 +73,7 @@ describe("<AttentionList />", () => {
 
   test("opens Cloud's panel on the finding shown under an app", async () => {
     const finding = { id: "f1", severity: "high", headline: "Could not log in to postgres" } as CloudFinding;
-    const wrapper = render(1, [{ ...broken(1)[0], finding } as HomeAttention]);
+    const wrapper = render(1, [{ ...broken(1)[0], findings: [finding] } as HomeAttention]);
     const button = wrapper.get("[data-testid=finding]");
     expect(button.text()).toBe("Could not log in to postgres");
     await button.trigger("click");

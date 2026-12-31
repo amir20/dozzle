@@ -9,29 +9,27 @@ import {
 import type { Attention } from "@/composable/containers/attention";
 
 export type HomeAttention =
-  | (Attention & { finding?: CloudFinding })
-  | { kind: "finding"; key: string; app: App; lead: Container; finding: CloudFinding };
+  | (Attention & { findings?: CloudFinding[] })
+  | { kind: "finding"; key: string; app: App; lead: Container; findings: CloudFinding[] };
 
-/** What Cloud found, put under the broken app it is about, or in a row of its own when that app is running. */
+/** What Cloud found, put under the broken app it is about, or in one row for each app that is running. */
 export function withFindings(broken: Attention[], apps: App[], findings: CloudFinding[]): HomeAttention[] {
   const left = new Set(findings);
-  const isAbout = (finding: CloudFinding, container: Container) =>
-    finding.containers.some((c) => c.host === container.host && c.id === container.id);
-
-  const rows: HomeAttention[] = broken.map((item) => {
-    if (item.kind !== "app") return item;
-    const finding = [...left].find((f) => item.app.copies.some((c) => isAbout(f, c)));
-    if (!finding) return item;
-    left.delete(finding);
-    return { ...item, finding };
-  });
-  for (const finding of left) {
-    for (const app of apps) {
-      const lead = app.copies.find((c) => isAbout(finding, c));
-      if (!lead) continue;
-      rows.push({ kind: "finding", key: `finding/${finding.id}`, app, lead, finding });
-      break;
-    }
+  const take = ({ copies }: App) => {
+    const its = [...left].filter((f) =>
+      f.containers.some((x) => copies.some((c) => c.host === x.host && c.id === x.id)),
+    );
+    its.forEach((f) => left.delete(f));
+    return its;
+  };
+  const rows: HomeAttention[] = broken.map((item) =>
+    item.kind === "app" ? { ...item, findings: take(item.app) } : item,
+  );
+  for (const app of apps) {
+    const its = take(app);
+    if (!its.length) continue;
+    const lead = app.copies.find((c) => its[0].containers.some((x) => c.host === x.host && c.id === x.id))!;
+    rows.push({ kind: "finding", key: `finding/${app.key}`, app, lead, findings: its });
   }
   return rows;
 }

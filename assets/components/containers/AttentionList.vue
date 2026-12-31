@@ -17,22 +17,23 @@
           <span v-if="multiHost && item.lead.hostLabel" class="max-md:hidden">{{ item.lead.hostLabel }}</span>
           <RelativeTime
             v-if="item.kind === 'finding'"
-            :date="new Date(item.finding.lastSeenAt / 1e6)"
+            :date="new Date(Math.max(...item.findings.map((f) => f.lastSeenAt)) / 1e6)"
             :narrow="isMobile"
           />
           <RelativeTime v-else-if="item.trouble === 'failed'" :date="lastTransition(item.lead)" :narrow="isMobile" />
         </span>
       </component>
       <button
-        v-if="item.kind !== 'disk' && item.finding"
+        v-for="finding in item.kind === 'disk' ? [] : item.findings"
+        :key="finding.id"
         type="button"
         class="hover:bg-base-200/60 -mt-2 flex w-full items-start gap-2 ps-11 pe-4 pt-1 pb-3 text-start text-sm transition-colors"
         data-testid="finding"
-        @click="showFinding(item.finding)"
+        @click="showFinding(finding)"
       >
         <mdi:cloud-outline class="text-info mt-0.5 size-4 shrink-0" />
-        <span class="wrap-anywhere" :class="{ 'text-base-content/60': item.finding.locked }">{{
-          item.finding.locked ? $t("cloud-findings.locked") : item.finding.headline
+        <span class="wrap-anywhere" :class="{ 'text-base-content/60': finding.locked }">{{
+          finding.locked ? $t("cloud-findings.locked") : finding.headline
         }}</span>
       </button>
       <!-- One offer on the page, and only until it is hidden. Without a crash to ask about it shows nothing. -->
@@ -66,7 +67,7 @@ import { RouterLink } from "vue-router";
 import { lastTransition } from "@/models/Container";
 import { appHref } from "@/models/appKey";
 import { appLabel, troubleText } from "@/models/appStatus";
-import { openFinding, type CloudFinding } from "@/composable/cloud/cloudFindings";
+import { openFinding, type CloudFinding, type FindingSeverity } from "@/composable/cloud/cloudFindings";
 import type { HomeAttention } from "@/composable/containers/homeFindings";
 
 const { items } = defineProps<{ items: HomeAttention[] }>();
@@ -99,7 +100,8 @@ function showFinding({ id }: CloudFinding) {
 
 function colorOf(item: HomeAttention) {
   if (item.kind === "finding") {
-    return { high: "text-red", medium: "text-orange", low: "text-base-content/50" }[item.finding.severity];
+    const has = (severity: FindingSeverity) => item.findings.some((f) => f.severity === severity);
+    return has("high") ? "text-red" : has("medium") ? "text-orange" : "text-base-content/50";
   }
   return item.kind === "app" && item.trouble === "restarting" ? "text-orange" : "text-red";
 }

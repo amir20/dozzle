@@ -24,22 +24,24 @@ const finding = (id: string, ...ids: string[]) =>
 describe("withFindings", () => {
   const broken = attention(apps, []);
 
-  test("puts a finding under the broken app it is about, once", () => {
-    const rows = withFindings(broken, apps, [finding("login failed", "b1")]);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ kind: "app", finding: { id: "login failed" } });
+  const ids = (rows: ReturnType<typeof withFindings>) =>
+    rows.map((r) => [r.kind, r.kind === "disk" ? [] : r.findings?.map((f) => f.id)]);
+
+  test("keeps every finding about a broken app in its one row", () => {
+    expect(ids(withFindings(broken, apps, [finding("login", "b1"), finding("disk", "b1")]))).toEqual([
+      ["app", ["login", "disk"]],
+    ]);
   });
 
-  test("gives a running app a row for each of its findings, after what is broken", () => {
+  test("gives a running app one row for its findings, after what is broken", () => {
     const rows = withFindings(broken, apps, [
       finding("slow", "w1"),
       finding("disk", "w1"),
       finding("login", "b1", "w1"),
     ]);
-    expect(rows.map((r) => [r.kind, "finding" in r && r.finding?.id])).toEqual([
-      ["app", "login"],
-      ["finding", "slow"],
-      ["finding", "disk"],
+    expect(ids(rows)).toEqual([
+      ["app", ["login"]],
+      ["finding", ["slow", "disk"]],
     ]);
   });
 
