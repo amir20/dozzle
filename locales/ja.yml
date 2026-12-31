@@ -1393,5 +1393,7 @@ removed-container:
   no-logs-docs: "送信する内容を選ぶ"
   local-only: "{name} は{time}に削除されました。"
   cloud-keeps: "Dozzle Cloud は削除されたコンテナのログを保存します。"
+  loading-from-cloud: "Dozzle Cloud から古いログを読み込み中"
+  above-from-cloud: "ここより上のログは Dozzle Cloud のものです"
   stats-connect: "Dozzle Cloud に接続すると統計を保持できます"
   load-failed: "Dozzle Cloud からログを読み込めませんでした。"

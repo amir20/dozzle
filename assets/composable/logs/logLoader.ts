@@ -81,7 +81,7 @@ export function useLogLoader(
     // The moment the view was opened on, which an alert can sit on without a line.
     anchor?: () => Date | undefined;
     // Starts reading what came before every container here, one page a call.
-    readPast?: () => () => Promise<{ lines: LogEntry<LogMessage>[]; more: boolean }>;
+    readPast?: (row: LoadMoreLogEntry) => () => Promise<{ lines: LogEntry<LogMessage>[]; more: boolean }>;
   } = {},
 ) {
   const { withAlerts, decorateVisible, forgetTrimmed } = useAlertMerger(messages, containers, params, anchor);
@@ -201,7 +201,7 @@ export function useLogLoader(
   async function loadPast(loader: LoadMoreLogEntry): Promise<boolean | "start"> {
     if (!readPast) return false;
     let next = pastByLoader.get(loader);
-    if (!next) pastByLoader.set(loader, (next = readPast()));
+    if (!next) pastByLoader.set(loader, (next = readPast(loader)));
     try {
       started();
       const { lines, more } = await next();

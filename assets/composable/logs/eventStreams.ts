@@ -152,6 +152,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
   const { paused: scrollingPaused } = useScrollContext();
   const { hasComplexLogs, loadingMore, containers, timeRange, caughtUp, streamConfig, levels } = useLoggingContext();
   const { available: cloudKeepsLogs } = useCloudSearchHandoff();
+  const canOffer = config.enableCloud && config.canLinkCloud;
   const router = useRouter();
   // "Live, from 15 minutes ago": the tail starts there and loading older stops there.
   // Only a single container's view carries one.
@@ -187,7 +188,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     params,
     loadingMore,
     {
-      readPast: history && (() => readPast(history.past)),
+      readPast: history && ((row) => readPast(row, history.past)),
       floor,
       loadedOlder: (reachedStart) => {
         messages.value = repositionMarkers(messages.value);
@@ -215,9 +216,15 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
 
   // The server filters its own lines; Cloud's are filtered here. A search stays with what
   // the server can search.
-  function readPast(past: History["past"]) {
-    if (!cloudKeepsLogs.value || appliedSearchFilter.value || floor.value)
-      return async () => ({ lines: [], more: false });
+  function readPast(row: LoadMoreLogEntry, past: History["past"]) {
+    if (appliedSearchFilter.value || floor.value) return async () => ({ lines: [], more: false });
+    if (!cloudKeepsLogs.value)
+      return async () => {
+        // Offered only where a container is known to have gone and taken its lines with it.
+        if (canOffer && (await past()).length > 0) row.past = "offer";
+        return { lines: [], more: false };
+      };
+    row.past = "cloud";
     return pastLogReader(past, shown);
   }
   const shown = (line: LogEntry<LogMessage>) =>

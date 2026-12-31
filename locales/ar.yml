@@ -1395,5 +1395,7 @@ removed-container:
   no-logs-docs: "اختيار ما يُرسل"
   local-only: "أُزيلت {name} {time}."
   cloud-keeps: "يحتفظ Dozzle Cloud بسجلات الحاويات المحذوفة."
+  loading-from-cloud: "جارٍ تحميل السجلات الأقدم من Dozzle Cloud"
+  above-from-cloud: "السجلات أعلاه من Dozzle Cloud"
   stats-connect: "اربط Dozzle Cloud للاحتفاظ بالإحصائيات"
   load-failed: "تعذّر تحميل السجلات من Dozzle Cloud."

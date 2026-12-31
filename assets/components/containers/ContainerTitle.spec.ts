@@ -65,7 +65,7 @@ async function render(container: ReturnType<typeof containerFixture>, path = `/c
 const rows = (wrapper: Awaited<ReturnType<typeof render>>) =>
   wrapper.findAll("[data-testid=switcher] li a").map((a) => a.attributes("href"));
 const active = (wrapper: Awaited<ReturnType<typeof render>>) =>
-  wrapper.findAll("[data-testid=switcher] a.menu-active").map((a) => a.attributes("href"));
+  wrapper.findAll("[data-testid=switcher] a.is-active").map((a) => a.attributes("href"));
 const appPage = "/app/localhost/shop_api.1";
 
 describe("ContainerTitle menu", () => {
@@ -74,8 +74,8 @@ describe("ContainerTitle menu", () => {
     store.containers.push(containerFixture({ id: "live1", name: "shop_api.1", host: "localhost" }));
     store.removedContainers.push(gone("old1"), gone("old2"));
 
-    // The only copy opens the app, so it has no row of its own.
-    const all = [appPage, "/container/old1", "/container/old2"];
+    // As in the left nav: what runs, then what is gone.
+    const all = [appPage, "/container/live1", "/container/old1", "/container/old2"];
     const live = await render(store.containers[0], appPage);
     expect(rows(live)).toEqual(all);
     expect(active(live)).toEqual([appPage]);
@@ -121,10 +121,10 @@ describe("ContainerTitle menu", () => {
     store.containers.push(containerFixture({ id: "live1", name: "shop_api.1", host: "localhost" }));
 
     const wrapper = await render(store.containers[0], appPage);
-    await vi.waitFor(() => expect(rows(wrapper)).toHaveLength(6));
+    await vi.waitFor(() => expect(rows(wrapper)).toHaveLength(7));
     expect(fetch).toHaveBeenCalledExactlyOnceWith("/api/cloud/containers/removed?name=shop_api.1", expect.anything());
     await wrapper.find("[data-testid=removed-older]").trigger("click");
-    expect(rows(wrapper)).toHaveLength(9);
+    expect(rows(wrapper)).toHaveLength(10);
     expect(wrapper.find("[data-testid=removed-older]").exists()).toBe(false);
   });
 

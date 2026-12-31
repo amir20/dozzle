@@ -113,7 +113,7 @@
               @click="expandedRemoved.add(key)"
             >
               <template #icon>
-                <mdi:trash-can-outline class="size-4" />
+                <RemovedIcon class="size-4" />
               </template>
             </NavItem>
             <template v-else>
@@ -129,9 +129,6 @@
               >
                 <template #icon>
                   <ContainerIcon state="deleted" :slug="iconSlugForImage(entry.item.image)" class="size-5" />
-                </template>
-                <template #trailing v-if="!entry.copies.length && cloudAvailable">
-                  <mdi:cloud-outline class="size-3.5" :title="$t('removed-container.in-cloud')" />
                 </template>
                 <!-- In #actions, a sibling of the link: a button can't nest in it. -->
                 <template #actions v-if="entry.copies.length">
@@ -206,7 +203,7 @@
                   data-testid="removed-copy"
                 >
                   <template #icon>
-                    <mdi:trash-can-outline v-if="isRemoved(copy)" class="size-3.5" />
+                    <RemovedIcon v-if="isRemoved(copy)" class="size-3.5" />
                     <ContainerIcon v-else :state="copy.state" :slug="copy.icon" class="size-3.5" />
                   </template>
                 </NavItem>
@@ -230,7 +227,6 @@ import { sessionHost, pinnedHosts } from "@/composable/app/storage";
 import { orderHosts, hostPinKey, groupPinKey } from "@/composable/nav/hostOrder";
 import { useStreamedContainers } from "@/composable/containers/streamedContainers";
 import { showAllContainers, groupContainers } from "@/stores/settings";
-import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
 
 import Pin from "~icons/ph/map-pin-simple";
 import Stack from "~icons/ph/stack";
@@ -445,7 +441,6 @@ const menuItems = computed(() => {
   return items;
 });
 
-const { available: cloudAvailable } = useCloudSearchHandoff();
 const { t } = useI18n();
 function removedAgo(item: RemovedContainer) {
   relativeTimeTick.value;

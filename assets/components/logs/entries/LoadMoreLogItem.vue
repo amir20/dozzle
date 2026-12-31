@@ -1,6 +1,23 @@
 <template>
   <div ref="root" class="flex min-h-px flex-1 content-center justify-center">
-    <span class="loading loading-bars loading-md text-primary m-2" v-show="isLoading"></span>
+    <span
+      v-if="isLoading && past === 'cloud'"
+      class="text-base-content/70 m-2 flex items-center gap-2 font-sans text-xs"
+      data-testid="loading-from-cloud"
+    >
+      <mdi:cloud-outline class="text-info size-4 motion-safe:animate-pulse" />
+      {{ $t("removed-container.loading-from-cloud") }}
+    </span>
+    <RouterLink
+      v-else-if="past === 'offer'"
+      to="/settings/cloud"
+      class="link link-hover text-base-content/70 m-2 flex items-center gap-2 font-sans text-xs"
+      data-testid="cloud-offer"
+    >
+      <mdi:cloud-outline class="text-info size-4" />
+      {{ cloudConfig?.linked ? $t("error.removed-logs-stream") : $t("error.removed-logs-connect") }}
+    </RouterLink>
+    <span v-else class="loading loading-bars loading-md text-primary m-2" v-show="isLoading"></span>
   </div>
 </template>
 <script lang="ts" setup>
@@ -10,7 +27,9 @@ const { logEntry } = defineProps<{
   logEntry: LoadMoreLogEntry;
 }>();
 
+const { cloudConfig } = useCloudConfig();
 const isLoading = ref(false);
+const past = computed(() => logEntry.past);
 const root = ref<HTMLElement>();
 
 // The observer only reports changes, so a load that leaves the row on screen has

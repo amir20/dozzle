@@ -1393,5 +1393,7 @@ removed-container:
   no-logs-docs: "Wybór tego, co jest wysyłane"
   local-only: "{name} został usunięty {time}."
   cloud-keeps: "Dozzle Cloud przechowuje logi usuniętych kontenerów."
+  loading-from-cloud: "Wczytywanie starszych logów z Dozzle Cloud"
+  above-from-cloud: "Logi powyżej pochodzą z Dozzle Cloud"
   stats-connect: "Połącz Dozzle Cloud, aby zachować statystyki"
   load-failed: "Nie udało się wczytać logów z Dozzle Cloud."

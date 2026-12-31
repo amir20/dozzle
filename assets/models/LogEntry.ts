@@ -74,6 +74,9 @@ const patternMemories = new WeakMap<LogEntry<LogMessage>, ShallowRef<PatternMemo
 export abstract class LogEntry<T extends LogMessage> {
   protected readonly _message: T;
 
+  /** Read back from Dozzle Cloud, because the container that wrote it is gone. */
+  declare public fromCloud?: boolean;
+
   /** The event Cloud matched on this line, once the alert loader reports it. */
   public get matchedEvent(): MatchedEvent | undefined {
     return matchedEventRef(this).value;
@@ -412,6 +415,14 @@ export class SkippedLogsEntry extends LogEntry<string> {
 }
 
 export class LoadMoreLogEntry extends LogEntry<string> {
+  /** Past the oldest container still here: `cloud` reads on from Dozzle Cloud, `offer` says it could. */
+  public get past(): Past | undefined {
+    return pastRef(this).value;
+  }
+  public set past(past: Past | undefined) {
+    pastRef(this).value = past;
+  }
+
   constructor(
     date: Date,
     // Resolves true when the load brought lines, or "start" when it only reached a
@@ -450,6 +461,14 @@ export class RangeEdgeLogEntry extends LogEntry<string> {
   getComponent(): Component {
     return RangeEdgeLogItem;
   }
+}
+
+type Past = "cloud" | "offer";
+const pasts = new WeakMap<LoadMoreLogEntry, ShallowRef<Past | undefined>>();
+function pastRef(entry: LoadMoreLogEntry): ShallowRef<Past | undefined> {
+  let existing = pasts.get(entry);
+  if (!existing) pasts.set(entry, (existing = shallowRef<Past>()));
+  return existing;
 }
 
 function patternMemoryRef(entry: LogEntry<any>): ShallowRef<PatternMemory | undefined> {

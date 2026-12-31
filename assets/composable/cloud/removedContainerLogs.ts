@@ -68,9 +68,12 @@ export async function fetchStoredLines(
 }
 
 /** A stored line as an entry of a live view. Cloud's id for it is the one the stream gave it. */
-export const storedLine = (hit: CloudLogHit) =>
+export function storedLine(hit: CloudLogHit) {
   // A line without an id gets its time in microseconds, negated: real ids are never negative.
-  asLogEntry(hitToLogEvent(hit, hit.logId || -Math.floor(hit.ts / 1000)));
+  const entry = asLogEntry(hitToLogEvent(hit, hit.logId || -Math.floor(hit.ts / 1000)));
+  entry.fromCloud = true;
+  return entry;
+}
 
 /**
  * The lines Dozzle Cloud stored for one removed container, read back through the

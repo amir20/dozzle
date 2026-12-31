@@ -1389,5 +1389,7 @@ removed-container:
   no-logs-docs: "Chọn những gì được gửi đi"
   local-only: "{name} đã bị xóa {time}."
   cloud-keeps: "Dozzle Cloud giữ log của các container đã xóa."
+  loading-from-cloud: "Đang tải log cũ hơn từ Dozzle Cloud"
+  above-from-cloud: "Các log phía trên đến từ Dozzle Cloud"
   stats-connect: "Kết nối Dozzle Cloud để giữ số liệu"
   load-failed: "Không thể tải log từ Dozzle Cloud."

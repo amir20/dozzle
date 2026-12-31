@@ -1,79 +1,59 @@
 <template>
   <Popover
-    v-if="live.length || past.some((r) => r.id !== current)"
+    v-if="live.length > 1 || past.some((r) => r.id !== current)"
     class="max-w-full min-w-0"
     sheet
-    panel-class="rounded-box bg-base-100 border-base-content/20 w-max border p-1 shadow-sm"
+    panel-class="rounded-box bg-base-100 border-base-content/20 w-max min-w-64 border p-2 shadow-sm"
     @open="loadOnce"
   >
     <template #trigger><slot :menu="true"></slot></template>
-    <ul class="menu w-full p-0">
+    <!-- Drawn like the app's group in the left nav: the same rows, icons and order. -->
+    <ul class="space-y-px font-sans">
       <!-- The app's one log, which is what its page shows; the rest narrow it to a single container. -->
-      <li v-if="app">
-        <router-link
-          :to="appHref(app.path)"
-          :class="{ 'menu-active': !current }"
-          class="grid grid-cols-[auto_1fr] items-center gap-x-3"
-          data-testid="app-all"
-        >
-          <octicon:container-24 class="size-3" />
-          <span class="font-sans text-xs">{{ $t("label.all-containers") }}</span>
-        </router-link>
-      </li>
-      <li v-for="other in live" :key="other.id">
-        <router-link
-          :to="{ name: '/container/[id]', params: { id: other.id } }"
-          :class="{ 'menu-active': other.id === current }"
-          class="grid grid-cols-[auto_1fr_auto] items-center gap-x-3"
-          :title="other.isSwarm ? other.swarmId : other.name"
-        >
-          <div
-            class="status data-[state=exited]:status-error data-[state=running]:status-success data-[state=paused]:status-warning"
-            :data-state="other.state"
-          ></div>
-          <div class="flex flex-col leading-tight">
-            <span class="font-mono text-xs">{{ sameName ? other.id.slice(0, 12) : other.name }}</span>
-            <span class="text-base-content/50 font-sans text-[11px]">
-              {{ imageTag(other.image) }}<template v-if="showHost"> · {{ other.hostLabel }}</template>
-            </span>
-          </div>
-          <div class="flex flex-col text-end font-sans leading-tight">
-            <span class="text-xs">{{ other.state }}</span>
-            <RelativeTime :date="lastTransition(other)" class="text-base-content/50 text-[11px]" />
-          </div>
-        </router-link>
-      </li>
-      <!-- Removed ones, newest first: their logs open read-only. -->
-      <li v-for="gone in past.slice(0, shown)" :key="gone.id">
-        <router-link
-          :to="{ name: '/container/[id]', params: { id: gone.id } }"
-          :class="{ 'menu-active': gone.id === current }"
-          class="grid grid-cols-[auto_1fr_auto] items-center gap-x-3"
-          :title="gone.name"
-        >
-          <mdi:trash-can-outline class="text-base-content/50 size-3" />
-          <div class="flex flex-col leading-tight">
-            <span class="text-base-content/70 font-mono text-xs">
-              {{ sameName ? gone.id.slice(0, 12) : baseContainerName(gone.name) }}
-            </span>
-            <span class="text-base-content/50 font-sans text-[11px]">{{ imageTag(gone.image) }}</span>
-          </div>
-          <div class="flex flex-col text-end font-sans leading-tight">
-            <span class="text-base-content/70 text-xs">{{ $t("removed-container.pill") }}</span>
-            <RelativeTime :date="new Date(gone.removedAt)" class="text-base-content/50 text-[11px]" />
-          </div>
-        </router-link>
-      </li>
-      <!-- stop: the menu stays open. -->
-      <li v-if="past.length > shown">
-        <button
-          type="button"
-          class="text-base-content/60 justify-center text-xs"
-          data-testid="removed-older"
-          @click.stop="shown += PAGE"
-        >
-          {{ $t("removed-container.older", { count: past.length - shown }) }}
-        </button>
+      <NavItem
+        v-if="app"
+        :to="appHref(app.path)"
+        :label="$t('label.all-containers')"
+        active-class=""
+        :class="{ 'is-active': !current }"
+        data-testid="app-all"
+      >
+        <template #icon><octicon:container-24 class="size-4" /></template>
+        <template #trailing v-if="app.copies.length > 1">
+          <span class="text-base-content/50 text-xs tabular-nums">{{ app.copies.length }}</span>
+        </template>
+      </NavItem>
+      <li>
+        <ul class="border-base-content/10 space-y-px" :class="{ 'ms-4 border-s ps-1': app }">
+          <NavItem
+            v-for="row in rows"
+            :key="row.id"
+            :to="{ name: '/container/[id]', params: { id: row.id } }"
+            :label="row.label"
+            :title="row.title"
+            active-class=""
+            :class="{ 'is-active': row.id === current, 'text-base-content/40': row.state === 'deleted' }"
+          >
+            <template #icon>
+              <ContainerIcon :state="row.state" :health="row.health" :slug="row.icon" class="size-5" />
+            </template>
+            <template #trailing>
+              <span class="text-base-content/50 ps-4 text-xs">
+                {{ row.detail }} · <RelativeTime :date="row.since" />
+              </span>
+            </template>
+          </NavItem>
+          <!-- stop: the menu stays open. -->
+          <NavItem
+            v-if="past.length > shown"
+            :label="$t('removed-container.older', { count: past.length - shown })"
+            class="text-base-content/40"
+            data-testid="removed-older"
+            @click.stop="shown += PAGE"
+          >
+            <template #icon><RemovedIcon class="size-4" /></template>
+          </NavItem>
+        </ul>
       </li>
     </ul>
   </Popover>
@@ -92,14 +72,9 @@ const { app, container } = defineProps<{ app?: App; container?: Container }>();
 const PAGE = 5;
 const shown = ref(PAGE);
 
-// The only copy opens the app's page, so it has no row of its own.
-const live = computed(() => {
-  if (!app) return [];
-  const [only, ...rest] = app.copies;
-  return app.all
-    .filter((c) => rest.length > 0 || c.id !== only.id)
-    .sort((a, b) => Number(isStopped(a)) - Number(isStopped(b)) || +b.created - +a.created);
-});
+const live = computed(() =>
+  (app?.all ?? []).toSorted((a, b) => Number(isStopped(a)) - Number(isStopped(b)) || a.name.localeCompare(b.name)),
+);
 const current = computed(() => container?.id);
 
 // A removed container whose app is gone too still lists the others that ran under its name.
@@ -123,11 +98,36 @@ watch(
     loaded = false;
     shown.value = PAGE;
     // With one container, whether there is a menu at all depends on the answer.
-    if (live.value.length === 0) loadOnce();
+    if (live.value.length <= 1) loadOnce();
   },
   { immediate: true },
 );
 
-const sameName = computed(() => new Set(live.value.map((c) => c.name)).size <= 1);
+const names = computed(() => new Set(live.value.map((c) => c.name)).size);
 const showHost = computed(() => new Set(live.value.map((c) => c.hostLabel)).size > 1);
+
+const rows = computed(() => [
+  ...live.value.map((c) => ({
+    id: c.id,
+    label: names.value < live.value.length ? c.id.slice(0, 12) : c.name,
+    title: c.isSwarm ? c.swarmId : c.name,
+    state: c.state,
+    health: c.health,
+    icon: c.icon,
+    detail: showHost.value ? `${imageTag(c.image)} · ${c.hostLabel}` : imageTag(c.image),
+    since: lastTransition(c),
+  })),
+  // Removed ones, newest first: their logs open read-only.
+  ...past.value.slice(0, shown.value).map((r) => ({
+    id: r.id,
+    // With one name in the menu its id tells it apart, as under a name in the left nav.
+    label: names.value > 1 ? baseContainerName(r.name) : r.id.slice(0, 12),
+    title: r.name,
+    state: "deleted" as const,
+    health: undefined,
+    icon: iconSlugForImage(r.image),
+    detail: imageTag(r.image),
+    since: new Date(r.removedAt),
+  })),
+]);
 </script>

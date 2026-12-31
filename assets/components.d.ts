@@ -322,6 +322,7 @@ declare module 'vue' {
     RelativeTime: typeof import('./components/ui/RelativeTime.vue')['default']
     RemovedContainerLog: typeof import('./components/views/RemovedContainerLog.vue')['default']
     RemovedCopiesToggle: typeof import('./components/nav/RemovedCopiesToggle.vue')['default']
+    RemovedIcon: typeof import('./components/containers/RemovedIcon.vue')['default']
     RepeatCount: typeof import('./components/logs/RepeatCount.vue')['default']
     RepeatedErrorOffer: typeof import('./components/cloud/RepeatedErrorOffer.vue')['default']
     RepeatedErrorPanel: typeof import('./components/cloud/RepeatedErrorPanel.vue')['default']

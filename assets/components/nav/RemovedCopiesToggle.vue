@@ -1,6 +1,6 @@
 <template>
-  <!-- A disclosure, like a group's header: the icon and count say what is folded (trash
-       when every copy is removed), the chevron that it opens. prevent/stop: the row
+  <!-- A disclosure, like a group's header: the icon and count say what is folded (the
+       removed one when every copy is), the chevron that it opens. prevent/stop: the row
        around it is a link. -->
   <button
     type="button"
@@ -11,7 +11,7 @@
     :aria-expanded="expanded"
     @click.stop.prevent="$emit('toggle')"
   >
-    <mdi:trash-can-outline v-if="removed" class="size-3" />
+    <RemovedIcon v-if="removed" class="size-3" />
     <mdi:layers-outline v-else class="size-3" />
     {{ count }}
     <mdi:chevron-right
