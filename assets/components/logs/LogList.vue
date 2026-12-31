@@ -139,7 +139,9 @@ watchEffect(() => {
     ),
   );
   replaced.value = markRaw(
-    messages.flatMap((m) => (m instanceof ReplacedLogEntry ? [{ at: m.date.getTime(), from: m.from, to: m.to }] : [])),
+    messages.flatMap((m) =>
+      m instanceof ReplacedLogEntry ? [{ by: m.containerID, at: m.date.getTime(), from: m.from, to: m.to }] : [],
+    ),
   );
 });
 

@@ -11,7 +11,7 @@ type ScrollContext = {
   /** The lines Dozzle Cloud kept that are loaded, oldest first. Every one back to the first is here. */
   stored: { at: number; error: boolean }[];
   /** The rows in the log that say a container was replaced. */
-  replaced: { at: number; from: string; to: string }[];
+  replaced: { by: string; at: number; from: string; to: string }[];
 };
 
 // export for testing

@@ -75,11 +75,10 @@ const reading = computed(() => {
   return !paused.value && visible.value && visible.value.from > to ? { from: to, to } : visible.value;
 });
 
-// The rows in the log reach further back than the containers still here, and may not be loaded for those.
+// Containers still here are marked whether their lines are loaded or not. The rows in the log add the ones that are gone.
 const marks = computed(() => {
-  const there = replacedAt(app, past);
-  const rows = replaced.value.filter((row) => !there.some((mark) => Math.abs(mark.at - row.at) < 60_000));
-  return [...rows, ...there].map(({ at, from, to }) => ({
+  const gone = replaced.value.filter((row) => !app.all.some((c) => c.id === row.by));
+  return [...gone, ...replacedAt(app, past)].map(({ at, from, to }) => ({
     at,
     title: `${from && to && from !== to ? `${t("update-marker.updated")} · ${from} → ${to}` : t("update-marker.replaced")} · ${edge(new Date(at))}`,
   }));
