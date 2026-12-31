@@ -30,6 +30,7 @@ const (
 	CloudToolService_GetContainerMetrics_FullMethodName  = "/cloud.CloudToolService/GetContainerMetrics"
 	CloudToolService_GetHostMetrics_FullMethodName       = "/cloud.CloudToolService/GetHostMetrics"
 	CloudToolService_GetLogResume_FullMethodName         = "/cloud.CloudToolService/GetLogResume"
+	CloudToolService_GetLogVolume_FullMethodName         = "/cloud.CloudToolService/GetLogVolume"
 	CloudToolService_ListRecentContainers_FullMethodName = "/cloud.CloudToolService/ListRecentContainers"
 	CloudToolService_Chat_FullMethodName                 = "/cloud.CloudToolService/Chat"
 )
@@ -111,6 +112,15 @@ type CloudToolServiceClient interface {
 	// and Dozzle starts every container from now, as before. Scoped server-side
 	// to the (user_id, api_key_id) on the connection.
 	GetLogResume(ctx context.Context, in *GetLogResumeRequest, opts ...grpc.CallOption) (*GetLogResumeResponse, error)
+	// Dozzle-initiated unary call: how many lines Cloud stored for these
+	// containers over time, for the volume strip above an app's log. Dozzle counts
+	// the containers it still has itself and asks here about removed ones, whose
+	// lines are nowhere else. Counts only, no lines. Not a SearchLogs with
+	// include_volume: that covers one container or all of them, over the whole
+	// window. Needs the streamLogs opt-in. Scoped server-side to the
+	// (user_id, api_key_id) on the connection. A Cloud without this RPC answers
+	// Unimplemented and the strip shows what Dozzle can count.
+	GetLogVolume(ctx context.Context, in *GetLogVolumeRequest, opts ...grpc.CallOption) (*GetLogVolumeResponse, error)
 	// Dozzle-initiated unary call, made on connect: the containers Cloud holds
 	// stored logs for, so Dozzle can list the removed ones after a restart.
 	// Cloud knows a container from the ContainerConfig pushes and keeps those
@@ -251,6 +261,16 @@ func (c *cloudToolServiceClient) GetLogResume(ctx context.Context, in *GetLogRes
 	return out, nil
 }
 
+func (c *cloudToolServiceClient) GetLogVolume(ctx context.Context, in *GetLogVolumeRequest, opts ...grpc.CallOption) (*GetLogVolumeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetLogVolumeResponse)
+	err := c.cc.Invoke(ctx, CloudToolService_GetLogVolume_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *cloudToolServiceClient) ListRecentContainers(ctx context.Context, in *ListRecentContainersRequest, opts ...grpc.CallOption) (*ListRecentContainersResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListRecentContainersResponse)
@@ -351,6 +371,15 @@ type CloudToolServiceServer interface {
 	// and Dozzle starts every container from now, as before. Scoped server-side
 	// to the (user_id, api_key_id) on the connection.
 	GetLogResume(context.Context, *GetLogResumeRequest) (*GetLogResumeResponse, error)
+	// Dozzle-initiated unary call: how many lines Cloud stored for these
+	// containers over time, for the volume strip above an app's log. Dozzle counts
+	// the containers it still has itself and asks here about removed ones, whose
+	// lines are nowhere else. Counts only, no lines. Not a SearchLogs with
+	// include_volume: that covers one container or all of them, over the whole
+	// window. Needs the streamLogs opt-in. Scoped server-side to the
+	// (user_id, api_key_id) on the connection. A Cloud without this RPC answers
+	// Unimplemented and the strip shows what Dozzle can count.
+	GetLogVolume(context.Context, *GetLogVolumeRequest) (*GetLogVolumeResponse, error)
 	// Dozzle-initiated unary call, made on connect: the containers Cloud holds
 	// stored logs for, so Dozzle can list the removed ones after a restart.
 	// Cloud knows a container from the ContainerConfig pushes and keeps those
@@ -410,6 +439,9 @@ func (UnimplementedCloudToolServiceServer) GetHostMetrics(context.Context, *GetH
 }
 func (UnimplementedCloudToolServiceServer) GetLogResume(context.Context, *GetLogResumeRequest) (*GetLogResumeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetLogResume not implemented")
+}
+func (UnimplementedCloudToolServiceServer) GetLogVolume(context.Context, *GetLogVolumeRequest) (*GetLogVolumeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetLogVolume not implemented")
 }
 func (UnimplementedCloudToolServiceServer) ListRecentContainers(context.Context, *ListRecentContainersRequest) (*ListRecentContainersResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListRecentContainers not implemented")
@@ -625,6 +657,24 @@ func _CloudToolService_GetLogResume_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CloudToolService_GetLogVolume_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetLogVolumeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CloudToolServiceServer).GetLogVolume(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CloudToolService_GetLogVolume_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CloudToolServiceServer).GetLogVolume(ctx, req.(*GetLogVolumeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _CloudToolService_ListRecentContainers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListRecentContainersRequest)
 	if err := dec(in); err != nil {
@@ -696,6 +746,10 @@ var CloudToolService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetLogResume",
 			Handler:    _CloudToolService_GetLogResume_Handler,
+		},
+		{
+			MethodName: "GetLogVolume",
+			Handler:    _CloudToolService_GetLogVolume_Handler,
 		},
 		{
 			MethodName: "ListRecentContainers",
