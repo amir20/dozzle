@@ -4,11 +4,7 @@
       <HostList />
     </CollapsibleSection>
 
-    <CollapsibleSection
-      v-model="containersCollapsed"
-      :title="$t('label.containers')"
-      :count="dashboardContainers.length"
-    >
+    <CollapsibleSection v-model="containersCollapsed" :title="$t('label.apps')" :count="dashboardApps.length">
       <template #actions>
         <ContainerUpdatesButton v-if="showUpdates" />
         <ContainerColumnPicker
@@ -41,7 +37,7 @@
       </template>
       <ContainerTable
         ref="table"
-        :containers="dashboardContainers"
+        :apps="dashboardApps"
         v-model:stat-mode="statMode"
         v-model:hidden-columns="hiddenColumns"
         v-model:average="movingAverage"
@@ -51,20 +47,18 @@
 </template>
 
 <script lang="ts" setup>
-import { Container } from "@/models/Container";
+import type { App } from "@/models/appKey";
 import { hiddenColumns, movingAverage } from "@/stores/settings";
 
 const { t } = useI18n();
 const { hosts } = useHosts();
 
-const containerStore = useContainerStore();
-const { containers, ready } = storeToRefs(containerStore) as unknown as {
-  containers: Ref<Container[]>;
-  ready: Ref<boolean>;
-};
+const { apps, ready } = storeToRefs(useContainerStore()) as unknown as { apps: Ref<App[]>; ready: Ref<boolean> };
 
-const dashboardContainers = computed(() =>
-  containers.value.filter((c) => (showAllContainers.value ? c.state !== "deleted" : c.state === "running")),
+const dashboardApps = computed(() =>
+  apps.value.filter(
+    ({ copies }) => showAllContainers.value || copies.some((c) => c.state === "running" || c.state === "restarting"),
+  ),
 );
 
 // Updating many containers at once is an action, so none of it exists when
@@ -78,7 +72,7 @@ const containersCollapsed = useStorage("DOZZLE_CONTAINERS_COLLAPSED", false);
 
 watchEffect(() => {
   if (ready.value) {
-    setTitle(t("title.dashboard", { count: dashboardContainers.value.length }));
+    setTitle(t("title.dashboard", { count: dashboardApps.value.length }));
   }
 });
 </script>

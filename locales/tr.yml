@@ -118,6 +118,7 @@ label:
   agent-unreachable: "{endpoint} adresindeki ajana ulaşılamıyor"
   agent-outdated: "ajan {version}"
   containers: Konteynerlar
+  apps: "Uygulamalar"
   container: Konteyner yok | 1 konteyner | {count} konteyner
   alert-events: Olay yok | 1 olay | {count} olay
   alert-containers: 1 konteyner | {count} konteyner
@@ -221,6 +222,10 @@ container-status:
   paused: "Duraklatıldı, {duration} süredir çalışıyor"
   restarting: "Yeniden başlatılıyor, {time} durdu"
   exited: "{time} çıktı"
+app-trouble:
+  unhealthy: "Sağlıksız"
+  restarting: "Yeniden başlatılıyor"
+  failed: "Çıkış kodu {code}"
 hint:
   learn-more: Daha fazla bilgi
   dismiss: Bir daha gösterme
@@ -273,7 +278,7 @@ alert:
 title:
   page-not-found: Sayfa bulunamadı
   login: Kimlik Doğrulama Gerekli
-  dashboard: 1 konteyner | {count} konteyner
+  dashboard: "1 uygulama | {count} uygulama"
   settings: Ayarlar
   notifications: Bildirimler
 button:

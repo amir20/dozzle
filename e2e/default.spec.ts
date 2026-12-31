@@ -9,7 +9,7 @@ test("has right title", async ({ page }) => {
 });
 
 test("has dashboard text", async ({ page }) => {
-  await expect(page.getByText("container name")).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Name" })).toBeVisible();
 });
 
 test("click on settings button", async ({ page }) => {

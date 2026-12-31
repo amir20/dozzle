@@ -118,6 +118,7 @@ label:
   agent-unreachable: "无法连接到位于 {endpoint} 的代理"
   agent-outdated: "代理 {version}"
   containers: 容器
+  apps: "应用"
   container: 无容器 | 1 容器 | {count} 容器
   alert-events: 无事件 | 1 个事件 | {count} 个事件
   alert-containers: 1 个容器 | {count} 个容器
@@ -221,6 +222,10 @@ container-status:
   paused: "已暂停，已运行 {duration}"
   restarting: "正在重启，{time}停止"
   exited: "{time}退出"
+app-trouble:
+  unhealthy: "不健康"
+  restarting: "正在重启"
+  failed: "退出码 {code}"
 hint:
   learn-more: 了解更多
   dismiss: 不再显示
@@ -271,7 +276,7 @@ alert:
 title:
   page-not-found: 页面未找到
   login: 需要身份验证
-  dashboard: 1 容器 | {count} 容器
+  dashboard: "1 个应用 | {count} 个应用"
   settings: 设置
   notifications: 通知
 button:

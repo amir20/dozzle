@@ -118,6 +118,7 @@ label:
   agent-unreachable: "{endpoint}의 에이전트에 연결할 수 없습니다"
   agent-outdated: "에이전트 {version}"
   containers: 컨테이너
+  apps: "앱"
   container: 컨테이너가 없습니다 | 컨테이너 1개 | 컨테이너 {count}개
   alert-events: 이벤트 없음 | 이벤트 1개 | 이벤트 {count}개
   alert-containers: 컨테이너 1개 | 컨테이너 {count}개
@@ -221,6 +222,10 @@ container-status:
   paused: "일시 중지됨, {duration} 동안 실행"
   restarting: "재시작 중, {time} 중지됨"
   exited: "{time} 종료됨"
+app-trouble:
+  unhealthy: "비정상"
+  restarting: "재시작 중"
+  failed: "종료 코드 {code}"
 hint:
   learn-more: 자세히 보기
   dismiss: 다시 표시 안 함
@@ -272,7 +277,7 @@ alert:
 title:
   page-not-found: 페이지를 찾을 수 없습니다
   login: 인증이 필요합니다
-  dashboard: 컨테이너 1개 | 컨테이너 {count}개
+  dashboard: "앱 1개 | 앱 {count}개"
   settings: 설정
   notifications: 알림
 button:

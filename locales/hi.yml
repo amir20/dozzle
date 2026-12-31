@@ -118,6 +118,7 @@ label:
   agent-unreachable: "{endpoint} पर एजेंट तक नहीं पहुंच पा रहे"
   agent-outdated: "एजेंट {version}"
   containers: "कंटेनर"
+  apps: "ऐप्स"
   container: "कोई कंटेनर नहीं | 1 कंटेनर | {count} कंटेनर"
   alert-events: "कोई इवेंट नहीं | 1 इवेंट | {count} इवेंट"
   alert-containers: "1 कंटेनर | {count} कंटेनर"
@@ -221,6 +222,10 @@ container-status:
   paused: "रुका हुआ, {duration} से चालू"
   restarting: "रीस्टार्ट हो रहा है, {time} रुका था"
   exited: "{time} बंद हुआ"
+app-trouble:
+  unhealthy: "अस्वस्थ"
+  restarting: "पुनः आरंभ हो रहा है"
+  failed: "एग्ज़िट कोड {code}"
 hint:
   learn-more: "और जानें"
   dismiss: "फिर से न दिखाएं"
@@ -268,7 +273,7 @@ alert:
 title:
   page-not-found: "पेज नहीं मिला"
   login: "प्रमाणीकरण ज़रूरी है"
-  dashboard: "1 कंटेनर | {count} कंटेनर"
+  dashboard: "1 ऐप | {count} ऐप्स"
   settings: "सेटिंग्स"
   notifications: "सूचनाएं"
 button:

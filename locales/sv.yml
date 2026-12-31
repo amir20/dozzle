@@ -118,6 +118,7 @@ label:
   agent-unreachable: "Kan inte nå agenten på {endpoint}"
   agent-outdated: "agent {version}"
   containers: "Containrar"
+  apps: "Appar"
   container: "Inga containrar | 1 container | {count} containrar"
   alert-events: "Inga händelser | 1 händelse | {count} händelser"
   alert-containers: "1 container | {count} containrar"
@@ -221,6 +222,10 @@ container-status:
   paused: "Pausad, uppe {duration}"
   restarting: "Startar om, stoppad {time}"
   exited: "Avslutad {time}"
+app-trouble:
+  unhealthy: "Ohälsosam"
+  restarting: "Startar om"
+  failed: "Avslutskod {code}"
 hint:
   learn-more: "Läs mer"
   dismiss: "Visa inte igen"
@@ -268,7 +273,7 @@ alert:
 title:
   page-not-found: "Sidan hittades inte"
   login: "Autentisering krävs"
-  dashboard: "1 container | {count} containrar"
+  dashboard: "1 app | {count} appar"
   settings: "Inställningar"
   notifications: "Aviseringar"
 button:

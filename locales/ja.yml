@@ -118,6 +118,7 @@ label:
   agent-unreachable: "{endpoint} のエージェントに接続できません"
   agent-outdated: "エージェント {version}"
   containers: コンテナ
+  apps: "アプリ"
   container: コンテナなし | コンテナ 1 件 | コンテナ {count} 件
   alert-events: イベントなし | イベント 1 件 | イベント {count} 件
   alert-containers: コンテナ 1 件 | コンテナ {count} 件
@@ -221,6 +222,10 @@ container-status:
   paused: "一時停止中、{duration} 稼働"
   restarting: "再起動中、{time} に停止"
   exited: "{time} に終了"
+app-trouble:
+  unhealthy: "異常"
+  restarting: "再起動中"
+  failed: "終了コード {code}"
 hint:
   learn-more: 詳しく見る
   dismiss: 今後は表示しない
@@ -272,7 +277,7 @@ alert:
 title:
   page-not-found: ページが見つかりません
   login: 認証が必要です
-  dashboard: コンテナ 1 件 | コンテナ {count} 件
+  dashboard: "アプリ 1 件 | アプリ {count} 件"
   settings: 設定
   notifications: 通知
 button:

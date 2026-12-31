@@ -118,6 +118,7 @@ label:
   agent-unreachable: "Can't reach agent at {endpoint}"
   agent-outdated: "agent {version}"
   containers: Containers
+  apps: "Apps"
   container: No containers | 1 container | {count} containers
   alert-events: No events | 1 event | {count} events
   alert-containers: 1 container | {count} containers
@@ -221,6 +222,10 @@ container-status:
   paused: "Paused, up {duration}"
   restarting: "Restarting, stopped {time}"
   exited: "Exited {time}"
+app-trouble:
+  unhealthy: "Unhealthy"
+  restarting: "Restarting"
+  failed: "Exit code {code}"
 hint:
   learn-more: Learn more
   dismiss: Don't show again
@@ -278,7 +283,7 @@ alert:
 title:
   page-not-found: Page not found
   login: Authentication Required
-  dashboard: 1 container | {count} containers
+  dashboard: 1 app | {count} apps
   settings: Settings
   notifications: Notifications
 button:

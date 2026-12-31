@@ -118,6 +118,7 @@ label:
   agent-unreachable: "無法連線至位於 {endpoint} 的代理程式"
   agent-outdated: "代理程式 {version}"
   containers: 容器
+  apps: "應用程式"
   container: 無容器 | 1 個容器 | {count} 個容器
   alert-events: 無事件 | 1 個事件 | {count} 個事件
   alert-containers: 1 個容器 | {count} 個容器
@@ -221,6 +222,10 @@ container-status:
   paused: "已暫停，運作 {duration}"
   restarting: "重新啟動中，{time}停止"
   exited: "{time}已結束"
+app-trouble:
+  unhealthy: "不健康"
+  restarting: "正在重新啟動"
+  failed: "結束代碼 {code}"
 hint:
   learn-more: 瞭解更多
   dismiss: 不再顯示
@@ -272,7 +277,7 @@ alert:
 title:
   page-not-found: 找不到頁面
   login: 需要身份驗證
-  dashboard: 1 個容器 | {count} 個容器
+  dashboard: "1 個應用程式 | {count} 個應用程式"
   settings: 設定
   notifications: 通知
 button:

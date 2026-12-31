@@ -118,6 +118,7 @@ label:
   agent-unreachable: "No se puede contactar con el agente en {endpoint}"
   agent-outdated: "agente {version}"
   containers: Contenedores
+  apps: "Aplicaciones"
   container: No contenedores | 1 contenedor | {count} contenedores
   alert-events: Sin eventos | 1 evento | {count} eventos
   alert-containers: 1 contenedor | {count} contenedores
@@ -221,6 +222,10 @@ container-status:
   paused: "En pausa, activo desde hace {duration}"
   restarting: "Reiniciando, detenido {time}"
   exited: "Finalizado {time}"
+app-trouble:
+  unhealthy: "En mal estado"
+  restarting: "Reiniciándose"
+  failed: "Código de salida {code}"
 hint:
   learn-more: Más información
   dismiss: No volver a mostrar
@@ -271,7 +276,7 @@ alert:
 title:
   page-not-found: Página no encontrada
   login: Autenticación requerida
-  dashboard: 1 contenedor | {count} contenedores
+  dashboard: "1 aplicación | {count} aplicaciones"
   settings: Configuración
   notifications: Notificaciones
 button:

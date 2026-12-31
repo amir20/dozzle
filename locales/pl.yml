@@ -121,6 +121,7 @@ label:
   services: Usługi
   host-count: Brak Hostów | 1 Host | {count} Hostów
   containers: Kontenery
+  apps: "Aplikacje"
   container: Brak kontenerów | 1 kontener | {count} kontenerów
   alert-events: Brak zdarzeń | 1 zdarzenie | {count} zdarzeń
   alert-containers: 1 kontener | {count} kontenerów
@@ -221,6 +222,10 @@ container-status:
   paused: "Wstrzymany, działa {duration}"
   restarting: "Restartowanie, zatrzymany {time}"
   exited: "Zakończony {time}"
+app-trouble:
+  unhealthy: "Niesprawny"
+  restarting: "Ponowne uruchamianie"
+  failed: "Kod wyjścia {code}"
 hint:
   learn-more: Dowiedz się więcej
   dismiss: Nie pokazuj ponownie
@@ -272,7 +277,7 @@ alert:
 title:
   page-not-found: Strona nie została znaleziona
   login: Wymagane uwierzytelnienie
-  dashboard: 1 kontener | {count} kontenerów
+  dashboard: "1 aplikacja | {count} aplikacji"
   settings: Ustawienia
   notifications: Powiadomienia
 button:

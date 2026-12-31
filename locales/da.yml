@@ -118,6 +118,7 @@ label:
   agent-unreachable: "Kan ikke nå agenten på {endpoint}"
   agent-outdated: "agent {version}"
   containers: Containere
+  apps: "Apps"
   container: Ingen containere | 1 container | {count} containere
   alert-events: Ingen hændelser | 1 hændelse | {count} hændelser
   alert-containers: 1 container | {count} containere
@@ -221,6 +222,10 @@ container-status:
   paused: "Sat på pause, oppe i {duration}"
   restarting: "Genstarter, stoppet {time}"
   exited: "Afsluttet {time}"
+app-trouble:
+  unhealthy: "Usund"
+  restarting: "Genstarter"
+  failed: "Afslutningskode {code}"
 hint:
   learn-more: Læs mere
   dismiss: Vis ikke igen
@@ -271,7 +276,7 @@ alert:
 title:
   page-not-found: Side ikke fundet
   login: Godkendelse Krævet
-  dashboard: 1 container | {count} containere
+  dashboard: "1 app | {count} apps"
   settings: Indstillinger
   notifications: Notifikationer
 button:
