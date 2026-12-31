@@ -131,6 +131,15 @@ describe("pastLogReader, reading on", () => {
     expect((await next()).lines.map((l) => l.message)).toEqual(["a1", "b104", "b105"]);
   });
 
+  test("lines of one millisecond keep the order they were written in", async () => {
+    const at = (ms: number, message: string) => ({ ...line("a", ms, "error"), message });
+    vi.mocked(fetchStoredLines).mockResolvedValueOnce({
+      hits: [at(6, "after"), at(5, "  at two"), at(5, "  at one"), at(5, "Error")],
+    } as Page);
+    const page = await pastLogReader(async () => [record("a", "a", 10)])();
+    expect(page.lines.map((l) => l.message)).toEqual(["Error", "  at one", "  at two", "after"]);
+  });
+
   test("a filter that matches nothing stops instead of reading everything", async () => {
     let at = 1_000_000;
     vi.mocked(fetchStoredLines).mockImplementation(
