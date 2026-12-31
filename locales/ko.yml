@@ -287,6 +287,7 @@ button:
   redirect: 이동
   retry: 다시 시도
   refresh: 새로고침
+  load-older: "이전 로그 불러오기"
 placeholder:
   filter: "필터…"
   find-logs: 로그에서 찾기 또는 정규식

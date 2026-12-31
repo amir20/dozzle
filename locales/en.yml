@@ -293,6 +293,7 @@ button:
   redirect: Redirect
   retry: Retry
   refresh: Refresh
+  load-older: Load older logs
 placeholder:
   filter: "Filter…"
   find-logs: Find in logs or regex

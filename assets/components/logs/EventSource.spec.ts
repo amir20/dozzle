@@ -65,6 +65,7 @@ describe("<ContainerEventSource />", () => {
       state = "running",
       timeRange = { kind: "live" },
       entity,
+      streamSource = useContainerStream,
     }: {
       searchFilter?: string | undefined;
       hourStyle?: "auto" | "24" | "12";
@@ -72,6 +73,7 @@ describe("<ContainerEventSource />", () => {
       timeRange?: TimeRange;
       // Swapped by a parent re-render: setProps cannot carry a Container, whose fields are refs.
       entity?: Ref<Container>;
+      streamSource?: typeof useContainerStream;
     } = {
       hourStyle: "auto",
     },
@@ -175,7 +177,7 @@ describe("<ContainerEventSource />", () => {
         `,
       },
       props: {
-        streamSource: useContainerStream,
+        streamSource,
         entity: containerFixture({ id: "abc", state }),
       },
     });
@@ -805,6 +807,22 @@ describe("<ContainerEventSource />", () => {
       await nextTick();
 
       expect(wrapper.find('[data-testid="no-logs"]').exists()).toBe(true);
+    });
+
+    test("a container with nothing yet, but others before it, keeps the row that reads them", async () => {
+      const row = new LoadMoreLogEntry(new Date(), async () => false);
+      const streamSource = () => ({
+        messages: shallowRef([row]),
+        opened: ref(true),
+        loading: ref(false),
+        error: ref(false),
+        searchStatus: ref({ active: false, done: false, matches: 0 }),
+      });
+      const wrapper = createLogEventSource({ streamSource: streamSource as unknown as typeof useContainerStream });
+      await vi.advanceTimersByTimeAsync(3500);
+      await nextTick();
+      expect(wrapper.find('[data-testid="no-logs"]').exists()).toBe(true);
+      expect(wrapper.findComponent(LoadMoreLogItem).exists()).toBe(true);
     });
 
     test("suppresses no-logs while a search is still running", async () => {

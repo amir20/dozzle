@@ -292,6 +292,7 @@ button:
   redirect: Alihkan
   retry: Coba lagi
   refresh: Muat Ulang
+  load-older: Muat log yang lebih lama
 
 placeholder:
   filter: "Filter…"

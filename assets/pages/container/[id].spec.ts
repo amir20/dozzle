@@ -38,7 +38,7 @@ vi.mock("@/stores/container", async () => {
       const soleCopyRoute = (id: string) => {
         const container = containers.value.find((c) => c.id === id);
         const app = container && appByKey(appKey(container));
-        return app?.copies.length === 1 ? appHref(app.path) : undefined;
+        return app?.copies.length === 1 && app.copies[0].id === id ? appHref(app.path) : undefined;
       };
       return {
         containers,
@@ -139,6 +139,18 @@ describe("container page forwarding", () => {
     store.containers = [container("old", "deleted", minutesAgo(10), minutesAgo(1)), newRunning()];
     await flushPromises();
     expect(at()).toBe("/app/homelab/app");
+  });
+
+  test("a stopped swarm task keeps its own page while another task runs", async () => {
+    const task = (c: Container) => Object.assign(c, { labels: { "com.docker.swarm.service.name": "web" } });
+    useContainerStore().containers = [
+      task(container("old", "exited", minutesAgo(10), minutesAgo(1))),
+      task(newRunning()),
+    ];
+    await open("old");
+    expect(at()).toBe("/container/old");
+    await open("new");
+    expect(at()).toBe("/app/swarm/web");
   });
 
   test("waits for the replacement when it starts after the old one is gone", async () => {

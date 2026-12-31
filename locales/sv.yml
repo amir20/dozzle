@@ -283,6 +283,7 @@ button:
   redirect: "Omdirigera"
   retry: "Försök igen"
   refresh: "Ladda om"
+  load-older: Läs in äldre loggar
 placeholder:
   filter: "Filtrera…"
   find-logs: "Sök i loggar eller regex"

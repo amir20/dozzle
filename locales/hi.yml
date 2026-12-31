@@ -283,6 +283,7 @@ button:
   redirect: "रीडायरेक्ट करें"
   retry: "फिर से कोशिश करें"
   refresh: "रीफ़्रेश करें"
+  load-older: "पुराने लॉग लोड करें"
 placeholder:
   filter: "फ़िल्टर करें…"
   find-logs: "लॉग में खोजें या regex"

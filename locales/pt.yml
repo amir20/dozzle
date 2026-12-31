@@ -286,6 +286,7 @@ button:
   redirect: Redirecionar
   retry: Tentar novamente
   refresh: Atualizar
+  load-older: Carregar logs mais antigos
 placeholder:
   filter: "Filtrar…"
   find-logs: Pesquisar nos logs ou regex

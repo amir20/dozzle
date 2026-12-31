@@ -17,6 +17,16 @@
       <mdi:cloud-outline class="text-info size-4" />
       {{ cloudConfig?.linked ? $t("error.removed-logs-stream") : $t("error.removed-logs-connect") }}
     </RouterLink>
+    <span
+      v-else-if="past === 'failed' || past === 'stopped'"
+      class="text-base-content/70 m-2 flex items-center gap-2 font-sans text-xs"
+      data-testid="load-again"
+    >
+      <template v-if="past === 'failed'">{{ $t("removed-container.load-failed") }}</template>
+      <button type="button" class="btn btn-xs" @click="loadUnlessBusy()">
+        {{ past === "failed" ? $t("button.retry") : $t("button.load-older") }}
+      </button>
+    </span>
     <span v-else class="loading loading-bars loading-md text-primary m-2" v-show="isLoading"></span>
   </div>
 </template>
@@ -38,26 +48,31 @@ const AHEAD = logEntry.rememberScrollPosition ? 2 : 0;
 const pane = ref<HTMLElement>();
 onMounted(() => (pane.value = root.value?.closest<HTMLElement>("[data-scrolling]") ?? undefined));
 
+const boxOf = (scroller: Element) =>
+  scroller === document.documentElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
+
 // The observer only reports changes, so a load that leaves the row on screen has
 // to look for itself.
 function inView(scroller: Element) {
   if (!root.value?.isConnected) return false;
   const row = root.value.getBoundingClientRect();
-  const box =
-    scroller === document.documentElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
+  const box = boxOf(scroller);
   return row.bottom > box.top - AHEAD * (box.bottom - box.top) && row.top < box.bottom;
 }
 
 async function load() {
   const scroller = root.value?.closest("[data-scrolling]") || document.documentElement;
-  // The row under the loader is what the reader is looking at. Older lines can
-  // land above it, or merge in by time below the view, and the stream keeps
-  // appending at the bottom; only what lands above it should move the view.
-  const anchor = root.value?.closest("li")?.nextElementSibling;
+  // The first row in view is what the reader is looking at: loading starts well before they
+  // reach the loader. Older lines can land above it, or merge in by time below the view, and
+  // the stream keeps appending at the bottom; only what lands above it should move the view.
+  let anchor = root.value?.closest("li")?.nextElementSibling;
   let anchorTop: number | undefined;
   let browserKeeps = false;
   // The reader can have scrolled on while the lines were on their way: what counts is where they are now.
   const takePlace = () => {
+    const { top } = boxOf(scroller);
+    while (anchor?.nextElementSibling && anchor.getBoundingClientRect().bottom <= top)
+      anchor = anchor.nextElementSibling;
     anchorTop = anchor?.getBoundingClientRect().top;
     // Away from the top the browser holds the place itself, and moving the view by hand would cut a swipe short.
     browserKeeps = scroller.scrollTop > 0 && !!globalThis.CSS?.supports?.("overflow-anchor", "auto");
@@ -96,17 +111,19 @@ async function load() {
 
 // Covers the loads that follow one another too, not just the one in flight.
 let busy = false;
+async function loadUnlessBusy() {
+  if (busy) return;
+  busy = true;
+  try {
+    await load();
+  } finally {
+    busy = false;
+  }
+}
 useIntersectionObserver(
   root,
   async (entries) => {
-    if (entries[0].intersectionRatio <= 0) return;
-    if (busy) return;
-    busy = true;
-    try {
-      await load();
-    } finally {
-      busy = false;
-    }
+    if (entries[0].intersectionRatio > 0) await loadUnlessBusy();
   },
   { root: pane, rootMargin: `${AHEAD * 100}% 0px 0px` },
 );

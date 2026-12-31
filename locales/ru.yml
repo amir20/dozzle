@@ -286,6 +286,7 @@ button:
   redirect: Перенаправить
   retry: Повторить
   refresh: Обновить
+  load-older: Загрузить более старые логи
 placeholder:
   filter: "Фильтр…"
   find-logs: Поиск в логах или regex

@@ -32,7 +32,8 @@ const MAX_EXPORT_PAGES = 100;
 export function hitToLogEvent(hit: CloudLogHit, id: number): LogEvent {
   const stream: LogEvent["s"] = hit.stream === "stdout" || hit.stream === "stderr" ? hit.stream : "unknown";
   const base = {
-    ts: Math.floor(hit.ts / 1e6),
+    // Rounded: nanoseconds are past what a number holds, and a hair under is another millisecond.
+    ts: Math.round(hit.ts / 1e6),
     id,
     l: (hit.level || "unknown").toLowerCase() as Level,
     s: stream,

@@ -416,7 +416,10 @@ export class SkippedLogsEntry extends LogEntry<string> {
 }
 
 export class LoadMoreLogEntry extends LogEntry<string> {
-  /** Past the oldest container still here: `cloud` reads on from Dozzle Cloud, `offer` says it could. */
+  /**
+   * Past the oldest container still here: `cloud` reads on from Dozzle Cloud, `offer` says it could.
+   * `failed` and `stopped` wait for the reader to ask again.
+   */
   public get past(): Past | undefined {
     return pastRef(this).value;
   }
@@ -467,7 +470,7 @@ export class RangeEdgeLogEntry extends LogEntry<string> {
   }
 }
 
-type Past = "cloud" | "offer";
+type Past = "cloud" | "offer" | "failed" | "stopped";
 const pasts = new WeakMap<LoadMoreLogEntry, ShallowRef<Past | undefined>>();
 function pastRef(entry: LoadMoreLogEntry): ShallowRef<Past | undefined> {
   let existing = pasts.get(entry);

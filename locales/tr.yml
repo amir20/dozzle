@@ -288,6 +288,7 @@ button:
   redirect: Yönlendir
   retry: Yeniden dene
   refresh: Yenile
+  load-older: "Daha eski günlükleri yükle"
 placeholder:
   filter: "Filtrele…"
   find-logs: Günlüklerde ara veya regex

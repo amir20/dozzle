@@ -851,6 +851,9 @@ declare global {
   export type { ImageUpdateStatus, ImageUpdateResult, ImageVersionReason } from './composable/containers/imageUpdate'
   import('./composable/containers/imageUpdate')
   // @ts-ignore
+  export type { PastPage } from './composable/containers/pastContainers'
+  import('./composable/containers/pastContainers')
+  // @ts-ignore
   export type { RemovedPage, RemovedFilter, NameRow } from './composable/containers/removedHistory'
   import('./composable/containers/removedHistory')
   // @ts-ignore

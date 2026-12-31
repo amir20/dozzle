@@ -293,6 +293,7 @@ button:
   redirect: "هدایت"
   retry: "تلاش دوباره"
   refresh: "تازه‌سازی"
+  load-older: "بارگذاری لاگ‌های قدیمی‌تر"
 placeholder:
   filter: "فیلتر…"
   find-logs: "جستجو در لاگ‌ها یا regex"

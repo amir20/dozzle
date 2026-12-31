@@ -15,14 +15,16 @@
     :range="emptyRange"
   />
   <EmptyState
-    v-else-if="noLogs && !waitingForMoreLog && !inSearch"
+    v-else-if="showsEmpty"
     data-testid="no-logs"
     :title="$t('label.no-logs')"
     :hint="$t('label.no-logs-hint')"
   >
     <template #icon><mdi:text-box-outline class="size-6" /></template>
   </EmptyState>
-  <slot :messages="messages" v-else></slot>
+  <slot v-else :messages="messages"></slot>
+  <!-- With no line yet the row that reads older ones is still there, under the notice. -->
+  <slot v-if="showsEmpty && messages.length" :messages="messages"></slot>
   <IndeterminateBar :color :intensity="streaming ? 1 : 0" v-if="!historical && caughtUp && !stopped" />
 </template>
 
@@ -74,9 +76,12 @@ const stopped = computed(() => containers.value.length > 0 && containers.value.e
 const streaming = refAutoReset(false, 2000);
 watch(messages, () => (streaming.value = true));
 
-const noLogs = computed(() => messages.value.length === 0);
+const noLogs = computed(() => messages.value.every((m) => m instanceof LoadMoreLogEntry));
 const waitingForMoreLog = refAutoReset(false, 3000);
 watchImmediate(loading, () => (waitingForMoreLog.value = true));
+const showsEmpty = computed(
+  () => !loading.value && !emptyRange.value && noLogs.value && !waitingForMoreLog.value && !inSearch.value,
+);
 
 defineExpose({
   // Reading the past, the row at the bottom is what loads the lines still to come.

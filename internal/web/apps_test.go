@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/amir20/dozzle/internal/auth"
 	"github.com/amir20/dozzle/internal/container"
@@ -50,4 +51,20 @@ func Test_containerApp(t *testing.T) {
 
 	code, _ = get("oldgone", auth.User{})
 	assert.Equal(t, http.StatusNotFound, code, "an app with no container left has no page to go to")
+}
+
+// The app stream carries only containers the caller may see.
+func Test_streamAppLogs_respects_user_labels(t *testing.T) {
+	h := restrictedHandler(t)
+	stream := func(user auth.User) string {
+		req := httptest.NewRequest(http.MethodGet, "/api/apps/logs/stream?app=localhost/prod-secret&stdout=true&stderr=true", nil)
+		ctx, cancel := context.WithTimeout(auth.WithUser(context.Background(), user), 300*time.Millisecond)
+		defer cancel()
+		rr := httptest.NewRecorder()
+		h.streamAppLogs(rr, req.WithContext(ctx))
+		return rr.Body.String()
+	}
+
+	assert.Contains(t, stream(auth.User{}), "prod456")
+	assert.NotContains(t, stream(auth.User{ContainerLabels: devLabels}), "prod456")
 }

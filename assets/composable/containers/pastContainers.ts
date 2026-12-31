@@ -45,9 +45,13 @@ type Lines = LogEntry<LogMessage>[];
 const ENOUGH = 50;
 const MAX_ROUNDS = 5;
 // Containers asked at once, reached by doubling: many short-lived ones in a row would each cost a wait.
+// shortcut: 50 whose end nobody saw take about 14 waits before the first line; needs Cloud to say when each ended.
 const MAX_AT_ONCE = 4;
-// A filter that matches nothing stops here instead of reading all Cloud has. Scrolling again reads on.
+// A filter that matches nothing stops here instead of reading all Cloud has. The next call reads on.
 const MAX_HIDDEN = 5000;
+
+/** `stopped` when it gave up on a filter that matches nothing, with more to read. */
+export type PastPage = { lines: Lines; more: boolean; stopped?: boolean };
 
 /**
  * Reads the lines Dozzle Cloud kept of removed containers, all of them as one log, back
@@ -64,7 +68,7 @@ export function pastLogReader(
   let hidden = 0;
   let atOnce = 1;
 
-  return async function next(): Promise<{ lines: Lines; more: boolean }> {
+  return async function next(): Promise<PastPage> {
     readers ??= (await list()).map((r) => ({
       id: r.id,
       reach: endedAt(r) ?? Infinity,
@@ -81,7 +85,9 @@ export function pastLogReader(
         for (const r of readers) r.lines = r.lines.filter((l) => l.date.getTime() < reach);
         hidden = lines.length ? 0 : hidden + ready.length;
         lines.sort((a, b) => a.date.getTime() - b.date.getTime());
-        return { lines, more: more && hidden < MAX_HIDDEN };
+        const stopped = more && hidden >= MAX_HIDDEN;
+        if (stopped) hidden = 0;
+        return { lines, more: more && !stopped, stopped };
       }
       const behind = readers
         .filter((r) => r.reach > -Infinity)
