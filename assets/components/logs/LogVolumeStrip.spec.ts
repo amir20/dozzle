@@ -59,10 +59,10 @@ const storedFrom = (minutesAgo: number, stepMinutes: number) => () => {
   return Response.json({ volume, stepNs: stepMinutes * MINUTE * 1e6, containers: [] });
 };
 
-function render(ageMinutes: number) {
+function render(ageMinutes: number, shownApp = app(ageMinutes)) {
   const wrapper = mount(AppPage, {
-    props: { app: app(ageMinutes) },
-    slots: { default: () => h(LogVolumeStrip, { app: app(ageMinutes) }) },
+    props: { app: shownApp },
+    slots: { default: () => h(LogVolumeStrip, { app: shownApp }) },
     global: {
       plugins: [createI18n({ legacy: false, locale: "en", missingWarn: false, fallbackWarn: false })],
       stubs: { LogVolumeChart: true },
@@ -179,6 +179,15 @@ describe("with Dozzle Cloud and nothing gone", () => {
     await pass(0.1);
     expect(strip.counts()?.start.getTime()).toBe(NOW - 14 * 24 * 60 * MINUTE);
     expect(asked).toEqual({ histogram: 0, cloud: 1 });
+  });
+
+  test("more copies than Cloud counts at once are counted here", async () => {
+    cloud = storedFrom(60, 1);
+    const many = app(60);
+    many.all = Array.from({ length: 201 }, (_, i) => containerFixture({ ...many.all[0], id: `c${i}` }));
+    render(60, many);
+    await pass(0.1);
+    expect(asked).toEqual({ histogram: 201, cloud: 0 });
   });
 
   test("counts here when Cloud kept only a day of a longer log", async () => {

@@ -5,7 +5,7 @@
 <script lang="ts" setup>
 import type { App } from "@/models/appKey";
 import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
-import { fetchStoredVolume, type StoredVolume } from "@/composable/cloud/storedVolume";
+import { fetchStoredVolume, MAX_COUNTED, type StoredVolume } from "@/composable/cloud/storedVolume";
 import { usePastContainers } from "@/composable/containers/pastContainers";
 import { fillsTooLittle, fromFirstLine, stripStart } from "@/composable/logs/volumeWindow";
 import { appPageKey } from "@/composable/logs/appPage";
@@ -42,7 +42,8 @@ watch(
       asking.value = !stored.value;
       try {
         // Most apps have nothing removed, so theirs are counted while that is being asked.
-        const alone = past.value.length ? undefined : fetchStoredVolume(ids.value);
+        // More copies than Cloud counts at once are counted here, where none is left out.
+        const alone = past.value.length || ids.value.length > MAX_COUNTED ? undefined : fetchStoredVolume(ids.value);
         alone?.catch(() => {});
         await load();
         answer = await (past.value.length ? fetchStoredVolume([...ids.value, ...past.value.map((r) => r.id)]) : alone);

@@ -27,7 +27,7 @@
           </template>
         </div>
       </template>
-      <div v-else class="skeleton size-full rounded-sm" aria-busy="true"></div>
+      <div v-else class="bg-base-content/20 size-full animate-pulse rounded-sm" aria-busy="true"></div>
 
       <div
         v-if="overlay && !nothingKnown"
