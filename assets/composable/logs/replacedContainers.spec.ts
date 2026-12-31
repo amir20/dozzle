@@ -102,6 +102,16 @@ describe("markReplaced", () => {
     expect(show(rows)).toEqual(["x@5", "x:1>1", "y@21", "y:1>1", "a@41"]);
   });
 
+  test("copies that a label gives one name are still not replacements of each other", () => {
+    const named = (c: Container) => ({ ...c, name: "shop" }) as Container;
+    const old = [container("a1", 1, "shop:1", 50), container("a2", 2, "shop:1", 53)].map(named);
+    const now = [container("b1", 50, "shop:2"), container("b2", 53, "shop:2")].map(named);
+    const lines = [line("a1", 10), line("a2", 11), line("b1", 60)];
+    expect(show(markReplaced(lines, app(now, old)))).toEqual(["a1@10", "a2@11", "a2:1>2", "b1@60"]);
+    const gone = ["a2", "a1"].map((id) => removed(id, 0, "shop:1", { name: "shop", fromCloud: true }));
+    expect(show(markReplaced(lines, app(now, []), gone))).toEqual(["a1@10", "a2@11", "a2:1>2", "b1@60"]);
+  });
+
   test("leaves it to the update marker when there is one", () => {
     const marker = new DeployLogEntry({ newId: "b" } as ContainerUpdate, new Date(20_000));
     const lines = [line("a", 2), marker, line("b", 21)];
