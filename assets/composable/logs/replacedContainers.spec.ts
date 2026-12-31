@@ -13,6 +13,7 @@ import { markReplaced } from "./replacedContainers";
 const container = (id: string, start: number, image = "shop:1", end?: number, labels = {}) =>
   ({
     id,
+    name: `${id}-1`,
     created: new Date(start * 1000),
     startedAt: new Date(start * 1000),
     finishedAt: new Date((end ?? 0) * 1000),
@@ -21,7 +22,14 @@ const container = (id: string, start: number, image = "shop:1", end?: number, la
     labels,
   }) as unknown as Container;
 const removed = (id: string, end: number, image: string, extra = {}) =>
-  ({ id, image, finishedAt: new Date(end * 1000).toISOString(), removedAt: "", ...extra }) as RemovedContainer;
+  ({
+    id,
+    name: `${id}-1`,
+    image,
+    finishedAt: new Date(end * 1000).toISOString(),
+    removedAt: "",
+    ...extra,
+  }) as RemovedContainer;
 const line = (id: string, s: number) =>
   new SimpleLogEntry(`${id}@${s}`, id, s, new Date(s * 1000), "info", "stdout", "");
 const app = (copies: Container[], past: Container[]) => ({ copies, all: [...past, ...copies] }) as App;
@@ -84,6 +92,14 @@ describe("markReplaced", () => {
     expect(show(rows)).toEqual(["x@5", "x:0.1>0.2", "y@11", "y:0.2>1", "a@21"]);
     expect((rows[1] as ReplacedLogEntry).before.removed?.oomKilled).toBe(true);
     expect((rows[3] as ReplacedLogEntry).before.removed?.exitCode).toBe(1);
+  });
+
+  test("marks one of the same name and tag that nothing saw end", () => {
+    const task = (id: string) => `web.1.${id.repeat(25)}`;
+    const gone = ["y", "x"].map((id) => removed(id, 0, "shop:1", { name: task(id), fromCloud: true }));
+    const now = { ...container("a", 40, "shop:1"), name: "web.1" } as Container;
+    const rows = markReplaced([line("x", 5), line("y", 21), line("a", 41)], app([now], []), gone);
+    expect(show(rows)).toEqual(["x@5", "x:1>1", "y@21", "y:1>1", "a@41"]);
   });
 
   test("leaves it to the update marker when there is one", () => {
