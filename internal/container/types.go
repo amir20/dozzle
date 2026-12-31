@@ -45,7 +45,7 @@ type Container struct {
 	// OOMKilled reports whether the last run ended in an out-of-memory kill.
 	OOMKilled bool `json:"-"`
 	// ExitCode is the last run's exit code; meaningful only once it has exited.
-	ExitCode int `json:"-"`
+	ExitCode int `json:"exitCode,omitempty"`
 	// ImageDigest is the image the container runs, as "repo@sha256:...". Only
 	// k8s fills it, from the pod status; Docker looks up RepoDigests per check.
 	ImageDigest string `json:"-"`

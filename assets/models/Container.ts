@@ -197,6 +197,7 @@ export interface ContainerInit {
   stats?: Stat[];
   group?: string;
   health?: ContainerHealth;
+  exitCode?: number;
   isNew?: boolean;
   mounts?: ContainerMount[];
   mountStats?: Record<string, MountStat>;
@@ -247,6 +248,8 @@ export class Container {
   public cpuLimit: number;
   public memoryLimit: number;
   public group?: string;
+  // how the last run ended, for a container that is not running; 0 also stands for not known
+  public exitCode: number;
   public isNew: boolean;
   public ports: string[];
   // bytes in the writable layer; undefined until the server has measured it
@@ -266,6 +269,7 @@ export class Container {
     this.cpuLimit = init.cpuLimit;
     this.memoryLimit = init.memoryLimit;
     this.group = init.group;
+    this.exitCode = init.exitCode ?? 0;
     this.isNew = init.isNew ?? false;
     this.ports = init.ports ?? [];
     this.sizeRw = init.sizeRw;
@@ -617,6 +621,7 @@ export class Container {
     this.group = c.group;
     this.state = c.state;
     this.health = c.health;
+    this.exitCode = c.exitCode ?? 0;
     this.startedAt = new Date(c.startedAt);
     this.finishedAt = new Date(c.finishedAt);
     // Every payload knows the ports and leaves the field out when there are none.

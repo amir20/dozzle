@@ -31,7 +31,7 @@ type EventsStream = {
   "containers-changed": ContainerJson[];
   // a live stat always names its container; only buffered points drop the id
   "container-stat": ContainerStat & { id: string };
-  "container-event": { actorId: string; name: string; time: string };
+  "container-event": { actorId: string; name: string; time: string; actorAttributes?: Record<string, string> };
   "container-updated": ContainerJson;
   "container-update": ContainerUpdate;
   // null when there is nothing to show, which drops a row from before a reconnect.
@@ -175,6 +175,7 @@ export const useContainerStore = defineStore("container", () => {
           case "die":
             container.state = "exited";
             container.finishedAt = new Date(event.time);
+            container.exitCode = Number(event.actorAttributes?.exitCode ?? 0);
             container.health = undefined;
             break;
           case "destroy":

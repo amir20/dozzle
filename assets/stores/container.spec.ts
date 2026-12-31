@@ -333,3 +333,18 @@ describe("container store recent updates", () => {
     expect(store.lastAutoPrune).toBeUndefined();
   });
 });
+
+test("the exit code comes with the list, with a live die, and goes when the container runs again", async () => {
+  const { store, es } = setup();
+  es.emit("containers-changed", [{ ...json("a", "localhost", "exited"), exitCode: 1 }, json("b")]);
+  await nextTick();
+  expect(store.findContainerById("a").exitCode).toBe(1);
+
+  const die = { name: "die", time: new Date().toISOString(), actorAttributes: { exitCode: "3" } };
+  es.emit("container-event", { ...die, actorId: "b" });
+  expect(store.findContainerById("b")).toMatchObject({ state: "exited", exitCode: 3 });
+
+  es.emit("containers-changed", [json("a"), json("b")]);
+  await nextTick();
+  expect(store.findContainerById("b")).toMatchObject({ state: "running", exitCode: 0 });
+});
