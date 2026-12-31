@@ -6465,6 +6465,8 @@ func (x *NotificationResult) GetMessage() string {
 // window_start_ns work as in a search; regex and include_volume are ignored.
 // A Cloud older than browse mode answers it with an empty result or
 // InvalidArgument, which Dozzle treats as no stored lines.
+// container_ids browses several containers as one log, and after_ts_ns reads
+// onwards from a moment, oldest first.
 type SearchLogsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Substring/word-filter query. Empty without container_id -> empty result.
@@ -6486,7 +6488,13 @@ type SearchLogsRequest struct {
 	IncludeVolume bool `protobuf:"varint,6,opt,name=include_volume,json=includeVolume,proto3" json:"include_volume,omitempty"`
 	// The query was typed into Dozzle's in-log find, which runs every query as a
 	// regex. Cloud decides how to run it, so changing that needs no Dozzle release.
-	Regex         bool `protobuf:"varint,7,opt,name=regex,proto3" json:"regex,omitempty"`
+	Regex bool `protobuf:"varint,7,opt,name=regex,proto3" json:"regex,omitempty"`
+	// Browse mode only, instead of container_id: the containers an app ran in,
+	// read as one log. At most 200; more is InvalidArgument.
+	ContainerIds []string `protobuf:"bytes,8,rep,name=container_ids,json=containerIds,proto3" json:"container_ids,omitempty"`
+	// Browse mode only: return the first lines at or after this moment, oldest
+	// first, and page on with next_after_ts_ns. 0 = read back from the newest.
+	AfterTsNs     int64 `protobuf:"varint,9,opt,name=after_ts_ns,json=afterTsNs,proto3" json:"after_ts_ns,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6570,6 +6578,20 @@ func (x *SearchLogsRequest) GetRegex() bool {
 	return false
 }
 
+func (x *SearchLogsRequest) GetContainerIds() []string {
+	if x != nil {
+		return x.ContainerIds
+	}
+	return nil
+}
+
+func (x *SearchLogsRequest) GetAfterTsNs() int64 {
+	if x != nil {
+		return x.AfterTsNs
+	}
+	return 0
+}
+
 type SearchLogsResponse struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Hits    []*SearchLogHit        `protobuf:"bytes,1,rep,name=hits,proto3" json:"hits,omitempty"`
@@ -6586,7 +6608,10 @@ type SearchLogsResponse struct {
 	// retention, whichever is shorter. Cloud decides it; 0 from an older Cloud.
 	WindowStartNs int64 `protobuf:"varint,6,opt,name=window_start_ns,json=windowStartNs,proto3" json:"window_start_ns,omitempty"`
 	// Every match in the window. Unset when Cloud could not count it in time.
-	Total         *int64 `protobuf:"varint,7,opt,name=total,proto3,oneof" json:"total,omitempty"`
+	Total *int64 `protobuf:"varint,7,opt,name=total,proto3,oneof" json:"total,omitempty"`
+	// With after_ts_ns: pass back as after_ts_ns to fetch the next page. 0 when
+	// has_more is false.
+	NextAfterTsNs int64 `protobuf:"varint,8,opt,name=next_after_ts_ns,json=nextAfterTsNs,proto3" json:"next_after_ts_ns,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6666,6 +6691,13 @@ func (x *SearchLogsResponse) GetWindowStartNs() int64 {
 func (x *SearchLogsResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
+	}
+	return 0
+}
+
+func (x *SearchLogsResponse) GetNextAfterTsNs() int64 {
+	if x != nil {
+		return x.NextAfterTsNs
 	}
 	return 0
 }
@@ -8597,7 +8629,7 @@ const file_cloud_proto_rawDesc = "" +
 	"\amessage\x18\x04 \x01(\tR\amessage\"H\n" +
 	"\x12NotificationResult\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage\"\xda\x01\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"\x9f\x02\n" +
 	"\x11SearchLogsRequest\x12\x14\n" +
 	"\x05query\x18\x01 \x01(\tR\x05query\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12 \n" +
@@ -8606,7 +8638,9 @@ const file_cloud_proto_rawDesc = "" +
 	"\ahost_id\x18\x04 \x01(\tR\x06hostId\x12!\n" +
 	"\fcontainer_id\x18\x05 \x01(\tR\vcontainerId\x12%\n" +
 	"\x0einclude_volume\x18\x06 \x01(\bR\rincludeVolume\x12\x14\n" +
-	"\x05regex\x18\a \x01(\bR\x05regex\"\x9c\x02\n" +
+	"\x05regex\x18\a \x01(\bR\x05regex\x12#\n" +
+	"\rcontainer_ids\x18\b \x03(\tR\fcontainerIds\x12\x1e\n" +
+	"\vafter_ts_ns\x18\t \x01(\x03R\tafterTsNs\"\xc5\x02\n" +
 	"\x12SearchLogsResponse\x12'\n" +
 	"\x04hits\x18\x01 \x03(\v2\x13.cloud.SearchLogHitR\x04hits\x12\x19\n" +
 	"\bhas_more\x18\x02 \x01(\bR\ahasMore\x12)\n" +
@@ -8614,7 +8648,8 @@ const file_cloud_proto_rawDesc = "" +
 	"\x06volume\x18\x04 \x03(\v2\x19.cloud.SearchVolumeBucketR\x06volume\x12\x17\n" +
 	"\astep_ns\x18\x05 \x01(\x03R\x06stepNs\x12&\n" +
 	"\x0fwindow_start_ns\x18\x06 \x01(\x03R\rwindowStartNs\x12\x19\n" +
-	"\x05total\x18\a \x01(\x03H\x00R\x05total\x88\x01\x01B\b\n" +
+	"\x05total\x18\a \x01(\x03H\x00R\x05total\x88\x01\x01\x12'\n" +
+	"\x10next_after_ts_ns\x18\b \x01(\x03R\rnextAfterTsNsB\b\n" +
 	"\x06_total\"c\n" +
 	"\x12SearchVolumeBucket\x12!\n" +
 	"\ftimestamp_ns\x18\x01 \x01(\x03R\vtimestampNs\x12\x14\n" +
