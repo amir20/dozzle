@@ -80,6 +80,13 @@ service CloudToolService {
   // Scoped server-side to the (user_id, api_key_id) on the connection.
   rpc GetHostMetrics(GetHostMetricsRequest) returns (GetHostMetricsResponse);
 
+  // Dozzle-initiated unary call: one line of memory per container, for a table
+  // of every app on the instance. Asking GetContainerMetrics once per row would
+  // be a call each. Dozzle keeps only the containers its reader may see. A
+  // Cloud without this RPC answers Unimplemented.
+  // Scoped server-side to the (user_id, api_key_id) on the connection.
+  rpc GetMemoryHistory(GetMemoryHistoryRequest) returns (GetMemoryHistoryResponse);
+
   // Dozzle-initiated unary call, made once per ToolStream connection before
   // the log streamer starts: where each container's log stream should resume,
   // so lines written while the link was down are sent instead of lost. Cloud
@@ -483,6 +490,32 @@ message GetContainerMetricsResponse {
   // The bucket width cloud actually used, so the panel can say "1m averages"
   // rather than implying every point is a sample.
   int64 bucket_ns = 2;
+}
+
+message GetMemoryHistoryRequest {
+  // The window to read, unix nanoseconds. An empty until means now.
+  int64 since_ts_ns = 1;
+  int64 until_ts_ns = 2;
+  // How many buckets to cut the window into, server-capped.
+  int32 buckets = 3;
+}
+
+message GetMemoryHistoryResponse {
+  repeated MemoryHistory containers = 1;
+  // When the first bucket starts and how wide each one is. The window can come
+  // back shorter than asked for: a plan keeps only so much.
+  int64 since_ts_ns = 2;
+  int64 bucket_ns = 3;
+}
+
+// One container's memory, keyed like StatsBatchEntry. A Swarm task's name comes
+// without its task id, so the line goes on through a redeploy.
+message MemoryHistory {
+  string host_id = 1;
+  string container_name = 2;
+  // Average bytes per bucket, oldest first, one for every bucket of the window.
+  // -1 where nothing was recorded.
+  repeated int64 memory_usage = 3;
 }
 
 message GetHostMetricsRequest {
