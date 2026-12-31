@@ -43,6 +43,7 @@
 
 <script lang="ts" setup>
 import { Container } from "@/models/Container";
+import { canUpdate } from "@/composable/containers/imageUpdate";
 import ContainerUpdatesDrawer from "./ContainerUpdatesDrawer.vue";
 
 // Every container, not just the rows the dashboard filter shows, so the count
@@ -57,7 +58,8 @@ const { all = false } = defineProps<{ all?: boolean }>();
 const { t } = useI18n();
 const label = computed(() => {
   if (!all) return t("updates.count", count.value);
-  return config.enableUpdates ? t("updates.update-all") : t("toolbar.show-all");
+  const any = containers.value.some((c) => hasUpdate(c) && canUpdate(c));
+  return any ? t("updates.update-all") : t("toolbar.show-all");
 });
 
 const count = computed(() => containers.value.filter(hasUpdate).length);
