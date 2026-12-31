@@ -1,6 +1,6 @@
 <template>
-  <!-- How much the app logged around what is on screen: the hour up to now, or the hour
-       around the lines being read. -->
+  <!-- How much the app logged around what is on screen: the time up to now, or around the
+       lines being read. An hour, longer where little is logged. -->
   <div
     v-if="!unsupported"
     dir="ltr"
@@ -33,11 +33,11 @@ watch([now, visible, paused, () => moment?.getTime()], ([, , , at], [, , , befor
   const next =
     at !== before
       ? volumeWindow(now.value, moment)
-      : volumeWindow(now.value, moment, paused.value ? { shown: range.value, visible: visible.value } : undefined);
+      : volumeWindow(now.value, moment, { shown: range.value, visible: visible.value, live: !paused.value });
   if (+next.from !== +range.value.from || +next.to !== +range.value.to) range.value = next;
 });
 
-// Swarm and Kubernetes keep a pile of old tasks; the ones that ended before the hour have nothing in it.
+// Swarm and Kubernetes keep a pile of old tasks; the ones that ended before the window have nothing in it.
 const counted = computed(() => {
   const { from, to } = range.value;
   const there = app.all.filter(
@@ -65,5 +65,11 @@ const marks = computed(() =>
 );
 
 const format = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
-const edge = (date: Date) => format.format(date);
+const formatWithDay = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const edge = (date: Date) => (date.toDateString() === now.value.toDateString() ? format : formatWithDay).format(date);
 </script>

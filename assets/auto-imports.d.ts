@@ -888,6 +888,9 @@ declare global {
   export type { VisibleKeysSource } from './composable/logs/visible'
   import('./composable/logs/visible')
   // @ts-ignore
+  export type { Reading } from './composable/logs/volumeWindow'
+  import('./composable/logs/volumeWindow')
+  // @ts-ignore
   export type { AlertType, AlertPrefill, AlertFormOptions, ContainerResult, SaveBlocker } from './composable/notifications/alertForm'
   import('./composable/notifications/alertForm')
   // @ts-ignore

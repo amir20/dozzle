@@ -20,7 +20,7 @@
           :class="{ 'opacity-40': bar.outside }"
           :title="bar.title"
         >
-          <div v-if="bar.unknown" class="unscanned h-full rounded-t-sm"></div>
+          <div v-if="bar.unknown" class="h-full rounded-t-sm" :class="{ unscanned: !nothingKnown }"></div>
           <template v-else>
             <div class="bg-base-content/30 rounded-t-sm" :style="{ height: bar.okHeight }"></div>
             <div class="bg-error" :style="{ height: bar.errorHeight }"></div>
@@ -44,10 +44,10 @@
         data-testid="volume-mark"
       ></span>
       <span
-        v-if="data && isEmptyHistogram(data) && !bars.some((bar) => bar.unknown)"
+        v-if="data && isEmptyHistogram(data) && (nothingKnown || !bars.some((bar) => bar.unknown))"
         class="text-base-content/40 pointer-events-none absolute inset-0 flex items-center justify-center text-xs"
       >
-        {{ $t("time-range.empty-window") }}
+        {{ nothingKnown ? $t("time-range.not-scanned") : $t("time-range.empty-window") }}
       </span>
     </div>
     <div class="text-base-content/40 flex justify-between font-mono text-xs tabular-nums" v-if="data && !thin">
@@ -110,6 +110,9 @@ const bars = computed(() => {
     };
   });
 });
+
+// Hatched from end to end, a thin strip reads as broken; it says so in words instead.
+const nothingKnown = computed(() => thin && bars.value.length > 0 && bars.value.every((bar) => bar.unknown));
 
 const ticks = computed(() => {
   if (!data) return [];
