@@ -170,6 +170,32 @@ describe("with Dozzle Cloud and containers that are gone", () => {
   });
 });
 
+describe("with Dozzle Cloud and nothing gone", () => {
+  beforeEach(() => (available.value = true));
+
+  test("a container older than Cloud's window is counted there, not from Docker's disk", async () => {
+    cloud = storedFrom(60 * 24 * 14, 180);
+    const strip = render(60 * 24 * 23);
+    await pass(0.1);
+    expect(strip.counts()?.start.getTime()).toBe(NOW - 14 * 24 * 60 * MINUTE);
+    expect(asked).toEqual({ histogram: 0, cloud: 1 });
+  });
+
+  test("counts here when Cloud kept only a day of a longer log", async () => {
+    cloud = storedFrom(60 * 24, 12);
+    const strip = render(60 * 24 * 10);
+    await pass(0.1);
+    expect(strip.counts()?.start.getTime()).toBe(NOW - 10 * 24 * 60 * MINUTE);
+  });
+
+  test("counts here when Cloud cannot answer", async () => {
+    cloud = () => new Response("", { status: 502 });
+    const strip = render(60);
+    await pass(0.1);
+    expect(strip.counts()?.start.getTime()).toBe(NOW - 60 * MINUTE);
+  });
+});
+
 describe("going to a time", () => {
   const WIDTH = 1200;
   /** Presses at `from` px and lets go at `to`, over a strip 1200px wide. Returns the time asked for. */

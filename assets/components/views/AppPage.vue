@@ -18,10 +18,13 @@ const { app } = defineProps<{ app: App }>();
 const shown = computed(() => showLogVolume.value && fitsVolumeStrip.value);
 
 const BARS = 120;
+// As far back as Cloud counts on any plan.
+const CLOUD_WINDOW_MS = 14 * 24 * 60 * 60_000;
 const now = ref(new Date());
 
-// Dozzle Cloud has the lines of the containers that are gone too, so where there are any it
-// counts for all of them. Without it, or while it cannot answer, the ones still here are counted.
+// Dozzle Cloud has the lines of the containers that are gone too, and counts from an index where
+// Docker reads the whole log from disk, which takes seconds on a busy container. Without it, or
+// while it cannot answer, the ones still here are counted.
 const { available } = useCloudSearchHandoff();
 const { past, load } = usePastContainers(toRef(() => app));
 const stored = shallowRef<StoredVolume>();
@@ -38,10 +41,14 @@ watch(
     if (available.value) {
       asking.value = !stored.value;
       try {
+        // Most apps have nothing removed, so theirs are counted while that is being asked.
+        const alone = past.value.length ? undefined : fetchStoredVolume(ids.value);
+        alone?.catch(() => {});
         await load();
-        if (past.value.length) answer = await fetchStoredVolume([...ids.value, ...past.value.map((r) => r.id)]);
-        // Linked after these containers started, it has less than is still here.
-        if (answer && answer.counts.start.getTime() > created.value + answer.counts.width) answer = undefined;
+        answer = await (past.value.length ? fetchStoredVolume([...ids.value, ...past.value.map((r) => r.id)]) : alone);
+        // Linked after these containers started, or keeping a day, it can have less than is still here.
+        const enough = Math.max(created.value, now.value.getTime() - CLOUD_WINDOW_MS);
+        if (answer && answer.counts.start.getTime() > enough + answer.counts.width) answer = undefined;
       } catch (e) {
         console.warn(e);
         // One missed refresh is no reason to draw another strip.
