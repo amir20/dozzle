@@ -116,6 +116,11 @@ log-details:
 label:
   needs-attention: "Requiere atención"
   updates-waiting: "Actualizaciones pendientes"
+  memory-day: "Memoria, 24 h"
+  app-updated: "App actualizada"
+  found-in-logs: "Encontrado en los registros"
+  all-good: "Todo bien"
+  logs-clear: "Nada en los registros requiere atención."
   image: "Imagen"
   web-page: "Página web"
   no-matches: "Nada coincide"

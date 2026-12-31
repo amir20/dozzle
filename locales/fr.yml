@@ -116,6 +116,11 @@ log-details:
 label:
   needs-attention: "À surveiller"
   updates-waiting: "Mises à jour en attente"
+  memory-day: "Mémoire, 24 h"
+  app-updated: "Application mise à jour"
+  found-in-logs: "Trouvé dans les journaux"
+  all-good: "Tout va bien"
+  logs-clear: "Rien à surveiller dans les journaux."
   image: "Image"
   web-page: "Page web"
   no-matches: "Aucune correspondance"

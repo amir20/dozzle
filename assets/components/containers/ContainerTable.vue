@@ -60,11 +60,15 @@
               v-for="(value, key) in fields"
               :key="key"
               @click.prevent="sort(key)"
-              :class="[value.customClass, { 'selected-sort': key === sortField }]"
+              :class="[
+                value.customClass,
+                { 'selected-sort': key === sortField, 'max-lg:hidden': key === 'created' && days.size },
+              ]"
               v-show="isVisible(key)"
             >
               <a class="inline-flex cursor-pointer gap-1.5 text-xs font-medium tracking-wide uppercase">
-                <span>{{ $t(headerLabel(value)) }}</span>
+                <span class="whitespace-nowrap">{{ $t(headerLabel(value)) }}</span>
+                <mdi:cloud-outline v-if="value.cloud" class="text-info size-4" />
                 <span class="h-4" data-icon>
                   <mdi:arrow-up />
                 </span>
@@ -90,6 +94,9 @@
               </td>
               <td v-if="isVisible('uptime')">
                 <div class="bg-base-content/50 h-3 w-24 rounded-full opacity-50"></div>
+              </td>
+              <td v-if="isVisible('memday')">
+                <div class="bg-base-content/50 h-3 w-full rounded-full opacity-50"></div>
               </td>
               <td v-if="isVisible('cpu')">
                 <div class="bg-base-content/50 h-3 w-full rounded-full opacity-50"></div>
@@ -127,6 +134,7 @@
               where,
               diskBreakdown(app),
               alertedCopy(app),
+              days.get(app.key),
               statMode,
               average,
               hiddenColumns,
@@ -213,15 +221,27 @@
                     <ContainerStatCell :container="statsOf(app)" type="cpu" :host="hosts[lead.host]" :mode="statMode" />
                     <ContainerStatCell :container="statsOf(app)" type="mem" :host="hosts[lead.host]" :mode="statMode" />
                   </div>
+                  <div v-if="isMobile && days.has(app.key)" class="mt-1.5 flex items-center gap-2 px-2.5">
+                    <mdi:cloud-outline class="text-base-content/40 size-3.5 shrink-0" />
+                    <MemoryDayLine :day="days.get(app.key)!" />
+                    <span class="text-base-content/50 min-w-11 text-end text-xs">{{
+                      $t("cloud-rail.window-24h")
+                    }}</span>
+                  </div>
                 </div>
               </div>
             </td>
             <td v-if="isVisible('host')" class="text-base-content/70" :title="hostNames(app).join(', ')">{{ host }}</td>
-            <td v-if="isVisible('created')" class="text-base-content/70">
+            <!-- On a narrow screen the day of memory takes its place, or the names would have none. -->
+            <td v-if="isVisible('created')" class="text-base-content/70" :class="{ 'max-lg:hidden': days.size }">
               <RelativeTime :date="lead.created" />
             </td>
             <td v-if="isVisible('uptime')" class="text-base-content/70">
               <ContainerUptime :container="lead" />
+            </td>
+            <td v-if="isVisible('memday')">
+              <MemoryDayLine v-if="days.has(app.key)" :day="days.get(app.key)!" />
+              <span v-else class="text-base-content/40">&ndash;</span>
             </td>
             <td v-if="isVisible('cpu')">
               <ContainerStatCell
@@ -260,6 +280,14 @@
           </tr>
         </tbody>
       </table>
+    </div>
+    <div
+      v-if="updatedToday && (isMobile || isVisible('memday'))"
+      class="border-base-content/10 text-base-content/50 flex items-center gap-2 border-t px-4 py-2 text-xs"
+      data-testid="updated-legend"
+    >
+      <span class="border-base-content h-4 border-s-2 border-dashed"></span>
+      {{ $t("label.app-updated") }}
     </div>
     <div
       class="border-base-content/10 flex flex-row flex-wrap items-center gap-3 border-t px-3 py-2"
@@ -333,6 +361,8 @@ const fields: Record<
     sortFunc: (a: Row, b: Row) => number;
     mobileVisible: boolean;
     customClass?: string;
+    // comes from Dozzle Cloud
+    cloud?: boolean;
     // what the table starts on, but no column: the mark under the name already shows it
     sortOnly?: boolean;
   }
@@ -366,6 +396,14 @@ const fields: Record<
     sortFunc: (a, b) => (uptimeOrder(a.lead) - uptimeOrder(b.lead)) * direction.value,
     mobileVisible: false,
     customClass: "w-1",
+  },
+  memday: {
+    label: "label.memory-day",
+    // by how much it grew over the day
+    sortFunc: (a, b) => (growth(a.app) - growth(b.app)) * direction.value,
+    mobileVisible: false,
+    customClass: "min-w-36 max-lg:min-w-28",
+    cloud: true,
   },
   cpu: {
     label: "label.avg-cpu",
@@ -426,6 +464,12 @@ const { apps } = defineProps<{
   apps: App[];
 }>();
 const statsOf = useAppStats(() => apps);
+const days = useMemoryDays(() => apps);
+const growth = (app: App) => {
+  const usage = days.value.get(app.key)?.usage.filter((bytes) => bytes !== null);
+  return usage ? usage.at(-1)! - usage[0] : -Number.MAX_VALUE;
+};
+const updatedToday = computed(() => paginated.value.some(({ app }) => days.value.get(app.key)?.updates.length));
 
 const statMode = defineModel<"chart" | "progress">("statMode", { default: "chart" });
 const hiddenColumns = defineModel<string[]>("hiddenColumns", { default: () => [] });
@@ -505,6 +549,7 @@ const sortOptions = computed(() =>
   Object.entries(fields)
     .filter(([key]) => key !== "host" || multiHost.value)
     .filter(([key]) => !isKubeletOnly(key) || hasKubeletStats.value)
+    .filter(([key]) => key !== "memday" || days.value.size)
     .map(([key, value]) => ({ label: t(value.mobileLabel ?? value.label), value: key })),
 );
 
@@ -563,6 +608,7 @@ function isAvailable(field: keys) {
   // one host means every row would say the same thing
   if (field === "host" && !multiHost.value) return false;
   if (isKubeletOnly(field) && !hasKubeletStats.value) return false;
+  if (field === "memday" && !days.value.size) return false;
   return true;
 }
 

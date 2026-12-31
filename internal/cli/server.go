@@ -220,6 +220,7 @@ func (c ServerCmd) Run(args Args, certs embed.FS) error {
 
 		GetContainerMetrics: cloudClient.GetContainerMetrics,
 		GetHostMetrics:      cloudClient.GetHostMetrics,
+		GetMemoryHistory:    cloudClient.GetMemoryHistory,
 
 		Chat: func(ctx context.Context, message string, view cloud.ViewContext, userRef string, newThread bool, principal cloud.Principal, emit func(cloud.ChatEvent)) error {
 			// C10: credentials come from a resolver rather than the stored key.

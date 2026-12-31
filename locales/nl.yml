@@ -116,6 +116,11 @@ log-details:
 label:
   needs-attention: "Vraagt aandacht"
   updates-waiting: "Wachtende updates"
+  memory-day: "Geheugen, 24 u"
+  app-updated: "App bijgewerkt"
+  found-in-logs: "Gevonden in de logs"
+  all-good: "Alles in orde"
+  logs-clear: "Niets in de logs vraagt aandacht."
   image: "Image"
   web-page: "Webpagina"
   no-matches: "Niets gevonden"

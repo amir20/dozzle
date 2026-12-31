@@ -57,6 +57,9 @@ export interface CloudFindingsResult {
 
 type Scope = { host: string; id: string; name?: string }[];
 
+/** The finding whose details the panel has open. Shared, so a finding shown elsewhere can open there. */
+export const openFinding = ref<string>();
+
 /** "Show me the lines" for one finding on one container: its newest line, or
  *  the last scan when the review never recorded one. */
 export function findingMoment(f: CloudFinding, c: FindingContainer): LogMoment {

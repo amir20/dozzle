@@ -116,6 +116,11 @@ log-details:
 label:
   needs-attention: "Kræver opmærksomhed"
   updates-waiting: "Ventende opdateringer"
+  memory-day: "Hukommelse, 24 t"
+  app-updated: "App opdateret"
+  found-in-logs: "Fundet i loggene"
+  all-good: "Alt er godt"
+  logs-clear: "Intet i loggene kræver opmærksomhed."
   image: "Image"
   web-page: "Webside"
   no-matches: "Intet matcher"

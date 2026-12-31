@@ -39,6 +39,11 @@ var renamedAway = regexp.MustCompile(`^[0-9a-f]{12}_|-dozzle-old-[0-9a-f]{12}$`)
 // its slot (shop_api.1.<25 chars> -> shop_api.1), as it stores every name.
 var swarmTaskSuffix = regexp.MustCompile(`^(.+\..+)\.[a-z0-9]{25}$`)
 
+// StoredName is the name Dozzle Cloud keeps a container's data under.
+func StoredName(name string) string {
+	return swarmTaskSuffix.ReplaceAllString(name, "$1")
+}
+
 // baseName is the name a container ran under before a recreate moved it aside.
 func baseName(name string) string {
 	return renamedAway.ReplaceAllString(strings.TrimPrefix(name, "/"), "")
@@ -157,7 +162,7 @@ func liveWorkloads(live []Container) (present map[string]bool, running map[strin
 			}
 			running[c.Host][WorkloadOf(c)] = true
 			// Cloud names a swarm task by its slot, so a newer task in that slot replaces it.
-			running[c.Host][baseName(swarmTaskSuffix.ReplaceAllString(c.Name, "$1"))] = true
+			running[c.Host][baseName(StoredName(c.Name))] = true
 		}
 	}
 	return present, running
