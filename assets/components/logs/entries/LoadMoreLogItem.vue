@@ -54,14 +54,15 @@ async function load() {
   // land above it, or merge in by time below the view, and the stream keeps
   // appending at the bottom; only what lands above it should move the view.
   const anchor = root.value?.closest("li")?.nextElementSibling;
-  let anchorTop = anchor?.getBoundingClientRect().top;
+  let anchorTop: number | undefined;
   let browserKeeps = false;
   // The reader can have scrolled on while the lines were on their way: what counts is where they are now.
-  logEntry.beforeInsert = () => {
+  const takePlace = () => {
     anchorTop = anchor?.getBoundingClientRect().top;
     // Away from the top the browser holds the place itself, and moving the view by hand would cut a swipe short.
     browserKeeps = scroller.scrollTop > 0 && !!globalThis.CSS?.supports?.("overflow-anchor", "auto");
   };
+  logEntry.beforeInsert = takePlace;
   const list = root.value?.closest("ul");
   const rowsBefore = list?.childElementCount;
   isLoading.value = true;
@@ -71,6 +72,8 @@ async function load() {
   } catch (err) {
     console.error(err);
   } finally {
+    // Nothing went in, but the reader can have moved all the same.
+    if (anchorTop === undefined) takePlace();
     isLoading.value = false;
   }
   await nextTick();
