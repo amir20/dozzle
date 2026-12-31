@@ -84,7 +84,8 @@ func (sc *StatsCollector) startStream(parent context.Context, id string) {
 // streamRunning lists the running containers, starts a stream for each one that
 // has none, and stops the streams of containers no longer running. It runs at start and again whenever the event stream
 // reconnects, since a container started while it was down sent its `start`
-// event to nobody.
+// event to nobody. A paused container counts as running: Docker keeps sending
+// its stats, and unpausing it sends no `start`.
 func (sc *StatsCollector) streamRunning(listCtx, streamCtx context.Context) {
 	timeoutCtx, cancel := context.WithTimeout(listCtx, 3*time.Second) // 3 seconds to list containers is hard limit
 	defer cancel()
@@ -95,7 +96,7 @@ func (sc *StatsCollector) streamRunning(listCtx, streamCtx context.Context) {
 	}
 	running := make(map[string]struct{}, len(containers))
 	for _, c := range containers {
-		if c.State != "running" {
+		if c.State != "running" && c.State != "paused" {
 			continue
 		}
 		running[c.ID] = struct{}{}

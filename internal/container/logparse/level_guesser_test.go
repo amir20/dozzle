@@ -126,6 +126,10 @@ func TestGuessLogLevel(t *testing.T) {
 		{"I20240924 01:56:39.738929   331 raft_server.cpp:658] retrying after error: timeout", "info"},
 		{"E20250211 is not a glog line", "unknown"},
 		{"E202502 04:32:53.433494 is not one either", "unknown"},
+		// Abseil before absl::InitializeLog(), from gRPC and TensorFlow in Python
+		{"E0000 00:00:1798671303.151907   16887 ssl_transport_security.cc:755] Could not load any root certificate.", "error"},
+		{"I0000 00:00:1798671287.306466   16807 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders.", "info"},
+		{"E0000 00:00:17986713 is not one either", "unknown"},
 		// the level letter must be glued to a full klog timestamp, not just any capital
 		{"E0806 is not a klog line", "unknown"},
 		{"Warning0806 14:55:55.980915 not klog either", "warn"},

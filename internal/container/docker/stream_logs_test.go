@@ -190,3 +190,22 @@ func TestStreamLogsEndsWithTheRun(t *testing.T) {
 		})
 	}
 }
+
+type podmanLogClient struct{ UpdateClient }
+
+func (podmanLogClient) Host() container.Host { return container.Host{Runtime: "podman"} }
+
+func (podmanLogClient) ContainerLogsBetweenDates(context.Context, string, time.Time, time.Time, container.StdType) (io.ReadCloser, error) {
+	return ending(frames("2026-12-25T10:00:00Z INFO reading ", "2026-12-25T10:00:00.001Z configuration\n"))
+}
+
+func TestPodmanLogFramesCanHaveDifferentTimes(t *testing.T) {
+	service := &Service{client: podmanLogClient{}}
+	events, err := service.LogsBetweenDates(t.Context(), container.Container{}, time.Time{}, time.Time{}, container.STDOUT)
+	require.NoError(t, err)
+	var messages []any
+	for event := range events {
+		messages = append(messages, event.Message)
+	}
+	assert.Equal(t, []any{"INFO reading configuration"}, messages)
+}

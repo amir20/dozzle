@@ -140,13 +140,20 @@ func (d *Service) RawLogs(ctx context.Context, container container.Container, fr
 
 }
 
+func (d *Service) newLogReader(r io.Reader, tty bool) *LogReader {
+	reader := NewLogReader(r, tty)
+	// Podman can timestamp each fragment of the same line separately.
+	reader.perFrameTime = d.client.Host().Runtime == "podman"
+	return reader
+}
+
 func (d *Service) LogsBetweenDates(ctx context.Context, c container.Container, from time.Time, to time.Time, stdTypes container.StdType) (<-chan *container.LogEvent, error) {
 	reader, err := d.client.ContainerLogsBetweenDates(ctx, c.ID, from, to, stdTypes)
 	if err != nil {
 		return nil, err
 	}
 
-	dockerReader := NewLogReader(reader, c.Tty)
+	dockerReader := d.newLogReader(reader, c.Tty)
 	g := logparse.NewEventGeneratorSince(ctx, dockerReader, c, from)
 	return g.Events, nil
 }
@@ -157,7 +164,7 @@ func (d *Service) LogHistogram(ctx context.Context, c container.Container, from 
 		if err != nil {
 			return nil, nil, err
 		}
-		return NewLogReader(reader, c.Tty), reader, nil
+		return d.newLogReader(reader, c.Tty), reader, nil
 	})
 }
 
@@ -190,7 +197,7 @@ func (d *Service) StreamLogs(ctx context.Context, c container.Container, from ti
 		},
 	}
 	reopener.Opened()
-	dockerReader := NewLogReader(reader, c.Tty)
+	dockerReader := d.newLogReader(reader, c.Tty)
 	dockerReader.reopen = func(last time.Time) io.Reader {
 		reader.Close()
 		next := reopener.Reopen(ctx, last)

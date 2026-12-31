@@ -26,6 +26,7 @@ var errorLineCorpus = []string{
 	"F0806 14:55:55.980915       1 main.go:1] fatal",
 	"E20250211 04:32:53.433494   449 raft_server.cpp:181] Unable to resolve host",
 	"F20250211 04:32:53.433494   449 main.cpp:1] glog with the year",
+	"E0000 00:00:1798671303.151907   16887 ssl_transport_security.cc:755] Could not load any root certificate.",
 	"[2026-09-28 09:58:00.046 ERR] [MalwareBlocker] Error creating",
 	"[09:58:00 FTL] Shutting down",
 	"[ERROR] bracketed",

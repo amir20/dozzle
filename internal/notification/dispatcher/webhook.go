@@ -323,6 +323,8 @@ func (w *WebhookDispatcher) SendTest(ctx context.Context, notification types.Not
 		return TestResult{Success: false, Error: w.scrub(fmt.Sprintf("failed to create request: %v", err))}
 	}
 
+	// A default: a custom header can replace it, for a template that is not JSON.
+	req.Header.Set("Content-Type", "application/json")
 	for k, v := range w.Headers {
 		expanded, err := expandEnv(v)
 		if err != nil {
@@ -330,7 +332,6 @@ func (w *WebhookDispatcher) SendTest(ctx context.Context, notification types.Not
 		}
 		req.Header.Set(k, expanded)
 	}
-	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", UserAgent)
 
 	resp, err := w.client.Do(req)

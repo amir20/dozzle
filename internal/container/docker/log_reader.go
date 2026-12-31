@@ -36,7 +36,8 @@ type LogReader struct {
 	last time.Time
 	// partial is the start of a line per stream (stdout, stderr). Docker splits a
 	// long line into frames, and frames of the other stream can come in between.
-	partial [2]string
+	partial      [2]string
+	perFrameTime bool
 	// daemonError is whether the last frame was an error of the daemon, not a log.
 	daemonError bool
 	// err is why the log ended, kept until every partial line is returned.
@@ -93,10 +94,24 @@ func (d *LogReader) Read() (string, container.StdType, error) {
 // readLine returns the next whole line of either stream. On an error, what was
 // read of a line stays in partial.
 func (d *LogReader) readLine() (string, container.StdType, error) {
+	// The first frame after a restart may already be a whole line.
+	for stream, line := range d.partial {
+		if strings.HasSuffix(line, "\n") {
+			d.partial[stream] = ""
+			return container.TruncateLogLine(line), stdTypes[stream], nil
+		}
+	}
 	for {
 		message, stream, err := d.readEvent()
 		if partial := d.partial[stream]; partial != "" && message != "" {
-			_, after, _ := strings.Cut(message, " ") // every frame repeats the time
+			stamp, after, _ := strings.Cut(message, " ")
+			// Docker repeats the timestamp for all frames of one line. A new one means the
+			// previous run ended without a newline. Keep the new frame intact.
+			previous, _, _ := strings.Cut(partial, " ")
+			if !d.perFrameTime && err == nil && stamp != previous {
+				d.partial[stream] = message
+				return container.TruncateLogLine(partial), stdTypes[stream], nil
+			}
 			// Past the cap, stop growing but keep draining frames to the newline,
 			// so the next line still starts at its beginning.
 			if len(partial) >= container.MaxLogLineBytes {

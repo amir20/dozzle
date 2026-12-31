@@ -60,6 +60,36 @@ func TestRead_lastLineWithoutNewline(t *testing.T) {
 	assert.Equal(t, "2024-01-01T00:00:01.000000000Z last line without newline", message)
 }
 
+func TestRead_restartWithoutNewline(t *testing.T) {
+	const before = "2026-12-25T10:00:00Z INFO stopping"
+	const after = "2026-12-25T10:01:00Z "
+	for _, test := range []struct {
+		name   string
+		frames []string
+	}{
+		{"whole", []string{after + "ERROR bind failed\n"}},
+		{"split", []string{after + "ERROR bind ", after + "failed\n"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			buf := &bytes.Buffer{}
+			writeFrame(buf, 1, before)
+			for _, frame := range test.frames {
+				writeFrame(buf, 1, frame)
+			}
+			writeFrame(buf, 2, after+"retrying\n")
+
+			reader := NewLogReader(buf, false)
+			for _, want := range []string{before, after + "ERROR bind failed\n", after + "retrying\n"} {
+				message, _, err := reader.Read()
+				require.NoError(t, err)
+				require.Equal(t, want, message)
+			}
+			_, _, err := reader.Read()
+			assert.ErrorIs(t, err, io.EOF)
+		})
+	}
+}
+
 func TestRead_lastLineWithoutNewlineTTY(t *testing.T) {
 	input := "2024-01-01T00:00:00.000000000Z first\n2024-01-01T00:00:01.000000000Z last line without newline"
 	reader := NewLogReader(strings.NewReader(input), true)

@@ -62,7 +62,7 @@ func TestReplacementSpecHostNetworkMode(t *testing.T) {
 	spec, _ := ReplacementSpec(networkInspect("host"), nil, "web")
 
 	assert.Nil(t, spec.NetworkingConfig)
-	assert.Empty(t, spec.Config.Hostname)
+	assert.Equal(t, "web", spec.Config.Hostname)
 	assert.Empty(t, spec.HostConfig.Links)
 	// Host networking publishes nothing, but the daemon does not reject these.
 	assert.NotEmpty(t, spec.Config.ExposedPorts)
@@ -81,13 +81,39 @@ func TestReplacementSpecBridgeKeepsNetworking(t *testing.T) {
 	assert.NotEmpty(t, spec.HostConfig.Links)
 }
 
-// A host UTS namespace owns the hostname whatever the network mode is.
-func TestReplacementSpecHostUTSMode(t *testing.T) {
+// A UTS namespace that is not the container's own brings its own hostname,
+// whatever the network mode is. Podman spells out "private", Docker leaves it
+// empty.
+func TestReplacementSpecUTSMode(t *testing.T) {
+	for _, mode := range []string{"bridge", "host"} {
+		for uts, want := range map[string]string{
+			"":              "web",
+			"private":       "web",
+			"host":          "",
+			"container:abc": "",
+		} {
+			old := networkInspect(mode)
+			old.HostConfig.UTSMode = dcontainer.UTSMode(uts)
+
+			spec, _ := ReplacementSpec(old, nil, "web")
+
+			assert.Equal(t, want, spec.Config.Hostname, "network %s, uts %q", mode, uts)
+		}
+	}
+}
+
+// Only the engine's own default, the 12 character id, is dropped. A short name
+// like "db" can be the start of an id too.
+func TestReplacementSpecHostnameLikeIDPrefix(t *testing.T) {
 	old := networkInspect("bridge")
-	old.HostConfig.UTSMode = dcontainer.UTSMode("host")
+	old.ID = "db" + old.ID[2:]
 
+	old.Config.Hostname = "db"
 	spec, _ := ReplacementSpec(old, nil, "web")
+	assert.Equal(t, "db", spec.Config.Hostname)
 
+	old.Config.Hostname = old.ID[:12]
+	spec, _ = ReplacementSpec(old, nil, "web")
 	assert.Empty(t, spec.Config.Hostname)
 }
 
