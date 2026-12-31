@@ -45,7 +45,13 @@ export function useMomentLogs(options: MomentOptions) {
   onScopeDispose(() => turn++);
 
   // Opening, the lines still here are shown even while Dozzle Cloud cannot answer.
-  const unlessDown = <T>(page?: Promise<T>) => page?.catch((e) => void console.warn(e));
+  let down = false;
+  const unlessDown = <T>(page?: Promise<T>) =>
+    page?.catch((e) => {
+      console.warn(e);
+      down = true;
+      return undefined;
+    });
 
   // Each container sends its own page, and a full one may have more after it. Lines past
   // the earliest such end wait for the next page, or they would show above ones not read yet.
@@ -79,6 +85,7 @@ export function useMomentLogs(options: MomentOptions) {
   async function open() {
     const opened = ++turn;
     readTo = at;
+    down = false;
     loadingMore.value = true;
     try {
       const min = Math.max(1, Math.ceil(PAGE / containers.value.length));
@@ -93,7 +100,7 @@ export function useMomentLogs(options: MomentOptions) {
         atStart && past ? mergeByTime((await unlessDown(past.older()))?.lines ?? [], older.logs) : older.logs;
       if (opened !== turn) return;
       const merged = mergeByTime(before, newer.lines.filter(notOnScreen(before)));
-      if (before.length === 0 && merged.length > 0) startsLater?.(merged[0].date);
+      if (before.length === 0 && merged.length > 0 && !down) startsLater?.(merged[0].date);
       const lines = newer.reachedNow ? merged : await withAlerts(merged);
       if (opened !== turn) return;
       if (lines.length === 0 && newer.reachedNow) return goLive();
