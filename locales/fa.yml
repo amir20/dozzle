@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: "جستجو در همه کانتینرها"
   show: "نمایش {std}"
   show-all: "نمایش همه"
+  copies-hidden: "{count} پنهان"
+  last-copy: "آخرین کانتینر نمایش‌داده‌شده را نمی‌توان پنهان کرد"
   stop: "توقف"
   start: "شروع"
   restart: "راه‌اندازی مجدد"

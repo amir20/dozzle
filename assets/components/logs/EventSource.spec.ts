@@ -16,6 +16,7 @@ import LoadMoreLogItem from "./entries/LoadMoreLogItem.vue";
 import type { TimeRange } from "@/composable/logs/timeRange";
 import LogViewer from "./LogViewer.vue";
 import { Container } from "@/models/Container";
+import type { App } from "@/models/appKey";
 import type { ContainerState } from "@/types/Container";
 import { DeployLogEntry, Level, LoadMoreLogEntry, type LogEntry } from "@/models/LogEntry";
 import { useCloudConfig } from "@/composable/cloud/cloudConfig";
@@ -565,6 +566,90 @@ describe("<ContainerEventSource />", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(loader).toHaveBeenCalledTimes(2);
     wrapper.unmount();
+  });
+
+  describe("an app with copies left out", () => {
+    const copy = (id: string) => containerFixture({ id, name: `shop-web-${id}` });
+    const copies = [copy("a"), copy("b")];
+    const app = ref({ key: "localhost/shop/web", path: "", name: "web", copies, all: copies }) as Ref<App>;
+    const url = "/api/apps/logs/stream?app=localhost%2Fshop%2Fweb&stdout=1&stderr=1&levels=info";
+
+    async function open() {
+      const hidden = shallowRef<ReadonlySet<string>>(new Set());
+      const streamSource = (() => useAppStream(app, hidden)) as unknown as typeof useContainerStream;
+      const wrapper = createLogEventSource({ streamSource });
+      const emit = (c: string, id: number) =>
+        sources[url].emitMessage({
+          data: `{"ts":${1560336942459 + id}, "m":"${c}${id}", "id":${id}, "rm": "${c}${id}", "c": "${c}"}`,
+        });
+      const lines = () =>
+        // @ts-ignore
+        (wrapper.vm.messages as LogEntry<string>[]).filter((m) => m.containerID).map((m) => m.message);
+      sources[url].emitOpen();
+      emit("a", 1);
+      emit("b", 2);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(lines()).toEqual(["a1", "b2"]);
+      return { wrapper, hidden, emit, lines };
+    }
+
+    test("takes their lines away in place, and leaves the window to the others", async () => {
+      const { wrapper, hidden, emit, lines } = await open();
+      const source = sources[url];
+      hidden.value = new Set(["b"]);
+      expect(lines()).toEqual(["a1"]);
+
+      // More than the window holds: these would push the shown line out.
+      for (let id = 3; id <= 500; id++) emit("b", id);
+      emit("a", 501);
+      source.emit("container-event", {
+        data: JSON.stringify({ actorId: "b", name: "container-stopped", time: "2026-10-03T10:00:00Z" }),
+      });
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(lines()).toEqual(["a1", "a501"]);
+      expect(sources[url]).toBe(source);
+      wrapper.unmount();
+    });
+
+    test("a search picked up after a dropped connection leaves the window to the others too", async () => {
+      const { wrapper, hidden, lines } = await open();
+      search.searchQueryFilter.value = "line";
+      search.showSearch.value = true;
+      await vi.advanceTimersByTimeAsync(1000);
+      const source = sources[Object.keys(sources).find((k) => k.includes("app=") && k.includes("filter=line"))!];
+      const event = (c: string, id: number) => ({ ts: 1560336942459 + id, m: `${c}${id}`, id, rm: `${c}${id}`, c });
+      source.emitOpen();
+      source.emit("logs-backfill", { data: JSON.stringify([event("a", 1)]) });
+      await vi.advanceTimersByTimeAsync(1100);
+      hidden.value = new Set(["b"]);
+      expect(lines()).toEqual(["a1"]);
+
+      source.readyState = 0;
+      source.emitError();
+      source.emitOpen();
+      const missed = Array.from({ length: 500 }, (_, i) => event("b", i + 2));
+      source.emit("logs-backfill", { data: JSON.stringify([...missed, event("a", 502)]) });
+      await vi.advanceTimersByTimeAsync(1100);
+      expect(lines()).toEqual(["a1", "a502"]);
+      search.searchQueryFilter.value = "";
+      search.showSearch.value = false;
+      wrapper.unmount();
+    });
+
+    test("opens the log again when one is shown again, not when one is gone", async () => {
+      const { wrapper, hidden } = await open();
+      const source = sources[url];
+      hidden.value = new Set(["b", "gone"]);
+      await nextTick();
+      hidden.value = new Set(["b"]);
+      await nextTick();
+      expect(sources[url]).toBe(source);
+
+      hidden.value = new Set();
+      await nextTick();
+      expect(sources[url]).not.toBe(source);
+      wrapper.unmount();
+    });
   });
 
   describe("live bar", () => {

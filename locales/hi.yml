@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: "सभी कंटेनर में खोजें"
   show: "{std} दिखाएं"
   show-all: "सभी दिखाएं"
+  copies-hidden: "{count} छिपे हुए"
+  last-copy: "दिख रहे आखिरी कंटेनर को छिपाया नहीं जा सकता"
   stop: "रोकें"
   start: "शुरू करें"
   restart: "रीस्टार्ट करें"

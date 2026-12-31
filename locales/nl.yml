@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: Zoeken in alle containers
   show: Toon {std}
   show-all: Toon alles
+  copies-hidden: "{count} verborgen"
+  last-copy: "De laatste zichtbare container kan niet worden verborgen"
   stop: Stoppen
   start: Starten
   restart: Herstarten

@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: すべてのコンテナを検索
   show: "{std} を表示"
   show-all: すべて表示
+  copies-hidden: "{count} 件を非表示"
+  last-copy: "最後に表示されているコンテナは非表示にできません"
   stop: 停止
   start: 開始
   restart: 再起動

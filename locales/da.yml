@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: Søg i alle containere
   show: Vis kun {std}
   show-all: Vis alle streams
+  copies-hidden: "{count} skjult"
+  last-copy: "Den sidste viste container kan ikke skjules"
   stop: Stop
   start: Start
   restart: Genstart

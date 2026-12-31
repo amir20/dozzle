@@ -109,6 +109,7 @@ declare global {
   const controlledComputed: typeof import('@vueuse/core').controlledComputed
   const controlledRef: typeof import('@vueuse/core').controlledRef
   const copyLabels: typeof import('./composable/logs/copyLogs').copyLabels
+  const copyName: typeof import('./composable/logs/appPage').copyName
   const cpuBars: typeof import('./composable/cloud/chatVisuals').cpuBars
   const cpuPeak: typeof import('./composable/cloud/chatVisuals').cpuPeak
   const crashed: typeof import('./composable/containers/removedHistory').crashed
@@ -206,6 +207,7 @@ declare global {
   const hasViewContext: typeof import('./composable/logs/viewContext').hasViewContext
   const hashCode: typeof import('./utils/index').hashCode
   const hiddenColumns: typeof import('./stores/settings').hiddenColumns
+  const hiddenContainers: typeof import('./composable/logs/appPage').hiddenContainers
   const highlightErrors: typeof import('./stores/settings').highlightErrors
   const highlightSubstringInHtml: typeof import('./utils/index').highlightSubstringInHtml
   const hitToLogEvent: typeof import('./composable/cloud/removedContainerLogs').hitToLogEvent
@@ -1046,6 +1048,7 @@ declare module 'vue' {
     readonly containerWorkload: UnwrapRef<typeof import('./composable/containers/rolloutRestart')['containerWorkload']>
     readonly controlledComputed: UnwrapRef<typeof import('@vueuse/core')['controlledComputed']>
     readonly controlledRef: UnwrapRef<typeof import('@vueuse/core')['controlledRef']>
+    readonly copyName: UnwrapRef<typeof import('./composable/logs/appPage')['copyName']>
     readonly cpuBars: UnwrapRef<typeof import('./composable/cloud/chatVisuals')['cpuBars']>
     readonly cpuPeak: UnwrapRef<typeof import('./composable/cloud/chatVisuals')['cpuPeak']>
     readonly crashed: UnwrapRef<typeof import('./composable/containers/removedHistory')['crashed']>
@@ -1139,6 +1142,7 @@ declare module 'vue' {
     readonly hasIcon: UnwrapRef<typeof import('./utils/index')['hasIcon']>
     readonly hashCode: UnwrapRef<typeof import('./utils/index')['hashCode']>
     readonly hiddenColumns: UnwrapRef<typeof import('./stores/settings')['hiddenColumns']>
+    readonly hiddenContainers: UnwrapRef<typeof import('./composable/logs/appPage')['hiddenContainers']>
     readonly highlightErrors: UnwrapRef<typeof import('./stores/settings')['highlightErrors']>
     readonly hitToLogEvent: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['hitToLogEvent']>
     readonly hostPinKey: UnwrapRef<typeof import('./composable/nav/hostOrder')['hostPinKey']>

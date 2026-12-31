@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: "البحث في كل الحاويات"
   show: "عرض {std}"
   show-all: "عرض الكل"
+  copies-hidden: "{count} مخفية"
+  last-copy: "لا يمكن إخفاء آخر حاوية معروضة"
   stop: "إيقاف"
   start: "تشغيل"
   restart: "إعادة تشغيل"

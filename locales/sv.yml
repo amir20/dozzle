@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: "Sök i alla containrar"
   show: "Visa {std}"
   show-all: "Visa alla"
+  copies-hidden: "Dolda: {count}"
+  last-copy: "Den sista containern som visas kan inte döljas"
   stop: "Stoppa"
   start: "Starta"
   restart: "Starta om"

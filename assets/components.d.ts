@@ -20,6 +20,7 @@ declare module 'vue' {
     AlertRowActions: typeof import('./components/cloud/history/AlertRowActions.vue')['default']
     AlertTimelineRow: typeof import('./components/cloud/rail/AlertTimelineRow.vue')['default']
     Announcements: typeof import('./components/shell/Announcements.vue')['default']
+    AppCopyActions: typeof import('./components/containers/AppCopyActions.vue')['default']
     AppLog: typeof import('./components/views/AppLog.vue')['default']
     AppMenu: typeof import('./components/containers/AppMenu.vue')['default']
     AppPage: typeof import('./components/views/AppPage.vue')['default']

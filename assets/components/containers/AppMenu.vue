@@ -4,11 +4,11 @@
     class="max-w-full min-w-0"
     sheet
     panel-class="rounded-box bg-base-100 border-base-content/20 w-max min-w-64 border p-2 shadow-sm"
-    @open="loadPast"
+    @open="opened"
   >
     <template #trigger><slot :menu="true"></slot></template>
     <!-- Drawn like the app's group in the left nav: the same rows, icons and order. -->
-    <ul class="space-y-px font-sans">
+    <ul class="menu-rows space-y-px font-sans">
       <!-- The app's one log, which is what its page shows; the rest narrow it to a single container. -->
       <NavItem
         v-if="app"
@@ -25,24 +25,64 @@
       </NavItem>
       <li>
         <ul class="border-base-content/10 space-y-px" :class="{ 'ms-4 border-s ps-1': app }">
-          <NavItem
-            v-for="row in rows"
-            :key="row.id"
-            :to="{ name: '/container/[id]', params: { id: row.id } }"
-            :label="row.label"
-            :title="row.title"
-            active-class=""
-            :class="{ 'is-active': row.id === current, 'text-base-content/40': row.state === 'deleted' }"
-          >
-            <template #icon>
-              <ContainerIcon :state="row.state" :health="row.health" :slug="row.icon" class="size-5" />
-            </template>
-            <template #trailing>
-              <span class="text-base-content/50 ps-4 text-xs">
-                {{ row.detail }} · <RelativeTime :date="row.since" />
-              </span>
-            </template>
-          </NavItem>
+          <template v-for="row in rows" :key="row.id">
+            <NavItem
+              :to="{ name: '/container/[id]', params: { id: row.id } }"
+              :label="row.label"
+              :title="row.title"
+              active-class=""
+              :class="{
+                'is-active': row.id === current,
+                'text-base-content/40': row.state === 'deleted',
+                'text-base-content/40!': row.copy?.hidden,
+                'pr-9! pointer-coarse:pr-13!': row.copy,
+                'pr-15! pointer-coarse:pr-24!': row.copy?.actions.length,
+              }"
+            >
+              <template #icon>
+                <ContainerIcon :state="row.state" :health="row.health" :slug="row.icon" class="size-5" />
+              </template>
+              <template #trailing>
+                <!-- A phone has room for the name or for this next to the buttons. -->
+                <span class="text-base-content/50 ps-4 text-xs" :class="{ 'max-sm:hidden': row.copy }">
+                  {{ row.detail }} · <RelativeTime :date="row.since" />
+                </span>
+              </template>
+              <!-- stop: the menu stays open for the next one. -->
+              <template v-if="row.copy" #actions>
+                <button
+                  type="button"
+                  class="nav-btn icon-btn aria-disabled:cursor-default aria-disabled:opacity-40 pointer-coarse:size-11"
+                  :aria-disabled="row.copy.last"
+                  :aria-pressed="!row.copy.hidden"
+                  :aria-label="`${$t('log-details.toggle-field')}: ${row.label}`"
+                  :title="row.copy.last ? $t('toolbar.last-copy') : $t('log-details.toggle-field')"
+                  data-testid="copy-shown"
+                  @click.stop="row.copy.last || toggle(row.id)"
+                >
+                  <mdi:eye-off-outline v-if="row.copy.hidden" class="size-4" />
+                  <mdi:eye-outline v-else class="size-4" />
+                </button>
+                <button
+                  v-if="row.copy.actions.length"
+                  type="button"
+                  class="nav-btn icon-btn pointer-coarse:size-11"
+                  :aria-expanded="unfolded === row.id"
+                  :aria-label="`${$t('label.more-options')}: ${row.label}`"
+                  :title="$t('label.more-options')"
+                  data-testid="copy-actions"
+                  @click.stop="unfolded = unfolded === row.id ? undefined : row.id"
+                >
+                  <mdi:dots-vertical class="size-4" />
+                </button>
+              </template>
+            </NavItem>
+            <AppCopyActions
+              v-if="row.copy && unfolded === row.id"
+              :container="row.copy.container"
+              :actions="row.copy.actions"
+            />
+          </template>
           <!-- stop: the menu stays open. -->
           <NavItem
             v-if="past.length > shown"
@@ -61,10 +101,12 @@
 </template>
 
 <script lang="ts" setup>
-import { type Container, isStopped, lastTransition } from "@/models/Container";
+import { type Container, canRestart, isStopped, lastTransition, powerAction } from "@/models/Container";
 import { type App, appHref, appKey } from "@/models/appKey";
 import { imageTag } from "@/models/ContainerUpdate";
 import { usePastContainers } from "@/composable/containers/pastContainers";
+import type { BulkAction } from "@/composable/containers/bulkContainerActions";
+import { appPageKey, copyName } from "@/composable/logs/appPage";
 
 // `container` is the one a single container's page shows. Without it the page is the app's.
 const { app, container } = defineProps<{ app?: App; container?: Container }>();
@@ -79,6 +121,13 @@ const current = computed(() => container?.id);
 
 // A removed container whose app is gone too still lists the others that ran under its name.
 const { past, load } = usePastContainers(computed(() => app ?? { key: appKey(container!), all: [container!] }));
+
+// The copy whose actions show. Kept while the menu is closed, as its confirm is open then.
+const unfolded = ref<string>();
+function opened() {
+  unfolded.value = undefined;
+  loadPast();
+}
 
 async function loadPast() {
   try {
@@ -102,16 +151,46 @@ watch(
 const names = computed(() => new Set(live.value.map((c) => c.name)).size);
 const showHost = computed(() => new Set(live.value.map((c) => c.hostLabel)).size > 1);
 
+// Only the page that shows several copies in one log has some to leave out.
+const page = inject(appPageKey, undefined);
+const copies = computed(() => (page && app && !container && app.copies.length > 1 ? app.copies : []));
+
+function toggle(id: string) {
+  const { hiddenIds, hiddenCopies } = page!;
+  // From what is hidden now, which leaves out a choice that no longer applies.
+  const hidden = copies.value.filter((c) => hiddenIds.value.has(c.id) !== (c.id === id));
+  hiddenCopies.value = new Set(hidden.map((c) => copyName(app!, c)));
+}
+
+function actionsOf(c: Container): BulkAction[] {
+  if (!actionsAllowedFor(c)) return [];
+  // Kubernetes has no stop or start for one container, only restart.
+  const power = config.mode === "k8s" ? undefined : powerAction(c);
+  return [...(canRestart(c) && power !== "start" ? ["restart" as const] : []), ...(power ? [power] : [])];
+}
+
+function copyOf(c: Container) {
+  if (!copies.value.includes(c)) return undefined;
+  const hidden = page!.hiddenIds.value.has(c.id);
+  const last = !hidden && copies.value.every((o) => o === c || page!.hiddenIds.value.has(o.id));
+  return { container: c, hidden, last, actions: actionsOf(c) };
+}
+
+// A Swarm task an update replaced has the name of the one now running, which keeps it.
+const sharesName = (c: Container) =>
+  (app?.copies.includes(c) ? app.copies : live.value).some((o) => o !== c && o.name === c.name);
+
 const rows = computed(() => [
   ...live.value.map((c) => ({
     id: c.id,
-    label: names.value < live.value.length ? c.id.slice(0, 12) : c.name,
+    label: sharesName(c) ? c.id.slice(0, 12) : c.name,
     title: c.isSwarm ? c.swarmId : c.name,
     state: c.state,
     health: c.health,
     icon: c.icon,
     detail: showHost.value ? `${imageTag(c.image)} · ${c.hostLabel}` : imageTag(c.image),
     since: lastTransition(c),
+    copy: copyOf(c),
   })),
   // Removed ones, newest first: their logs open read-only.
   ...past.value.slice(0, shown.value).map((r) => ({
@@ -124,6 +203,17 @@ const rows = computed(() => [
     icon: iconSlugForImage(r.image),
     detail: imageTag(r.image),
     since: new Date(r.removedAt),
+    copy: undefined,
   })),
 ]);
 </script>
+
+<style scoped>
+@reference "@/main.css";
+
+@media (pointer: coarse) {
+  .menu-rows :deep(.nav-item) {
+    @apply h-11;
+  }
+}
+</style>

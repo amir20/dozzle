@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: 모든 컨테이너 검색
   show: "{std} 보기"
   show-all: 전체 보기
+  copies-hidden: "{count}개 숨김"
+  last-copy: "마지막으로 표시된 컨테이너는 숨길 수 없습니다"
   stop: 중지
   start: 시작
   restart: 다시 시작

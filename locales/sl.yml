@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: Išči po vseh vsebnikih
   show: Prikaži {std}
   show-all: Prikaži vse
+  copies-hidden: "Skrito: {count}"
+  last-copy: "Zadnjega prikazanega vsebnika ni mogoče skriti"
   stop: Ustavi
   start: Začni
   show-container-name: Prikaži ime zabojnika

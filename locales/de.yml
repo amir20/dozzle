@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: Alle Container durchsuchen
   show: Zeige nur {std}
   show-all: Zeige alle Streams
+  copies-hidden: "{count} ausgeblendet"
+  last-copy: "Der letzte angezeigte Container kann nicht ausgeblendet werden"
   stop: Stop
   start: Start
   restart: Neustarten

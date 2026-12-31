@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: Искать во всех контейнерах
   show: Показать только {std}
   show-all: Показать все потоки
+  copies-hidden: "Скрыто: {count}"
+  last-copy: "Последний видимый контейнер нельзя скрыть"
   stop: Остановить
   start: Запустить
   restart: Перезапустить
