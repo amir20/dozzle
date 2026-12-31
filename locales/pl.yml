@@ -288,6 +288,7 @@ button:
   retry: Ponów
   refresh: Odśwież
   load-older: Wczytaj starsze logi
+  load-newer: Wczytaj nowsze logi
 placeholder:
   filter: "Filtruj…"
   find-logs: Szukaj w logach lub regex

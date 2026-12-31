@@ -284,6 +284,7 @@ button:
   retry: "Thử lại"
   refresh: "Tải lại"
   load-older: "Tải nhật ký cũ hơn"
+  load-newer: "Tải nhật ký mới hơn"
 placeholder:
   filter: "Lọc…"
   find-logs: "Tìm trong log hoặc dùng regex"

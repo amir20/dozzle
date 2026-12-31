@@ -51,7 +51,6 @@ import { type TimeRange } from "@/composable/logs/timeRange";
 import { showLogVolume } from "@/stores/settings";
 import type { App } from "@/models/appKey";
 import { appPageKey } from "@/composable/logs/appPage";
-import { usePastContainers } from "@/composable/containers/pastContainers";
 import { markReplaced } from "@/composable/logs/replacedContainers";
 import { visibleKeysForContainer } from "@/composable/app/storage";
 
@@ -61,7 +60,8 @@ const {
   timeRange = { kind: "live" },
 } = defineProps<{ app: App; scrollable?: boolean; timeRange?: TimeRange }>();
 
-const { past } = usePastContainers(toRef(() => app));
+const page = inject(appPageKey)!;
+const { past } = page;
 const viewer = useTemplateRef<ComponentExposed<typeof ViewerWithSource>>("viewer");
 const only = computed(() => (app.copies.length === 1 ? app.copies[0] : undefined));
 
@@ -79,7 +79,6 @@ const context = provideLoggingContext(
   toRef(() => app.copies),
   { showContainerName: !only.value, timeRange: toRef(() => timeRange) },
 );
-const page = inject(appPageKey)!;
 Object.assign(context, page.filters);
 onBeforeUnmount(() => (page.filters = { streamConfig: context.streamConfig, levels: context.levels }));
 // Names tell copies apart, so they come and go with the second copy. The menu can still flip it.

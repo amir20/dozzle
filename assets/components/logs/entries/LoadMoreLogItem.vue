@@ -24,7 +24,13 @@
     >
       <template v-if="past === 'failed'">{{ $t("removed-container.load-failed") }}</template>
       <button type="button" class="btn btn-xs" @click="loadUnlessBusy()">
-        {{ past === "failed" ? $t("button.retry") : $t("button.load-older") }}
+        {{
+          past === "failed"
+            ? $t("button.retry")
+            : logEntry.rememberScrollPosition
+              ? $t("button.load-older")
+              : $t("button.load-newer")
+        }}
       </button>
     </span>
     <span v-else class="loading loading-bars loading-md text-primary m-2" v-show="isLoading"></span>

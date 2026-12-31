@@ -287,6 +287,7 @@ button:
   retry: Riprova
   refresh: Aggiorna
   load-older: "Carica log precedenti"
+  load-newer: "Carica log successivi"
 placeholder:
   filter: "Filtra…"
   find-logs: Cerca nei log o regex

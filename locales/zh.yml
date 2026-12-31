@@ -287,6 +287,7 @@ button:
   retry: 重试
   refresh: 刷新
   load-older: 加载更早的日志
+  load-newer: 加载更新的日志
 placeholder:
   filter: "筛选…"
   find-logs: 在日志中查找或正则

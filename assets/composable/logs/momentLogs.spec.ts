@@ -156,6 +156,38 @@ describe("useMomentLogs", () => {
     expect(goLive).toHaveBeenCalledOnce();
   });
 
+  // Dozzle Cloud's lines, `step` ms a read, all hidden by the filter until `until`.
+  const hidden = (step: number, until: number) => ({
+    onFrom: vi.fn(async (from: Date) =>
+      from.getTime() < T0 + until ? { lines: [], end: from.getTime() + step } : { lines: [] },
+    ),
+    older: async () => ({ lines: [], more: false }),
+  });
+
+  test("reads on past lines the filter hides, down to now", async () => {
+    written = [line("a", 9_000)];
+    const { open, goLive, texts } = setup(["a"], { past: hidden(1_000, 4_000) });
+    await open();
+    expect(texts()).toEqual(["a9000"]);
+    expect(goLive).toHaveBeenCalledOnce();
+  });
+
+  test("asks whether to go on after enough lines the filter hides, and goes on from there", async () => {
+    written = [line("a", 9_000)];
+    const past = hidden(1_000, 8_000);
+    const { open, goLive, texts, bottom } = setup(["a"], { past });
+    await open();
+    expect(goLive).not.toHaveBeenCalled();
+    expect(bottom().past).toBe("stopped");
+    expect(past.onFrom).toHaveBeenCalledTimes(5);
+    await bottom().loadMore();
+    expect(texts()).toEqual(["a9000"]);
+    expect(past.onFrom.mock.calls.map(([from]) => from.getTime() - T0)).toEqual([
+      1_000, 2_000, 3_000, 4_000, 5_000, 6_000, 7_000, 8_000,
+    ]);
+    expect(goLive).toHaveBeenCalledOnce();
+  });
+
   test("opens on the lines still here while Dozzle Cloud cannot answer", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     written = every("a", 500, 10, 100);

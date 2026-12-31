@@ -290,6 +290,7 @@ button:
   retry: "إعادة المحاولة"
   refresh: "تحديث"
   load-older: "تحميل السجلات الأقدم"
+  load-newer: "تحميل السجلات الأحدث"
 placeholder:
   filter: "تصفية…"
   find-logs: "ابحث في السجلات أو بتعبير نمطي"

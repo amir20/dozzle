@@ -288,6 +288,7 @@ button:
   settings: Nastavitve
   refresh: Osveži
   load-older: Naloži starejše dnevnike
+  load-newer: Naloži novejše dnevnike
 placeholder:
   filter: "Filtriraj…"
   find-logs: Iskanje po dnevnikih ali regex

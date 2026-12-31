@@ -12,6 +12,9 @@ const AHEAD_MS = 24 * 60 * 60_000;
 // Lines a page holds, split across the containers it is read from.
 const PAGE = 100;
 
+// Reads in a row that a filter may leave empty before the reader is asked whether to go on.
+const MAX_EMPTY = 5;
+
 type MomentOptions = {
   at: Date;
   messages: ShallowRef<LogEntry<LogMessage>[]>;
@@ -56,14 +59,16 @@ export function useMomentLogs(options: MomentOptions) {
   // Each container sends its own page, and a full one may have more after it. Lines past
   // the earliest such end wait for the next page, or they would show above ones not read yet.
   async function readForward(opening = false) {
-    const from = readTo;
+    const mine = turn;
+    let empty = 0;
     let asked = Math.max(20, Math.ceil(PAGE / containers.value.length));
     while (true) {
+      const from = readTo;
       const [{ logs: here, signal }, gone] = await Promise.all([
         loadBetween(containers.value, params, from, new Date(Date.now() + AHEAD_MS), { maxStart: asked }),
         opening ? unlessDown(past?.onFrom(from)) : past?.onFrom(from),
       ]);
-      if (signal.aborted) return undefined;
+      if (signal.aborted || mine !== turn) return undefined;
       const logs = gone?.lines.length ? mergeByTime(gone.lines, here) : here;
       const pages = Map.groupBy(here, (line) => line.containerID);
       const ends = [...pages.values()].filter((p) => p.length >= asked).map((p) => p.at(-1)!.date.getTime());
@@ -71,14 +76,17 @@ export function useMomentLogs(options: MomentOptions) {
       const reachedNow = ends.length === 0;
       const end = Math.min(...ends);
       const lines = logs.filter((l) => reachedNow || l.date.getTime() <= end).filter(notOnScreen(messages.value));
-      if (!reachedNow && lines.length === 0 && asked < FETCH_PAGE) {
+      const none = !reachedNow && lines.length === 0;
+      if (none && asked < FETCH_PAGE && end !== gone?.end) {
         asked = FETCH_PAGE;
         continue;
       }
       // shortcut: past 500 lines of one container in one millisecond, the rest of that
       // millisecond is skipped. Page by line id if that ever shows up.
-      if (!reachedNow) readTo = new Date(lines.length > 0 ? end : end + 1);
-      return { lines, from, reachedNow };
+      if (!reachedNow) readTo = new Date(lines.length > 0 || end > from.getTime() ? end : end + 1);
+      // The row at the bottom loads again only when lines came in, so an empty read has to go on here.
+      if (none && ++empty < MAX_EMPTY) continue;
+      return { lines, from, reachedNow, stopped: none };
     }
   }
 
@@ -107,6 +115,7 @@ export function useMomentLogs(options: MomentOptions) {
       // A row's id is its date and its key, so the two loaders are a millisecond apart.
       const now = Date.now();
       const bottom = newer.reachedNow ? [] : [new LoadMoreLogEntry(new Date(now + 1), loadNewerLogs, false)];
+      if (newer.stopped) bottom[0].past = "stopped";
       messages.value = [new LoadMoreLogEntry(new Date(now), loadOlderLogs), ...lines, ...bottom];
       if (newer.reachedNow) goLive(newer.from);
     } catch (error) {
@@ -120,6 +129,7 @@ export function useMomentLogs(options: MomentOptions) {
   // Resolves true when lines came in, so the row, if still on screen, loads again.
   async function loadNewerLogs(entry: LoadMoreLogEntry): Promise<boolean> {
     const opened = turn;
+    entry.past = undefined;
     loadingMore.value = true;
     try {
       const newer = await readForward();
@@ -131,7 +141,8 @@ export function useMomentLogs(options: MomentOptions) {
       const top = above[0] instanceof LoadMoreLogEntry ? above.splice(0, 1) : [];
       messages.value = [...top, ...mergeByTime(above, lines), ...(newer.reachedNow ? [] : [entry])];
       if (newer.reachedNow) goLive(newer.from);
-      return !newer.reachedNow;
+      if (newer.stopped) entry.past = "stopped";
+      return !newer.reachedNow && !newer.stopped;
     } catch (error) {
       console.error(error);
       return false;

@@ -53,6 +53,7 @@ describe("pastLog", () => {
         })),
         hasMore: inWindow.length > page.length,
         nextBefore: last && cursorAt(T0 + last.ms),
+        nextAfter: last && cursorAt(T0 + last.ms + 1),
       } as Awaited<ReturnType<typeof fetchStoredLines>>;
     });
   });
@@ -77,6 +78,44 @@ describe("pastLog", () => {
     expect(new Set(all)).toEqual(new Set(wrote.map((w) => w.text)));
     const times = all.map((t) => Number(t.slice(1)));
     expect(times).toEqual([...times].sort((x, y) => x - y));
+  });
+
+  // Replaced 450 times, each one starting before the last had ended.
+  const many = Array.from({ length: 450 }, (_, i) => ({ id: `c${i}`, from: i * 101, end: i * 101 + 140 }));
+  const replaced = async () => many.map((c) => record(c.id, "c", c.end)).reverse();
+
+  test.each([1, 15])("reads back through more containers than Cloud takes at once, %i lines each", async (count) => {
+    stored = Object.fromEntries(many.map((c) => [c.id, span(c.from, count, 10)]));
+    for (const at of [undefined, 30_000]) {
+      const next = pastLog(replaced).backFrom(at === undefined ? undefined : new Date(T0 + at));
+      const all: string[] = [];
+      for (let i = 0, more = true; more && i < 200; i++) {
+        const page = await next();
+        more = page.more;
+        all.unshift(...page.lines.map((l) => l.message as string));
+      }
+      const wrote = many.flatMap((c) => stored[c.id].filter((ms) => ms < (at ?? Infinity)).map((ms) => `${c.id}${ms}`));
+      expect(all).toHaveLength(wrote.length);
+      expect(new Set(all)).toEqual(new Set(wrote));
+    }
+    expect(Math.max(...vi.mocked(fetchStoredLines).mock.calls.map(([ids]) => [ids].flat().length))).toBe(200);
+  });
+
+  test.each([1, 15])("reads on through more containers than Cloud takes at once, %i lines each", async (count) => {
+    stored = Object.fromEntries(many.map((c) => [c.id, span(c.from, count, 10)]));
+    const { onFrom } = pastLog(replaced);
+    const all = new Set<string>();
+    let from: number | undefined = 1_000;
+    for (let i = 0; from !== undefined && i < 200; i++) {
+      const page = await onFrom(new Date(T0 + from));
+      for (const l of page.lines) all.add(l.message as string);
+      const end = page.end === undefined ? undefined : page.end - T0;
+      from = end === from ? end! + 1 : end;
+    }
+    expect(from).toBeUndefined();
+    expect(all).toEqual(
+      new Set(many.flatMap((c) => stored[c.id].filter((ms) => ms >= 1_000).map((ms) => `${c.id}${ms}`))),
+    );
   });
 
   test("a failed page can be asked for again", async () => {
@@ -139,6 +178,20 @@ describe("pastLog, reading on", () => {
     expect(page.lines.map((l) => l.message)).toEqual(["b1000"]);
     expect(page.end).toBe(T0 + 1_200);
     expect(await onFrom(new Date(T0 + 6_000))).toEqual({ lines: [] });
+  });
+
+  test("reads on past pages the filter hides", async () => {
+    const { onFrom } = pastLog(
+      async () => [record("b", "b", 5_000)],
+      (l) => l.level === "error",
+    );
+    vi.mocked(fetchStoredLines)
+      .mockResolvedValueOnce({ hits: [line("b", 1_000, "info")], hasMore: true, nextAfter: "7" } as Page)
+      .mockResolvedValueOnce({ hits: [line("b", 2_000, "error")] } as Page);
+    const page = await onFrom(new Date(T0 + 500));
+    expect(fetchStoredLines).toHaveBeenLastCalledWith(["b"], { after: "7" });
+    expect(page.lines.map((l) => l.message)).toEqual(["b2000"]);
+    expect(page.end).toBeUndefined();
   });
 
   test("lines of one millisecond keep the order they were written in", async () => {

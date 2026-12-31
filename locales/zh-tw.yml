@@ -288,6 +288,7 @@ button:
   retry: 重試
   refresh: 重新整理
   load-older: 載入較舊的日誌
+  load-newer: 載入較新的日誌
 placeholder:
   filter: "篩選…"
   find-logs: 在日誌中尋找或正規表示式
