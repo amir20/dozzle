@@ -1,8 +1,8 @@
-import type { HistogramWindow } from "./logHistogram";
+import type { HistogramWindow, LogHistogram } from "./logHistogram";
 
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
-const LENGTHS = [HOUR, 6 * HOUR, DAY, 7 * DAY, 30 * DAY];
+const LENGTHS = [HOUR, 6 * HOUR, DAY, 3 * DAY, 7 * DAY, 30 * DAY];
 
 const lengthOf = (w: HistogramWindow) => w.to.getTime() - w.from.getTime();
 
@@ -42,4 +42,27 @@ export function volumeWindow(now: Date, moment?: Date, reading?: Reading): Histo
   if (live || (age < length / 60 && holds(latest))) return kept && age < length / 240 ? shown : latest;
   if (kept && holds(shown)) return shown;
   return until((visible.from.getTime() + visible.to.getTime()) / 2 + length / 2, length);
+}
+
+// The least a clipped window covers, so an app updated a minute ago is not a strip of seconds.
+const SHORTEST = 2 * 60_000;
+
+/** The window without the time before `known`, where nobody can say what was logged. */
+export function knownPart(w: HistogramWindow, known: number): HistogramWindow {
+  const from = Math.min(known, w.to.getTime() - SHORTEST);
+  return known < w.to.getTime() && from > w.from.getTime() ? { from: new Date(from), to: w.to } : w;
+}
+
+/** The counts with the lines of containers that are gone added, and known back to `known`. */
+export function withStored(h: LogHistogram, lines: { at: number; error: boolean }[], known: number): LogHistogram {
+  const total = [...h.total];
+  const errors = [...h.errors];
+  for (const { at, error } of lines) {
+    const i = Math.floor((at - h.start.getTime()) / h.width);
+    if (i < 0 || i >= total.length) continue;
+    total[i]++;
+    if (error) errors[i]++;
+  }
+  // Where the containers still here were not counted back that far, their count decides.
+  return { ...h, total, errors, scannedFrom: new Date(Math.max(known, h.scannedFrom?.getTime() ?? 0)) };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { volumeWindow } from "./volumeWindow";
+import { knownPart, volumeWindow, withStored } from "./volumeWindow";
 
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 30, 12, 0) + minutes * 60_000);
 const now = at(0);
@@ -49,5 +49,31 @@ describe("volumeWindow", () => {
     const shown = { from: at(-day - 5), to: at(-5) };
     expect(volumeWindow(now, undefined, reading([-day - 5, -5], [-600, 0], true))).toEqual(shown);
     expect(volumeWindow(now, undefined, reading([-day - 7, -7], [-600, 0], true)).to).toEqual(now);
+  });
+});
+
+describe("what is known", () => {
+  const w = { from: at(-360), to: now };
+
+  test("leaves out the time before it, but never shrinks to a few seconds", () => {
+    expect(knownPart(w, +at(-100))).toEqual({ from: at(-100), to: now });
+    expect(knownPart(w, +at(-1))).toEqual({ from: at(-2), to: now });
+    expect(knownPart(w, +at(-500))).toBe(w);
+    expect(knownPart(w, +at(5))).toBe(w);
+  });
+
+  test("adds the stored lines to the count, and does not claim more than the server counted", () => {
+    const counted = { start: at(-3), width: 60_000, total: [0, 0, 2], errors: [0, 0, 1] };
+    const lines = [
+      { at: +at(-9), error: true },
+      { at: +at(-3), error: false },
+      { at: +at(-2.5), error: true },
+    ];
+    expect(withStored(counted, lines, +at(-9))).toMatchObject({
+      total: [2, 0, 2],
+      errors: [1, 0, 1],
+      scannedFrom: at(-9),
+    });
+    expect(withStored({ ...counted, scannedFrom: at(-1) }, lines, +at(-9)).scannedFrom).toEqual(at(-1));
   });
 });

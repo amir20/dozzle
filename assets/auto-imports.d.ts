@@ -239,6 +239,7 @@ declare global {
   const isStreamLog: typeof import('./composable/cloud/alertMerger').isStreamLog
   const isViewContextOwner: typeof import('./composable/logs/viewContext').isViewContextOwner
   const isolate: typeof import('./utils/index').isolate
+  const knownPart: typeof import('./composable/logs/volumeWindow').knownPart
   const labelPolicy: typeof import('./composable/containers/updatePolicy').labelPolicy
   const levelChart: typeof import('./composable/cloud/metricCharts').levelChart
   const levelDot: typeof import('./composable/cloud/alertsTimeline').levelDot
@@ -760,6 +761,7 @@ declare global {
   const windowClock: typeof import('./composable/cloud/metricsTime').windowClock
   const windowReachesUpdate: typeof import('./composable/logs/updateMarkers').windowReachesUpdate
   const withBase: typeof import('./stores/config').withBase
+  const withStored: typeof import('./composable/logs/volumeWindow').withStored
   const writeSetupResume: typeof import('./composable/setup/setup').writeSetupResume
 }
 // for type re-export
@@ -1146,6 +1148,7 @@ declare module 'vue' {
     readonly isStreamLog: UnwrapRef<typeof import('./composable/cloud/alertMerger')['isStreamLog']>
     readonly isViewContextOwner: UnwrapRef<typeof import('./composable/logs/viewContext')['isViewContextOwner']>
     readonly isolate: UnwrapRef<typeof import('./utils/index')['isolate']>
+    readonly knownPart: UnwrapRef<typeof import('./composable/logs/volumeWindow')['knownPart']>
     readonly labelPolicy: UnwrapRef<typeof import('./composable/containers/updatePolicy')['labelPolicy']>
     readonly levelChart: UnwrapRef<typeof import('./composable/cloud/metricCharts')['levelChart']>
     readonly levelDot: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['levelDot']>
@@ -1655,6 +1658,7 @@ declare module 'vue' {
     readonly windowClock: UnwrapRef<typeof import('./composable/cloud/metricsTime')['windowClock']>
     readonly windowReachesUpdate: UnwrapRef<typeof import('./composable/logs/updateMarkers')['windowReachesUpdate']>
     readonly withBase: UnwrapRef<typeof import('./stores/config')['withBase']>
+    readonly withStored: UnwrapRef<typeof import('./composable/logs/volumeWindow')['withStored']>
     readonly writeSetupResume: UnwrapRef<typeof import('./composable/setup/setup')['writeSetupResume']>
   }
 }

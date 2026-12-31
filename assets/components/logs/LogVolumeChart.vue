@@ -97,7 +97,9 @@ const bars = computed(() => {
     const unknown = data.scannedFrom !== undefined && end <= data.scannedFrom.getTime();
     // Never thinner than a sliver, so a bucket with one line is still visible
     // next to one with thousands.
-    const height = (n: number) => (n === 0 ? "0" : `max(2px, ${(n / peak) * 100}%)`);
+    // A thin strip is an overview: by square root, one busy minute does not flatten the quiet hours.
+    const share = thin && total ? Math.sqrt(total / peak) / total : 1 / peak;
+    const height = (n: number) => (n === 0 ? "0" : `max(2px, ${n * share * 100}%)`);
     return {
       start,
       unknown,

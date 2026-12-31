@@ -18,11 +18,11 @@ import type { App } from "@/models/appKey";
 import type { RemovedContainer } from "@/types/generated/container";
 import { isStopped } from "@/models/Container";
 import { replacedAt } from "@/composable/logs/replacedContainers";
-import { volumeWindow } from "@/composable/logs/volumeWindow";
+import { knownPart, volumeWindow, withStored } from "@/composable/logs/volumeWindow";
 
 const { app, past, moment } = defineProps<{ app: App; past: RemovedContainer[]; moment?: Date }>();
 
-const { visible, paused } = useScrollContext();
+const { visible, paused, stored, replaced } = useScrollContext();
 const { t } = useI18n();
 
 const now = ref(new Date());
@@ -37,29 +37,34 @@ watch([now, visible, paused, () => moment?.getTime()], ([, , , at], [, , , befor
   if (+next.from !== +range.value.from || +next.to !== +range.value.to) range.value = next;
 });
 
+// Lines of a container that is gone are not here to count. The ones Dozzle Cloud sent as the
+// reader scrolled are; before those the answer is unknown, and the strip starts after it.
+// shortcut: with a level filter on, only the stored lines it shows are counted.
+const known = computed(() =>
+  past.length || stored.value.length
+    ? Math.min(...app.all.map((c) => c.created.getTime()), stored.value[0]?.at ?? Infinity)
+    : undefined,
+);
+const counting = computed(() => (known.value === undefined ? range.value : knownPart(range.value, known.value)));
+
 // Swarm and Kubernetes keep a pile of old tasks; the ones that ended before the window have nothing in it.
 const counted = computed(() => {
-  const { from, to } = range.value;
+  const { from, to } = counting.value;
   const there = app.all.filter(
     (c) => c.created <= to && !(isStopped(c) && c.finishedAt.getFullYear() > 1 && c.finishedAt < from),
   );
   // With nobody there the count still has to say so.
   return there.length ? there : app.all.slice(0, 1);
 });
-const { data: counts, unsupported } = useLogHistogram(counted, range, 120);
+const { data: counts, unsupported } = useLogHistogram(counted, counting, 120);
 
-// Lines of a container that is gone are not here to count: before the oldest one left the
-// answer is unknown, which the chart hatches, rather than empty.
-const volume = computed(() => {
-  if (!counts.value || past.length === 0) return counts.value;
-  const oldest = new Date(Math.min(...app.all.map((c) => c.created.getTime())));
-  const { scannedFrom } = counts.value;
-  return { ...counts.value, scannedFrom: scannedFrom && scannedFrom > oldest ? scannedFrom : oldest };
-});
+const volume = computed(() =>
+  counts.value && known.value !== undefined ? withStored(counts.value, stored.value, known.value) : counts.value,
+);
 
 // The edges name what the bars show, so while the next counts load they do not run ahead of them.
 const drawn = computed(() => {
-  if (!volume.value) return range.value;
+  if (!volume.value) return counting.value;
   const { start, width, total } = volume.value;
   return { from: start, to: new Date(Math.min(start.getTime() + total.length * width, now.value.getTime())) };
 });
@@ -70,12 +75,15 @@ const reading = computed(() => {
   return !paused.value && visible.value && visible.value.from > to ? { from: to, to } : visible.value;
 });
 
-const marks = computed(() =>
-  replacedAt(app, past).map(({ at, from, to }) => ({
+// The rows in the log reach further back than the containers still here, and may not be loaded for those.
+const marks = computed(() => {
+  const there = replacedAt(app, past);
+  const rows = replaced.value.filter((row) => !there.some((mark) => Math.abs(mark.at - row.at) < 60_000));
+  return [...rows, ...there].map(({ at, from, to }) => ({
     at,
     title: `${from && to && from !== to ? `${t("update-marker.updated")} · ${from} → ${to}` : t("update-marker.replaced")} · ${edge(new Date(at))}`,
-  })),
-);
+  }));
+});
 
 const format = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 const formatWithDay = new Intl.DateTimeFormat(undefined, {
