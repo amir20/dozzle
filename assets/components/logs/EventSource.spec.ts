@@ -135,7 +135,6 @@ describe("<ContainerEventSource />", () => {
           available: ref(false),
           currentDate: ref(new Date()),
           visible: ref(undefined),
-          stored: ref([]),
           replaced: ref([]),
         },
         [loggingContextKey as symbol]: {

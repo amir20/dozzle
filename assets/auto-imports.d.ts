@@ -162,6 +162,7 @@ declare global {
   const fetchPatternContext: typeof import('./composable/cloud/patternMemory').fetchPatternContext
   const fetchRemoved: typeof import('./composable/containers/removedHistory').fetchRemoved
   const fetchStoredLines: typeof import('./composable/cloud/removedContainerLogs').fetchStoredLines
+  const fillsTooLittle: typeof import('./composable/logs/volumeWindow').fillsTooLittle
   const findRepeatedError: typeof import('./composable/logs/repeatedError').findRepeatedError
   const findingMoment: typeof import('./composable/cloud/cloudFindings').findingMoment
   const findingsUrl: typeof import('./composable/cloud/cloudFindings').findingsUrl
@@ -181,6 +182,7 @@ declare global {
   const formatRange: typeof import('./composable/logs/timeRange').formatRange
   const formatRate: typeof import('./utils/index').formatRate
   const formatTime: typeof import('./composable/logs/timeRange').formatTime
+  const fromFirstLine: typeof import('./composable/logs/volumeWindow').fromFirstLine
   const getActivePinia: typeof import('pinia').getActivePinia
   const getCurrentInstance: typeof import('vue').getCurrentInstance
   const getCurrentScope: typeof import('vue').getCurrentScope
@@ -427,6 +429,7 @@ declare global {
   const storeToRefs: typeof import('pinia').storeToRefs
   const storedLine: typeof import('./composable/cloud/removedContainerLogs').storedLine
   const stripImageDigest: typeof import('./utils/index').stripImageDigest
+  const stripStart: typeof import('./composable/logs/volumeWindow').stripStart
   const stripVersion: typeof import('./utils/index').stripVersion
   const syncRef: typeof import('@vueuse/core').syncRef
   const syncRefs: typeof import('@vueuse/core').syncRefs
@@ -891,9 +894,6 @@ declare global {
   export type { VisibleKeysSource } from './composable/logs/visible'
   import('./composable/logs/visible')
   // @ts-ignore
-  export type { Reading } from './composable/logs/volumeWindow'
-  import('./composable/logs/volumeWindow')
-  // @ts-ignore
   export type { AlertType, AlertPrefill, AlertFormOptions, ContainerResult, SaveBlocker } from './composable/notifications/alertForm'
   import('./composable/notifications/alertForm')
   // @ts-ignore
@@ -1076,6 +1076,7 @@ declare module 'vue' {
     readonly fetchPatternContext: UnwrapRef<typeof import('./composable/cloud/patternMemory')['fetchPatternContext']>
     readonly fetchRemoved: UnwrapRef<typeof import('./composable/containers/removedHistory')['fetchRemoved']>
     readonly fetchStoredLines: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['fetchStoredLines']>
+    readonly fillsTooLittle: UnwrapRef<typeof import('./composable/logs/volumeWindow')['fillsTooLittle']>
     readonly findRepeatedError: UnwrapRef<typeof import('./composable/logs/repeatedError')['findRepeatedError']>
     readonly findingMoment: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['findingMoment']>
     readonly findingsUrl: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['findingsUrl']>
@@ -1094,6 +1095,7 @@ declare module 'vue' {
     readonly formatRange: UnwrapRef<typeof import('./composable/logs/timeRange')['formatRange']>
     readonly formatRate: UnwrapRef<typeof import('./utils/index')['formatRate']>
     readonly formatTime: UnwrapRef<typeof import('./composable/logs/timeRange')['formatTime']>
+    readonly fromFirstLine: UnwrapRef<typeof import('./composable/logs/volumeWindow')['fromFirstLine']>
     readonly getActivePinia: UnwrapRef<typeof import('pinia')['getActivePinia']>
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
@@ -1149,7 +1151,6 @@ declare module 'vue' {
     readonly isStreamLog: UnwrapRef<typeof import('./composable/cloud/alertMerger')['isStreamLog']>
     readonly isViewContextOwner: UnwrapRef<typeof import('./composable/logs/viewContext')['isViewContextOwner']>
     readonly isolate: UnwrapRef<typeof import('./utils/index')['isolate']>
-    readonly knownPart: UnwrapRef<typeof import('./composable/logs/volumeWindow')['knownPart']>
     readonly labelPolicy: UnwrapRef<typeof import('./composable/containers/updatePolicy')['labelPolicy']>
     readonly levelChart: UnwrapRef<typeof import('./composable/cloud/metricCharts')['levelChart']>
     readonly levelDot: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['levelDot']>
@@ -1331,6 +1332,7 @@ declare module 'vue' {
     readonly storeToRefs: UnwrapRef<typeof import('pinia')['storeToRefs']>
     readonly storedLine: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['storedLine']>
     readonly stripImageDigest: UnwrapRef<typeof import('./utils/index')['stripImageDigest']>
+    readonly stripStart: UnwrapRef<typeof import('./composable/logs/volumeWindow')['stripStart']>
     readonly stripVersion: UnwrapRef<typeof import('./utils/index')['stripVersion']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
     readonly syncRefs: UnwrapRef<typeof import('@vueuse/core')['syncRefs']>
@@ -1638,7 +1640,6 @@ declare module 'vue' {
     readonly useWindowSize: UnwrapRef<typeof import('@vueuse/core')['useWindowSize']>
     readonly visibleKeysForContainer: UnwrapRef<typeof import('./composable/app/storage')['visibleKeysForContainer']>
     readonly volumeColumns: UnwrapRef<typeof import('./composable/cloud/searchVolume')['volumeColumns']>
-    readonly volumeWindow: UnwrapRef<typeof import('./composable/logs/volumeWindow')['volumeWindow']>
     readonly waitDays: UnwrapRef<typeof import('./composable/containers/updatePolicy')['waitDays']>
     readonly watch: UnwrapRef<typeof import('vue')['watch']>
     readonly watchArray: UnwrapRef<typeof import('@vueuse/core')['watchArray']>
@@ -1660,7 +1661,6 @@ declare module 'vue' {
     readonly windowClock: UnwrapRef<typeof import('./composable/cloud/metricsTime')['windowClock']>
     readonly windowReachesUpdate: UnwrapRef<typeof import('./composable/logs/updateMarkers')['windowReachesUpdate']>
     readonly withBase: UnwrapRef<typeof import('./stores/config')['withBase']>
-    readonly withStored: UnwrapRef<typeof import('./composable/logs/volumeWindow')['withStored']>
     readonly writeSetupResume: UnwrapRef<typeof import('./composable/setup/setup')['writeSetupResume']>
   }
 }

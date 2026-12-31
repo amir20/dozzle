@@ -54,7 +54,7 @@ import { nextRepeatedError, type RepeatedError } from "@/composable/logs/repeate
 import { foldRepeats } from "@/stores/settings";
 import { isStopped } from "@/models/Container";
 
-const { progress, currentDate, available, visible, stored, replaced } = useScrollContext();
+const { progress, currentDate, available, visible, replaced } = useScrollContext();
 
 const { messages, offerCloud = false } = defineProps<{
   messages: LogEntry<LogMessage>[];
@@ -131,13 +131,8 @@ const rows = computed<Row[]>(() => {
 // Under it a row says so: where the lines Dozzle Cloud kept end and the ones still here begin.
 const lastFromCloud = computed(() => messages.findLast((m) => m.fromCloud));
 
-// The volume strip counts these: their containers are gone, so no server can.
+// The volume strip marks these.
 watchEffect(() => {
-  stored.value = markRaw(
-    messages.flatMap((m) =>
-      m.fromCloud ? [{ at: m.date.getTime(), error: m.level === "error" || m.level === "fatal" }] : [],
-    ),
-  );
   replaced.value = markRaw(
     messages.flatMap((m) =>
       m instanceof ReplacedLogEntry ? [{ by: m.containerID, at: m.date.getTime(), from: m.from, to: m.to }] : [],

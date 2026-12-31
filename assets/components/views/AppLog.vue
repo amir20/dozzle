@@ -29,7 +29,7 @@
         <LogFilterMenu v-if="!isMobile" />
         <MultiContainerActionToolbar :name="app.name" @clear="viewer?.clear()" />
       </div>
-      <LogVolumeStrip v-if="showLogVolume && fitsVolumeStrip" :app :past :moment="momentOf(timeRange)" />
+      <LogVolumeStrip v-if="showLogVolume && fitsVolumeStrip" :app :past />
     </template>
     <template #default>
       <ViewerWithSource
@@ -46,7 +46,7 @@
 <script lang="ts" setup>
 import ViewerWithSource from "@/components/logs/ViewerWithSource.vue";
 import type { ComponentExposed } from "vue-component-type-helpers";
-import { momentOf, type TimeRange } from "@/composable/logs/timeRange";
+import { type TimeRange } from "@/composable/logs/timeRange";
 import { showLogVolume } from "@/stores/settings";
 import type { App } from "@/models/appKey";
 import { usePastContainers } from "@/composable/containers/pastContainers";

@@ -1,6 +1,6 @@
 <template>
-  <!-- How much the app logged around what is on screen: the time up to now, or around the
-       lines being read. An hour, longer where little is logged. -->
+  <!-- How much the app logged, over all the lines it still has. It stays the same while
+       reading; only the outline of what is on screen moves. -->
   <div
     v-if="!unsupported"
     dir="ltr"
@@ -16,63 +16,56 @@
 <script lang="ts" setup>
 import type { App } from "@/models/appKey";
 import type { RemovedContainer } from "@/types/generated/container";
-import { isStopped } from "@/models/Container";
 import { replacementMarks } from "@/composable/logs/replacedContainers";
-import { knownPart, volumeWindow, withStored } from "@/composable/logs/volumeWindow";
+import { fillsTooLittle, fromFirstLine, stripStart } from "@/composable/logs/volumeWindow";
 
-const { app, past, moment } = defineProps<{ app: App; past: RemovedContainer[]; moment?: Date }>();
+const { app, past } = defineProps<{ app: App; past: RemovedContainer[] }>();
 
-const { visible, paused, stored, replaced } = useScrollContext();
+const { visible, replaced } = useScrollContext();
 const { t } = useI18n();
 
+const BARS = 120;
+
+// Nothing maps a time to a line, so where the lines start is not known up front: a container
+// can be months old and keep a day of them. The first count covers its whole life, and when
+// the lines fill only the end of that, a second one starts at them.
+const created = computed(() => Math.min(...app.all.map((c) => c.created.getTime())));
+const oldest = ref(created.value);
 const now = ref(new Date());
-useIntervalFn(() => document.hidden || (now.value = new Date()), 15_000);
+watch(created, (at) => (oldest.value = at));
 
-const range = shallowRef(volumeWindow(now.value, moment));
-watch([now, visible, paused, () => moment?.getTime()], ([, , , at], [, , , before]) => {
-  const next =
-    at !== before
-      ? volumeWindow(now.value, moment)
-      : volumeWindow(now.value, moment, { shown: range.value, visible: visible.value, live: !paused.value });
-  if (+next.from !== +range.value.from || +next.to !== +range.value.to) range.value = next;
-});
-
-// Lines of a container that is gone are not here to count. The ones Dozzle Cloud sent as the
-// reader scrolled are; before those the answer is unknown, and the strip starts after it.
-// shortcut: with a level filter on, only the stored lines it shows are counted.
-const known = computed(() =>
-  past.length || stored.value.length
-    ? Math.min(...app.all.map((c) => c.created.getTime()), stored.value[0]?.at ?? Infinity)
-    : undefined,
-);
-const counting = computed(() => (known.value === undefined ? range.value : knownPart(range.value, known.value)));
-
-// Swarm and Kubernetes keep a pile of old tasks; the ones that ended before the window have nothing in it.
-const counted = computed(() => {
-  const { from, to } = counting.value;
-  const there = app.all.filter(
-    (c) => c.created <= to && !(isStopped(c) && c.finishedAt.getFullYear() > 1 && c.finishedAt < from),
-  );
-  // With nobody there the count still has to say so.
-  return there.length ? there : app.all.slice(0, 1);
-});
-const { data: counts, unsupported } = useLogHistogram(counted, counting, 120);
-
-const volume = computed(() =>
-  counts.value && known.value !== undefined ? withStored(counts.value, stored.value, known.value) : counts.value,
+const range = computed(() => ({ from: new Date(stripStart(oldest.value, now.value.getTime())), to: now.value }));
+const { data: counts, unsupported } = useLogHistogram(
+  computed(() => app.all),
+  range,
+  BARS,
 );
 
-// The edges name what the bars show, so while the next counts load they do not run ahead of them.
+const trimmed = computed(() => counts.value && fromFirstLine(counts.value));
+const tooFew = computed(() => !!trimmed.value && fillsTooLittle(trimmed.value, counts.value!));
+watch(trimmed, (lines) => lines && tooFew.value && (oldest.value = lines.start.getTime()));
+
+// Until the second count is in: the first one would flash by.
+const volume = computed(() => (tooFew.value ? undefined : trimmed.value));
+
+// A new bar when there is one to add. Over days that is once an hour, and nothing moves in between.
+useIntervalFn(() => {
+  const at = new Date();
+  if (!document.hidden && at.getTime() - now.value.getTime() >= (counts.value?.width ?? 0)) now.value = at;
+}, 15_000);
+
 const drawn = computed(() => {
-  if (!volume.value) return counting.value;
+  if (!volume.value) return range.value;
   const { start, width, total } = volume.value;
   return { from: start, to: new Date(Math.min(start.getTime() + total.length * width, now.value.getTime())) };
 });
 
-// Following the log, new lines are ahead of the last count: they sit at its end until the next one.
+// Lines newer than the last bar sit at the end, and ones Dozzle Cloud kept from before the first at the start.
 const reading = computed(() => {
-  const { to } = drawn.value;
-  return !paused.value && visible.value && visible.value.from > to ? { from: to, to } : visible.value;
+  if (!visible.value) return undefined;
+  const { from, to } = drawn.value;
+  const inside = (at: Date) => (at < from ? from : at > to ? to : at);
+  return { from: inside(visible.value.from), to: inside(visible.value.to) };
 });
 
 const marks = computed(() =>
