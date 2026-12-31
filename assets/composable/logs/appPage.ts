@@ -29,14 +29,16 @@ export function copyName(app: App, container: Container): string {
   return shared ? container.id : baseContainerName(container.name);
 }
 
-/** The containers left out of the log. None when that would leave nothing in it, as when the copies shown are gone. */
-export function hiddenContainers(app: App, hidden: ReadonlySet<string>): Set<string> {
+/** The containers left out of the log, with the removed ones they took over from. None when that would leave nothing in it, as when the copies shown are gone. */
+export function hiddenContainers(app: App, hidden: ReadonlySet<string>, past: RemovedContainer[] = []): Set<string> {
   if (hidden.size === 0) return new Set();
   const isHidden = (c: Container) => hidden.has(copyName(app, c));
   // While an update swaps the only one shown, it is not among the copies. Swarm and Kubernetes
   // also list the ones gone for good, which show nothing.
   const left = spansHosts(app.key) ? app.copies : app.all;
-  return left.every(isHidden) ? new Set() : new Set(app.all.filter(isHidden).map((c) => c.id));
+  if (left.every(isHidden)) return new Set();
+  const gone = past.filter((r) => hidden.has(baseContainerName(r.name)));
+  return new Set([...app.all.filter(isHidden), ...gone].map((c) => c.id));
 }
 
 export const appPageKey = Symbol("appPage") as InjectionKey<AppPage>;

@@ -72,7 +72,7 @@ export function useAppStream(app: Ref<App>, hidden: Ref<ReadonlySet<string>>): L
       hidden,
       past: async () => {
         await load();
-        return past.value;
+        return past.value.filter((r) => !hidden.value.has(r.id));
       },
     },
   );
@@ -140,7 +140,7 @@ type LogStream = {
 
 // `history` is what older lines are read from, when that is more than what streams:
 // containers still here, and removed ones whose lines Dozzle Cloud kept. `hidden` are the
-// ones still here that are left out.
+// ones left out.
 type History = {
   containers: Ref<Container[]>;
   hidden: Ref<ReadonlySet<string>>;
@@ -485,7 +485,11 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     });
 
     on("logs-backfill", (data) => {
-      let logs = data.map((e) => asLogEntry(e)).filter(notOnScreen(messages.value));
+      // Without those left out, before they take room in the window.
+      let logs = data
+        .map((e) => asLogEntry(e))
+        .filter((l) => !history?.hidden.value.has(l.containerID))
+        .filter(notOnScreen(messages.value));
       if (resuming) {
         // A search streams live from the moment it connects, so after a resume the
         // backfill carries the matches written while the stream was down. Those belong

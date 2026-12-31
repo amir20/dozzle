@@ -611,6 +611,31 @@ describe("<ContainerEventSource />", () => {
       wrapper.unmount();
     });
 
+    test("a search picked up after a dropped connection leaves the window to the others too", async () => {
+      const { wrapper, hidden, lines } = await open();
+      search.searchQueryFilter.value = "line";
+      search.showSearch.value = true;
+      await vi.advanceTimersByTimeAsync(1000);
+      const source = sources[Object.keys(sources).find((k) => k.includes("app=") && k.includes("filter=line"))!];
+      const event = (c: string, id: number) => ({ ts: 1560336942459 + id, m: `${c}${id}`, id, rm: `${c}${id}`, c });
+      source.emitOpen();
+      source.emit("logs-backfill", { data: JSON.stringify([event("a", 1)]) });
+      await vi.advanceTimersByTimeAsync(1100);
+      hidden.value = new Set(["b"]);
+      expect(lines()).toEqual(["a1"]);
+
+      source.readyState = 0;
+      source.emitError();
+      source.emitOpen();
+      const missed = Array.from({ length: 500 }, (_, i) => event("b", i + 2));
+      source.emit("logs-backfill", { data: JSON.stringify([...missed, event("a", 502)]) });
+      await vi.advanceTimersByTimeAsync(1100);
+      expect(lines()).toEqual(["a1", "a502"]);
+      search.searchQueryFilter.value = "";
+      search.showSearch.value = false;
+      wrapper.unmount();
+    });
+
     test("opens the log again when one is shown again, not when one is gone", async () => {
       const { wrapper, hidden } = await open();
       const source = sources[url];

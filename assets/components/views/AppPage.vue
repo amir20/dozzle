@@ -96,7 +96,7 @@ useIntervalFn(() => {
 const hidden = computed(() => !volume.value && (unsupported.value || failed.value));
 
 const hiddenCopies = ref<ReadonlySet<string>>(new Set());
-const hiddenIds = computed(() => hiddenContainers(app, hiddenCopies.value));
+const hiddenIds = computed(() => hiddenContainers(app, hiddenCopies.value, past.value));
 
 provide(appPageKey, {
   volume,

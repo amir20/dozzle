@@ -3,6 +3,7 @@
  */
 import { describe, expect, test } from "vitest";
 import type { App } from "@/models/appKey";
+import type { RemovedContainer } from "@/types/generated/container";
 import { containerFixture } from "@/testing/containerFixture";
 import { copyName, hiddenContainers } from "./appPage";
 
@@ -19,6 +20,14 @@ describe("hiddenContainers", () => {
     // Compose moves the old one aside first.
     const old = c("2", "0123456789ab_shop-web-2");
     expect(hide(app([one], [old, c("3", "shop-web-2")]), "shop-web-2")).toEqual(["2", "3"]);
+  });
+
+  test("leaves out the removed containers it took over from", () => {
+    const past = [
+      { id: "old1", name: "shop-web-1" },
+      { id: "old2", name: "shop-web-2" },
+    ] as RemovedContainer[];
+    expect([...hiddenContainers(app([one, two]), new Set(["shop-web-2"]), past)]).toEqual(["2", "old2"]);
   });
 
   test("tells copies that share a name apart by id", () => {
