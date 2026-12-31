@@ -63,6 +63,37 @@ afterEach(() => {
 });
 
 describe("LoadMoreLogItem scroll position", () => {
+  test("does not take back what the reader scrolled while the lines were on their way", async () => {
+    const { layout } = setup(async (entry) => {
+      layout.anchorTop += 120; // the reader went on up meanwhile
+      entry.beforeInsert?.();
+      layout.anchorTop += 300;
+      layout.loaderTop = -2000;
+    });
+    await fire();
+    expect(layout.scrollTop).toBe(300);
+  });
+
+  test("leaves the place to a browser that keeps it, except at the very top", async () => {
+    vi.stubGlobal("CSS", { supports: () => true });
+    const added = (scrollTop: number) => {
+      const row = setup(async (entry) => {
+        entry.beforeInsert?.();
+        row.layout.anchorTop += 300;
+        row.layout.loaderTop = -2000;
+      });
+      row.layout.scrollTop = scrollTop;
+      return row.layout;
+    };
+    const below = added(700);
+    await fire();
+    expect(below.scrollTop).toBe(700);
+    const top = added(0);
+    await fire();
+    expect(top.scrollTop).toBe(300);
+    vi.unstubAllGlobals();
+  });
+
   test("moves by the lines added above the reader, not the ones streamed in below", async () => {
     const { layout } = setup(async () => {
       layout.scrollHeight += 300; // older lines above the reader

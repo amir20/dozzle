@@ -41,16 +41,18 @@ export function usePastContainers(app: Ref<Pick<App, "key" | "all">>) {
 }
 
 type Lines = LogEntry<LogMessage>[];
-// Lines one read aims for, and the most requests it makes for them.
+// Lines one read aims for, and the most times it asks for them.
 const ENOUGH = 50;
-const MAX_REQUESTS = 5;
+const MAX_ROUNDS = 5;
+// Containers asked at once, reached by doubling: many short-lived ones in a row would each cost a wait.
+const MAX_AT_ONCE = 4;
 // A filter that matches nothing stops here instead of reading all Cloud has. Scrolling again reads on.
 const MAX_HIDDEN = 5000;
 
 /**
  * Reads the lines Dozzle Cloud kept of removed containers, all of them as one log, back
  * from the newest. A line is handed out only once every container has been read back that
- * far, and only the container holding the others up is asked for more. Lines `keep` turns
+ * far, so the containers holding the others up are asked for more. Lines `keep` turns
  * down are read past.
  */
 export function pastLogReader(
@@ -60,6 +62,7 @@ export function pastLogReader(
   // `reach` is how far back a container has been read, starting from when it ended.
   let readers: { id: string; reach: number; before: string; lines: Lines }[] | undefined;
   let hidden = 0;
+  let atOnce = 1;
 
   return async function next(): Promise<{ lines: Lines; more: boolean }> {
     readers ??= (await list()).map((r) => ({
@@ -73,19 +76,30 @@ export function pastLogReader(
       const ready = readers.flatMap((r) => r.lines.filter((l) => l.date.getTime() >= reach));
       const lines = ready.filter(keep);
       const more = reach > -Infinity;
-      if (!more || lines.length >= ENOUGH || asked === MAX_REQUESTS) {
+      if (!more || lines.length >= ENOUGH || asked === MAX_ROUNDS) {
         // Taken out only here: a page that fails leaves them for the next try.
         for (const r of readers) r.lines = r.lines.filter((l) => l.date.getTime() < reach);
         hidden = lines.length ? 0 : hidden + ready.length;
         lines.sort((a, b) => a.date.getTime() - b.date.getTime());
         return { lines, more: more && hidden < MAX_HIDDEN };
       }
-      const behind = readers.find((r) => r.reach === reach)!;
-      const page = await fetchStoredLines(behind.id, behind.before);
-      const older = (page.hits ?? []).map(storedLine);
-      behind.lines.push(...older);
-      behind.before = page.nextBefore ?? "";
-      behind.reach = page.hasMore && behind.before && older.length ? older.at(-1)!.date.getTime() : -Infinity;
+      const behind = readers
+        .filter((r) => r.reach > -Infinity)
+        .sort((a, b) => b.reach - a.reach)
+        .slice(0, atOnce);
+      atOnce = Math.min(atOnce * 2, MAX_AT_ONCE);
+      const pages = await Promise.allSettled(
+        behind.map(async (r) => {
+          const page = await fetchStoredLines(r.id, r.before);
+          const older = (page.hits ?? []).map(storedLine);
+          r.lines.push(...older);
+          r.before = page.nextBefore ?? "";
+          r.reach = page.hasMore && r.before && older.length ? older.at(-1)!.date.getTime() : -Infinity;
+        }),
+      );
+      // Thrown once all are in: a page still on its way would be asked for twice by the next try.
+      const failed = pages.find((p) => p.status === "rejected");
+      if (failed) throw failed.reason;
     }
   };
 }

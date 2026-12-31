@@ -183,6 +183,7 @@ export function useLogLoader(
       const current = messages.value;
       if (current[0] !== loader) return false;
       if (older.length > 0 || head !== loader) {
+        entry.beforeInsert?.();
         messages.value = [head, ...mergeByTime(current.slice(1), older)];
       }
       loadedOlder?.(new Set(reachedStart));
@@ -208,7 +209,10 @@ export function useLogLoader(
       const older = await withAlerts(lines.filter(notOnScreen(messages.value)), () => messages.value[0] === loader);
       const current = messages.value;
       if (current[0] !== loader) return false;
-      if (older.length > 0) messages.value = [loader, ...mergeByTime(current.slice(1), older)];
+      if (older.length > 0) {
+        loader.beforeInsert?.();
+        messages.value = [loader, ...mergeByTime(current.slice(1), older)];
+      }
       return older.length > 0 || (more && "start");
     } catch (err) {
       console.error(err);
