@@ -24,6 +24,8 @@ type SearchLogResult struct {
 	// A string in JSON: nanoseconds since 1970 are past what a JS number holds
 	// exactly, and a rounded cursor repeats or skips lines at the page boundary.
 	NextBefore int64 `json:"nextBefore,string,omitempty"`
+	// NextAfter is the same for a page read onwards, to pass back as `after`.
+	NextAfter int64 `json:"nextAfter,string,omitempty"`
 	// Volume is how the matches spread over the window, when the caller asked
 	// for it and Cloud could answer. StepNs is the bucket width.
 	Volume []SearchVolumeBucket `json:"volume,omitempty"`
@@ -87,12 +89,27 @@ func (c *Client) unaryServiceClient() (pb.CloudToolServiceClient, error) {
 	return c.unaryClient, nil
 }
 
+// SearchLogsQuery is one search, or with no Query one page of the lines stored
+// for ContainerID, or for ContainerIDs as one log.
+type SearchLogsQuery struct {
+	Query        string
+	Limit        int32
+	HostID       string
+	ContainerID  string
+	ContainerIDs []string
+	// Before is the cursor to page back from; After reads onwards instead.
+	Before int64
+	After  int64
+	Volume bool
+	Regex  bool
+}
+
 // SearchLogs runs a Cloud-side log search against the existing gRPC service.
 // Reuses a long-lived gRPC conn (lazily dialed on first call) so the
 // 500ms search timeout isn't burned on a TLS handshake per keystroke.
 // Identity (user, instance) is enforced server-side from the authenticated
 // metadata; this client passes only the per-request fields below.
-func (c *Client) SearchLogs(ctx context.Context, query string, limit int32, hostID, containerID string, before int64, volume, regex bool) (*SearchLogResult, error) {
+func (c *Client) SearchLogs(ctx context.Context, q SearchLogsQuery) (*SearchLogResult, error) {
 	apiKey := c.apiKeyFunc()
 	if apiKey == "" {
 		return nil, ErrNotConfigured
@@ -110,13 +127,15 @@ func (c *Client) SearchLogs(ctx context.Context, query string, limit int32, host
 	callCtx := metadata.NewOutgoingContext(ctx, metadata.Pairs(mdPairs...))
 
 	resp, err := client.SearchLogs(callCtx, &pb.SearchLogsRequest{
-		Query:         query,
-		Limit:         limit,
-		HostId:        hostID,
-		ContainerId:   containerID,
-		BeforeTsNs:    before,
-		IncludeVolume: volume,
-		Regex:         regex,
+		Query:         q.Query,
+		Limit:         q.Limit,
+		HostId:        q.HostID,
+		ContainerId:   q.ContainerID,
+		ContainerIds:  q.ContainerIDs,
+		BeforeTsNs:    q.Before,
+		AfterTsNs:     q.After,
+		IncludeVolume: q.Volume,
+		Regex:         q.Regex,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("cloud: search: %w", err)
@@ -146,6 +165,7 @@ func (c *Client) SearchLogs(ctx context.Context, query string, limit int32, host
 		Hits:        hits,
 		HasMore:     resp.GetHasMore(),
 		NextBefore:  resp.GetNextBeforeTsNs(),
+		NextAfter:   resp.GetNextAfterTsNs(),
 		Volume:      buckets,
 		StepNs:      resp.GetStepNs(),
 		WindowStart: resp.GetWindowStartNs(),

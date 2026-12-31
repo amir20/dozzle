@@ -287,6 +287,7 @@ button:
   retry: Повторить
   refresh: Обновить
   load-older: Загрузить более старые логи
+  load-newer: Загрузить более новые логи
 placeholder:
   filter: "Фильтр…"
   find-logs: Поиск в логах или regex
@@ -1234,6 +1235,8 @@ time-range:
   last-6h: "Последние 6 часов"
   last-24h: "Последние 24 часа"
   custom: "Свой диапазон"
+  go-to: "Перейти ко времени"
+  oldest-line: "Лог начинается {time}"
   from: "С"
   to: "По"
   keep-following: "Продолжать следить"

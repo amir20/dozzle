@@ -288,6 +288,7 @@ button:
   settings: Nastavitve
   refresh: Osveži
   load-older: Naloži starejše dnevnike
+  load-newer: Naloži novejše dnevnike
 placeholder:
   filter: "Filtriraj…"
   find-logs: Iskanje po dnevnikih ali regex
@@ -1238,6 +1239,8 @@ time-range:
   last-6h: "Zadnjih 6 ur"
   last-24h: "Zadnjih 24 ur"
   custom: "Razpon po meri"
+  go-to: "Pojdi na čas"
+  oldest-line: "Dnevnik se začne {time}"
   from: "Od"
   to: "Do"
   keep-following: "Spremljaj naprej"

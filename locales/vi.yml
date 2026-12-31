@@ -284,6 +284,7 @@ button:
   retry: "Thử lại"
   refresh: "Tải lại"
   load-older: "Tải nhật ký cũ hơn"
+  load-newer: "Tải nhật ký mới hơn"
 placeholder:
   filter: "Lọc…"
   find-logs: "Tìm trong log hoặc dùng regex"
@@ -1231,6 +1232,8 @@ time-range:
   last-6h: "6 giờ qua"
   last-24h: "24 giờ qua"
   custom: "Khoảng tùy chỉnh"
+  go-to: "Đi đến thời điểm"
+  oldest-line: "Log bắt đầu từ {time}"
   from: "Từ"
   to: "Đến"
   keep-following: "Tiếp tục theo dõi"

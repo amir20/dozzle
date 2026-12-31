@@ -293,6 +293,7 @@ button:
   retry: Coba lagi
   refresh: Muat Ulang
   load-older: Muat log yang lebih lama
+  load-newer: Muat log yang lebih baru
 
 placeholder:
   filter: "Filter…"
@@ -1246,6 +1247,8 @@ time-range:
   last-6h: "6 jam terakhir"
   last-24h: "24 jam terakhir"
   custom: "Rentang khusus"
+  go-to: "Buka waktu"
+  oldest-line: "Log dimulai pada {time}"
   from: "Dari"
   to: "Sampai"
   keep-following: "Terus ikuti"

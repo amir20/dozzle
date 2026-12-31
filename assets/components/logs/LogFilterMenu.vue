@@ -35,6 +35,7 @@
         <li class="section">{{ $t("time-range.title") }}</li>
         <LogTimeRows :container="container!" :range="range!" :anchor />
       </template>
+      <GoToTimeRow v-else />
       <li class="section">{{ $t("toolbar.section-filters") }}</li>
       <LogFilterRows />
     </ul>

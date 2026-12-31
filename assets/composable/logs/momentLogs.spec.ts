@@ -33,7 +33,8 @@ function serve() {
   });
 }
 
-function setup(ids: string[]) {
+type Options = Parameters<typeof useMomentLogs>[0];
+function setup(ids: string[], more: Pick<Options, "past" | "startsLater"> = {}) {
   const messages = shallowRef<LogEntry<LogMessage>[]>([]);
   const goLive = vi.fn();
   const scope = effectScope();
@@ -47,6 +48,7 @@ function setup(ids: string[]) {
       loadOlderLogs: async () => false,
       withAlerts: async (logs) => logs,
       goLive,
+      ...more,
     }),
   )!;
   const texts = () => messages.value.filter((m) => !(m instanceof LoadMoreLogEntry)).map((m) => m.message);
@@ -131,5 +133,90 @@ describe("useMomentLogs", () => {
     await flushPromises();
     expect(goLive).not.toHaveBeenCalled();
     expect(messages.value).toEqual([]);
+  });
+
+  test("crosses from a container that is gone to the one after it, and on to now", async () => {
+    const gone = every("gone", 0, 300, 10);
+    written = every("a", 3_050, 150, 10);
+    const { open, goLive, texts, bottom } = setup(["a"], {
+      past: {
+        onFrom: async (from) => {
+          const lines = gone.filter((l) => l.date >= from);
+          const page = lines.slice(0, 40);
+          return { lines: page, end: lines.length > 40 ? page.at(-1)!.date.getTime() : undefined };
+        },
+        older: async () => ({ lines: gone.filter((l) => l.date < at).slice(-30), more: true }),
+      },
+    });
+    await open();
+    expect(texts()[0]).toBe("gone700");
+    expect(goLive).not.toHaveBeenCalled();
+    for (let i = 0; i < 40 && !goLive.mock.calls.length; i++) await bottom().loadMore();
+    expect(texts()).toEqual([...gone.slice(70), ...written].map((l) => l.message));
+    expect(goLive).toHaveBeenCalledOnce();
+  });
+
+  // Dozzle Cloud's lines, `step` ms a read, all hidden by the filter until `until`.
+  const hidden = (step: number, until: number) => ({
+    onFrom: vi.fn(async (from: Date) =>
+      from.getTime() < T0 + until ? { lines: [], end: from.getTime() + step } : { lines: [] },
+    ),
+    older: async () => ({ lines: [], more: false }),
+  });
+
+  test("reads on past lines the filter hides, down to now", async () => {
+    written = [line("a", 9_000)];
+    const { open, goLive, texts } = setup(["a"], { past: hidden(1_000, 4_000) });
+    await open();
+    expect(texts()).toEqual(["a9000"]);
+    expect(goLive).toHaveBeenCalledOnce();
+  });
+
+  test("asks whether to go on after enough lines the filter hides, and goes on from there", async () => {
+    written = [line("a", 9_000)];
+    const past = hidden(1_000, 8_000);
+    const { open, goLive, texts, bottom } = setup(["a"], { past });
+    await open();
+    expect(goLive).not.toHaveBeenCalled();
+    expect(bottom().past).toBe("stopped");
+    expect(past.onFrom).toHaveBeenCalledTimes(5);
+    await bottom().loadMore();
+    expect(texts()).toEqual(["a9000"]);
+    expect(past.onFrom.mock.calls.map(([from]) => from.getTime() - T0)).toEqual([
+      1_000, 2_000, 3_000, 4_000, 5_000, 6_000, 7_000, 8_000,
+    ]);
+    expect(goLive).toHaveBeenCalledOnce();
+  });
+
+  test("opens on the lines still here while Dozzle Cloud cannot answer", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    written = every("a", 500, 10, 100);
+    const startsLater = vi.fn();
+    const down = async () => Promise.reject(new Error("504"));
+    const { open, goLive, texts } = setup(["a"], { past: { onFrom: down, older: down }, startsLater });
+    await open();
+    expect(texts()).toEqual(written.map((l) => l.message));
+    expect(goLive).toHaveBeenCalledWith(at);
+    // Older ones may well be there.
+    expect(startsLater).not.toHaveBeenCalled();
+  });
+
+  test("does not go into the containers that are gone while this one has older lines", async () => {
+    written = every("a", -5_000, 1_000, 10);
+    const older = vi.fn();
+    const { open } = setup(["a"], { past: { onFrom: async () => ({ lines: [] }), older } });
+    await open();
+    expect(older).not.toHaveBeenCalled();
+  });
+
+  test("says where the log starts when nothing goes back to the moment", async () => {
+    const startsLater = vi.fn();
+    written = [line("a", 9_000)];
+    await setup(["a"], { startsLater }).open();
+    expect(startsLater).toHaveBeenCalledWith(new Date(T0 + 9_000));
+    written = [line("a", 500), line("a", 9_000)];
+    startsLater.mockClear();
+    await setup(["a"], { startsLater }).open();
+    expect(startsLater).not.toHaveBeenCalled();
   });
 });

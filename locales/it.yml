@@ -287,6 +287,7 @@ button:
   retry: Riprova
   refresh: Aggiorna
   load-older: "Carica log precedenti"
+  load-newer: "Carica log successivi"
 placeholder:
   filter: "Filtra…"
   find-logs: Cerca nei log o regex
@@ -1234,6 +1235,8 @@ time-range:
   last-6h: "Ultime 6 ore"
   last-24h: "Ultime 24 ore"
   custom: "Intervallo personalizzato"
+  go-to: "Vai a un orario"
+  oldest-line: "Il log inizia il {time}"
   from: "Da"
   to: "A"
   keep-following: "Continua a seguire"

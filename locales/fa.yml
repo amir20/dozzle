@@ -294,6 +294,7 @@ button:
   retry: "تلاش دوباره"
   refresh: "تازه‌سازی"
   load-older: "بارگذاری لاگ‌های قدیمی‌تر"
+  load-newer: "بارگذاری لاگ‌های جدیدتر"
 placeholder:
   filter: "فیلتر…"
   find-logs: "جستجو در لاگ‌ها یا regex"
@@ -1241,6 +1242,8 @@ time-range:
   last-6h: "6 ساعت اخیر"
   last-24h: "24 ساعت اخیر"
   custom: "بازه دلخواه"
+  go-to: "رفتن به زمان"
+  oldest-line: "لاگ از {time} شروع می‌شود"
   from: "از"
   to: "تا"
   keep-following: "ادامه دنبال کردن"

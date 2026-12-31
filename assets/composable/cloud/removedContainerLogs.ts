@@ -6,6 +6,7 @@ interface BrowseResponse {
   hasMore?: boolean;
   // Nanoseconds as a string: a JS number would round it.
   nextBefore?: string;
+  nextAfter?: string;
   windowStart?: number;
 }
 
@@ -54,15 +55,25 @@ export function hitToLogEvent(hit: CloudLogHit, id: number): LogEvent {
   return { ...base, t: "single", m: escapeHtml(hit.message) };
 }
 
-/** One page of the lines Cloud stored for a container, newest first, from `before` back. */
+/** A moment as the cursor Cloud pages by: nanoseconds, past what a number holds. */
+export const cursorAt = (ms: number) => `${ms}000000`;
+
+/**
+ * One page of the lines Cloud stored for a container, or for several as one log: newest
+ * first, back from `before`, or with `after` oldest first from there on.
+ */
 export async function fetchStoredLines(
-  containerId: string,
-  before: string,
+  containers: string | string[],
+  { before, after }: { before?: string; after?: string } = {},
   signal?: AbortSignal,
 ): Promise<BrowseResponse> {
-  let url = withBase(`/api/cloud/search/logs?containerId=${encodeURIComponent(containerId)}&limit=200`);
-  if (before) url += `&before=${before}`;
-  const res = await fetch(url, { signal });
+  const query = new URLSearchParams(
+    typeof containers === "string" ? { containerId: containers } : { containerIds: containers.join() },
+  );
+  query.set("limit", "200");
+  if (before) query.set("before", before);
+  if (after) query.set("after", after);
+  const res = await fetch(withBase(`/api/cloud/search/logs?${query}`), { signal });
   if (res.status === 204) return {};
   if (!res.ok) throw new Error(`cloud browse failed: ${res.status}`);
   return (await res.json()) as BrowseResponse;
@@ -94,7 +105,7 @@ export function useRemovedContainerLogs(containerId: Ref<string>) {
   let nextBefore = "";
   let aborter: AbortController | null = null;
 
-  const fetchPage = (before: string, signal: AbortSignal) => fetchStoredLines(containerId.value, before, signal);
+  const fetchPage = (before: string, signal: AbortSignal) => fetchStoredLines(containerId.value, { before }, signal);
 
   function apply(body: BrowseResponse, older: boolean) {
     const page = [...(body.hits ?? [])].reverse();

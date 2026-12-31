@@ -4,7 +4,7 @@ import type { LogEntry, LogMessage } from "@/models/LogEntry";
 import { baseContainerName } from "@/composable/containers/baseContainerName";
 import { mergeRemoved } from "@/composable/containers/removedHistory";
 import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
-import { fetchStoredLines, storedLine } from "@/composable/cloud/removedContainerLogs";
+import { cursorAt, fetchStoredLines, storedLine } from "@/composable/cloud/removedContainerLogs";
 
 /** When the container last ran. Undefined when nothing saw it end: Cloud then only knows when it last heard of it. */
 export function endedAt(r: RemovedContainer): number | undefined {
@@ -40,73 +40,108 @@ export function usePastContainers(app: Ref<Pick<App, "key" | "all">>) {
   return { past, load };
 }
 
-type Lines = LogEntry<LogMessage>[];
-// Lines one read aims for, and the most times it asks for them.
+// Lines one read aims for, and the most pages it asks for them.
 const ENOUGH = 50;
-const MAX_ROUNDS = 5;
-// Containers asked at once, reached by doubling: many short-lived ones in a row would each cost a wait.
-// shortcut: 50 whose end nobody saw take about 14 waits before the first line; needs Cloud to say when each ended.
-const MAX_AT_ONCE = 4;
+const MAX_PAGES = 5;
 // A filter that matches nothing stops here instead of reading all Cloud has. The next call reads on.
 const MAX_HIDDEN = 5000;
+// Cloud's own cap on containers read as one log.
+const MAX_CONTAINERS = 200;
+// Past that cap, how many containers beyond the time being read are asked for as well.
+// shortcut: more copies than this running at once lose some lines there. Ask Cloud by app name if that shows up.
+const MARGIN = 50;
+
+/** When a removed container was last heard of, for the order they are read in. */
+const lastHeard = (r: RemovedContainer) => endedAt(r) ?? new Date(r.removedAt).getTime();
 
 /** `stopped` when it gave up on a filter that matches nothing, with more to read. */
-export type PastPage = { lines: Lines; more: boolean; stopped?: boolean };
+export type PastPage = { lines: LogEntry<LogMessage>[]; more: boolean; stopped?: boolean };
 
-/**
- * Reads the lines Dozzle Cloud kept of removed containers, all of them as one log, back
- * from the newest. A line is handed out only once every container has been read back that
- * far, so the containers holding the others up are asked for more. Lines `keep` turns
- * down are read past.
- */
-export function pastLogReader(
+/** The lines Dozzle Cloud kept of removed containers, all of them as one log. Lines `keep` turns down are read past. */
+export function pastLog(
   list: () => Promise<RemovedContainer[]>,
   keep: (line: LogEntry<LogMessage>) => boolean = () => true,
 ) {
-  // `reach` is how far back a container has been read, starting from when it ended.
-  let readers: { id: string; reach: number; before: string; lines: Lines }[] | undefined;
-  let hidden = 0;
-  let atOnce = 1;
+  /** The containers to ask for lines before `ms`. Lines from `floor` back need the next ones. */
+  async function endingBefore(ms = Infinity) {
+    const all = await list();
+    if (all.length <= MAX_CONTAINERS) return { ids: all.map((r) => r.id) };
+    const newestFirst = all.toSorted((a, b) => lastHeard(b) - lastHeard(a));
+    const first = newestFirst.findIndex((r) => lastHeard(r) <= ms);
+    const start = Math.max(0, (first === -1 ? all.length : first) - MARGIN);
+    const next = newestFirst[start + MAX_CONTAINERS];
+    return {
+      ids: newestFirst.slice(start, start + MAX_CONTAINERS).map((r) => r.id),
+      floor: next && lastHeard(next),
+    };
+  }
 
-  return async function next(): Promise<PastPage> {
-    readers ??= (await list()).map((r) => ({
-      id: r.id,
-      reach: endedAt(r) ?? Infinity,
-      before: "",
-      lines: [],
-    }));
-    for (let asked = 0; ; asked++) {
-      const reach = Math.max(-Infinity, ...readers.map((r) => r.reach));
-      const ready = readers.flatMap((r) => r.lines.filter((l) => l.date.getTime() >= reach));
-      const lines = ready.filter(keep);
-      const more = reach > -Infinity;
-      if (!more || lines.length >= ENOUGH || asked === MAX_ROUNDS) {
-        // Taken out only here: a page that fails leaves them for the next try.
-        for (const r of readers) r.lines = r.lines.filter((l) => l.date.getTime() < reach);
-        hidden = lines.length ? 0 : hidden + ready.length;
-        // Cloud answers newest first, also within one millisecond, which the sort leaves as it finds it.
-        lines.reverse().sort((a, b) => a.date.getTime() - b.date.getTime());
-        const stopped = more && hidden >= MAX_HIDDEN;
-        if (stopped) hidden = 0;
-        return { lines, more: more && !stopped, stopped };
+  /** The containers to ask for lines from `ms` on. Lines past `ceiling` need the next ones. */
+  async function runningFrom(ms: number) {
+    const all = (await list()).filter((r) => (endedAt(r) ?? Infinity) >= ms);
+    if (all.length <= MAX_CONTAINERS) return { ids: all.map((r) => r.id) };
+    const oldestFirst = all.toSorted((a, b) => lastHeard(a) - lastHeard(b));
+    const first = oldestFirst.findIndex((r) => lastHeard(r) >= ms);
+    const start = Math.max(0, (first === -1 ? all.length : first) - MARGIN);
+    const window = oldestFirst.slice(start, start + MAX_CONTAINERS);
+    const newerLeft = start + MAX_CONTAINERS < all.length;
+    // The next ones can have started before the last of these ended.
+    return { ids: window.map((r) => r.id), ceiling: newerLeft ? lastHeard(window.at(-MARGIN)!) : undefined };
+  }
+
+  /** Reads back a page a call, from the newest line or from `at`. */
+  function backFrom(at?: Date) {
+    let before = at && cursorAt(at.getTime());
+    let hidden = 0;
+    return async function next(): Promise<PastPage> {
+      const lines: LogEntry<LogMessage>[] = [];
+      let cursor = before;
+      let more = true;
+      let read = 0;
+      for (let page = 0; more && page < MAX_PAGES && lines.length < ENOUGH; page++) {
+        const { ids, floor } = await endingBefore(cursor ? Number(BigInt(cursor) / 1_000_000n) : undefined);
+        if (ids.length === 0) {
+          more = false;
+          break;
+        }
+        const { hits = [], hasMore, nextBefore } = await fetchStoredLines(ids, { before: cursor });
+        const all = hits.map(storedLine);
+        const inReach = floor === undefined ? all : all.filter((l) => l.date.getTime() > floor);
+        lines.push(...inReach.filter(keep));
+        read += inReach.length;
+        more = !!hasMore && !!nextBefore;
+        cursor = nextBefore;
+        if (floor !== undefined && (!more || inReach.length < all.length)) {
+          more = true;
+          cursor = cursorAt(floor + 1);
+        }
       }
-      const behind = readers
-        .filter((r) => r.reach > -Infinity)
-        .sort((a, b) => b.reach - a.reach)
-        .slice(0, atOnce);
-      atOnce = Math.min(atOnce * 2, MAX_AT_ONCE);
-      const pages = await Promise.allSettled(
-        behind.map(async (r) => {
-          const page = await fetchStoredLines(r.id, r.before);
-          const older = (page.hits ?? []).map(storedLine);
-          r.lines.push(...older);
-          r.before = page.nextBefore ?? "";
-          r.reach = page.hasMore && r.before && older.length ? older.at(-1)!.date.getTime() : -Infinity;
-        }),
-      );
-      // Thrown once all are in: a page still on its way would be asked for twice by the next try.
-      const failed = pages.find((p) => p.status === "rejected");
-      if (failed) throw failed.reason;
+      // Moved only here: a page that fails leaves the ones before it for the next try.
+      before = cursor;
+      hidden = lines.length ? 0 : hidden + read;
+      const stopped = more && hidden >= MAX_HIDDEN;
+      if (stopped) hidden = 0;
+      return { lines: lines.reverse(), more: more && !stopped, stopped };
+    };
+  }
+
+  /** The first lines from `at` on. With more after them, `end` is how far they go. */
+  async function onFrom(at: Date): Promise<{ lines: LogEntry<LogMessage>[]; end?: number }> {
+    const { ids, ceiling } = await runningFrom(at.getTime());
+    if (ids.length === 0) return { lines: [] };
+    const lines: LogEntry<LogMessage>[] = [];
+    let after: string | undefined = cursorAt(at.getTime());
+    let end: number | undefined;
+    for (let page = 0; after && page < MAX_PAGES && lines.length < ENOUGH; page++) {
+      const { hits = [], hasMore, nextAfter } = await fetchStoredLines(ids, { after });
+      const all = hits.map(storedLine);
+      lines.push(...all.filter(keep));
+      end = hasMore ? all.at(-1)?.date.getTime() : undefined;
+      after = hasMore ? nextAfter : undefined;
     }
-  };
+    if (ceiling === undefined || (end !== undefined && end <= ceiling)) return { lines, end };
+    return { lines: lines.filter((l) => l.date.getTime() <= ceiling), end: ceiling };
+  }
+
+  return { backFrom, onFrom };
 }

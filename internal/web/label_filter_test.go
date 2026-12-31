@@ -84,8 +84,8 @@ func Test_debugStore_respects_user_labels(t *testing.T) {
 func Test_cloudSearchLogs_withholds_volume_from_restricted_users(t *testing.T) {
 	h := restrictedHandler(t)
 	var asked bool
-	h.config.Cloud.SearchLogs = func(ctx context.Context, query string, limit int32, hostID, containerID string, before int64, volume, regex bool) (*cloud.SearchLogResult, error) {
-		asked = volume
+	h.config.Cloud.SearchLogs = func(ctx context.Context, q cloud.SearchLogsQuery) (*cloud.SearchLogResult, error) {
+		asked = q.Volume
 		return &cloud.SearchLogResult{
 			Volume: []cloud.SearchVolumeBucket{{TimestampNs: 1, Level: "info", Count: 9}},
 			StepNs: 1,
@@ -108,8 +108,8 @@ func Test_cloudSearchLogs_withholds_volume_from_restricted_users(t *testing.T) {
 func Test_cloudSearchLogs_forwards_regex_intent(t *testing.T) {
 	h := restrictedHandler(t)
 	var got []bool
-	h.config.Cloud.SearchLogs = func(ctx context.Context, query string, limit int32, hostID, containerID string, before int64, volume, regex bool) (*cloud.SearchLogResult, error) {
-		got = append(got, regex)
+	h.config.Cloud.SearchLogs = func(ctx context.Context, q cloud.SearchLogsQuery) (*cloud.SearchLogResult, error) {
+		got = append(got, q.Regex)
 		return &cloud.SearchLogResult{}, nil
 	}
 	h.hostService = &cloudLinkedService{HostService: h.hostService, cc: &notification.CloudConfig{APIKey: "key"}}
@@ -124,7 +124,7 @@ func Test_cloudSearchLogs_forwards_regex_intent(t *testing.T) {
 
 func Test_cloudSearchLogs_drops_out_of_scope_hits(t *testing.T) {
 	h := restrictedHandler(t)
-	h.config.Cloud.SearchLogs = func(ctx context.Context, query string, limit int32, hostID, containerID string, before int64, volume, regex bool) (*cloud.SearchLogResult, error) {
+	h.config.Cloud.SearchLogs = func(ctx context.Context, q cloud.SearchLogsQuery) (*cloud.SearchLogResult, error) {
 		return &cloud.SearchLogResult{Hits: []cloud.SearchLogHit{
 			{ContainerID: "dev123", ContainerName: "dev-allowed", Message: "hello"},
 			{ContainerID: "prod456", ContainerName: "prod-secret", Message: "password=hunter2"},
@@ -331,7 +331,7 @@ func Test_cloudSearchLogs_passes_query_errors_through(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := restrictedHandler(t)
-			h.config.Cloud.SearchLogs = func(context.Context, string, int32, string, string, int64, bool, bool) (*cloud.SearchLogResult, error) {
+			h.config.Cloud.SearchLogs = func(context.Context, cloud.SearchLogsQuery) (*cloud.SearchLogResult, error) {
 				return nil, fmt.Errorf("cloud: search: %w", tc.err)
 			}
 			h.hostService = &cloudLinkedService{HostService: h.hostService, cc: &notification.CloudConfig{APIKey: "key"}}

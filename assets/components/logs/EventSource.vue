@@ -110,8 +110,10 @@ if (openedAt) {
     // The first real row at or past the moment, which is where an alert with no
     // line of its own is spliced in. Load-more rows carry `now` as their date
     // and pin to the ends, so they would match ahead of anything real.
-    const index = messages.value.findIndex((m) => !(m instanceof LoadMoreLogEntry) && m.date.getTime() >= openedOn);
-    if (index === -1) return;
+    const isLine = (m: (typeof messages.value)[number]) => !(m instanceof LoadMoreLogEntry);
+    let index = messages.value.findIndex((m) => isLine(m) && m.date.getTime() >= openedOn);
+    // A filter can hide every line after it: the last one before is the closest there is.
+    if (index === -1) index = messages.value.findLastIndex(isLine);
     // With folding on, that line may sit inside a collapsed run, which draws only
     // its newest line; the first line from here on that has a row is that run.
     const row = messages.value
@@ -119,6 +121,8 @@ if (openedAt) {
       .map((m) => document.getElementById(m.id.toString()))
       .find((el) => el !== null);
     row?.scrollIntoView({ behavior: "instant", block: "center" });
+    // As a linked line does: without it nothing on screen says which one is that time.
+    row?.animate?.({ backgroundColor: ["var(--color-secondary)", "transparent"] }, 1400);
   });
 }
 

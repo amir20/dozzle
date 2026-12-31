@@ -24,6 +24,9 @@ const cloudSearchTimeout = 3 * time.Second
 // browseLimit is the page size, and its cap, for browse mode.
 const browseLimit = 200
 
+// maxBrowseContainers is Cloud's own cap on container_ids.
+const maxBrowseContainers = 200
+
 // cloudSearchLogs proxies a search query to Doligence Cloud over the existing
 // authenticated gRPC connection. Identity is derived server-side from the
 // API key — this handler passes neither user nor instance ids.
@@ -57,9 +60,18 @@ func (h *handler) cloudSearchLogs(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query().Get("q")
 	hostID := r.URL.Query().Get("hostId")
 	containerID := r.URL.Query().Get("containerId")
-	// Browse mode: no query but one container is that container's stored lines,
-	// newest first. It is how a removed container's page reads its logs back.
-	browse := strings.TrimSpace(q) == "" && containerID != ""
+	// The containers an app ran in, read as one log. Browse mode only.
+	var containerIDs []string
+	if v := r.URL.Query().Get("containerIds"); v != "" {
+		containerIDs = strings.Split(v, ",")
+	}
+	if len(containerIDs) > maxBrowseContainers {
+		writeError(w, http.StatusBadRequest, "too many containers")
+		return
+	}
+	// Browse mode: no query but a container is its stored lines, newest first, or
+	// oldest first from `after`. It is how a removed container's logs are read back.
+	browse := strings.TrimSpace(q) == "" && (containerID != "" || len(containerIDs) > 0)
 	if browse {
 		q = ""
 	} else if q == "" {
@@ -89,11 +101,13 @@ func (h *handler) cloudSearchLogs(w http.ResponseWriter, r *http.Request) {
 	}
 	// Pagination cursor — pass-through to Cloud. 0 (the default) means
 	// "newest"; subsequent pages send back the prior response's nextBefore.
-	var before int64
-	if v := r.URL.Query().Get("before"); v != "" {
-		if n, err := strconv.ParseInt(v, 10, 64); err == nil && n > 0 {
-			before = n
+	// `after` is the same for reading onwards from a moment.
+	cursor := func(name string) int64 {
+		n, err := strconv.ParseInt(r.URL.Query().Get(name), 10, 64)
+		if err != nil {
+			return 0
 		}
+		return max(n, 0)
 	}
 
 	// The histogram above the results; the page asks for it on its first page only.
@@ -107,7 +121,10 @@ func (h *handler) cloudSearchLogs(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), cloudSearchTimeout)
 	defer cancel()
 
-	result, err := h.config.Cloud.SearchLogs(ctx, q, int32(limit), hostID, containerID, before, volume, regex)
+	result, err := h.config.Cloud.SearchLogs(ctx, cloud.SearchLogsQuery{
+		Query: q, Limit: int32(limit), HostID: hostID, ContainerID: containerID, ContainerIDs: containerIDs,
+		Before: cursor("before"), After: cursor("after"), Volume: volume, Regex: regex,
+	})
 	// A Cloud older than browse mode refuses an empty query. Nothing it stored can be
 	// read back then, which the page shows the same way as no lines at all.
 	if browse && status.Code(err) == codes.InvalidArgument {

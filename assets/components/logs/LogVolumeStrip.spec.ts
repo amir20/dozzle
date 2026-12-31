@@ -3,13 +3,26 @@
  */
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { nextTick, ref, shallowRef } from "vue";
+import { h, nextTick, ref, shallowRef } from "vue";
 import { createI18n } from "vue-i18n";
 import type { App } from "@/models/appKey";
 import { containerFixture } from "@/testing/containerFixture";
 import type { RemovedContainer } from "@/types/generated/container";
+import AppPage from "@/components/views/AppPage.vue";
 import LogVolumeStrip from "./LogVolumeStrip.vue";
 
+const route = { path: "/app/h/web", query: {} as Record<string, string> };
+const push = vi.fn();
+vi.mock("vue-router", async (original) => ({
+  ...(await original<object>()),
+  useRoute: () => route,
+  useRouter: () => ({
+    push,
+    resolve: ({ query }: { query: object }) => ({ fullPath: JSON.stringify(query) }),
+  }),
+}));
+
+vi.mock("@/composable/ui/media", async (original) => ({ ...(await original<object>()), fitsVolumeStrip: ref(true) }));
 const available = ref(false);
 const past = shallowRef<Partial<RemovedContainer>[]>([]);
 vi.mock("@/composable/cloud/cloudLogSearch", () => ({ useCloudSearchHandoff: () => ({ available }) }));
@@ -47,18 +60,21 @@ const storedFrom = (minutesAgo: number, stepMinutes: number) => () => {
 };
 
 function render(ageMinutes: number) {
-  const wrapper = mount(LogVolumeStrip, {
+  const wrapper = mount(AppPage, {
     props: { app: app(ageMinutes) },
+    slots: { default: () => h(LogVolumeStrip, { app: app(ageMinutes) }) },
     global: {
       plugins: [createI18n({ legacy: false, locale: "en", missingWarn: false, fallbackWarn: false })],
       stubs: { LogVolumeChart: true },
-      provide: { [scrollContextKey as symbol]: { visible: ref(undefined) } },
+      provide: { [scrollContextKey as symbol]: { visible: ref(undefined), paused: ref(false) } },
     },
   });
   const chart = () => wrapper.findComponent({ name: "LogVolumeChart" });
   return {
+    wrapper,
     shown: () => wrapper.find("[data-testid=volume-strip]").exists(),
-    counts: () => chart().props("data") as { start: Date; total: number[] } | undefined,
+    counts: () => chart().props("data") as { start: Date; width: number; total: number[] } | undefined,
+    marks: () => chart().props("marks") as { at: number }[],
   };
 }
 const pass = async (minutes: number) => {
@@ -151,5 +167,79 @@ describe("with Dozzle Cloud and containers that are gone", () => {
     const strip = render(60 * 20);
     await pass(0.1);
     expect(strip.counts()?.start.getTime()).toBe(NOW - 20 * 60 * MINUTE);
+  });
+});
+
+describe("going to a time", () => {
+  const WIDTH = 1200;
+  /** Presses at `from` px and lets go at `to`, over a strip 1200px wide. Returns the time asked for. */
+  async function drag(strip: ReturnType<typeof render>, from: number, to = from) {
+    const track = strip.wrapper.find("[data-testid=volume-track]");
+    Object.assign(track.element, {
+      setPointerCapture: () => {},
+      hasPointerCapture: () => true,
+      getBoundingClientRect: () => ({ left: 0, width: WIDTH, top: 0, bottom: 20 }),
+    });
+    const fire = async (type: string, clientX: number) => {
+      track.element.dispatchEvent(new MouseEvent(type, { clientX, button: 0, bubbles: true }));
+      await nextTick();
+    };
+    await fire("pointerdown", from);
+    await fire("pointermove", to);
+    expect(push).not.toHaveBeenCalled();
+    expect(strip.wrapper.find("[data-testid=volume-picked]").exists()).toBe(true);
+    await fire("pointerup", to);
+    return push.mock.lastCall![0].query as Record<string, string>;
+  }
+  beforeEach(() => {
+    push.mockClear();
+    route.query = { q: "boom", logId: "7", at: "2026-12-30T01:00:00Z" };
+  });
+
+  test("lands where the finger was let go, and at the end on live", async () => {
+    const strip = render(60 * 20);
+    await pass(0.1);
+    const { start } = strip.counts()!;
+    // What is searched for stays; the line and the moment opened on before do not.
+    const middle = start.getTime() + (NOW - start.getTime()) / 2;
+    const query = await drag(strip, 100, WIDTH / 2);
+    expect(Math.abs(Date.parse(query.at) - middle)).toBeLessThan(MINUTE);
+    expect(query).toEqual({ q: "boom", at: query.at });
+    push.mockClear();
+    expect(await drag(strip, WIDTH - 3)).toEqual({ q: "boom" });
+  });
+
+  test("near a deploy, lands on it", async () => {
+    available.value = true;
+    past.value = [
+      { id: "gone", name: "web", image: "web:1", host: "h", finishedAt: new Date(NOW - 60 * MINUTE).toISOString() },
+    ];
+    cloud = storedFrom(60 * 24, 12);
+    const strip = render(60);
+    await pass(0.1);
+    const [{ at }] = strip.marks();
+    const { start, width, total } = strip.counts()!;
+    const x = ((at - start.getTime()) / (width * total.length)) * WIDTH;
+    expect((await drag(strip, x + 5)).at).toBe(new Date(at).toISOString());
+    push.mockClear();
+    expect((await drag(strip, x + 20)).at).not.toBe(new Date(at).toISOString());
+  });
+
+  test("dragged away from it, nothing happens", async () => {
+    const strip = render(60 * 20);
+    await pass(0.1);
+    const track = strip.wrapper.find("[data-testid=volume-track]");
+    Object.assign(track.element, {
+      setPointerCapture: () => {},
+      hasPointerCapture: () => true,
+      getBoundingClientRect: () => ({ left: 0, width: WIDTH, top: 0, bottom: 20 }),
+    });
+    for (const [type, clientY] of [
+      ["pointerdown", 10],
+      ["pointermove", 300],
+      ["pointerup", 300],
+    ] as const)
+      track.element.dispatchEvent(new MouseEvent(type, { clientX: 200, clientY, button: 0 }));
+    expect(push).not.toHaveBeenCalled();
   });
 });

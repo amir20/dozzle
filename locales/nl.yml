@@ -288,6 +288,7 @@ button:
   retry: Opnieuw proberen
   refresh: Vernieuwen
   load-older: Oudere logs laden
+  load-newer: Nieuwere logs laden
 placeholder:
   filter: "Filteren…"
   find-logs: Zoek in logs of regex
@@ -1235,6 +1236,8 @@ time-range:
   last-6h: "Laatste 6 uur"
   last-24h: "Laatste 24 uur"
   custom: "Aangepast bereik"
+  go-to: "Ga naar tijdstip"
+  oldest-line: "Het log begint op {time}"
   from: "Van"
   to: "Tot"
   keep-following: "Blijven volgen"

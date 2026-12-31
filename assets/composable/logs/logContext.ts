@@ -2,7 +2,7 @@ import { Container } from "@/models/Container";
 import { Level } from "@/models/LogEntry";
 import { momentOf, type TimeRange } from "./timeRange";
 
-type LogContext = {
+export type LogContext = {
   streamConfig: { stdout: boolean; stderr: boolean };
   containers: Container[];
   loadingMore: boolean;

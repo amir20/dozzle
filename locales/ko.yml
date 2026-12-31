@@ -288,6 +288,7 @@ button:
   retry: 다시 시도
   refresh: 새로고침
   load-older: "이전 로그 불러오기"
+  load-newer: "이후 로그 불러오기"
 placeholder:
   filter: "필터…"
   find-logs: 로그에서 찾기 또는 정규식
@@ -1235,6 +1236,8 @@ time-range:
   last-6h: "최근 6시간"
   last-24h: "최근 24시간"
   custom: "사용자 지정 범위"
+  go-to: "시간으로 이동"
+  oldest-line: "로그는 {time}부터 시작됩니다"
   from: "시작"
   to: "끝"
   keep-following: "계속 따라가기"

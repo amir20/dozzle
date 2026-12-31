@@ -29,6 +29,7 @@
       <!-- The filter chip beside this menu carries these, except on a phone. -->
       <template v-if="isMobile">
         <li class="section">{{ $t("toolbar.section-filters") }}</li>
+        <GoToTimeRow />
         <LogFilterRows />
       </template>
 

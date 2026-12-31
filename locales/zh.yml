@@ -287,6 +287,7 @@ button:
   retry: 重试
   refresh: 刷新
   load-older: 加载更早的日志
+  load-newer: 加载更新的日志
 placeholder:
   filter: "筛选…"
   find-logs: 在日志中查找或正则
@@ -1234,6 +1235,8 @@ time-range:
   last-6h: "最近 6 小时"
   last-24h: "最近 24 小时"
   custom: "自定义范围"
+  go-to: "跳转到时间"
+  oldest-line: "日志从 {time} 开始"
   from: "开始"
   to: "结束"
   keep-following: "持续跟随"

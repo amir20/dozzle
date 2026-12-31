@@ -120,7 +120,7 @@ type CloudHooks struct {
 	Identity func() map[string]string
 	// SearchLogs proxies a substring/word-filter query to Doligence Cloud
 	// over the authenticated gRPC connection. Nil when cloud is not wired.
-	SearchLogs func(ctx context.Context, query string, limit int32, hostID, containerID string, before int64, volume, regex bool) (*cloud.SearchLogResult, error)
+	SearchLogs func(ctx context.Context, q cloud.SearchLogsQuery) (*cloud.SearchLogResult, error)
 	// GetAlerts fetches the alerts that fired on a set of containers inside a
 	// time window, so the log viewer can merge them into the stream on
 	// scrollback. Nil when cloud is not wired.

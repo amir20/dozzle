@@ -9,6 +9,11 @@ const customRequest = shallowRef<CustomRangeRequest>();
 
 export const useCustomRangeRequest = () => customRequest;
 
+// Likewise the dialog that asks for a time to go to.
+const goToTime = ref(false);
+
+export const useGoToTime = () => goToTime;
+
 /**
  * The time range rows the chip's hover menu and the phone's toolbar menu both
  * list, and the label the chip shows. `anchor` is the moment a frozen view was

@@ -290,6 +290,7 @@ button:
   retry: "إعادة المحاولة"
   refresh: "تحديث"
   load-older: "تحميل السجلات الأقدم"
+  load-newer: "تحميل السجلات الأحدث"
 placeholder:
   filter: "تصفية…"
   find-logs: "ابحث في السجلات أو بتعبير نمطي"
@@ -1237,6 +1238,8 @@ time-range:
   last-6h: "آخر 6 ساعات"
   last-24h: "آخر 24 ساعة"
   custom: "نطاق مخصص"
+  go-to: "الانتقال إلى وقت"
+  oldest-line: "يبدأ السجل في {time}"
   from: "من"
   to: "إلى"
   keep-following: "متابعة البث"
