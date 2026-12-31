@@ -20,7 +20,13 @@ type Run = {
   removed?: RemovedContainer;
 };
 
-const digest = (image: string) => (image.includes("@") ? image : undefined);
+/** The two versions. A digest on one side alone tells nothing apart: Swarm adds it on some updates and not on others. */
+function labelsOf(from: string, to: string) {
+  // An engine lists a container by image id once its tag moved on, and the tag it had is lost.
+  if ([from, to].some((image) => /^(sha256:)?[0-9a-f]{12,64}$/.test(image))) return { from: "", to: "" };
+  const digests = from.includes("@") && to.includes("@") ? { fromDigest: from, toDigest: to } : {};
+  return updateLabels({ fromRef: from, imageRef: to, ...digests });
+}
 const isSet = (date: Date) => date.getFullYear() > 1;
 // Engines stamp the stop and the next start separately.
 const SLACK_MS = 2000;
@@ -94,12 +100,7 @@ export function markReplaced(
     if (!before || (marked && before.start < marked.start)) return [entry];
     marked = run;
     if (updated.has(run.id)) return [entry];
-    const { from, to } = updateLabels({
-      fromRef: before.image,
-      fromDigest: digest(before.image),
-      imageRef: run.image,
-      toDigest: digest(run.image),
-    });
+    const { from, to } = labelsOf(before.image, run.image);
     return [new ReplacedLogEntry(entry, from, to, before), entry];
   });
 }

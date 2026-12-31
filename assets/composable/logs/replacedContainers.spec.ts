@@ -64,6 +64,19 @@ describe("markReplaced", () => {
     expect(show(markReplaced(lines, app([now], [old])))).toEqual(["a@19", "a:latest>latest", "b@21", "a@22", "b@23"]);
   });
 
+  test("names versions only when they tell the two apart", () => {
+    const digest = (c: string) => `@sha256:${c.repeat(64)}`;
+    const between = (from: string, to: string) =>
+      show(
+        markReplaced([line("a", 2), line("b", 21)], app([container("b", 20, to)], [container("a", 1, from, 20)])),
+      )[1];
+    expect(between("shop:main", `shop:main${digest("a")}`)).toBe("a:main>main");
+    expect(between(`shop:main${digest("a")}`, `shop:main${digest("b")}`)).toBe(
+      "a:main (aaaaaaaaaaaa)>main (bbbbbbbbbbbb)",
+    );
+    expect(between("bfd1b6bbc3d9", "shop:main")).toBe("a:>");
+  });
+
   test("goes on through containers that are gone, with how each ended", () => {
     const gone = [removed("y", 20, "shop:0.2", { exitCode: 1 }), removed("x", 10, "shop:0.1", { oomKilled: true })];
     const now = container("a", 20, "shop:1");

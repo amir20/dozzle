@@ -142,6 +142,12 @@ describe("matchedEvent", () => {
     expect(rendered.matchedEvent).toEqual({ suppressed: true });
   });
 
+  test("a clone still says it came from Dozzle Cloud", () => {
+    const entry = complex();
+    entry.fromCloud = true;
+    expect(ComplexLogEntry.fromLogEvent(entry, ref(new Map())).fromCloud).toBe(true);
+  });
+
   test("reaches a clone that was made before the alert loader marked the entry", () => {
     const entry = complex();
     const rendered = ComplexLogEntry.fromLogEvent(entry, ref(new Map()));
