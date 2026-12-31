@@ -52,6 +52,7 @@ toolbar:
   update-done: 容器更新成功
   update-up-to-date: 已是最新版本
   update-available: "有可用更新"
+  update-to: "更新至 {version}"
   check-for-updates: "檢查更新"
   checking-for-updates: "正在檢查更新..."
   no-updates: "沒有更新"
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "過去一小時"
   memory-lines: "無 | 1 行 | {count} 行"
 label:
+  image: "映像"
+  web-page: "網頁"
   no-matches: "沒有符合的項目"
   hide-sidebar: "隱藏側邊欄"
   show-sidebar: "顯示側邊欄"

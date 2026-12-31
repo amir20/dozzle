@@ -52,6 +52,7 @@ toolbar:
   update-done: "Đã cập nhật container thành công"
   update-up-to-date: "Đã là bản mới nhất"
   update-available: "Có bản cập nhật"
+  update-to: "Cập nhật lên {version}"
   check-for-updates: "Kiểm tra cập nhật"
   checking-for-updates: "Đang kiểm tra cập nhật..."
   no-updates: "Không có bản cập nhật"
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "Giờ vừa qua"
   memory-lines: "Không có dòng nào | 1 dòng | {count} dòng"
 label:
+  image: "Image"
+  web-page: "Trang web"
   no-matches: "Không có gì khớp"
   hide-sidebar: "Ẩn thanh bên"
   show-sidebar: "Hiện thanh bên"

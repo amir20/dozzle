@@ -5,7 +5,7 @@
       <!-- The live view's title row, so a removed container reads like any other one;
            what is gone (state, live actions) is said by the state label and the menu instead. -->
       <div class="@container mx-2 flex min-w-0 items-center gap-1 md:ms-4 md:gap-2">
-        <ContainerTitle :container="containers[0]" :pinnable="false" />
+        <ContainerTitle :container="containers[0]" :pinnable="false" historical />
         <!-- The live strip's place, holding the minutes before it stopped. -->
         <StoppedContainerStat v-if="cloud" class="lg:hidden lg:@3xl:flex" :host :id />
         <!-- Where a live page says "● Live", in the same quiet shape: a dot and a word, with

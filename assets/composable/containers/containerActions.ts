@@ -83,6 +83,11 @@ function podSiblings(container: Container): Container[] {
   );
 }
 
+// Shared by every button that updates: a plain container has no guard on the server, and a
+// second request would pull and recreate it at the same time.
+const updating = reactive(new Set<string>());
+const updateKey = (c: Pick<Container, "host" | "id">) => `${c.host}/${c.id}`;
+
 export const useContainerActions = (container: Ref<Container>) => {
   const { showToast, updateToast, removeToast } = useToast();
   const { t } = useI18n();
@@ -91,7 +96,7 @@ export const useContainerActions = (container: Ref<Container>) => {
     stop: false,
     restart: false,
     start: false,
-    update: false,
+    update: computed(() => updating.has(updateKey(container.value))),
   });
 
   async function actionHandler(action: ContainerActions, target = container.value) {
@@ -133,12 +138,14 @@ export const useContainerActions = (container: Ref<Container>) => {
     tag,
     target = container.value,
   }: { self?: boolean; tag?: string; target?: Container } = {}) {
+    const key = updateKey(target);
+    if (updating.has(key)) return;
     const updateUrl = `/api/hosts/${target.host}/containers/${target.id}/actions/update`;
     const toastId = "container-update";
     const pullProgress = createPullProgress();
     let restarting = false;
 
-    actionStates.update = true;
+    updating.add(key);
 
     showToast(
       {
@@ -211,7 +218,7 @@ export const useContainerActions = (container: Ref<Container>) => {
       showToast({ type: "error", message: t("error.something-went-wrong"), title: t("error.update-failed") });
       restarting = false;
     } finally {
-      actionStates.update = false;
+      updating.delete(key);
     }
 
     // The helper still has to start, rename and stop this container, so the old

@@ -2,7 +2,7 @@
   <div class="@container mx-2 flex items-center gap-1 md:ms-4 md:gap-2">
     <ContainerTitle :container="container" />
     <MultiContainerStat
-      class="ms-auto lg:hidden lg:@3xl:flex"
+      class="ms-auto max-sm:hidden lg:hidden lg:@3xl:flex"
       :containers="[container]"
       v-if="container.state === 'running'"
     />
@@ -30,7 +30,12 @@
          menu carries its rows instead. -->
     <LogFilterMenu v-if="!closable && !isMobile" :container="container" :range="timeRange" :anchor />
     <TimeRangeDialog v-if="!closable" />
-    <ContainerActionsToolbar @clear="emit('clear')" :container="container" :filters="closable || isMobile" />
+    <ContainerActionsToolbar
+      class="max-sm:ms-auto"
+      @clear="emit('clear')"
+      :container="container"
+      :filters="closable || isMobile"
+    />
     <button
       type="button"
       class="btn btn-circle btn-xs"

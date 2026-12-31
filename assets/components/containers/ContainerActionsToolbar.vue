@@ -3,18 +3,10 @@
     <template #trigger>
       <button type="button" class="icon-btn btn btn-ghost btn-sm relative w-8 px-0" data-testid="log-actions">
         <mdi:dots-vertical class="size-4" />
-        <span
-          v-if="showImageUpdateAlert"
-          class="absolute end-0.5 top-0.5 flex size-1.5"
-          :title="$t('toolbar.update-available')"
-        >
-          <span class="bg-warning absolute size-full rounded-full opacity-75 motion-safe:animate-ping"></span>
-          <span class="bg-warning relative size-full rounded-full"></span>
-        </span>
         <!-- On a phone the menu is the only door to the alerts panel, so the dot
              that door carries shows on the closed menu too. -->
         <span
-          v-else-if="cloudLinked && isMobile && unseenAlerts"
+          v-if="cloudLinked && isMobile && unseenAlerts"
           class="bg-warning absolute end-0.5 top-0.5 size-1.5 rounded-full"
         ></span>
       </button>
@@ -178,32 +170,6 @@
           <mdi:check class="size-3" /> {{ $t("toolbar.no-updates") }}
         </li>
       </template>
-
-      <!-- Shown regardless of actions: an update is worth knowing about even
-           when Dozzle cannot apply it. -->
-      <template v-if="imageCheckState === 'available'">
-        <li class="section warn flex-row items-center gap-1.5">
-          <span class="relative flex size-1.5">
-            <span class="bg-warning absolute size-full rounded-full opacity-75 motion-safe:animate-ping"></span>
-            <span class="bg-warning relative size-full rounded-full"></span>
-          </span>
-          {{ $t("toolbar.update-available") }}
-        </li>
-        <li v-if="imageUpdateResult?.latestVersion || imageUpdateResult?.versionReason" class="pointer-events-none">
-          <ImageUpdateVersions :result="imageUpdateResult" />
-        </li>
-        <li v-if="releaseNotesUrl">
-          <a :href="releaseNotesUrl" target="_blank" rel="noreferrer noopener">
-            <mdi:script-text-outline /> {{ $t("toolbar.view-release-notes") }}
-          </a>
-        </li>
-        <li>
-          <a @click="copyImageReference()"> <mdi:content-copy /> {{ $t("toolbar.copy-image") }} </a>
-        </li>
-        <li>
-          <a @click="dismissImageUpdate()"> <mdi:bell-off-outline /> {{ $t("toolbar.dismiss-update") }} </a>
-        </li>
-      </template>
     </ul>
     <ContainerActionConfirm v-model:plan="pending" skip-hint @confirm="confirm" />
     <UpdateToTagDialog ref="tagDialog" @confirm="(tag, target) => update({ tag, target, self: isSelf(target) })" />
@@ -257,7 +223,6 @@ const {
   showAlert: showImageUpdateAlert,
   isSelf: isSelfContainer,
   updatable: imageUpdatable,
-  dismiss: dismissImageUpdate,
   check: checkImageUpdate,
   checking: checkingImageUpdate,
   result: imageUpdateResult,
@@ -270,21 +235,12 @@ const {
 // rather than adding a dead row to the menu.
 const imageCheckState = computed(() => {
   if (config.imageCheckMode === "off" || historical) return "hidden";
-  if (showImageUpdateAlert.value) return "available";
+  // The title bar says so.
+  if (showImageUpdateAlert.value) return "hidden";
   if (config.imageCheckMode === "manual") return "check";
   if (checkingImageUpdate.value) return "checking";
   return imageUpdateResult.value?.status === "up-to-date" ? "none" : "hidden";
 });
-
-// Release notes are worth reading before an update. Dozzle's own come from the
-// release check, which can point at the exact release; anything else uses
-// whatever its image labels lead to.
-const { latestRelease } = useAnnouncements();
-const releaseNotesUrl = computed(() =>
-  isSelfContainer.value
-    ? (latestRelease.value?.htmlUrl ?? "https://github.com/amir20/dozzle/releases")
-    : container.releaseNotesUrl,
-);
 
 const router = useRouter();
 const { copy } = useCopy();
@@ -296,10 +252,6 @@ async function copyPermalink() {
   }).href;
 
   await copy(new URL(url, window.location.origin).href);
-}
-
-async function copyImageReference() {
-  await copy(container.image, { message: escapeHtml(container.image) });
 }
 
 // A pinned column mounts its own toolbar; only the page's acts on a key, or one press

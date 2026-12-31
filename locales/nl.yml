@@ -52,6 +52,7 @@ toolbar:
   update-done: Container succesvol bijgewerkt
   update-up-to-date: Al bijgewerkt
   update-available: "Update beschikbaar"
+  update-to: "Bijwerken naar {version}"
   check-for-updates: "Controleren op updates"
   checking-for-updates: "Bezig met controleren op updates..."
   no-updates: "Geen updates"
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "Afgelopen uur"
   memory-lines: "Geen regels | 1 regel | {count} regels"
 label:
+  image: "Image"
+  web-page: "Webpagina"
   no-matches: "Niets gevonden"
   hide-sidebar: "Zijbalk verbergen"
   show-sidebar: "Zijbalk tonen"

@@ -52,6 +52,7 @@ toolbar:
   update-done: Container opdateret succesfuldt
   update-up-to-date: Allerede opdateret
   update-available: "Opdatering tilgængelig"
+  update-to: "Opdater til {version}"
   check-for-updates: "Søg efter opdateringer"
   checking-for-updates: "Søger efter opdateringer..."
   no-updates: "Ingen opdateringer"
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "Seneste time"
   memory-lines: "Ingen linjer | 1 linje | {count} linjer"
 label:
+  image: "Image"
+  web-page: "Webside"
   no-matches: "Intet matcher"
   hide-sidebar: "Skjul sidepanelet"
   show-sidebar: "Vis sidepanelet"

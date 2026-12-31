@@ -1,0 +1,139 @@
+<template>
+  <Popover
+    hover
+    sheet
+    class="min-w-0"
+    panel-class="rounded-box border-base-content/10 bg-base-200 w-88 border shadow-lg"
+    :close-on-select="false"
+  >
+    <template #trigger>
+      <button
+        type="button"
+        class="text-base-content/60 hover:text-base-content flex h-6 max-w-full min-w-0 items-center gap-2 font-mono text-xs transition-colors"
+        data-testid="container-about"
+      >
+        <span class="truncate">
+          <bdi>{{ version }}</bdi><template v-if="uptime(container)"> · <ContainerUptime :container /></template>
+        </span>
+        <span
+          v-if="showAlert"
+          class="bg-warning/15 text-warning shrink-0 rounded-full px-2 py-0.5 font-sans font-medium"
+          data-testid="update-chip"
+        >
+          <span class="max-sm:hidden">{{ updateLabel }}</span>
+          <span class="sm:hidden">{{ $t("toolbar.update") }}</span>
+        </span>
+      </button>
+    </template>
+    <template #default="{ open, close }">
+      <div v-if="open" class="flex flex-col text-sm">
+        <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-6 gap-y-2.5 px-4 py-3">
+          <dt class="text-base-content/60">{{ $t("toolbar.update-tag-label") }}</dt>
+          <dd class="truncate text-end font-mono text-xs">
+            <ImageUpdateVersions v-if="showAlert && result?.latestVersion" :result />
+            <bdi v-else>{{ version }}</bdi>
+          </dd>
+          <template v-if="uptime(container)">
+            <dt class="text-base-content/60">{{ $t("label.status") }}</dt>
+            <dd class="text-end"><ContainerUptime :container /></dd>
+          </template>
+          <dt class="text-base-content/60">{{ $t("label.image") }}</dt>
+          <dd class="min-w-0 text-end">
+            <button
+              type="button"
+              class="hover:text-primary inline-flex max-w-full items-center gap-1.5 font-mono text-xs"
+              :title="$t('toolbar.copy-image')"
+              :aria-label="$t('toolbar.copy-image')"
+              @click="copy(image)"
+            >
+              <!-- The end of the name is what tells two images apart. -->
+              <bdi class="truncate">{{ image }}</bdi>
+              <mdi:content-copy class="size-3 shrink-0" />
+            </button>
+          </dd>
+          <template v-if="container.url">
+            <dt class="text-base-content/60">{{ $t("label.web-page") }}</dt>
+            <dd class="min-w-0 truncate text-end">
+              <a :href="container.url" target="_blank" rel="noopener noreferrer" class="link link-primary text-xs">
+                <bdi>{{ container.url.replace(/^https?:\/\//, "") }}</bdi>
+              </a>
+            </dd>
+          </template>
+        </dl>
+
+        <!-- The bar has no room for these on a phone. -->
+        <MultiContainerStat
+          v-if="container.state === 'running'"
+          inline
+          class="border-base-content/10 border-t sm:hidden"
+          :containers="[container]"
+        />
+
+        <div v-if="showAlert" class="border-base-content/10 flex flex-col gap-2 border-t px-4 py-3">
+          <ImageUpdateVersions v-if="!result?.latestVersion" :result />
+          <button
+            v-if="updatable"
+            type="button"
+            class="btn btn-sm btn-warning"
+            :disabled="updating"
+            @click="(close(), update())"
+          >
+            <carbon:upgrade /> {{ updateLabel }}
+          </button>
+          <div class="flex flex-wrap justify-between gap-2">
+            <a
+              v-if="releaseNotesUrl"
+              :href="releaseNotesUrl"
+              target="_blank"
+              rel="noreferrer noopener"
+              class="btn btn-ghost btn-xs"
+            >
+              <mdi:script-text-outline /> {{ $t("toolbar.view-release-notes") }}
+            </a>
+            <button type="button" class="btn btn-ghost btn-xs" @click="dismiss()">
+              <mdi:bell-off-outline /> {{ $t("toolbar.dismiss-update") }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </template>
+  </Popover>
+</template>
+
+<script lang="ts" setup>
+import { type Container, uptime } from "@/models/Container";
+import { imageTag, shortDigest } from "@/models/ContainerUpdate";
+import { followedImage } from "@/composable/containers/imageUpdate";
+
+const { container, historical = false } = defineProps<{ container: Container; historical?: boolean }>();
+
+const { t } = useI18n();
+const { copy } = useCopy();
+const { latestRelease } = useAnnouncements();
+const { result, showAlert, updatable, updating, isSelf, update, dismiss } = useImageUpdate(
+  toRef(() => container),
+  toRef(() => historical),
+);
+
+const image = computed(() => stripImageDigest(container.image));
+const version = computed(
+  () => result.value?.currentVersion ?? container.imageVersion ?? tagOf(followedImage(container)),
+);
+// A bare image id, or a digest with no tag before it, has only its hash to go by.
+const tagOf = (ref: string) => (isImageId(ref) || /(^|\/)[^/:@]+@/.test(ref) ? shortDigest(ref) : imageTag(ref));
+
+const updateLabel = computed(() => {
+  const latest = result.value?.latestVersion;
+  // An image rebuilt under the same version has no newer number to name.
+  return latest && latest !== result.value?.currentVersion
+    ? t("toolbar.update-to", { version: latest })
+    : t("toolbar.update-available");
+});
+
+// Dozzle's own come from the release check, which can point at the exact release.
+const releaseNotesUrl = computed(() =>
+  isSelf.value
+    ? (latestRelease.value?.htmlUrl ?? "https://github.com/amir20/dozzle/releases")
+    : container.releaseNotesUrl,
+);
+</script>
