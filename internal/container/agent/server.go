@@ -110,9 +110,10 @@ func (s *server) StreamLogs(in *pb.StreamLogsRequest, out pb.AgentService_Stream
 	}
 
 	events := make(chan *container.LogEvent)
+	var streamErr error
 	go func() {
 		defer close(events)
-		s.service.StreamLogs(out.Context(), c, since, container.StdType(in.StreamTypes), events)
+		streamErr = s.service.StreamLogs(out.Context(), c, since, container.StdType(in.StreamTypes), events)
 	}()
 
 	for event := range events {
@@ -123,7 +124,8 @@ func (s *server) StreamLogs(in *pb.StreamLogsRequest, out pb.AgentService_Stream
 		}
 	}
 
-	return nil
+	// Ending without the error would tell the hub that the container stopped.
+	return streamErr
 }
 
 func (s *server) LogHistogram(ctx context.Context, in *pb.LogHistogramRequest) (*pb.LogHistogramResponse, error) {

@@ -425,3 +425,30 @@ func TestSendTest_Redirects(t *testing.T) {
 		})
 	}
 }
+
+func TestSendTest_ContentType(t *testing.T) {
+	tests := []struct {
+		name    string
+		headers map[string]string
+		want    string
+	}{
+		{name: "default", headers: map[string]string{"X-Title": "alert"}, want: "application/json"},
+		{name: "custom", headers: map[string]string{"content-type": "text/plain"}, want: "text/plain"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got string
+			server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+				got = r.Header.Get("Content-Type")
+			}))
+			defer server.Close()
+
+			w, err := NewWebhookDispatcher("test", server.URL, "{{ .Detail }}", tt.headers)
+			require.NoError(t, err)
+			w.client.Transport = server.Client().Transport // safeDialContext refuses loopback
+
+			require.True(t, w.SendTest(t.Context(), newTestNotification("disk full")).Success)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}

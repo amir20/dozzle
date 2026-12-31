@@ -89,6 +89,16 @@ service CloudToolService {
   // to the (user_id, api_key_id) on the connection.
   rpc GetLogResume(GetLogResumeRequest) returns (GetLogResumeResponse);
 
+  // Dozzle-initiated unary call: how many lines Cloud stored for an app's
+  // containers over time, running and removed, for the volume strip above its
+  // log. Asked once when the log opens, so it covers everything Cloud can still
+  // show rather than a window the caller picks. Counts only, no lines. Not a
+  // SearchLogs with include_volume: that needs a query and counts one container
+  // or the whole instance. Needs the streamLogs opt-in. Scoped server-side to
+  // the (user_id, api_key_id) on the connection. A Cloud without this RPC
+  // answers Unimplemented and the strip shows what Dozzle can count.
+  rpc GetLogVolume(GetLogVolumeRequest) returns (GetLogVolumeResponse);
+
   // Dozzle-initiated unary call, made on connect: the containers Cloud holds
   // stored logs for, so Dozzle can list the removed ones after a restart.
   // Cloud knows a container from the ContainerConfig pushes and keeps those
@@ -1147,6 +1157,33 @@ message SearchVolumeBucket {
   int64 timestamp_ns = 1;
   string level = 2;
   int64 count = 3;
+}
+
+message GetLogVolumeRequest {
+  // The containers to count, summed. At most 200; more is InvalidArgument.
+  repeated string container_ids = 1;
+}
+
+message GetLogVolumeResponse {
+  // Counts per (bucket, level), oldest first, empty pairs omitted. timestamp_ns
+  // is the start of the bucket.
+  repeated SearchVolumeBucket volume = 1;
+  // Bucket width in nanoseconds. Cloud picks it to fit the time since the
+  // oldest line it stored for these containers.
+  int64 step_ns = 2;
+  // The oldest moment Cloud can count: the search window or the plan's
+  // retention, whichever is shorter. Before it a missing bucket is unknown, not
+  // empty.
+  int64 window_start_ns = 3;
+  // The containers Cloud stored lines for, oldest first, so Dozzle can mark when
+  // each took over: it does not know when a removed one started.
+  repeated LogVolumeContainer containers = 4;
+}
+
+message LogVolumeContainer {
+  string container_id = 1;
+  // Its oldest line in the window, unix nanoseconds.
+  int64 first_ts_ns = 2;
 }
 
 message SearchLogHit {
