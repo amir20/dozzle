@@ -38,8 +38,10 @@ describe("volumeWindow", () => {
     expect(volumeWindow(now, undefined, reading([-day, 0], [-20, 0]))).toEqual({ from: at(-60), to: now });
   });
 
-  test("goes straight back to the hour when following the log again", () => {
-    expect(volumeWindow(now, undefined, reading([-360, 0], [-20, 0], true))).toEqual({ from: at(-60), to: now });
+  test("following the log, holds its length at the border and goes back to the hour well below it", () => {
+    const live = (visible: number) => volumeWindow(now, undefined, reading([-360, 0], [-visible, 0], true));
+    expect([31, 29, 16].map((m) => live(m).from)).toEqual([at(-360), at(-360), at(-360)]);
+    expect(live(1)).toEqual({ from: at(-60), to: now });
   });
 
   test("a longer window follows now in longer steps", () => {
