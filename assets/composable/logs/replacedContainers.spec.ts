@@ -7,7 +7,7 @@ import type { ContainerUpdate } from "@/models/ContainerUpdate";
 import type { Container } from "@/models/Container";
 import type { App } from "@/models/appKey";
 import type { RemovedContainer } from "@/types/generated/container";
-import { markReplaced, replacedAt } from "./replacedContainers";
+import { markReplaced, replacedAt, replacementMarks } from "./replacedContainers";
 
 // Times are seconds; `end` makes it a stopped one.
 const container = (id: string, start: number, image = "shop:1", end?: number, labels = {}) =>
@@ -131,6 +131,15 @@ describe("replacedAt", () => {
       { at: minutes(20) * 1000, from: "0", to: "1" },
       { at: minutes(100) * 1000, from: "1", to: "2" },
     ]);
+  });
+
+  test("a row in the log adds a mark only for an update that has none", () => {
+    const old = container("a", minutes(20), "shop:1", minutes(100));
+    const now = container("b", minutes(100), "shop:2");
+    const row = (by: string, at: number) => ({ by, at: minutes(at) * 1000, from: "", to: "" });
+    // "b" wrote its first line half an hour in; nothing saw the end of what "a" replaced.
+    const marks = replacementMarks(app([now], [old]), [], [row("x", 5), row("a", 22), row("b", 130)]);
+    expect(marks.map((m) => m.at / 60_000)).toEqual([5, 20, 100]);
   });
 
   test("a copy added while nothing went away is no update", () => {

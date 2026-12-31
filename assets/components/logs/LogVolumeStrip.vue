@@ -17,7 +17,7 @@
 import type { App } from "@/models/appKey";
 import type { RemovedContainer } from "@/types/generated/container";
 import { isStopped } from "@/models/Container";
-import { replacedAt } from "@/composable/logs/replacedContainers";
+import { replacementMarks } from "@/composable/logs/replacedContainers";
 import { knownPart, volumeWindow, withStored } from "@/composable/logs/volumeWindow";
 
 const { app, past, moment } = defineProps<{ app: App; past: RemovedContainer[]; moment?: Date }>();
@@ -75,14 +75,12 @@ const reading = computed(() => {
   return !paused.value && visible.value && visible.value.from > to ? { from: to, to } : visible.value;
 });
 
-// Containers still here are marked whether their lines are loaded or not. The rows in the log add the ones that are gone.
-const marks = computed(() => {
-  const gone = replaced.value.filter((row) => !app.all.some((c) => c.id === row.by));
-  return [...gone, ...replacedAt(app, past)].map(({ at, from, to }) => ({
+const marks = computed(() =>
+  replacementMarks(app, past, replaced.value).map(({ at, from, to }) => ({
     at,
     title: `${from && to && from !== to ? `${t("update-marker.updated")} · ${from} → ${to}` : t("update-marker.replaced")} · ${edge(new Date(at))}`,
-  }));
-});
+  })),
+);
 
 const format = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 const formatWithDay = new Intl.DateTimeFormat(undefined, {

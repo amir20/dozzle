@@ -360,6 +360,7 @@ declare global {
   const refWithControl: typeof import('@vueuse/core').refWithControl
   const relativeTimeTick: typeof import('./composable/ui/timeTicker').relativeTimeTick
   const replacedAt: typeof import('./composable/logs/replacedContainers').replacedAt
+  const replacementMarks: typeof import('./composable/logs/replacedContainers').replacementMarks
   const repositionMarkers: typeof import('./composable/logs/updateMarkers').repositionMarkers
   const resetSeenFindings: typeof import('./composable/cloud/cloudFindings').resetSeenFindings
   const resolveComponent: typeof import('vue').resolveComponent
@@ -1264,6 +1265,7 @@ declare module 'vue' {
     readonly refWithControl: UnwrapRef<typeof import('@vueuse/core')['refWithControl']>
     readonly relativeTimeTick: UnwrapRef<typeof import('./composable/ui/timeTicker')['relativeTimeTick']>
     readonly replacedAt: UnwrapRef<typeof import('./composable/logs/replacedContainers')['replacedAt']>
+    readonly replacementMarks: UnwrapRef<typeof import('./composable/logs/replacedContainers')['replacementMarks']>
     readonly repositionMarkers: UnwrapRef<typeof import('./composable/logs/updateMarkers')['repositionMarkers']>
     readonly resetSeenFindings: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['resetSeenFindings']>
     readonly resolveComponent: UnwrapRef<typeof import('vue')['resolveComponent']>

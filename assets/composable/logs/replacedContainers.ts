@@ -82,6 +82,24 @@ export function replacedAt(app: App, past: RemovedContainer[] = []): { at: numbe
 }
 
 /**
+ * The marks for the volume strip: containers still here are marked whether their lines are loaded
+ * or not, and `rows`, the ones in the log, add what only those lines tell.
+ */
+export function replacementMarks(
+  app: App,
+  past: RemovedContainer[],
+  rows: { by: string; at: number; from: string; to: string }[],
+) {
+  const there = replacedAt(app, past);
+  // A row is dated by the first line, which a quiet container can write long after it was created.
+  const dated = rows.map(({ by, ...row }) => ({
+    ...row,
+    at: app.all.find((c) => c.id === by)?.created.getTime() ?? row.at,
+  }));
+  return [...dated.filter((row) => !there.some((mark) => Math.abs(mark.at - row.at) < UPDATE_MS)), ...there];
+}
+
+/**
  * Adds a row where the log goes from a container the app has replaced to a newer one,
  * once an update however many copies it replaced. An update marker already says it. Built
  * from the lines on screen, so it moves up with the container's first line as older ones load.
