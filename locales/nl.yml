@@ -287,6 +287,7 @@ button:
   redirect: Doorsturen
   retry: Opnieuw proberen
   refresh: Vernieuwen
+  load-older: Oudere logs laden
 placeholder:
   filter: "Filteren…"
   find-logs: Zoek in logs of regex

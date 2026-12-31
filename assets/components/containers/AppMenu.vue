@@ -4,7 +4,7 @@
     class="max-w-full min-w-0"
     sheet
     panel-class="rounded-box bg-base-100 border-base-content/20 w-max min-w-64 border p-2 shadow-sm"
-    @open="loadOnce"
+    @open="loadPast"
   >
     <template #trigger><slot :menu="true"></slot></template>
     <!-- Drawn like the app's group in the left nav: the same rows, icons and order. -->
@@ -80,10 +80,7 @@ const current = computed(() => container?.id);
 // A removed container whose app is gone too still lists the others that ran under its name.
 const { past, load } = usePastContainers(computed(() => app ?? { key: appKey(container!), all: [container!] }));
 
-let loaded = false;
-async function loadOnce() {
-  if (loaded) return;
-  loaded = true;
+async function loadPast() {
   try {
     await load();
   } catch (e) {
@@ -95,10 +92,9 @@ async function loadOnce() {
 watch(
   () => app?.key ?? container?.id,
   () => {
-    loaded = false;
     shown.value = PAGE;
     // With one container, whether there is a menu at all depends on the answer.
-    if (live.value.length <= 1) loadOnce();
+    if (live.value.length <= 1) loadPast();
   },
   { immediate: true },
 );

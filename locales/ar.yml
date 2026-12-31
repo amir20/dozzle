@@ -289,6 +289,7 @@ button:
   redirect: "تحويل"
   retry: "إعادة المحاولة"
   refresh: "تحديث"
+  load-older: "تحميل السجلات الأقدم"
 placeholder:
   filter: "تصفية…"
   find-logs: "ابحث في السجلات أو بتعبير نمطي"

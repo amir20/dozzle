@@ -286,6 +286,7 @@ button:
   redirect: Omdiriger
   retry: Prøv igen
   refresh: Opdater
+  load-older: Indlæs ældre logs
 placeholder:
   filter: "Filtrer…"
   find-logs: Find i logs eller regex

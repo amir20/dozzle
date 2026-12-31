@@ -115,6 +115,21 @@ describe("LoadMoreLogItem scroll position", () => {
     expect(layout.scrollTop).toBe(300);
   });
 
+  test("holds the first row in view, not one above it that older lines went in under", async () => {
+    const { layout, anchor } = setup(async (entry) => {
+      entry.beforeInsert?.();
+      readingTop += 300; // older lines merged in between the two rows
+      layout.loaderTop = -2000;
+    });
+    let readingTop = 10;
+    layout.anchorTop = -700;
+    const reading = document.createElement("li");
+    reading.getBoundingClientRect = () => rect(readingTop);
+    anchor.after(reading);
+    await fire();
+    expect(layout.scrollTop).toBe(300);
+  });
+
   test("follows the reader's row when folding redraws it as a new element", async () => {
     const { layout, anchor } = setup(async (entry) => {
       entry.beforeInsert?.();
@@ -251,5 +266,17 @@ describe("LoadMoreLogItem past the oldest container still here", () => {
     expect(wrapper.find("[data-testid=cloud-offer]").exists()).toBe(false);
     await fire();
     expect(wrapper.find("[data-testid=cloud-offer]").exists()).toBe(true);
+  });
+
+  test.each(["failed", "stopped"] as const)("can be asked again where it %s, without scrolling", async (how) => {
+    const loader = vi.fn(async (entry: LoadMoreLogEntry) => {
+      entry.past = how;
+      return false;
+    });
+    const { wrapper } = setup(loader);
+    await fire();
+    expect(wrapper.find("[data-testid=load-again]").text().includes("load-failed")).toBe(how === "failed");
+    await wrapper.find("button").trigger("click");
+    expect(loader).toHaveBeenCalledTimes(2);
   });
 });

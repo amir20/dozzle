@@ -7,7 +7,8 @@ import { ref, type Ref } from "vue";
 import EventSource from "@/testing/eventSourceMock";
 import type { App } from "@/models/appKey";
 import type { RemovedContainer } from "@/types/generated/container";
-import { fetchStoredLines } from "@/composable/cloud/removedContainerLogs";
+import type { CloudLogHit } from "@/composable/cloud/cloudLogSearch";
+import { fetchStoredLines, storedLine } from "@/composable/cloud/removedContainerLogs";
 import { pastLogReader, usePastContainers } from "./pastContainers";
 
 vi.mock("@/composable/cloud/removedContainerLogs", async (original) => ({
@@ -38,7 +39,7 @@ describe("pastLogReader", () => {
       return {
         hits: page.map((ms) => ({
           containerId,
-          ts: (T0 + ms + 0.5) * 1e6,
+          ts: (T0 + ms) * 1e6,
           message: `${containerId}${ms}`,
           logId: ms + 1,
         })),
@@ -103,10 +104,16 @@ describe("pastLogReader", () => {
   });
 });
 
+// Nanoseconds are past what a number holds: this one divides to a hair under its millisecond.
+test("a stored line keeps the time the stream gave it", () => {
+  const ms = 1796600000042;
+  expect(storedLine({ containerId: "a", ts: ms * 1e6, message: "x" } as CloudLogHit).date.getTime()).toBe(ms);
+});
+
 describe("pastLogReader, reading on", () => {
   const line = (containerId: string, ms: number, level: string) => ({
     containerId,
-    ts: (T0 + ms + 0.5) * 1e6,
+    ts: (T0 + ms) * 1e6,
     message: `${containerId}${ms}`,
     logId: ms + 1,
     level,
@@ -135,7 +142,9 @@ describe("pastLogReader, reading on", () => {
       (l) => l.level === "error",
     );
     let calls = 0;
-    while ((await next()).more && calls < 100) calls++;
+    let page = await next();
+    for (; page.more && calls < 100; calls++) page = await next();
+    expect(page.stopped).toBe(true);
     expect(calls).toBeLessThan(10);
     expect(vi.mocked(fetchStoredLines).mock.calls.length).toBeLessThan(40);
   });
