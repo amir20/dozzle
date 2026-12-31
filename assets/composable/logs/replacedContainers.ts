@@ -106,20 +106,21 @@ export function markReplaced(
     run.start = Math.min(run.start, m.date.getTime());
   }
 
+  // Where nothing saw it end, the next one of its name tells: two containers do not run under one
+  // name, unless a label gives every copy the same.
+  const shared = new Set(app.copies.map((c) => c.name)).size < app.copies.length;
+  const endedBefore = (r: Run, next: Run) =>
+    r.end === undefined ? !shared && r.name === next.name : r.end <= next.start + SLACK_MS;
+
   const above: Run[] = [];
   // The first container of the latest update marked: older ones have had their row.
   let marked: Run | undefined;
   return messages.flatMap((entry) => {
     const run = first.get(entry);
     if (!run) return [entry];
-    // Copies of one version that ran side by side did not replace each other. Two of one name never do
-    // run side by side, which tells where nothing saw the first one end.
+    // Copies of one version that ran side by side did not replace each other.
     const before = above
-      .filter(
-        (r) =>
-          r.start < run.start &&
-          (r.version !== run.version || r.name === run.name || (r.end ?? Infinity) <= run.start + SLACK_MS),
-      )
+      .filter((r) => r.start < run.start && (r.version !== run.version || endedBefore(r, run)))
       .reduce<Run | undefined>((latest, r) => (latest && latest.start >= r.start ? latest : r), undefined);
     if (run.replaced) above.push(run);
     if (!before || (marked && before.start < marked.start)) return [entry];
