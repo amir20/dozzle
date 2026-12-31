@@ -1231,6 +1231,8 @@ time-range:
   last-6h: "Senaste 6 timmarna"
   last-24h: "Senaste 24 timmarna"
   custom: "Anpassat intervall"
+  go-to: "Gå till tidpunkt"
+  oldest-line: "Loggen börjar {time}"
   from: "Från"
   to: "Till"
   keep-following: "Fortsätt följa"

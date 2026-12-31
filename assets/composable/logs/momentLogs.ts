@@ -2,7 +2,8 @@ import type { ShallowRef } from "vue";
 import type { Container } from "@/models/Container";
 import { type LogEntry, type LogMessage, LoadMoreLogEntry } from "@/models/LogEntry";
 import { loadBetween } from "./loadBetween";
-import { FETCH_PAGE, mergeByTime } from "./logLoader";
+import type { pastLog, PastPage } from "@/composable/containers/pastContainers";
+import { FETCH_PAGE, mergeByTime, reachedStartIn } from "./logLoader";
 import { notOnScreen } from "./logWindow";
 
 // Asked for past now: the host's clock can be ahead of the browser's.
@@ -24,6 +25,10 @@ type MomentOptions = {
    * only so many lines, so it has to open before anything else is waited for.
    */
   goLive: (since?: Date) => void;
+  /** The containers the app has replaced: their lines from a moment on, and the ones before the moment opened on. */
+  past?: { onFrom: ReturnType<typeof pastLog>["onFrom"]; older: () => Promise<PastPage> };
+  /** Nothing goes back to the moment: the oldest line there is comes after it. */
+  startsLater?: (oldest: Date) => void;
 };
 
 /**
@@ -31,7 +36,8 @@ type MomentOptions = {
  * scroll as in the live view, newer ones below a page at a time until they reach now.
  */
 export function useMomentLogs(options: MomentOptions) {
-  const { at, messages, containers, params, loadingMore, loadOlderLogs, withAlerts, goLive } = options;
+  const { at, messages, containers, params, loadingMore, loadOlderLogs, withAlerts, goLive, past, startsLater } =
+    options;
   // Every line up to here is on screen.
   let readTo = at;
   // Bumped by each open and on the way out, so a page still loading is dropped.
@@ -44,12 +50,15 @@ export function useMomentLogs(options: MomentOptions) {
     const from = readTo;
     let asked = Math.max(20, Math.ceil(PAGE / containers.value.length));
     while (true) {
-      const { logs, signal } = await loadBetween(containers.value, params, from, new Date(Date.now() + AHEAD_MS), {
-        maxStart: asked,
-      });
+      const [{ logs: here, signal }, gone] = await Promise.all([
+        loadBetween(containers.value, params, from, new Date(Date.now() + AHEAD_MS), { maxStart: asked }),
+        past?.onFrom(from),
+      ]);
       if (signal.aborted) return undefined;
-      const pages = Map.groupBy(logs, (line) => line.containerID);
+      const logs = gone?.lines.length ? mergeByTime(gone.lines, here) : here;
+      const pages = Map.groupBy(here, (line) => line.containerID);
       const ends = [...pages.values()].filter((p) => p.length >= asked).map((p) => p.at(-1)!.date.getTime());
+      if (gone?.end !== undefined) ends.push(gone.end);
       const reachedNow = ends.length === 0;
       const end = Math.min(...ends);
       const lines = logs.filter((l) => reachedNow || l.date.getTime() <= end).filter(notOnScreen(messages.value));
@@ -69,14 +78,18 @@ export function useMomentLogs(options: MomentOptions) {
     readTo = at;
     loadingMore.value = true;
     try {
+      const min = Math.max(1, Math.ceil(PAGE / containers.value.length));
       const [older, newer] = await Promise.all([
-        loadBetween(containers.value, params, new Date(at.getTime() - 5 * 60_000), at, {
-          min: Math.max(1, Math.ceil(PAGE / containers.value.length)),
-        }),
+        loadBetween(containers.value, params, new Date(at.getTime() - 5 * 60_000), at, { min }),
         readForward(),
       ]);
       if (opened !== turn || older.signal.aborted || !newer) return;
-      const merged = mergeByTime(older.logs, newer.lines.filter(notOnScreen(older.logs)));
+      // With every line still here above it on screen, what came before is in the containers that are gone.
+      const atStart = reachedStartIn(containers.value, older.logs, min).size === containers.value.length;
+      const before = atStart && past ? mergeByTime((await past.older()).lines, older.logs) : older.logs;
+      if (opened !== turn) return;
+      const merged = mergeByTime(before, newer.lines.filter(notOnScreen(before)));
+      if (before.length === 0 && merged.length > 0) startsLater?.(merged[0].date);
       const lines = newer.reachedNow ? merged : await withAlerts(merged);
       if (opened !== turn) return;
       if (lines.length === 0 && newer.reachedNow) return goLive();

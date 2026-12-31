@@ -1231,6 +1231,8 @@ time-range:
   last-6h: "6 giờ qua"
   last-24h: "24 giờ qua"
   custom: "Khoảng tùy chỉnh"
+  go-to: "Đi đến thời điểm"
+  oldest-line: "Log bắt đầu từ {time}"
   from: "Từ"
   to: "Đến"
   keep-following: "Tiếp tục theo dõi"

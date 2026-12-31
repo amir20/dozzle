@@ -33,7 +33,8 @@ function serve() {
   });
 }
 
-function setup(ids: string[]) {
+type Options = Parameters<typeof useMomentLogs>[0];
+function setup(ids: string[], more: Pick<Options, "past" | "startsLater"> = {}) {
   const messages = shallowRef<LogEntry<LogMessage>[]>([]);
   const goLive = vi.fn();
   const scope = effectScope();
@@ -47,6 +48,7 @@ function setup(ids: string[]) {
       loadOlderLogs: async () => false,
       withAlerts: async (logs) => logs,
       goLive,
+      ...more,
     }),
   )!;
   const texts = () => messages.value.filter((m) => !(m instanceof LoadMoreLogEntry)).map((m) => m.message);
@@ -131,5 +133,45 @@ describe("useMomentLogs", () => {
     await flushPromises();
     expect(goLive).not.toHaveBeenCalled();
     expect(messages.value).toEqual([]);
+  });
+
+  test("crosses from a container that is gone to the one after it, and on to now", async () => {
+    const gone = every("gone", 0, 300, 10);
+    written = every("a", 3_050, 150, 10);
+    const { open, goLive, texts, bottom } = setup(["a"], {
+      past: {
+        onFrom: async (from) => {
+          const lines = gone.filter((l) => l.date >= from);
+          const page = lines.slice(0, 40);
+          return { lines: page, end: lines.length > 40 ? page.at(-1)!.date.getTime() : undefined };
+        },
+        older: async () => ({ lines: gone.filter((l) => l.date < at).slice(-30), more: true }),
+      },
+    });
+    await open();
+    expect(texts()[0]).toBe("gone700");
+    expect(goLive).not.toHaveBeenCalled();
+    for (let i = 0; i < 40 && !goLive.mock.calls.length; i++) await bottom().loadMore();
+    expect(texts()).toEqual([...gone.slice(70), ...written].map((l) => l.message));
+    expect(goLive).toHaveBeenCalledOnce();
+  });
+
+  test("does not go into the containers that are gone while this one has older lines", async () => {
+    written = every("a", -5_000, 1_000, 10);
+    const older = vi.fn();
+    const { open } = setup(["a"], { past: { onFrom: async () => ({ lines: [] }), older } });
+    await open();
+    expect(older).not.toHaveBeenCalled();
+  });
+
+  test("says where the log starts when nothing goes back to the moment", async () => {
+    const startsLater = vi.fn();
+    written = [line("a", 9_000)];
+    await setup(["a"], { startsLater }).open();
+    expect(startsLater).toHaveBeenCalledWith(new Date(T0 + 9_000));
+    written = [line("a", 500), line("a", 9_000)];
+    startsLater.mockClear();
+    await setup(["a"], { startsLater }).open();
+    expect(startsLater).not.toHaveBeenCalled();
   });
 });

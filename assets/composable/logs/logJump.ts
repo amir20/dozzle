@@ -56,3 +56,26 @@ export function useLogJump() {
     },
   };
 }
+
+/**
+ * Opens the app's page being read on a moment, or live without one. Back returns to the
+ * lines that were on screen, not to the end of the log.
+ */
+export function useGoToMoment() {
+  const route = useRoute();
+  const router = useRouter();
+  const { paused, visible } = useScrollContext();
+
+  return (at?: Date) => {
+    const { at: _, logId: __, since: ___, ...query } = route.query;
+    const place = (moment?: Date) => ({
+      path: route.path,
+      query: moment ? { ...query, at: moment.toISOString() } : query,
+    });
+    // Not through the router: that would load those lines again on the way out.
+    if (paused.value && visible.value) {
+      window.history.replaceState(window.history.state, "", router.resolve(place(visible.value.from)).href);
+    }
+    return router.push(place(at));
+  };
+}

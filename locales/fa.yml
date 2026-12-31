@@ -1241,6 +1241,8 @@ time-range:
   last-6h: "6 ساعت اخیر"
   last-24h: "24 ساعت اخیر"
   custom: "بازه دلخواه"
+  go-to: "رفتن به زمان"
+  oldest-line: "لاگ از {time} شروع می‌شود"
   from: "از"
   to: "تا"
   keep-following: "ادامه دنبال کردن"

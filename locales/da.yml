@@ -1234,6 +1234,8 @@ time-range:
   last-6h: "Seneste 6 timer"
   last-24h: "Seneste 24 timer"
   custom: "Brugerdefineret interval"
+  go-to: "Gå til tidspunkt"
+  oldest-line: "Loggen starter {time}"
   from: "Fra"
   to: "Til"
   keep-following: "Bliv ved med at følge"

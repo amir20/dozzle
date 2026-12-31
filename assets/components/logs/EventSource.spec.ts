@@ -40,6 +40,7 @@ describe("<ContainerEventSource />", () => {
     global.EventSource = EventSource;
     // @ts-ignore
     window.scrollTo = vi.fn();
+    Element.prototype.scrollIntoView = vi.fn();
     global.IntersectionObserver = class IntersectionObserver {
       observe = vi.fn();
       disconnect = vi.fn();
@@ -170,6 +171,7 @@ describe("<ContainerEventSource />", () => {
     }
 
     return mount(Component, {
+      attachTo: document.body,
       global,
       slots: {
         default: `
@@ -374,6 +376,17 @@ describe("<ContainerEventSource />", () => {
       first.emitError();
       await vi.advanceTimersByTimeAsync(2000);
       expect(sources[url]).not.toBe(first);
+      wrapper.unmount();
+    });
+
+    test("lands on the moment when its lines already reach up to now", async () => {
+      serve(3);
+      const wrapper = createLogEventSource({ timeRange: { kind: "live", at: new Date(at.getTime() + 1) } });
+      await vi.advanceTimersByTimeAsync(500);
+      // The stream has not opened yet.
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts.map((row) => (row as Element).id)).toEqual([
+        "2",
+      ]);
       wrapper.unmount();
     });
 

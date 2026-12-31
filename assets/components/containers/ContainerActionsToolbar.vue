@@ -70,7 +70,7 @@
            main view instead. -->
       <template v-if="filters">
         <li class="section">{{ $t("toolbar.section-filters") }}</li>
-        <LogTimeRows v-if="!historical && isMobile" nested :container :range="timeRange" />
+        <LogTimeRows v-if="!historical && isMobile" nested :container :range="timeRange" :anchor />
         <LogFilterRows />
       </template>
 
@@ -211,6 +211,7 @@
 </template>
 
 <script lang="ts" setup>
+import { momentOf } from "@/composable/logs/timeRange";
 import type { Shortcut } from "@/composable/ui/keys";
 import { Container, canRestart, powerAction } from "@/models/Container";
 import { canUpdateToTag, isSelf } from "@/composable/containers/imageUpdate";
@@ -226,7 +227,9 @@ const { showSearch } = useSearchFilter();
 const { linked: cloudLinked } = useCloudSurface();
 const { openRail, openCloud } = useCloudRail();
 const { unseen: unseenAlerts } = useViewAlerts();
-const { hasComplexLogs, timeRange } = useLoggingContext();
+const { hasComplexLogs, timeRange, caughtUp } = useLoggingContext();
+// Reading the past is not live, as in the title bar's chip.
+const anchor = computed(() => (caughtUp.value ? undefined : momentOf(timeRange.value)));
 const showDrawer = useDrawer();
 
 const {

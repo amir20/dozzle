@@ -1234,6 +1234,8 @@ time-range:
   last-6h: "Últimas 6 horas"
   last-24h: "Últimas 24 horas"
   custom: "Intervalo personalizado"
+  go-to: "Ir a una hora"
+  oldest-line: "El log empieza el {time}"
   from: "Desde"
   to: "Hasta"
   keep-following: "Seguir en vivo"

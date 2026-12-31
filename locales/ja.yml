@@ -1235,6 +1235,8 @@ time-range:
   last-6h: "過去 6 時間"
   last-24h: "過去 24 時間"
   custom: "期間を指定"
+  go-to: "時刻へ移動"
+  oldest-line: "ログは {time} から始まります"
   from: "開始"
   to: "終了"
   keep-following: "追従を続ける"

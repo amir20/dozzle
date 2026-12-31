@@ -1241,6 +1241,8 @@ time-range:
   last-6h: "Last 6 hours"
   last-24h: "Last 24 hours"
   custom: "Custom range"
+  go-to: "Go to time"
+  oldest-line: "The log starts at {time}"
   from: "From"
   to: "To"
   keep-following: "Keep following"

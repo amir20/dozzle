@@ -1235,6 +1235,8 @@ time-range:
   last-6h: "最近 6 小時"
   last-24h: "最近 24 小時"
   custom: "自訂範圍"
+  go-to: "跳至時間"
+  oldest-line: "記錄從 {time} 開始"
   from: "開始"
   to: "結束"
   keep-following: "持續跟隨"

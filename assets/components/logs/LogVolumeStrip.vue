@@ -2,105 +2,57 @@
   <!-- How much the app logged, from its oldest line on, with a mark where a new container took
        over. It stays the same while reading; only the outline of what is on screen moves. -->
   <div
-    v-if="volume || !(unsupported || failed)"
+    v-if="!hidden"
     dir="ltr"
     class="text-base-content/50 mx-2 mt-1.5 flex items-end gap-2 font-mono text-[10px] leading-none tabular-nums md:mx-4"
     data-testid="volume-strip"
   >
     <span v-if="drawn">{{ edge(drawn.from) }}</span>
-    <LogVolumeChart class="min-w-0 flex-1" height-class="h-5" thin :data="volume" :selection="reading" :marks />
+    <!-- Press for the lines of that time, or drag to see it first. Taller than the bars, for a finger. -->
+    <div
+      ref="track"
+      class="relative -my-1.5 min-w-0 flex-1 touch-none py-1.5 select-none pointer-coarse:-mb-4 pointer-coarse:pb-4"
+      :class="{ 'cursor-pointer': drawn }"
+      data-testid="volume-track"
+      @pointerdown="press"
+      @pointermove="picked && (picked = timeAt($event))"
+      @pointerup="release"
+      @pointercancel="picked = undefined"
+    >
+      <LogVolumeChart height-class="h-5" thin :data="volume" :selection="reading" :marks />
+      <template v-if="picked">
+        <span
+          class="bg-primary pointer-events-none absolute top-1.5 h-5 w-0.5 -translate-x-1/2"
+          :style="{ left: picked.left }"
+        ></span>
+        <!-- Above a finger, which would hide it below. -->
+        <span
+          class="bg-base-300 text-base-content rounded-box pointer-events-none absolute top-full z-10 -translate-x-1/2 px-2 py-1 text-xs whitespace-nowrap shadow pointer-coarse:top-auto pointer-coarse:bottom-full"
+          :style="{ left: `clamp(4rem, ${picked.left}, 100% - 4rem)` }"
+          data-testid="volume-picked"
+        >
+          {{ picked.at ? clockWithDay.format(picked.at) : $t("time-range.live") }}
+        </span>
+      </template>
+    </div>
     <span v-if="drawn">{{ edge(drawn.to) }}</span>
   </div>
 </template>
 
 <script lang="ts" setup>
 import type { App } from "@/models/appKey";
-import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
 import { useMetricsClock, windowClock } from "@/composable/cloud/metricsTime";
-import { fetchStoredVolume, type StoredVolume } from "@/composable/cloud/storedVolume";
-import { usePastContainers } from "@/composable/containers/pastContainers";
 import { deployMarks } from "@/composable/logs/replacedContainers";
-import { fillsTooLittle, fromFirstLine, stripStart } from "@/composable/logs/volumeWindow";
+import { appPageKey } from "@/composable/logs/appPage";
+import { parseAt, momentOf } from "@/composable/logs/timeRange";
 
 const { app } = defineProps<{ app: App }>();
 
+const { volume, hidden, now, past, starts } = inject(appPageKey)!;
 const { visible } = useScrollContext();
+const route = useRoute();
+const goTo = useGoToMoment();
 const { t } = useI18n();
-
-const BARS = 120;
-const now = ref(new Date());
-
-// Dozzle Cloud has the lines of the containers that are gone too, so where there are any it
-// counts for all of them. Without it, or while it cannot answer, the ones still here are counted.
-const { available } = useCloudSearchHandoff();
-const { past, load } = usePastContainers(toRef(() => app));
-const stored = shallowRef<StoredVolume>();
-const asking = ref(available.value);
-const ids = computed(() => app.all.map((c) => c.id));
-const created = computed(() => Math.min(...app.all.map((c) => c.created.getTime())));
-watch(
-  [available, () => ids.value.join(), now],
-  async (_, __, onCleanup) => {
-    let stale = false;
-    onCleanup(() => (stale = true));
-    let answer: StoredVolume | undefined;
-    if (available.value) {
-      asking.value = !stored.value;
-      try {
-        await load();
-        if (past.value.length) answer = await fetchStoredVolume([...ids.value, ...past.value.map((r) => r.id)]);
-        // Linked after these containers started, it has less than is still here.
-        if (answer && answer.counts.start.getTime() > created.value + answer.counts.width) answer = undefined;
-      } catch (e) {
-        console.warn(e);
-        // One missed refresh is no reason to draw another strip.
-        answer = stored.value;
-      }
-    }
-    if (stale) return;
-    stored.value = answer;
-    asking.value = false;
-  },
-  { immediate: true },
-);
-
-// Nothing maps a time to a line, so where the lines start is not known up front: a container
-// can be months old and keep a day of them. The first count covers its whole life, and when
-// the lines fill only the end of that, a second one starts at them.
-const oldest = ref(created.value);
-watch(created, (at) => (oldest.value = at));
-
-const range = computed(() => ({ from: new Date(stripStart(oldest.value, now.value.getTime())), to: now.value }));
-const {
-  data: counts,
-  unsupported,
-  failed,
-} = useLogHistogram(
-  computed(() => app.all),
-  computed(() => (asking.value || stored.value ? undefined : range.value)),
-  BARS,
-);
-
-const trimmed = computed(() => counts.value && fromFirstLine(counts.value));
-const tooFew = computed(() => !!trimmed.value && fillsTooLittle(trimmed.value, counts.value!));
-watch(trimmed, (lines) => lines && tooFew.value && (oldest.value = lines.start.getTime()));
-
-// Until the second count is in: the first one would flash by.
-const volume = computed(() => stored.value?.counts ?? (tooFew.value ? undefined : trimmed.value));
-
-// A new bar when there is one to add, and the last one kept up to date. Nothing else moves.
-const REFRESH_MS = 5 * 60_000;
-useIntervalFn(() => {
-  const at = new Date();
-  const width = volume.value?.width ?? REFRESH_MS;
-  // Cloud is asked again only for a whole new bar. A count that stopped short starts over every time.
-  const due = stored.value
-    ? Math.max(width, REFRESH_MS)
-    : counts.value?.scannedFrom
-      ? REFRESH_MS
-      : Math.min(width, REFRESH_MS);
-  if (!document.hidden && at.getTime() - now.value.getTime() >= due) now.value = at;
-}, 15_000);
 
 const drawn = computed(() => {
   if (!volume.value) return undefined;
@@ -113,14 +65,16 @@ const reading = computed(() => {
   if (!drawn.value) return undefined;
   const { from, to } = drawn.value;
   const inside = (at: Date) => (at < from ? from : at > to ? to : at);
-  return { from: inside(visible.value?.from ?? to), to: inside(visible.value?.to ?? to) };
+  // Until its lines are in, a view opened on a moment is at that moment.
+  const opening = momentOf(parseAt(route.query.at) ?? { kind: "live" }) ?? to;
+  return { from: inside(visible.value?.from ?? opening), to: inside(visible.value?.to ?? opening) };
 });
 
 // One mark a bar, naming every deploy in it: a dozen in an evening would hide the bars.
 const marks = computed(() => {
   if (!volume.value) return [];
   const { start, width } = volume.value;
-  const perBar = Object.groupBy(deployMarks(app, past.value, stored.value?.starts), ({ at }) =>
+  const perBar = Object.groupBy(deployMarks(app, past.value, starts.value), ({ at }) =>
     Math.floor((at - start.getTime()) / width),
   );
   return Object.values(perBar).map((deploys) => ({
@@ -139,4 +93,37 @@ const clock = useMetricsClock(windowClock("1h"));
 const clockWithDay = useMetricsClock(windowClock("7d"));
 const edge = (date: Date) =>
   (date.toDateString() === now.value.toDateString() ? clock : clockWithDay).value.format(date);
+
+const track = useTemplateRef("track");
+// Without `at` it is the end, which is live.
+const picked = ref<{ left: string; at?: Date }>();
+// How near a mark or the end counts as on it.
+const SNAP_PX = 6;
+
+function timeAt(e: PointerEvent) {
+  const { start, width, total } = volume.value!;
+  const box = track.value!.getBoundingClientRect();
+  const span = width * total.length;
+  const x = Math.min(box.width, Math.max(0, e.clientX - box.left));
+  const place = (at: number) => ((at - start.getTime()) / span) * box.width;
+  const end = place(drawn.value!.to.getTime());
+  if (x >= end - SNAP_PX) return { left: `${(end / box.width) * 100}%` };
+  const mark = marks.value
+    .filter(({ at }) => Math.abs(place(at) - x) <= SNAP_PX)
+    .sort((a, b) => Math.abs(place(a.at) - x) - Math.abs(place(b.at) - x))[0];
+  const at = mark?.at ?? start.getTime() + (x / box.width) * span;
+  return { left: `${(place(at) / box.width) * 100}%`, at: new Date(at) };
+}
+
+function press(e: PointerEvent) {
+  if (!drawn.value || e.button !== 0) return;
+  track.value!.setPointerCapture(e.pointerId);
+  picked.value = timeAt(e);
+}
+
+function release() {
+  if (!picked.value) return;
+  goTo(picked.value.at);
+  picked.value = undefined;
+}
 </script>

@@ -60,6 +60,7 @@ declare global {
   const alertToFinish: typeof import('./composable/cloud/askAfterLink').alertToFinish
   const allLevels: typeof import('./composable/logs/logContext').allLevels
   const analyticsLogsParams: typeof import('./composable/logs/analyticsTable').analyticsLogsParams
+  const appPageKey: typeof import('./composable/logs/appPage').appPageKey
   const appendBatch: typeof import('./composable/logs/logWindow').appendBatch
   const appendContainerRefs: typeof import('./composable/logs/containerRefs').appendContainerRefs
   const appendRangeParams: typeof import('./composable/logs/timeRange').appendRangeParams
@@ -135,6 +136,7 @@ declare global {
   const createTemplatePromise: typeof import('@vueuse/core').createTemplatePromise
   const createUnrefFn: typeof import('@vueuse/core').createUnrefFn
   const createUsageBatcher: typeof import('./composable/app/usage').createUsageBatcher
+  const cursorAt: typeof import('./composable/cloud/removedContainerLogs').cursorAt
   const customRef: typeof import('vue').customRef
   const dateLocale: typeof import('./stores/settings').dateLocale
   const dayLabel: typeof import('./utils/index').dayLabel
@@ -327,6 +329,7 @@ declare global {
   const parseRange: typeof import('./composable/logs/timeRange').parseRange
   const parseSince: typeof import('./composable/logs/timeRange').parseSince
   const parseTime: typeof import('./composable/logs/timeRange').parseTime
+  const pastLog: typeof import('./composable/containers/pastContainers').pastLog
   const pastLogReader: typeof import('./composable/containers/pastContainers').pastLogReader
   const pausableWatch: typeof import('@vueuse/core').pausableWatch
   const payloadMode: typeof import('./composable/editor/templateEditor').payloadMode
@@ -575,6 +578,8 @@ declare global {
   const useFuzzySearch: typeof import('./composable/app/fuzzySearch').useFuzzySearch
   const useGamepad: typeof import('@vueuse/core').useGamepad
   const useGeolocation: typeof import('@vueuse/core').useGeolocation
+  const useGoToMoment: typeof import('./composable/logs/logJump').useGoToMoment
+  const useGoToTime: typeof import('./composable/logs/timeRangeMenu').useGoToTime
   const useGroupedStream: typeof import('./composable/logs/eventStreams').useGroupedStream
   const useHistoricalContainerLog: typeof import('./composable/logs/historicalLogs').useHistoricalContainerLog
   const useHostGroupStream: typeof import('./composable/logs/eventStreams').useHostGroupStream
@@ -872,8 +877,14 @@ declare global {
   export type { TemplateEditorOptions, TemplateVariable, PayloadMode } from './composable/editor/templateEditor'
   import('./composable/editor/templateEditor')
   // @ts-ignore
+  export type { AppPage } from './composable/logs/appPage'
+  import('./composable/logs/appPage')
+  // @ts-ignore
   export type { SearchStatus, LogStreamSource } from './composable/logs/eventStreams'
   import('./composable/logs/eventStreams')
+  // @ts-ignore
+  export type { LogContext } from './composable/logs/logContext'
+  import('./composable/logs/logContext')
   // @ts-ignore
   export type { HistogramWindow, LogHistogram } from './composable/logs/logHistogram'
   import('./composable/logs/logHistogram')
@@ -987,6 +998,7 @@ declare module 'vue' {
     readonly alertToFinish: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['alertToFinish']>
     readonly allLevels: UnwrapRef<typeof import('./composable/logs/logContext')['allLevels']>
     readonly analyticsLogsParams: UnwrapRef<typeof import('./composable/logs/analyticsTable')['analyticsLogsParams']>
+    readonly appPageKey: UnwrapRef<typeof import('./composable/logs/appPage')['appPageKey']>
     readonly appendBatch: UnwrapRef<typeof import('./composable/logs/logWindow')['appendBatch']>
     readonly appendContainerRefs: UnwrapRef<typeof import('./composable/logs/containerRefs')['appendContainerRefs']>
     readonly appendRangeParams: UnwrapRef<typeof import('./composable/logs/timeRange')['appendRangeParams']>
@@ -1059,6 +1071,7 @@ declare module 'vue' {
     readonly createTemplatePromise: UnwrapRef<typeof import('@vueuse/core')['createTemplatePromise']>
     readonly createUnrefFn: UnwrapRef<typeof import('@vueuse/core')['createUnrefFn']>
     readonly createUsageBatcher: UnwrapRef<typeof import('./composable/app/usage')['createUsageBatcher']>
+    readonly cursorAt: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['cursorAt']>
     readonly customRef: UnwrapRef<typeof import('vue')['customRef']>
     readonly dateLocale: UnwrapRef<typeof import('./stores/settings')['dateLocale']>
     readonly debouncedRef: UnwrapRef<typeof import('@vueuse/core')['debouncedRef']>
@@ -1240,7 +1253,7 @@ declare module 'vue' {
     readonly parseRange: UnwrapRef<typeof import('./composable/logs/timeRange')['parseRange']>
     readonly parseSince: UnwrapRef<typeof import('./composable/logs/timeRange')['parseSince']>
     readonly parseTime: UnwrapRef<typeof import('./composable/logs/timeRange')['parseTime']>
-    readonly pastLogReader: UnwrapRef<typeof import('./composable/containers/pastContainers')['pastLogReader']>
+    readonly pastLog: UnwrapRef<typeof import('./composable/containers/pastContainers')['pastLog']>
     readonly pausableWatch: UnwrapRef<typeof import('@vueuse/core')['pausableWatch']>
     readonly payloadMode: UnwrapRef<typeof import('./composable/editor/templateEditor')['payloadMode']>
     readonly persistentVisibleKeysForContainer: UnwrapRef<typeof import('./composable/app/storage')['persistentVisibleKeysForContainer']>
@@ -1478,6 +1491,8 @@ declare module 'vue' {
     readonly useFuzzySearch: UnwrapRef<typeof import('./composable/app/fuzzySearch')['useFuzzySearch']>
     readonly useGamepad: UnwrapRef<typeof import('@vueuse/core')['useGamepad']>
     readonly useGeolocation: UnwrapRef<typeof import('@vueuse/core')['useGeolocation']>
+    readonly useGoToMoment: UnwrapRef<typeof import('./composable/logs/logJump')['useGoToMoment']>
+    readonly useGoToTime: UnwrapRef<typeof import('./composable/logs/timeRangeMenu')['useGoToTime']>
     readonly useGroupedStream: UnwrapRef<typeof import('./composable/logs/eventStreams')['useGroupedStream']>
     readonly useHistoricalContainerLog: UnwrapRef<typeof import('./composable/logs/historicalLogs')['useHistoricalContainerLog']>
     readonly useHostGroupStream: UnwrapRef<typeof import('./composable/logs/eventStreams')['useHostGroupStream']>

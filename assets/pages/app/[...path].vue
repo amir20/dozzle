@@ -1,13 +1,14 @@
 <template>
   <Search />
   <!-- Keyed on the app, so its log outlives every container in it, and on the moment it opens on. -->
-  <AppLog
-    v-if="app"
-    :key="`${app.key} ${route.query.at ?? ''} ${route.query.logId ?? ''}`"
-    :app="app"
-    :time-range="timeRange"
-    :scrollable="pinnedLogs.length > 0"
-  />
+  <AppPage v-if="app" :key="app.key" :app="app">
+    <AppLog
+      :key="`${route.query.at ?? ''} ${route.query.logId ?? ''}`"
+      :app="app"
+      :time-range="timeRange"
+      :scrollable="pinnedLogs.length > 0"
+    />
+  </AppPage>
   <NotFound v-else-if="ready" :title="$t('error.container-not-found')" :hint="$t('error.container-not-found-hint')">
     <template #icon><octicon:container-24 class="size-5" /></template>
   </NotFound>

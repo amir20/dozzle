@@ -1231,6 +1231,8 @@ time-range:
   last-6h: "पिछले 6 घंटे"
   last-24h: "पिछले 24 घंटे"
   custom: "कस्टम सीमा"
+  go-to: "समय पर जाएँ"
+  oldest-line: "लॉग {time} से शुरू होता है"
   from: "शुरुआत"
   to: "अंत"
   keep-following: "फ़ॉलो करते रहें"

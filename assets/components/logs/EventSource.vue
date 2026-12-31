@@ -119,6 +119,8 @@ if (openedAt) {
       .map((m) => document.getElementById(m.id.toString()))
       .find((el) => el !== null);
     row?.scrollIntoView({ behavior: "instant", block: "center" });
+    // As a linked line does: without it nothing on screen says which one is that time.
+    row?.animate?.({ backgroundColor: ["var(--color-secondary)", "transparent"] }, 1400);
   });
 }
 

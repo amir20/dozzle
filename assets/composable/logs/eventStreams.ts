@@ -16,7 +16,8 @@ import { momentOf, timeRangeRoute } from "./timeRange";
 import { useMomentLogs } from "./momentLogs";
 import { type App, spansHosts } from "@/models/appKey";
 import type { RemovedContainer } from "@/types/generated/container";
-import { pastLogReader, usePastContainers } from "@/composable/containers/pastContainers";
+import { pastLog, type PastPage, usePastContainers } from "@/composable/containers/pastContainers";
+import { useMetricsClock, windowClock } from "@/composable/cloud/metricsTime";
 import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
 import { Service, Stack } from "@/models/Stack";
 import { Container, GroupedContainers } from "@/models/Container";
@@ -155,6 +156,9 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
   const { available: cloudKeepsLogs } = useCloudSearchHandoff();
   const canOffer = config.enableCloud && config.canLinkCloud;
   const router = useRouter();
+  const { t } = useI18n();
+  const { showToast } = useToast();
+  const clockWithDay = useMetricsClock(windowClock("7d"));
   // "Live, from 15 minutes ago": the tail starts there and loading older stops there.
   // Only a single container's view carries one.
   const floor = computed(() =>
@@ -226,7 +230,27 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
         return { lines: [], more: false };
       };
     row.past = "cloud";
-    return pastLogReader(past, shown);
+    // Opened on a moment, the first of these goes on from where that did.
+    const from = olderThanMoment;
+    olderThanMoment = undefined;
+    return from ?? pastLog(past, shown).backFrom();
+  }
+
+  let olderThanMoment: (() => Promise<PastPage>) | undefined;
+  /** What a view opened on a moment reads of the containers that are gone. */
+  function pastAround(at: Date) {
+    if (!history) return undefined;
+    const { onFrom, backFrom } = pastLog(history.past, shown);
+    // As in readPast: a search stays with what the server can search.
+    const reads = () => cloudKeepsLogs.value && !appliedSearchFilter.value;
+    return {
+      onFrom: async (from: Date) => (reads() ? onFrom(from) : { lines: [] }),
+      older: async () => {
+        if (!reads()) return { lines: [], more: false };
+        olderThanMoment = backFrom(at);
+        return olderThanMoment();
+      },
+    };
   }
   const shown = (line: LogEntry<LogMessage>) =>
     (line.std === "stderr" ? streamConfig.value.stderr : streamConfig.value.stdout) &&
@@ -369,6 +393,12 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
       loadingMore,
       loadOlderLogs,
       withAlerts,
+      past: pastAround(at),
+      startsLater(oldest) {
+        if (isSearching.value || oldest.getTime() - at.getTime() < 60_000) return;
+        const time = clockWithDay.value.format(oldest);
+        showToast({ type: "info", message: t("time-range.oldest-line", { time }) }, { expire: 6000 });
+      },
       goLive(since) {
         caughtUp.value = true;
         replayFrom = since;
@@ -509,9 +539,10 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
 
   watch(urlWithParams, () => (caughtUp.value ? connect() : openMoment()), { immediate: true });
 
-  // The lines around the moment are in: show them without waiting for a stream.
+  // The lines around the moment are in: show them without waiting for a stream, which with
+  // lines up to now is only just opening.
   watch(messages, () => {
-    if (!caughtUp.value && messages.value.length > 0) {
+    if (moment && messages.value.length > 0) {
       loading.value = false;
       opened.value = true;
     }
