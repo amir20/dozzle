@@ -30,8 +30,8 @@ export function volumeWindow(now: Date, moment?: Date, reading?: Reading): Histo
   // Twice what is on screen, so the outline has room to move.
   const fit = LENGTHS.findIndex((length) => length >= lengthOf(visible) * 2);
   const best = fit < 0 ? LENGTHS.length - 1 : fit;
-  // One step longer than needed is kept: at the border it would go back and forth.
-  const length = lengthOf(shown) === LENGTHS[best + 1] ? LENGTHS[best + 1] : LENGTHS[best];
+  // Scrolling, one step longer than needed is kept: at the border it would go back and forth.
+  const length = !live && lengthOf(shown) === LENGTHS[best + 1] ? LENGTHS[best + 1] : LENGTHS[best];
   const kept = lengthOf(shown) === length;
   const holds = (w: HistogramWindow) => visible.from >= w.from && visible.to <= w.to;
 

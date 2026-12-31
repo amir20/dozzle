@@ -30,7 +30,7 @@
       <div v-else class="bg-base-content/5 size-full animate-pulse rounded-sm"></div>
 
       <div
-        v-if="overlay"
+        v-if="overlay && !nothingKnown"
         class="border-primary/60 bg-primary/5 pointer-events-none absolute -top-1 -bottom-0.5 rounded border"
         :class="{ 'min-w-2': thin }"
         :style="overlay"

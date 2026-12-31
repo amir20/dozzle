@@ -34,8 +34,12 @@ describe("volumeWindow", () => {
       to: at(-1620 + day / 2),
     });
     const sixHours: [number, number] = [-360, 0];
-    expect(volumeWindow(now, undefined, reading(sixHours, [-20, 0], true))).toEqual({ from: at(-360), to: now });
-    expect(volumeWindow(now, undefined, reading([-day, 0], [-20, 0], true))).toEqual({ from: at(-60), to: now });
+    expect(volumeWindow(now, undefined, reading(sixHours, [-20, 0]))).toEqual({ from: at(-360), to: now });
+    expect(volumeWindow(now, undefined, reading([-day, 0], [-20, 0]))).toEqual({ from: at(-60), to: now });
+  });
+
+  test("goes straight back to the hour when following the log again", () => {
+    expect(volumeWindow(now, undefined, reading([-360, 0], [-20, 0], true))).toEqual({ from: at(-60), to: now });
   });
 
   test("a longer window follows now in longer steps", () => {

@@ -7,9 +7,9 @@
     class="text-base-content/50 mx-2 mt-1.5 flex items-end gap-2 font-mono text-[10px] leading-none tabular-nums md:mx-4"
     data-testid="volume-strip"
   >
-    <span>{{ edge(range.from) }}</span>
-    <LogVolumeChart class="min-w-0 flex-1" height-class="h-5" thin :data="volume" :selection="visible" :marks />
-    <span>{{ edge(range.to) }}</span>
+    <span>{{ edge(drawn.from) }}</span>
+    <LogVolumeChart class="min-w-0 flex-1" height-class="h-5" thin :data="volume" :selection="reading" :marks />
+    <span>{{ edge(drawn.to) }}</span>
   </div>
 </template>
 
@@ -55,6 +55,19 @@ const volume = computed(() => {
   const oldest = new Date(Math.min(...app.all.map((c) => c.created.getTime())));
   const { scannedFrom } = counts.value;
   return { ...counts.value, scannedFrom: scannedFrom && scannedFrom > oldest ? scannedFrom : oldest };
+});
+
+// The edges name what the bars show, so while the next counts load they do not run ahead of them.
+const drawn = computed(() => {
+  if (!volume.value) return range.value;
+  const { start, width, total } = volume.value;
+  return { from: start, to: new Date(Math.min(start.getTime() + total.length * width, now.value.getTime())) };
+});
+
+// Following the log, new lines are ahead of the last count: they sit at its end until the next one.
+const reading = computed(() => {
+  const { to } = drawn.value;
+  return !paused.value && visible.value && visible.value.from > to ? { from: to, to } : visible.value;
 });
 
 const marks = computed(() =>
