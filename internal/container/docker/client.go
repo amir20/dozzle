@@ -956,6 +956,19 @@ func portBindings(c docker.InspectResponse) network.PortMap {
 	return c.HostConfig.PortBindings
 }
 
+// cpuLimit returns how many CPUs a container may use, or 0 for no limit. The engine keeps
+// --cpus and --cpu-quota apart and refuses both on one container.
+func cpuLimit(hc *docker.HostConfig) float64 {
+	if hc.NanoCPUs > 0 || hc.CPUQuota <= 0 {
+		return float64(hc.NanoCPUs) / 1e9
+	}
+	period := hc.CPUPeriod
+	if period == 0 {
+		period = 100_000 // the kernel's default, in microseconds
+	}
+	return float64(hc.CPUQuota) / float64(period)
+}
+
 func newContainerFromJSON(c docker.InspectResponse, host string) container.Container {
 	name := "no name"
 	if c.Config.Labels["dev.dozzle.name"] != "" {
@@ -1031,7 +1044,7 @@ func newContainerFromJSON(c docker.InspectResponse, host string) container.Conta
 		Group:         group,
 		Tty:           c.Config.Tty,
 		MemoryLimit:   uint64(c.HostConfig.Memory),
-		CPULimit:      float64(c.HostConfig.NanoCPUs) / 1e9,
+		CPULimit:      cpuLimit(c.HostConfig),
 		Env:           c.Config.Env,
 		Ports:         ports,
 		Mounts:        mounts,
