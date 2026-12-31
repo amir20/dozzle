@@ -74,6 +74,15 @@ describe("LoadMoreLogItem scroll position", () => {
     expect(layout.scrollTop).toBe(300);
   });
 
+  test("does not pull the reader back after a load that brought nothing", async () => {
+    const { layout } = setup(async () => {
+      layout.anchorTop -= 120; // the reader went down meanwhile
+      return false;
+    });
+    await fire();
+    expect(layout.scrollTop).toBe(0);
+  });
+
   test("leaves the place to a browser that keeps it, except at the very top", async () => {
     vi.stubGlobal("CSS", { supports: () => true });
     const added = (scrollTop: number) => {
@@ -95,7 +104,8 @@ describe("LoadMoreLogItem scroll position", () => {
   });
 
   test("moves by the lines added above the reader, not the ones streamed in below", async () => {
-    const { layout } = setup(async () => {
+    const { layout } = setup(async (entry) => {
+      entry.beforeInsert?.();
       layout.scrollHeight += 300; // older lines above the reader
       layout.anchorTop += 300;
       layout.scrollHeight += 200; // live lines appended at the bottom meanwhile
@@ -106,7 +116,8 @@ describe("LoadMoreLogItem scroll position", () => {
   });
 
   test("follows the reader's row when folding redraws it as a new element", async () => {
-    const { layout, anchor } = setup(async () => {
+    const { layout, anchor } = setup(async (entry) => {
+      entry.beforeInsert?.();
       // Older repeats joined the top run: same line id, new element, 300px lower.
       const redrawn = document.createElement("li");
       redrawn.id = anchor.id;
@@ -156,7 +167,8 @@ describe("LoadMoreLogItem scroll position", () => {
   });
 
   test("holds the place on the last page, where the start edge replaces this row", async () => {
-    const { layout, wrapper } = setup(async () => {
+    const { layout, wrapper } = setup(async (entry) => {
+      entry.beforeInsert?.();
       layout.scrollHeight += 300;
       layout.anchorTop += 300;
       wrapper.unmount();
