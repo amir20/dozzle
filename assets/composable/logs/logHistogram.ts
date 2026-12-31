@@ -119,8 +119,11 @@ export function useLogHistogram(
       .map((c) => c.id)
       .join(),
   );
-  // The one on the old agent may be gone from the new list.
-  watch(ids, () => (unsupported.value = false));
+  // The one on the old agent may be gone from the new list, and its answer still on the way.
+  watch(ids, () => {
+    controller?.abort();
+    unsupported.value = false;
+  });
 
   const debounced = useDebounceFn(load, 150);
   watch(

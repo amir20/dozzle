@@ -12,7 +12,7 @@ const window = { from: new Date("2026-12-30T11:00:00Z"), to: new Date("2026-12-3
 const answers: Record<string, () => Response> = {};
 const counts = (total: number[], errors: number[], scannedFrom?: string) => () =>
   new Response(JSON.stringify({ start: window.from.toISOString(), width: 60, total, errors, scannedFrom }));
-const fetch = vi.fn(async (url: string) => answers[/containers\/(\w+)\//.exec(url)![1]]());
+const fetch = vi.fn(async (url: string, _init?: RequestInit) => answers[/containers\/(\w+)\//.exec(url)![1]]());
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -52,6 +52,21 @@ describe("useLogHistogram", () => {
 
     list.value = list.value.slice(0, 1);
     await vi.advanceTimersByTimeAsync(200);
+    expect([data.value?.total, unsupported.value]).toEqual([[1], false]);
+  });
+
+  test("a late answer for a container that left does not count", async () => {
+    answers.a = counts([1], [0]);
+    fetch.mockImplementationOnce(
+      (_, init) =>
+        new Promise((resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new DOMException("", "AbortError")));
+          setTimeout(() => resolve(new Response("", { status: 501 })), 100);
+        }),
+    );
+    const { data, unsupported, list } = await count("b");
+    list.value = [containerFixture({ id: "a" })];
+    await vi.advanceTimersByTimeAsync(300);
     expect([data.value?.total, unsupported.value]).toEqual([[1], false]);
   });
 
