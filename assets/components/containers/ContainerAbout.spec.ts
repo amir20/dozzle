@@ -94,9 +94,26 @@ describe("ContainerAbout", () => {
     expect(wrapper.get(".btn-warning").attributes("disabled")).toBeDefined();
   });
 
+  test.each([
+    ["acme/api:2.8", "2.8"],
+    ["reg:5000/acme/api", "latest"],
+    [`acme/api:2.8@sha256:${"ab".repeat(32)}`, "2.8"],
+    [`reg:5000/acme/api@sha256:${"ab".repeat(32)}`, "abababababab"],
+    [`sha256:${"cd".repeat(32)}`, "cdcdcdcdcdcd"],
+  ])("names %s by %s", async (image, version) => {
+    expect(about(await render({ status: "pinned" }, { image }))).toMatch(new RegExp(`^${version} · Up `));
+  });
+
   test("a log of the past offers no update", async () => {
-    const wrapper = await render({ status: "update-available", remoteDigest: "sha256:c" }, {}, true);
-    expect(chip(wrapper).exists()).toBe(false);
+    const waiting = { status: "update-available", remoteDigest: "sha256:c" };
+    const fresh = await render(waiting, {}, true);
+    expect(chip(fresh).exists()).toBe(false);
     expect(fetch).not.toHaveBeenCalled();
+
+    // Not even one the live page already knows of.
+    expect(chip(await render(waiting, { id: "seen" })).exists()).toBe(true);
+    const past = await render(waiting, { id: "seen" }, true);
+    expect(chip(past).exists()).toBe(false);
+    expect(past.find(".btn-warning").exists()).toBe(false);
   });
 });

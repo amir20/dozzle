@@ -271,7 +271,8 @@ export const useImageUpdate = (container: Ref<Container>, historical: Ref<boolea
   const dismissed = computed(() => !!updateKey.value && dismissedImageUpdates.value.has(updateKey.value));
 
   // The alert is informational, so it shows whether or not actions are on.
-  const showAlert = computed(() => updateAvailable.value && !dismissed.value);
+  // Results are shared, so a log of the past can find one the live page asked for.
+  const showAlert = computed(() => !isHistorical.value && updateAvailable.value && !dismissed.value);
 
   const updatable = computed(() => canUpdate(container.value));
 
