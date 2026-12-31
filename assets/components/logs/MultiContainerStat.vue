@@ -73,7 +73,7 @@
 </template>
 
 <script lang="ts" setup>
-import { Container, Stat, emptyStat, isStopped } from "@/models/Container";
+import { Container, Stat, emptyStat } from "@/models/Container";
 import StatCard from "@/components/ui/StatCard.vue";
 import IOCard from "@/components/ui/IOCard.vue";
 import BarChart from "@/components/ui/BarChart.vue";
@@ -104,92 +104,19 @@ const diskRate = ref({ read: 0, write: 0 });
 
 const roundCPU = (num: number) => (Number.isInteger(num) ? num.toFixed(0) : num.toFixed(1));
 
-// What the total is measured against. A stopped container is not using its share,
-// so it only counts when nothing in the view is running.
-const limits = computed(() => {
-  const running = containers.filter((c) => !isStopped(c));
-  const counted = running.length > 0 ? running : containers;
-  const containersByHost = new Map<string, Container[]>();
-  counted.forEach((container) => {
-    if (!containersByHost.has(container.host)) {
-      containersByHost.set(container.host, []);
-    }
-    containersByHost.get(container.host)!.push(container);
-  });
+const limits = computed(() => totalLimits(containers, hosts.value));
 
-  let totalCpu = 0;
-  let totalMemory = 0;
-
-  containersByHost.forEach((hostContainers, hostId) => {
-    const hostInfo = hosts.value[hostId];
-    const hostTotalMemory = hostInfo?.memTotal || 0;
-    const hostTotalCpu = hostInfo?.nCPU || 0;
-
-    const hasUnlimitedCpu = hostContainers.some((c) => !c.cpuLimit || c.cpuLimit <= 0);
-    const hasUnlimitedMemory = hostContainers.some((c) => !c.memoryLimit);
-
-    if (hasUnlimitedCpu) {
-      totalCpu += hostTotalCpu;
-    } else {
-      const sumCpu = hostContainers.reduce((sum, c) => sum + (c.cpuLimit || 0), 0);
-      totalCpu += Math.min(sumCpu, hostTotalCpu);
-    }
-
-    if (hasUnlimitedMemory) {
-      totalMemory += hostTotalMemory;
-    } else {
-      const sumMemory = hostContainers.reduce((sum, c) => sum + (c.memoryLimit || 0), 0);
-      totalMemory += Math.min(sumMemory, hostTotalMemory);
-    }
-  });
-
-  return { cpu: totalCpu, memory: totalMemory };
-});
-
-// Docker reports cpu as 100 per core, so the raw figures add up and the sum is then
-// taken against the cores the view can use. Adding each container's own percentage
-// instead mixed denominators: two half-core containers at full load read 200% of one.
-// A stopped container keeps its last sample, which is not what it uses now, so it adds
-// no cpu or memory. Its I/O counters stay in so the totals do not drop and fake a rate.
-function sum(samples: { container: Container; stat: Stat }[]): Stat {
-  const raw = samples.reduce((acc, { container, stat }) => {
-    const running = !isStopped(container);
-    return {
-      cpu: acc.cpu + (running ? stat.cpu : 0),
-      memory: acc.memory + (running ? stat.memory : 0),
-      memoryUsage: acc.memoryUsage + (running ? stat.memoryUsage : 0),
-      networkRxTotal: acc.networkRxTotal + stat.networkRxTotal,
-      networkTxTotal: acc.networkTxTotal + stat.networkTxTotal,
-      diskReadTotal: acc.diskReadTotal + stat.diskReadTotal,
-      diskWriteTotal: acc.diskWriteTotal + stat.diskWriteTotal,
-    };
-  }, emptyStat());
-  const { cpu, memory } = limits.value;
-  return {
-    ...raw,
-    cpu: raw.cpu / (cpu || 1),
-    memory: memory > 0 ? (raw.memoryUsage / memory) * 100 : raw.memory,
-  };
-}
+// sumStats leaves cpu at 100 per core; here it is a share of the cores the view can use.
+const share = (stat: Stat): Stat => ({ ...stat, cpu: stat.cpu / (limits.value.cpu || 1) });
 
 // Keyed on the ids rather than the array, which the store hands over fresh on every
 // list update: reseeding then would paint a stopped container's history back in.
 watch(
   () => containers.map((c) => c.id).join(","),
   () => {
-    const initial: Stat[] = [];
-    for (let i = 1; i <= 300; i++) {
-      initial.push(
-        sum(
-          containers.flatMap((container) => {
-            const stat = container.statsHistory.at(-i);
-            return stat ? [{ container, stat }] : [];
-          }),
-        ),
-      );
-    }
-    totalStat.value = initial[0];
-    reset({ initial: initial.reverse() });
+    const initial = sumHistory(containers, limits.value.memory).map(share);
+    totalStat.value = initial.at(-1)!;
+    reset({ initial });
     // `max`, not `min`: the two only differ when one container's history is
     // shorter than another's, which means that container did not exist yet, and
     // zero is its honest contribution to a total. Taking the min would let one
@@ -206,7 +133,12 @@ watch(
 
 useIntervalFn(() => {
   const previousStat = totalStat.value;
-  totalStat.value = sum(containers.map((container) => ({ container, stat: container.stat })));
+  totalStat.value = share(
+    sumStats(
+      containers.map((container) => ({ container, stat: container.stat })),
+      limits.value.memory,
+    ),
+  );
   sampledCount.value = Math.min(300, sampledCount.value + 1);
 
   networkRate.value = {

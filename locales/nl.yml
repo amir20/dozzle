@@ -122,7 +122,7 @@ label:
   host-unreachable: "onbereikbaar"
   agent-unreachable: "Kan agent op {endpoint} niet bereiken"
   agent-outdated: "agent {version}"
-  containers: Containers
+  apps: "Apps"
   container: Geen containers | 1 container | {count} containers
   alert-events: Geen gebeurtenissen | 1 gebeurtenis | {count} gebeurtenissen
   alert-containers: 1 container | {count} containers
@@ -226,6 +226,10 @@ container-status:
   paused: "Gepauzeerd, {duration} actief"
   restarting: "Herstarten, gestopt {time}"
   exited: "Afgesloten {time}"
+app-trouble:
+  unhealthy: "Ongezond"
+  restarting: "Herstart"
+  failed: "Afsluitcode {code}"
 hint:
   learn-more: Meer informatie
   dismiss: Niet meer tonen
@@ -277,7 +281,7 @@ alert:
 title:
   page-not-found: Pagina niet gevonden
   login: Aanmelding vereist
-  dashboard: 1 container | {count} containers
+  dashboard: "1 app | {count} apps"
   settings: Instellingen
   notifications: Meldingen
 button:

@@ -122,7 +122,7 @@ label:
   host-unreachable: "không kết nối được"
   agent-unreachable: "Không thể kết nối tới agent tại {endpoint}"
   agent-outdated: "agent {version}"
-  containers: "Container"
+  apps: "Ứng dụng"
   container: "Không có container nào | 1 container | {count} container"
   alert-events: "Không có sự kiện nào | 1 sự kiện | {count} sự kiện"
   alert-containers: "1 container | {count} container"
@@ -226,6 +226,10 @@ container-status:
   paused: "Đang tạm dừng, đã chạy {duration}"
   restarting: "Đang khởi động lại, đã dừng {time}"
   exited: "Đã thoát {time}"
+app-trouble:
+  unhealthy: "Không khỏe mạnh"
+  restarting: "Đang khởi động lại"
+  failed: "Mã thoát {code}"
 hint:
   learn-more: "Tìm hiểu thêm"
   dismiss: "Không hiện lại"
@@ -273,7 +277,7 @@ alert:
 title:
   page-not-found: "Không tìm thấy trang"
   login: "Cần xác thực"
-  dashboard: "1 container | {count} container"
+  dashboard: "1 ứng dụng | {count} ứng dụng"
   settings: "Cài đặt"
   notifications: "Thông báo"
 button:

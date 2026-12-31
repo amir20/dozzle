@@ -122,7 +122,7 @@ label:
   host-unreachable: "недоступен"
   agent-unreachable: "Не удаётся связаться с агентом по адресу {endpoint}"
   agent-outdated: "агент {version}"
-  containers: Контейнеры
+  apps: "Приложения"
   container: Нет контейнеров | 1 контейнер | {count} контейнеров
   alert-events: Нет событий | 1 событие | {count} событий
   alert-containers: 1 контейнер | {count} контейнеров
@@ -226,6 +226,10 @@ container-status:
   paused: "Приостановлен, работает {duration}"
   restarting: "Перезапускается, остановлен {time}"
   exited: "Завершён {time}"
+app-trouble:
+  unhealthy: "Неисправен"
+  restarting: "Перезапускается"
+  failed: "Код выхода {code}"
 hint:
   learn-more: Подробнее
   dismiss: Больше не показывать
@@ -276,7 +280,7 @@ alert:
 title:
   page-not-found: Страница не найдена
   login: Требуется авторизация
-  dashboard: 1 контейнер | {count} контейнеров
+  dashboard: "1 приложение | {count} приложений"
   settings: Настройки
   notifications: Уведомления
 button:

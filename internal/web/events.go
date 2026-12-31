@@ -425,7 +425,7 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 
-			case "start", "die", "destroy", "rename", "pause", "unpause":
+			case "start", "die", "stop", "destroy", "rename", "pause", "unpause":
 				var refreshed []container.Container
 				if event.Name == "start" || event.Name == "rename" {
 					if containers, ok := refreshHost(event.Host); ok {

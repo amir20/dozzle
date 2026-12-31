@@ -237,6 +237,10 @@ func (s *Store) handleEvent(event ContainerEvent) {
 		log.Debug().Str("id", id).Msg("container died")
 		s.patch(id, func(c *Container) bool {
 			c.State = "exited"
+			// Docker says so on the die when it starts the container again by itself.
+			if event.ActorAttributes["restarting"] == "true" {
+				c.State = "restarting"
+			}
 			c.FinishedAt = time.Now()
 			// A healthcheck only runs while the container does.
 			c.Health = ""
@@ -248,6 +252,16 @@ func (s *Store) handleEvent(event ContainerEvent) {
 			return true
 		})
 		s.sizeMonitor.died(id)
+
+	case "stop":
+		// Stopped while it waited to be started again: no other die follows.
+		s.patch(id, func(c *Container) bool {
+			if c.State != "restarting" {
+				return false
+			}
+			c.State = "exited"
+			return true
+		})
 
 	case "oom":
 		// Sent just before the die of a run the kernel killed for memory.

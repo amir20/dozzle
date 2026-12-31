@@ -1889,3 +1889,27 @@ func TestStore_subscribeWithoutStats(t *testing.T) {
 	store.SubscribeEvents(t.Context(), make(chan ContainerEvent, 1))
 	assert.Eventually(t, func() bool { return stats.starts.Load() == 1 }, time.Second, 5*time.Millisecond, "a plain subscriber still starts stats")
 }
+
+// Docker sends no die for a container stopped while it waits to be started again.
+func TestStore_crashLoopIsRestartingUntilStopped(t *testing.T) {
+	client := new(mockedClient)
+	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{loadedContainer("1234", "running")}, nil)
+	client.On("Host").Return(Host{ID: "localhost"})
+	feed := feedEvents(client)
+	store := NewStore(t.Context(), client, newCaptureStatsCollector(), ContainerLabels{})
+	events := make(chan ContainerEvent, 16)
+	store.SubscribeEvents(t.Context(), events)
+
+	send := func(name, restarting string) *Container {
+		feed <- ContainerEvent{Name: name, ActorID: "1234", Host: "localhost", ActorAttributes: map[string]string{"exitCode": "3", "restarting": restarting}}
+		waitForEvent(t, events, name)
+		c, ok := store.containers.Load("1234")
+		require.True(t, ok)
+		return c
+	}
+	c := send("die", "true")
+	assert.Equal(t, "restarting", c.State)
+	assert.Equal(t, 3, *RemovedFrom(*c, time.Now()).ExitCode)
+	assert.Equal(t, "exited", send("stop", "").State)
+	assert.Equal(t, "exited", send("die", "false").State)
+}

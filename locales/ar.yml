@@ -122,7 +122,7 @@ label:
   host-unreachable: "غير قابل للوصول"
   agent-unreachable: "تعذّر الوصول إلى الوكيل على {endpoint}"
   agent-outdated: "الوكيل {version}"
-  containers: "الحاويات"
+  apps: "التطبيقات"
   container: "لا توجد حاويات | حاوية واحدة | حاويتان | {count} حاويات | {count} حاوية | {count} حاوية"
   alert-events: "لا توجد أحداث | حدث واحد | حدثان | {count} أحداث | {count} حدثاً | {count} حدث"
   alert-containers: "{count} حاويات | حاوية واحدة | حاويتان | {count} حاويات | {count} حاوية | {count} حاوية"
@@ -226,6 +226,10 @@ container-status:
   paused: "متوقفة مؤقتاً، وكانت قيد التشغيل منذ {duration}"
   restarting: "جارٍ إعادة التشغيل، توقفت {time}"
   exited: "توقفت {time}"
+app-trouble:
+  unhealthy: "غير سليم"
+  restarting: "قيد إعادة التشغيل"
+  failed: "رمز الخروج {code}"
 hint:
   learn-more: "اعرف المزيد"
   dismiss: "عدم الإظهار مرة أخرى"
@@ -279,7 +283,7 @@ alert:
 title:
   page-not-found: "الصفحة غير موجودة"
   login: "المصادقة مطلوبة"
-  dashboard: "{count} حاويات | حاوية واحدة | حاويتان | {count} حاويات | {count} حاوية | {count} حاوية"
+  dashboard: "{count} تطبيقات | تطبيق واحد | تطبيقان | {count} تطبيقات | {count} تطبيقًا | {count} تطبيق"
   settings: "الإعدادات"
   notifications: "الإشعارات"
 button:

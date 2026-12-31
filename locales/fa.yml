@@ -122,7 +122,7 @@ label:
   host-unreachable: "دسترس‌ناپذیر"
   agent-unreachable: "دسترسی به عامل در {endpoint} ممکن نیست"
   agent-outdated: "عامل {version}"
-  containers: "کانتینرها"
+  apps: "برنامه‌ها"
   container: "بدون کانتینر | 1 کانتینر | {count} کانتینر"
   alert-events: "بدون رویداد | 1 رویداد | {count} رویداد"
   alert-containers: "1 کانتینر | {count} کانتینر"
@@ -226,6 +226,10 @@ container-status:
   paused: "متوقف موقت، فعال از {duration}"
   restarting: "در حال راه‌اندازی مجدد، متوقف شده {time}"
   exited: "خارج شده {time}"
+app-trouble:
+  unhealthy: "ناسالم"
+  restarting: "در حال راه‌اندازی مجدد"
+  failed: "کد خروج {code}"
 hint:
   learn-more: "بیشتر بدانید"
   dismiss: "دیگر نشان نده"
@@ -283,7 +287,7 @@ alert:
 title:
   page-not-found: "صفحه یافت نشد"
   login: "احراز هویت لازم است"
-  dashboard: "1 کانتینر | {count} کانتینر"
+  dashboard: "1 برنامه | {count} برنامه"
   settings: "تنظیمات"
   notifications: "اعلان‌ها"
 button:

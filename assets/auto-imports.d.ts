@@ -440,6 +440,8 @@ declare global {
   const stripImageDigest: typeof import('./utils/index').stripImageDigest
   const stripStart: typeof import('./composable/logs/volumeWindow').stripStart
   const stripVersion: typeof import('./utils/index').stripVersion
+  const sumHistory: typeof import('./composable/containers/appStats').sumHistory
+  const sumStats: typeof import('./composable/containers/appStats').sumStats
   const syncRef: typeof import('@vueuse/core').syncRef
   const syncRefs: typeof import('@vueuse/core').syncRefs
   const syntaxHighlightJson: typeof import('./utils/index').syntaxHighlightJson
@@ -460,6 +462,7 @@ declare global {
   const toValue: typeof import('vue').toValue
   const toViewLogLine: typeof import('./composable/logs/viewContext').toViewLogLine
   const toViewLogLines: typeof import('./composable/logs/viewContext').toViewLogLines
+  const totalLimits: typeof import('./composable/containers/appStats').totalLimits
   const trackUsage: typeof import('./composable/app/usage').trackUsage
   const triggerRef: typeof import('vue').triggerRef
   const tryFormatJson: typeof import('./utils/index').tryFormatJson
@@ -481,6 +484,7 @@ declare global {
   const useAnimate: typeof import('@vueuse/core').useAnimate
   const useAnnouncements: typeof import('./stores/announcements').useAnnouncements
   const useAppForwarding: typeof import('./composable/containers/appForwarding').useAppForwarding
+  const useAppStats: typeof import('./composable/containers/appStats').useAppStats
   const useAppStream: typeof import('./composable/logs/eventStreams').useAppStream
   const useArrayDifference: typeof import('@vueuse/core').useArrayDifference
   const useArrayEvery: typeof import('@vueuse/core').useArrayEvery
@@ -1363,6 +1367,8 @@ declare module 'vue' {
     readonly stripImageDigest: UnwrapRef<typeof import('./utils/index')['stripImageDigest']>
     readonly stripStart: UnwrapRef<typeof import('./composable/logs/volumeWindow')['stripStart']>
     readonly stripVersion: UnwrapRef<typeof import('./utils/index')['stripVersion']>
+    readonly sumHistory: UnwrapRef<typeof import('./composable/containers/appStats')['sumHistory']>
+    readonly sumStats: UnwrapRef<typeof import('./composable/containers/appStats')['sumStats']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
     readonly syncRefs: UnwrapRef<typeof import('@vueuse/core')['syncRefs']>
     readonly takeLinkAlert: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['takeLinkAlert']>
@@ -1380,6 +1386,7 @@ declare module 'vue' {
     readonly toValue: UnwrapRef<typeof import('vue')['toValue']>
     readonly toViewLogLine: UnwrapRef<typeof import('./composable/logs/viewContext')['toViewLogLine']>
     readonly toViewLogLines: UnwrapRef<typeof import('./composable/logs/viewContext')['toViewLogLines']>
+    readonly totalLimits: UnwrapRef<typeof import('./composable/containers/appStats')['totalLimits']>
     readonly trackUsage: UnwrapRef<typeof import('./composable/app/usage')['trackUsage']>
     readonly triggerRef: UnwrapRef<typeof import('vue')['triggerRef']>
     readonly tryOnBeforeMount: UnwrapRef<typeof import('@vueuse/core')['tryOnBeforeMount']>
@@ -1400,6 +1407,7 @@ declare module 'vue' {
     readonly useAnimate: UnwrapRef<typeof import('@vueuse/core')['useAnimate']>
     readonly useAnnouncements: UnwrapRef<typeof import('./stores/announcements')['useAnnouncements']>
     readonly useAppForwarding: UnwrapRef<typeof import('./composable/containers/appForwarding')['useAppForwarding']>
+    readonly useAppStats: UnwrapRef<typeof import('./composable/containers/appStats')['useAppStats']>
     readonly useAppStream: UnwrapRef<typeof import('./composable/logs/eventStreams')['useAppStream']>
     readonly useArrayDifference: UnwrapRef<typeof import('@vueuse/core')['useArrayDifference']>
     readonly useArrayEvery: UnwrapRef<typeof import('@vueuse/core')['useArrayEvery']>
