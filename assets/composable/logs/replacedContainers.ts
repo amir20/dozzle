@@ -4,12 +4,14 @@ import type { RemovedContainer } from "@/types/generated/container";
 import { isStopped } from "@/models/Container";
 import { updateLabels } from "@/models/ContainerUpdate";
 import { isStreamLog } from "@/composable/cloud/alertMerger";
+import { baseContainerName } from "@/composable/containers/baseContainerName";
 import { endedAt } from "@/composable/containers/pastContainers";
 
 // One container of the app, still here or not.
 type Run = {
   id: string;
   host: string;
+  name: string;
   image: string;
   /** Differs between two containers of the app when an update came between them. */
   version: string;
@@ -38,6 +40,7 @@ function runsOf(app: App, past: RemovedContainer[]) {
     runs.set(c.id, {
       id: c.id,
       host: c.host,
+      name: c.name,
       image: c.image,
       version: c.labels["pod-template-hash"] ?? c.image,
       start: (isSet(c.startedAt) ? c.startedAt : c.created).getTime(),
@@ -50,6 +53,7 @@ function runsOf(app: App, past: RemovedContainer[]) {
     runs.set(r.id, {
       id: r.id,
       host: r.host,
+      name: baseContainerName(r.name),
       image: r.image,
       version: r.image,
       start: Infinity,
@@ -108,9 +112,14 @@ export function markReplaced(
   return messages.flatMap((entry) => {
     const run = first.get(entry);
     if (!run) return [entry];
-    // Copies of one version that ran side by side did not replace each other.
+    // Copies of one version that ran side by side did not replace each other. Two of one name never do
+    // run side by side, which tells where nothing saw the first one end.
     const before = above
-      .filter((r) => r.start < run.start && (r.version !== run.version || (r.end ?? Infinity) <= run.start + SLACK_MS))
+      .filter(
+        (r) =>
+          r.start < run.start &&
+          (r.version !== run.version || r.name === run.name || (r.end ?? Infinity) <= run.start + SLACK_MS),
+      )
       .reduce<Run | undefined>((latest, r) => (latest && latest.start >= r.start ? latest : r), undefined);
     if (run.replaced) above.push(run);
     if (!before || (marked && before.start < marked.start)) return [entry];
