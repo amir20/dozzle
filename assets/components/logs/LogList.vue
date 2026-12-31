@@ -45,6 +45,7 @@ import {
   ComplexLogEntry,
   DeployLogEntry,
   SimpleLogEntry,
+  LoadMoreLogEntry,
   type LogEntry,
   type LogMessage,
 } from "@/models/LogEntry";
@@ -192,10 +193,13 @@ function measure() {
     }
     return lo;
   };
-  const timeAt = (y: number) => Number(rows[rowAt(y)].getAttribute("data-time") || NaN);
+  // The rows that load more, at either end, are dated when they were made.
+  const firstLine = messages[0] instanceof LoadMoreLogEntry ? 1 : 0;
+  const lastLine = rows.length - (messages.length > 1 && messages.at(-1) instanceof LoadMoreLogEntry ? 2 : 1);
+  const timeAt = (row: number) => Number(rows[row]?.getAttribute("data-time") || NaN);
 
-  const from = timeAt(top);
-  const to = timeAt(bottom);
+  const from = timeAt(Math.max(rowAt(top), firstLine));
+  const to = timeAt(Math.min(rowAt(bottom), lastLine));
   const shown = visible.value;
   if (from <= to && (shown?.from.getTime() !== from || shown.to.getTime() !== to)) {
     visible.value = { from: new Date(from), to: new Date(to) };

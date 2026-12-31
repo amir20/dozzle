@@ -144,8 +144,7 @@ describe("deployMarks", () => {
       ["d", minutes(302) * 1000],
       ["e", minutes(901) * 1000],
     ]);
-    // "d" came right after "c": one mark for the two.
-    expect(deployMarks(app([now], []), gone, starts).map((m) => m.at / 60_000)).toEqual([300, 900]);
+    expect(deployMarks(app([now], []), gone, starts).map((m) => m.at / 60_000)).toEqual([300, 302, 900]);
   });
 
   test("many deploys of several copies are one mark each", () => {

@@ -19,6 +19,12 @@ describe("fromFirstLine", () => {
     expect(fromFirstLine(h)).toMatchObject({ start: at(1), total: [2, 0, 5] });
   });
 
+  test("still finds the lines when the count stopped short within the last bar", () => {
+    const h = { ...counts([...Array(11).fill(0), 9]), scannedFrom: at(12) };
+    expect(fromFirstLine(h)).toMatchObject({ start: at(11), total: [9] });
+    expect(fillsTooLittle(fromFirstLine(h), h)).toBe(true);
+  });
+
   test("keeps counts that start with a line, or have none", () => {
     for (const h of [counts([1, 0]), counts([0, 0])]) expect(fromFirstLine(h)).toBe(h);
   });

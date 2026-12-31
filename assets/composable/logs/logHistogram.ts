@@ -73,6 +73,8 @@ export function useLogHistogram(
   const loading = ref(false);
   // An agent older than the server cannot count; the chart is then left out.
   const unsupported = ref(false);
+  // The last count did not come back, as with a log driver that cannot be read.
+  const failed = ref(false);
   let controller: AbortController | undefined;
 
   async function load() {
@@ -101,12 +103,15 @@ export function useLogHistogram(
       }
       // One of several can be removed between the list and this; the others still count.
       const found = list.length > 1 ? responses.filter((r) => r.status !== 404) : responses;
-      const failed = found.find((r) => !r.ok);
-      if (failed) throw new Error(await failed.text());
+      const bad = found.find((r) => !r.ok);
+      if (bad) throw new Error(await bad.text());
       const histograms = await Promise.all(found.map(async (r) => toHistogram(await r.json())));
       if (histograms.length) data.value = addHistograms(histograms);
+      failed.value = false;
     } catch (e) {
-      if (!signal.aborted) console.error(e);
+      if (signal.aborted) return;
+      failed.value = true;
+      console.error(e);
     } finally {
       if (!signal.aborted) loading.value = false;
     }
@@ -133,5 +138,5 @@ export function useLogHistogram(
   );
   onScopeDispose(() => controller?.abort());
 
-  return { data, loading, unsupported };
+  return { data, loading, unsupported, failed };
 }

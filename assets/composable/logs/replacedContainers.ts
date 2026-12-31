@@ -100,7 +100,6 @@ export function deployMarks(app: App, past: RemovedContainer[], starts: Map<stri
     if (run.replaced) above.push(run);
     if (!before || (marked && before.start < marked.start)) continue;
     marked = run;
-    if (run.start - (marks.at(-1)?.at ?? -Infinity) < UPDATE_MS) continue;
     marks.push({ at: run.start, ...labelsOf(before.image, run.image) });
   }
   return marks;

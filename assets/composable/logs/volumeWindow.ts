@@ -12,7 +12,9 @@ export const stripStart = (oldest: number, now: number) => Math.min(oldest, now 
  */
 export function fromFirstLine(h: LogHistogram): LogHistogram {
   const known = h.scannedFrom?.getTime() ?? 0;
-  const first = h.total.findIndex((n, i) => n > 0 && h.start.getTime() + (i + 1) * h.width > known);
+  const counted = h.total.findIndex((n, i) => n > 0 && h.start.getTime() + (i + 1) * h.width > known);
+  // A count that stopped short within the last bar leaves none known: its lines are still where to look closer.
+  const first = counted < 0 ? h.total.findIndex((n) => n > 0) : counted;
   if (first <= 0) return h;
   return {
     ...h,
