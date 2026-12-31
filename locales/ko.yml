@@ -117,7 +117,6 @@ label:
   host-unreachable: "연결할 수 없음"
   agent-unreachable: "{endpoint}의 에이전트에 연결할 수 없습니다"
   agent-outdated: "에이전트 {version}"
-  historical-at: "과거 로그 · {time}"
   containers: 컨테이너
   container: 컨테이너가 없습니다 | 컨테이너 1개 | 컨테이너 {count}개
   alert-events: 이벤트 없음 | 이벤트 1개 | 이벤트 {count}개
@@ -288,6 +287,7 @@ button:
   redirect: 이동
   retry: 다시 시도
   refresh: 새로고침
+  load-older: "이전 로그 불러오기"
 placeholder:
   filter: "필터…"
   find-logs: 로그에서 찾기 또는 정규식
@@ -1268,6 +1268,7 @@ update-marker:
   updated: "업데이트됨"
   rolled-back: "롤백됨"
   undone: "업데이트 취소됨"
+  replaced: "컨테이너 교체됨"
   roll-back: "롤백"
   by:
     schedule: "자동 업데이트 일정에 의해"
@@ -1393,5 +1394,7 @@ removed-container:
   no-logs-docs: "전송할 항목 선택"
   local-only: "{name}이(가) {time} 제거되었습니다."
   cloud-keeps: "Dozzle Cloud는 제거된 컨테이너의 로그를 보관합니다."
+  loading-from-cloud: "Dozzle Cloud에서 이전 로그를 불러오는 중"
+  above-from-cloud: "위의 로그는 Dozzle Cloud에서 가져왔습니다"
   stats-connect: "Dozzle Cloud를 연결하면 통계를 보관합니다"
   load-failed: "Dozzle Cloud에서 로그를 불러오지 못했습니다."

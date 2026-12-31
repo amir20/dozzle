@@ -11,6 +11,7 @@
         :id="item.id.toString()"
         :data-time="item.date.getTime()"
         :data-log-level="rowLevel(item)"
+        :data-from-cloud="item.fromCloud || undefined"
         class="group/entry"
         :class="{ 'log-permalink-target': permalinkLogId === item.id.toString() }"
       >
@@ -19,6 +20,16 @@
           :log-entry="item"
           v-bind="run ? { fold: run, onToggleFold: () => toggleRun(run.id) } : {}"
         />
+      </li>
+      <li
+        v-if="lastFromCloud && (item === lastFromCloud || folded?.includes(lastFromCloud))"
+        :data-time="item.date.getTime()"
+        class="text-base-content/70 justify-center gap-2 font-sans text-xs"
+        data-testid="from-cloud-edge"
+      >
+        <mdi:arrow-up class="size-3.5" />
+        <mdi:cloud-outline class="text-info size-4" />
+        {{ $t("removed-container.above-from-cloud") }}
       </li>
       <li v-if="offer && (item === offer.line || folded?.includes(offer.line))" :data-time="item.date.getTime()">
         <RepeatedErrorOffer :error="offer" :messages @hide="offerHidden = true" />
@@ -115,6 +126,9 @@ const rows = computed<Row[]>(() => {
     return items.map((item, i) => ({ item, key: item.id, run: i === items.length - 1 ? run : undefined }));
   });
 });
+
+// Under it a row says so: where the lines Dozzle Cloud kept end and the ones still here begin.
+const lastFromCloud = computed(() => messages.findLast((m) => m.fromCloud));
 
 // ─── An error that keeps coming back ─────────────────────────────────────
 //
@@ -241,6 +255,12 @@ ul {
       &:hover {
         background-color: color-mix(in oklab, var(--color-base-content) 8%, transparent);
       }
+    }
+
+    /* Lines read back from Dozzle Cloud carry its colour down the edge, so it stays
+       plain where they came from however far up the reader is. */
+    &[data-from-cloud] {
+      box-shadow: inset 2px 0 var(--color-info);
     }
 
     &.log-permalink-target {

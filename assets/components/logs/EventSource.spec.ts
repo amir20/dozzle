@@ -65,6 +65,7 @@ describe("<ContainerEventSource />", () => {
       state = "running",
       timeRange = { kind: "live" },
       entity,
+      streamSource = useContainerStream,
     }: {
       searchFilter?: string | undefined;
       hourStyle?: "auto" | "24" | "12";
@@ -72,6 +73,7 @@ describe("<ContainerEventSource />", () => {
       timeRange?: TimeRange;
       // Swapped by a parent re-render: setProps cannot carry a Container, whose fields are refs.
       entity?: Ref<Container>;
+      streamSource?: typeof useContainerStream;
     } = {
       hourStyle: "auto",
     },
@@ -151,6 +153,7 @@ describe("<ContainerEventSource />", () => {
           loadingMore: ref(false),
           levels: new Set<Level>(["info"]),
           historical: ref(false),
+          caughtUp: ref(!(timeRange.kind === "live" && timeRange.at)),
           timeRange: ref(timeRange),
         },
       },
@@ -173,7 +176,7 @@ describe("<ContainerEventSource />", () => {
         `,
       },
       props: {
-        streamSource: useContainerStream,
+        streamSource,
         entity: containerFixture({ id: "abc", state }),
       },
     });
@@ -342,6 +345,49 @@ describe("<ContainerEventSource />", () => {
     // @ts-ignore
     expect(wrapper.vm.messages.slice(-2).map((m: LogEntry<string>) => m.message)).toEqual(["line 20", "line 15"]);
     wrapper.unmount();
+  });
+
+  describe("opened on a moment in the past", () => {
+    const at = new Date(1560336942459 - 60_000);
+    const page = (count: number) =>
+      Array.from({ length: count }, (_, i) =>
+        JSON.stringify({ ts: at.getTime() + i, m: `line ${i}`, id: i + 1, rm: `line ${i}`, c: "abc" }),
+      ).join("\n");
+    const serve = (count: number) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(page(count))),
+      );
+    afterEach(() => vi.unstubAllGlobals());
+
+    test("every reconnect keeps the start of the replay, so old lines stay out of it", async () => {
+      serve(3);
+      const wrapper = createLogEventSource({ timeRange: { kind: "live", at } });
+      await vi.advanceTimersByTimeAsync(500);
+      const url = `${sourceUrl}&since=${encodeURIComponent(at.toISOString())}`;
+      const first = sources[url];
+      first.emitOpen();
+
+      Object.assign(EventSource, { CONNECTING: 0, OPEN: 1, CLOSED: 2 });
+      first.readyState = 2;
+      first.emitError();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(sources[url]).not.toBe(first);
+      wrapper.unmount();
+    });
+
+    test("clearing it keeps the row that loads the lines still to come", async () => {
+      serve(100);
+      const wrapper = createLogEventSource({ timeRange: { kind: "live", at } });
+      await vi.advanceTimersByTimeAsync(500);
+      // @ts-ignore
+      expect(wrapper.vm.messages.length).toBe(102);
+      // @ts-ignore
+      wrapper.vm.clear();
+      // @ts-ignore
+      expect(wrapper.vm.messages.map((m) => m instanceof LoadMoreLogEntry)).toEqual([true]);
+      wrapper.unmount();
+    });
   });
 
   test("keeps lines buffered before the first flush when the stream drops", async () => {
@@ -760,6 +806,22 @@ describe("<ContainerEventSource />", () => {
       await nextTick();
 
       expect(wrapper.find('[data-testid="no-logs"]').exists()).toBe(true);
+    });
+
+    test("a container with nothing yet, but others before it, keeps the row that reads them", async () => {
+      const row = new LoadMoreLogEntry(new Date(), async () => false);
+      const streamSource = () => ({
+        messages: shallowRef([row]),
+        opened: ref(true),
+        loading: ref(false),
+        error: ref(false),
+        searchStatus: ref({ active: false, done: false, matches: 0 }),
+      });
+      const wrapper = createLogEventSource({ streamSource: streamSource as unknown as typeof useContainerStream });
+      await vi.advanceTimersByTimeAsync(3500);
+      await nextTick();
+      expect(wrapper.find('[data-testid="no-logs"]').exists()).toBe(true);
+      expect(wrapper.findComponent(LoadMoreLogItem).exists()).toBe(true);
     });
 
     test("suppresses no-logs while a search is still running", async () => {

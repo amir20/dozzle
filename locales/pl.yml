@@ -117,7 +117,6 @@ label:
   host-unreachable: "niedostępny"
   agent-unreachable: "Nie można połączyć się z agentem pod adresem {endpoint}"
   agent-outdated: "agent {version}"
-  historical-at: "Logi historyczne · {time}"
   service: Brak usług | 1 usługa | {count} usług
   services: Usługi
   host-count: Brak Hostów | 1 Host | {count} Hostów
@@ -288,6 +287,7 @@ button:
   redirect: Przekieruj
   retry: Ponów
   refresh: Odśwież
+  load-older: Wczytaj starsze logi
 placeholder:
   filter: "Filtruj…"
   find-logs: Szukaj w logach lub regex
@@ -1268,6 +1268,7 @@ update-marker:
   updated: "Zaktualizowano"
   rolled-back: "Przywrócono"
   undone: "Aktualizacja cofnięta"
+  replaced: "Kontener zastąpiony"
   roll-back: "Przywróć"
   by:
     schedule: "przez harmonogram automatycznych aktualizacji"
@@ -1393,5 +1394,7 @@ removed-container:
   no-logs-docs: "Wybór tego, co jest wysyłane"
   local-only: "{name} został usunięty {time}."
   cloud-keeps: "Dozzle Cloud przechowuje logi usuniętych kontenerów."
+  loading-from-cloud: "Wczytywanie starszych logów z Dozzle Cloud"
+  above-from-cloud: "Logi powyżej pochodzą z Dozzle Cloud"
   stats-connect: "Połącz Dozzle Cloud, aby zachować statystyki"
   load-failed: "Nie udało się wczytać logów z Dozzle Cloud."

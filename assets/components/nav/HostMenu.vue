@@ -113,7 +113,7 @@
               @click="expandedRemoved.add(key)"
             >
               <template #icon>
-                <mdi:trash-can-outline class="size-4" />
+                <RemovedIcon class="size-4" />
               </template>
             </NavItem>
             <template v-else>
@@ -129,9 +129,6 @@
               >
                 <template #icon>
                   <ContainerIcon state="deleted" :slug="iconSlugForImage(entry.item.image)" class="size-5" />
-                </template>
-                <template #trailing v-if="!entry.copies.length && cloudAvailable">
-                  <mdi:cloud-outline class="size-3.5" :title="$t('removed-container.in-cloud')" />
                 </template>
                 <!-- In #actions, a sibling of the link: a button can't nest in it. -->
                 <template #actions v-if="entry.copies.length">
@@ -152,8 +149,8 @@
                     entry.item.state,
                     {
                       'highlight-new': entry.item.isNew,
-                      'is-merged': isMerged && isStreaming(entry.item.id),
-                      'is-active': historyId === entry.item.id,
+                      'is-merged': isMerged && !onApp && isStreaming(entry.item.id),
+                      'is-active': historyId === entry.item.id || (onApp && isStreaming(entry.item.id)),
                       'keep-actions': entry.copies.length > 0,
                     },
                   ]"
@@ -177,7 +174,7 @@
                   <template #trailing v-if="historyId === entry.item.id">
                     <mdi:history class="size-3.5" />
                   </template>
-                  <template #trailing v-else-if="isMerged && isStreaming(entry.item.id)">
+                  <template #trailing v-else-if="isMerged && !onApp && isStreaming(entry.item.id)">
                     <ph:arrows-merge class="size-3.5" />
                   </template>
                   <!-- Its removed copies, which a redeploy left behind. -->
@@ -206,7 +203,7 @@
                   data-testid="removed-copy"
                 >
                   <template #icon>
-                    <mdi:trash-can-outline v-if="isRemoved(copy)" class="size-3.5" />
+                    <RemovedIcon v-if="isRemoved(copy)" class="size-3.5" />
                     <ContainerIcon v-else :state="copy.state" :slug="copy.icon" class="size-3.5" />
                   </template>
                 </NavItem>
@@ -230,7 +227,6 @@ import { sessionHost, pinnedHosts } from "@/composable/app/storage";
 import { orderHosts, hostPinKey, groupPinKey } from "@/composable/nav/hostOrder";
 import { useStreamedContainers } from "@/composable/containers/streamedContainers";
 import { showAllContainers, groupContainers } from "@/stores/settings";
-import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
 
 import Pin from "~icons/ph/map-pin-simple";
 import Stack from "~icons/ph/stack";
@@ -445,7 +441,6 @@ const menuItems = computed(() => {
   return items;
 });
 
-const { available: cloudAvailable } = useCloudSearchHandoff();
 const { t } = useI18n();
 function removedAgo(item: RemovedContainer) {
   relativeTimeTick.value;
@@ -468,6 +463,9 @@ const visibleMenuItems = computed(() =>
 const route = useRoute();
 const containerRoutes = ["/container/[id]", "/container/[id].time.[datetime]"];
 
+// One app is one thing open, however many copies it runs.
+const onApp = computed(() => route.name === "/app/[...path]");
+
 const historyId = computed(() =>
   route.name === "/container/[id].time.[datetime]" ? (route.params as { id: string }).id : undefined,
 );
@@ -475,7 +473,7 @@ const historyId = computed(() =>
 // Opening an app shows a host it runs on, unless the one shown already does. Once per
 // address: an update replaces the containers and must not pull the sidebar back.
 watch(
-  () => (route.name === "/app/[...path]" && streamedIds.value.length ? route.path : undefined),
+  () => (onApp.value && streamedIds.value.length ? route.path : undefined),
   (path) => {
     if (!path) return;
     const on = streamedIds.value.map((id) => containerStore.findContainerById(id)?.host);

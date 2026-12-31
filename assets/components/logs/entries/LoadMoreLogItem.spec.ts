@@ -42,7 +42,11 @@ function setup(loader: (entry: LoadMoreLogEntry) => Promise<boolean | "start" | 
   anchor.getBoundingClientRect = () => rect(layout.anchorTop);
 
   const entry = new LoadMoreLogEntry(new Date(), loader);
-  const wrapper = mount(LoadMoreLogItem, { props: { logEntry: entry }, attachTo: loaderRow });
+  const wrapper = mount(LoadMoreLogItem, {
+    props: { logEntry: entry },
+    attachTo: loaderRow,
+    global: { stubs: { RouterLink: { template: "<a><slot /></a>" } }, mocks: { $t: (key: string) => key } },
+  });
   wrapper.element.getBoundingClientRect = () => rect(layout.loaderTop, 1);
   return { layout, wrapper, scroller, anchor };
 }
@@ -59,8 +63,49 @@ afterEach(() => {
 });
 
 describe("LoadMoreLogItem scroll position", () => {
-  test("moves by the lines added above the reader, not the ones streamed in below", async () => {
+  test("does not take back what the reader scrolled while the lines were on their way", async () => {
+    const { layout } = setup(async (entry) => {
+      layout.anchorTop += 120; // the reader went on up meanwhile
+      entry.beforeInsert?.();
+      layout.anchorTop += 300;
+      layout.loaderTop = -2000;
+    });
+    await fire();
+    expect(layout.scrollTop).toBe(300);
+  });
+
+  test("does not pull the reader back after a load that brought nothing", async () => {
     const { layout } = setup(async () => {
+      layout.anchorTop -= 120; // the reader went down meanwhile
+      return false;
+    });
+    await fire();
+    expect(layout.scrollTop).toBe(0);
+  });
+
+  test("leaves the place to a browser that keeps it, except at the very top", async () => {
+    vi.stubGlobal("CSS", { supports: () => true });
+    const added = (scrollTop: number) => {
+      const row = setup(async (entry) => {
+        entry.beforeInsert?.();
+        row.layout.anchorTop += 300;
+        row.layout.loaderTop = -2000;
+      });
+      row.layout.scrollTop = scrollTop;
+      return row.layout;
+    };
+    const below = added(700);
+    await fire();
+    expect(below.scrollTop).toBe(700);
+    const top = added(0);
+    await fire();
+    expect(top.scrollTop).toBe(300);
+    vi.unstubAllGlobals();
+  });
+
+  test("moves by the lines added above the reader, not the ones streamed in below", async () => {
+    const { layout } = setup(async (entry) => {
+      entry.beforeInsert?.();
       layout.scrollHeight += 300; // older lines above the reader
       layout.anchorTop += 300;
       layout.scrollHeight += 200; // live lines appended at the bottom meanwhile
@@ -70,8 +115,24 @@ describe("LoadMoreLogItem scroll position", () => {
     expect(layout.scrollTop).toBe(300);
   });
 
+  test("holds the first row in view, not one above it that older lines went in under", async () => {
+    const { layout, anchor } = setup(async (entry) => {
+      entry.beforeInsert?.();
+      readingTop += 300; // older lines merged in between the two rows
+      layout.loaderTop = -2000;
+    });
+    let readingTop = 10;
+    layout.anchorTop = -700;
+    const reading = document.createElement("li");
+    reading.getBoundingClientRect = () => rect(readingTop);
+    anchor.after(reading);
+    await fire();
+    expect(layout.scrollTop).toBe(300);
+  });
+
   test("follows the reader's row when folding redraws it as a new element", async () => {
-    const { layout, anchor } = setup(async () => {
+    const { layout, anchor } = setup(async (entry) => {
+      entry.beforeInsert?.();
       // Older repeats joined the top run: same line id, new element, 300px lower.
       const redrawn = document.createElement("li");
       redrawn.id = anchor.id;
@@ -121,7 +182,8 @@ describe("LoadMoreLogItem scroll position", () => {
   });
 
   test("holds the place on the last page, where the start edge replaces this row", async () => {
-    const { layout, wrapper } = setup(async () => {
+    const { layout, wrapper } = setup(async (entry) => {
+      entry.beforeInsert?.();
       layout.scrollHeight += 300;
       layout.anchorTop += 300;
       wrapper.unmount();
@@ -177,5 +239,44 @@ describe("LoadMoreLogItem while it stays in view", () => {
     const { layout } = setup(loader);
     await fire();
     expect(loader).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("LoadMoreLogItem past the oldest container still here", () => {
+  test("says the lines come from Dozzle Cloud while they load, and stops once they are in", async () => {
+    let done = (_: boolean) => {};
+    const { wrapper, layout } = setup((entry) => {
+      entry.past = "cloud";
+      return new Promise((resolve) => (done = resolve));
+    });
+    const firing = fire();
+    await nextTick();
+    expect(wrapper.find("[data-testid=loading-from-cloud]").exists()).toBe(true);
+    layout.loaderTop = -310;
+    done(true);
+    await firing;
+    expect(wrapper.find("[data-testid=loading-from-cloud]").exists()).toBe(false);
+  });
+
+  test("offers Dozzle Cloud, and keeps offering, when it could have kept them", async () => {
+    const { wrapper } = setup(async (entry) => {
+      entry.past = "offer";
+      return false;
+    });
+    expect(wrapper.find("[data-testid=cloud-offer]").exists()).toBe(false);
+    await fire();
+    expect(wrapper.find("[data-testid=cloud-offer]").exists()).toBe(true);
+  });
+
+  test.each(["failed", "stopped"] as const)("can be asked again where it %s, without scrolling", async (how) => {
+    const loader = vi.fn(async (entry: LoadMoreLogEntry) => {
+      entry.past = how;
+      return false;
+    });
+    const { wrapper } = setup(loader);
+    await fire();
+    expect(wrapper.find("[data-testid=load-again]").text().includes("load-failed")).toBe(how === "failed");
+    await wrapper.find("button").trigger("click");
+    expect(loader).toHaveBeenCalledTimes(2);
   });
 });

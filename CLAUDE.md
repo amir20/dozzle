@@ -301,7 +301,7 @@ The frontend uses file-based routing with these conventions:
   - `ui/`: `popover.ts`, `media.ts`, `timeTicker.ts` - no domain knowledge
   - `app/`: shell and global session state (`drawer.ts`, `theme.ts`, `toast.ts`, ...)
   - `logs/`: the stream pipeline (`eventStreams.ts` SSE with 250ms buffered flushing,
-    `historicalLogs.ts`, `logContext.ts` provide/inject, `scrollContext.ts`,
+    `historicalLogs.ts`, `momentLogs.ts` (from a past moment on to live), `logContext.ts` provide/inject, `scrollContext.ts`,
     `visible.ts`, `duckdb.ts` for SQL over logs)
   - `containers/`: `containerActions.ts`, `imageUpdate.ts`, ...
   - `cloud/`, `notifications/`, `editor/`

@@ -14,88 +14,24 @@
           <li class="min-w-0">
             <!-- Leads with the same icon the sidebar row carries, so health reads
                  in the one place the eye already looks for it. -->
-            <div v-if="siblingCount <= 1" class="flex min-w-0 items-center gap-1.5">
-              <ContainerIcon v-bind="iconProps" class="size-4 shrink-0" />
-              <span class="truncate">{{ name }}</span>
-            </div>
-            <div v-else class="min-w-0">
-              <!-- The anchor is inline-block, so it sizes to its content and silently
-                   overflows this shrunken li: the button spilled past the row and the next
-                   control painted over its caret. max-w-full puts it back under the li's
-                   width so the name truncates instead. -->
-              <Popover
-                class="max-w-full min-w-0"
-                panel-class="rounded-box bg-base-100 border-base-content/20 w-max border p-1 shadow-sm"
-              >
-                <template #trigger>
-                  <!-- Ghost until hover: the name is the page title, and a
-                       permanent button frame made it read as one more chip. -->
-                  <button type="button" class="btn btn-ghost btn-xs md:btn-sm max-w-full min-w-0 px-1.5">
-                    <ContainerIcon v-bind="iconProps" class="size-4 shrink-0" />
-                    <span class="truncate">{{ name }}</span>
-                    <!-- The count and caret are the only affordance for the menu, so they
-                         must survive a long image tag squeezing this button. -->
-                    <span class="badge badge-xs badge-neutral shrink-0 font-sans">{{ siblingCount }}</span>
-                    <mdi:chevron-down class="text-base-content/50 shrink-0" />
-                  </button>
-                </template>
-                <ul class="menu w-full p-0">
-                  <li class="menu-title px-2 py-1 text-xs">
-                    {{ $t("label.container", siblingCount) }}
-                  </li>
-                  <li v-for="other in sameNameContainers" :key="other.id">
-                    <router-link
-                      :to="{ name: '/container/[id]', params: { id: other.id } }"
-                      :class="{ 'menu-active': other.id === container.id }"
-                      class="grid grid-cols-[auto_1fr_auto] items-center gap-x-3"
-                      :title="other.isSwarm ? other.swarmId : other.name"
-                    >
-                      <div
-                        class="status data-[state=exited]:status-error data-[state=running]:status-success data-[state=paused]:status-warning"
-                        :data-state="other.state"
-                      ></div>
-                      <div class="flex flex-col leading-tight">
-                        <span class="font-mono text-xs">{{ other.id.slice(0, 12) }}</span>
-                        <span v-if="showHost" class="text-base-content/50 font-sans text-[11px]">
-                          {{ other.hostLabel }}
-                        </span>
-                      </div>
-                      <div class="flex flex-col text-end font-sans leading-tight">
-                        <span class="text-xs">{{ other.state }}</span>
-                        <RelativeTime :date="lastTransition(other)" class="text-base-content/50 text-[11px]" />
-                      </div>
-                    </router-link>
-                  </li>
-                  <!-- Removed ones of the same name, newest first: their logs open read-only. -->
-                  <li v-for="gone in shownRemoved" :key="gone.id">
-                    <router-link
-                      :to="{ name: '/container/[id]', params: { id: gone.id } }"
-                      active-class="menu-active"
-                      class="grid grid-cols-[auto_1fr_auto] items-center gap-x-3"
-                      :title="gone.name"
-                    >
-                      <mdi:trash-can-outline class="text-base-content/50 size-3" />
-                      <span class="text-base-content/70 font-mono text-xs">{{ gone.id.slice(0, 12) }}</span>
-                      <div class="flex flex-col text-end font-sans leading-tight">
-                        <span class="text-base-content/70 text-xs">{{ $t("removed-container.pill") }}</span>
-                        <RelativeTime :date="new Date(gone.removedAt)" class="text-base-content/50 text-[11px]" />
-                      </div>
-                    </router-link>
-                  </li>
-                  <!-- Past the first few, older ones load from Cloud on demand. stop: the menu stays open. -->
-                  <li v-if="olderCount > 0">
-                    <button
-                      type="button"
-                      class="text-base-content/60 justify-center text-xs"
-                      data-testid="removed-older"
-                      :disabled="history.loading.value"
-                      @click.stop="showOlder"
-                    >
-                      {{ $t("removed-container.older", { count: olderCount }) }}
-                    </button>
-                  </li>
-                </ul>
-              </Popover>
+            <!-- The anchor is inline-block, so it sizes to its content and silently overflows this
+                 shrunken li; AppMenu caps it at the li's width so the name truncates instead. -->
+            <!-- The div keeps the breadcrumb's own `li > *` rules off the popover, which would hold it open. -->
+            <div class="min-w-0">
+              <AppMenu :app :container="onApp ? undefined : container" #default="{ menu }">
+                <!-- Ghost until hover: the name is the page title, and a
+                   permanent button frame made it read as one more chip. -->
+                <component
+                  :is="menu ? 'button' : 'div'"
+                  class="flex min-w-0 items-center gap-1.5"
+                  :class="{ 'btn btn-ghost btn-xs md:btn-sm max-w-full px-1.5': menu }"
+                  :type="menu ? 'button' : undefined"
+                >
+                  <ContainerIcon v-bind="iconProps" class="size-4 shrink-0" />
+                  <span class="truncate">{{ name }}</span>
+                  <mdi:chevron-down v-if="menu" class="text-base-content/50 shrink-0" />
+                </component>
+              </AppMenu>
             </div>
           </li>
         </ul>
@@ -146,7 +82,8 @@
 </template>
 
 <script lang="ts" setup>
-import { Container, lastTransition } from "@/models/Container";
+import { Container } from "@/models/Container";
+import { appKey } from "@/models/appKey";
 
 const { container, pinnable = true } = defineProps<{ container: Container; pinnable?: boolean }>();
 
@@ -163,54 +100,17 @@ async function copyImage() {
 }
 
 const pinned = usePinnedContainer(() => container);
-const sameNameContainers = useSameNameContainers(() => container);
 
-// Removed ones of the same name: the store's own day, and what Cloud remembers past it
-// (as far back as the plan keeps logs). A container just destroyed is still in the live
-// list until its host relists, so a record whose id is listed there already is not a second row.
-const { removedContainers } = storeToRefs(useContainerStore());
-const PAGE = 5;
-const history = useRemovedHistory(() => ({ name: container.name }), PAGE);
-const removedSiblings = computed(() => {
-  const live = new Set(sameNameContainers.value.map((c) => c.id));
-  return mergeRemoved(removedContainers.value, history.items.value).filter(
-    (r) => !live.has(r.id) && baseContainerName(r.name) === container.name,
-  );
-});
-
-// The newest few, then a row that shows the next few, loading them when Cloud has to.
-const shown = ref(PAGE);
-watch(
-  () => container.name,
-  () => (shown.value = PAGE),
+const store = useContainerStore();
+const routeApp = useRouteApp();
+// A pinned column keeps its own container while an app's page is open next to it.
+const onApp = computed(() => !!app.value && routeApp.value?.key === app.value.key);
+// A removed container has lost the labels that name its app, but not its own name.
+const app = computed(
+  () =>
+    store.appByKey(appKey(container)) ??
+    store.apps.find((a) => a.all.some((c) => c.name === name.value && (c.isSwarm || c.host === container.host))),
 );
-const shownRemoved = computed(() => removedSiblings.value.slice(0, shown.value));
-// Cloud's list holds what the store does, so the larger of the two counts is the
-// number of removed namesakes, not their sum.
-const removedCount = computed(() =>
-  Math.max(removedSiblings.value.length, history.items.value.length + history.remaining.value),
-);
-const olderCount = computed(() => Math.max(removedCount.value - shown.value, 0));
-async function showOlder() {
-  if (removedSiblings.value.length < shown.value + PAGE) await history.loadMore();
-  shown.value += PAGE;
-}
-
-// Every container of this name, the page's own counted once whether or not a list holds
-// it: a removed page Cloud named has no local record, and its live namesake must still
-// make a menu.
-const siblingCount = computed(() => {
-  const ids = new Set([
-    container.id,
-    ...sameNameContainers.value.map((c) => c.id),
-    ...removedSiblings.value.map((r) => r.id),
-  ]);
-  return ids.size + removedCount.value - removedSiblings.value.length;
-});
-
-// Same-name containers are usually the same service restarted, so the host only tells them
-// apart when they actually differ.
-const showHost = computed(() => new Set(sameNameContainers.value.map((c) => c.hostLabel)).size > 1);
 </script>
 
 <style scoped></style>

@@ -117,7 +117,6 @@ label:
   host-unreachable: "недоступен"
   agent-unreachable: "Не удаётся связаться с агентом по адресу {endpoint}"
   agent-outdated: "агент {version}"
-  historical-at: "Исторические логи · {time}"
   containers: Контейнеры
   container: Нет контейнеров | 1 контейнер | {count} контейнеров
   alert-events: Нет событий | 1 событие | {count} событий
@@ -287,6 +286,7 @@ button:
   redirect: Перенаправить
   retry: Повторить
   refresh: Обновить
+  load-older: Загрузить более старые логи
 placeholder:
   filter: "Фильтр…"
   find-logs: Поиск в логах или regex
@@ -1267,6 +1267,7 @@ update-marker:
   updated: "Обновлено"
   rolled-back: "Откачено"
   undone: "Обновление отменено"
+  replaced: "Контейнер заменён"
   roll-back: "Откатить"
   by:
     schedule: "по расписанию автообновления"
@@ -1392,5 +1393,7 @@ removed-container:
   no-logs-docs: "Выбор того, что отправляется"
   local-only: "{name} удалён {time}."
   cloud-keeps: "Dozzle Cloud хранит логи удалённых контейнеров."
+  loading-from-cloud: "Загрузка более старых логов из Dozzle Cloud"
+  above-from-cloud: "Логи выше — из Dozzle Cloud"
   stats-connect: "Подключите Dozzle Cloud, чтобы сохранять статистику"
   load-failed: "Не удалось загрузить логи из Dozzle Cloud."

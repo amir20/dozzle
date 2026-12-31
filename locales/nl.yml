@@ -117,7 +117,6 @@ label:
   host-unreachable: "onbereikbaar"
   agent-unreachable: "Kan agent op {endpoint} niet bereiken"
   agent-outdated: "agent {version}"
-  historical-at: "Historische logs · {time}"
   containers: Containers
   container: Geen containers | 1 container | {count} containers
   alert-events: Geen gebeurtenissen | 1 gebeurtenis | {count} gebeurtenissen
@@ -288,6 +287,7 @@ button:
   redirect: Doorsturen
   retry: Opnieuw proberen
   refresh: Vernieuwen
+  load-older: Oudere logs laden
 placeholder:
   filter: "Filteren…"
   find-logs: Zoek in logs of regex
@@ -1268,6 +1268,7 @@ update-marker:
   updated: "Bijgewerkt"
   rolled-back: "Teruggezet"
   undone: "Update ongedaan gemaakt"
+  replaced: "Container vervangen"
   roll-back: "Terugzetten"
   by:
     schedule: "door het automatische updateschema"
@@ -1393,5 +1394,7 @@ removed-container:
   no-logs-docs: "Kiezen wat er wordt verzonden"
   local-only: "{name} is {time} verwijderd."
   cloud-keeps: "Dozzle Cloud bewaart logs van verwijderde containers."
+  loading-from-cloud: "Oudere logs laden uit Dozzle Cloud"
+  above-from-cloud: "De logs hierboven komen uit Dozzle Cloud"
   stats-connect: "Verbind Dozzle Cloud om stats te bewaren"
   load-failed: "De logs konden niet uit Dozzle Cloud worden geladen."

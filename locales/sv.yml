@@ -117,7 +117,6 @@ label:
   host-unreachable: "ej nåbar"
   agent-unreachable: "Kan inte nå agenten på {endpoint}"
   agent-outdated: "agent {version}"
-  historical-at: "Historiska loggar · {time}"
   containers: "Containrar"
   container: "Inga containrar | 1 container | {count} containrar"
   alert-events: "Inga händelser | 1 händelse | {count} händelser"
@@ -231,7 +230,7 @@ link-hint:
   copy: "Kopiera"
 error:
   page-not-found: "Den här sidan finns inte"
-  host-group-not-found: "Inga värdar hittades i gruppen \"{name}\""
+  host-group-not-found: 'Inga värdar hittades i gruppen "{name}"'
   invalid-auth: "Användarnamnet eller lösenordet är ogiltigt"
   oauth-failed: "Det gick inte att logga in. Försök igen."
   copy-not-supported: "Kopiering till urklipp stöds inte i din webbläsare"
@@ -262,7 +261,7 @@ alert:
   image-update:
     title: "Uppdatering tillgänglig"
     message: "En nyare avbildning publicerades för {image}."
-    enable-actions: "<a href=\"https://dozzle.dev/guide/actions\" target=\"_blank\" rel=\"noreferrer noopener\">Aktivera åtgärder</a> för att hämta och återskapa den härifrån."
+    enable-actions: '<a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">Aktivera åtgärder</a> för att hämta och återskapa den härifrån.'
   stale-ui:
     title: "Ladda om för att slutföra uppdateringen"
     message: "Dozzle har uppdaterats. Den här sidan kör fortfarande föregående version och laddas om automatiskt när du lämnar den."
@@ -284,6 +283,7 @@ button:
   redirect: "Omdirigera"
   retry: "Försök igen"
   refresh: "Ladda om"
+  load-older: Läs in äldre loggar
 placeholder:
   filter: "Filtrera…"
   find-logs: "Sök i loggar eller regex"
@@ -463,7 +463,7 @@ cloud-search:
   pin-shortcut: "fäst kolumn"
   merge-shortcut: "slå ihop till ström"
   unmerge-shortcut: "ta bort från ström"
-  search-logs-for: "Sök i loggar efter \"{query}\""
+  search-logs-for: 'Sök i loggar efter "{query}"'
   across-containers: "indexerat över alla dina containrar"
   connect-to-enable: "Anslut Dozzle Cloud för att söka i loggar"
   enable-streaming-to-search: "Aktivera strömning av loggar till molnet för att söka"
@@ -736,7 +736,7 @@ notifications:
   add: "Lägg till"
   add-alert: "Lägg till larm"
   prefill-name: "Fellarm"
-  prefill-expression: "level == \"error\""
+  prefill-expression: 'level == "error"'
   default-alert-created: "Vi har skapat ett standardlarm åt dig. Du får en avisering när någon container avslutas med ett fel. Du kan redigera eller pausa det när som helst."
   default-alert-failed: "Kunde inte skapa larmet automatiskt – här är formuläret i stället."
   filter:
@@ -900,7 +900,7 @@ notifications:
     variables-log: "Endast logglarm"
     variables-metric: "Endast mätvärdeslarm"
     variables-event: "Endast händelselarm"
-    variables-scope-hint: "Fält utanför \"Alla larm\" sätts bara för sin egen larmtyp; om du använder ett på annat håll misslyckas utskicket."
+    variables-scope-hint: 'Fält utanför "Alla larm" sätts bara för sin egen larmtyp; om du använder ett på annat håll misslyckas utskicket.'
     headers: "Anpassade huvuden"
     headers-hint: "Valfria HTTP-huvuden (t.ex. Authorization)"
     header-name: "Namn på huvud"
@@ -1264,6 +1264,7 @@ update-marker:
   updated: "Uppdaterad"
   rolled-back: "Återställd"
   undone: "Uppdatering ångrad"
+  replaced: "Container ersatt"
   roll-back: "Återställ"
   by:
     schedule: "enligt schemat för autouppdatering"
@@ -1389,5 +1390,7 @@ removed-container:
   no-logs-docs: "Välja vad som skickas"
   local-only: "{name} togs bort {time}."
   cloud-keeps: "Dozzle Cloud behåller loggar från borttagna containrar."
+  loading-from-cloud: "Läser in äldre loggar från Dozzle Cloud"
+  above-from-cloud: "Loggarna ovanför kommer från Dozzle Cloud"
   stats-connect: "Anslut Dozzle Cloud för att spara statistik"
   load-failed: "Kunde inte läsa in loggarna från Dozzle Cloud."

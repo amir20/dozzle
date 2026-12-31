@@ -117,7 +117,6 @@ label:
   host-unreachable: "không kết nối được"
   agent-unreachable: "Không thể kết nối tới agent tại {endpoint}"
   agent-outdated: "agent {version}"
-  historical-at: "Log cũ · {time}"
   containers: "Container"
   container: "Không có container nào | 1 container | {count} container"
   alert-events: "Không có sự kiện nào | 1 sự kiện | {count} sự kiện"
@@ -284,6 +283,7 @@ button:
   redirect: "Chuyển hướng"
   retry: "Thử lại"
   refresh: "Tải lại"
+  load-older: "Tải nhật ký cũ hơn"
 placeholder:
   filter: "Lọc…"
   find-logs: "Tìm trong log hoặc dùng regex"
@@ -1264,6 +1264,7 @@ update-marker:
   updated: "Đã cập nhật"
   rolled-back: "Đã khôi phục bản trước"
   undone: "Đã hoàn tác bản cập nhật"
+  replaced: "Đã thay container"
   roll-back: "Khôi phục bản trước"
   by:
     schedule: "theo lịch cập nhật tự động"
@@ -1389,5 +1390,7 @@ removed-container:
   no-logs-docs: "Chọn những gì được gửi đi"
   local-only: "{name} đã bị xóa {time}."
   cloud-keeps: "Dozzle Cloud giữ log của các container đã xóa."
+  loading-from-cloud: "Đang tải log cũ hơn từ Dozzle Cloud"
+  above-from-cloud: "Các log phía trên đến từ Dozzle Cloud"
   stats-connect: "Kết nối Dozzle Cloud để giữ số liệu"
   load-failed: "Không thể tải log từ Dozzle Cloud."

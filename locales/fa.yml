@@ -117,7 +117,6 @@ label:
   host-unreachable: "دسترس‌ناپذیر"
   agent-unreachable: "دسترسی به عامل در {endpoint} ممکن نیست"
   agent-outdated: "عامل {version}"
-  historical-at: "لاگ‌های تاریخی · {time}"
   containers: "کانتینرها"
   container: "بدون کانتینر | 1 کانتینر | {count} کانتینر"
   alert-events: "بدون رویداد | 1 رویداد | {count} رویداد"
@@ -294,6 +293,7 @@ button:
   redirect: "هدایت"
   retry: "تلاش دوباره"
   refresh: "تازه‌سازی"
+  load-older: "بارگذاری لاگ‌های قدیمی‌تر"
 placeholder:
   filter: "فیلتر…"
   find-logs: "جستجو در لاگ‌ها یا regex"
@@ -1274,6 +1274,7 @@ update-marker:
   updated: "به‌روزرسانی شد"
   rolled-back: "بازگردانده شد"
   undone: "به‌روزرسانی لغو شد"
+  replaced: "کانتینر جایگزین شد"
   roll-back: "بازگرداندن"
   by:
     schedule: "توسط زمان‌بندی به‌روزرسانی خودکار"
@@ -1399,5 +1400,7 @@ removed-container:
   no-logs-docs: "انتخاب آنچه ارسال می‌شود"
   local-only: "{name} {time} حذف شد."
   cloud-keeps: "Dozzle Cloud لاگ‌های کانتینرهای حذف‌شده را نگه می‌دارد."
+  loading-from-cloud: "در حال بارگیری لاگ‌های قدیمی‌تر از Dozzle Cloud"
+  above-from-cloud: "لاگ‌های بالا از Dozzle Cloud هستند"
   stats-connect: "برای نگه داشتن آمار، Dozzle Cloud را وصل کنید"
   load-failed: "لاگ‌ها از Dozzle Cloud بارگذاری نشدند."

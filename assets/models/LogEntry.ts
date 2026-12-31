@@ -1,3 +1,4 @@
+import type { RemovedContainer } from "@/types/generated/container";
 import { Component, ComputedRef, Ref, ShallowRef } from "vue";
 import type { CloudAlert, CloudEvent } from "@/composable/cloud/cloudAlerts";
 import { flattenJSON } from "@/utils";
@@ -11,6 +12,7 @@ import RangeEdgeLogItem from "@/components/logs/entries/RangeEdgeLogItem.vue";
 import AlertLogItem from "@/components/logs/entries/AlertLogItem.vue";
 import CloudEventLogItem from "@/components/logs/entries/CloudEventLogItem.vue";
 import DeployLogItem from "@/components/logs/entries/DeployLogItem.vue";
+import ReplacedLogItem from "@/components/logs/entries/ReplacedLogItem.vue";
 import type { ContainerUpdate, DeployVerdict } from "@/models/ContainerUpdate";
 
 export type JSONValue = string | number | boolean | JSONObject | Array<JSONValue>;
@@ -71,6 +73,9 @@ const patternMemories = new WeakMap<LogEntry<LogMessage>, ShallowRef<PatternMemo
 
 export abstract class LogEntry<T extends LogMessage> {
   protected readonly _message: T;
+
+  /** Read back from Dozzle Cloud, because the container that wrote it is gone. */
+  declare public fromCloud?: boolean;
 
   /** The event Cloud matched on this line, once the alert loader reports it. */
   public get matchedEvent(): MatchedEvent | undefined {
@@ -215,6 +220,7 @@ export class ComplexLogEntry extends LogEntry<JSONObject> {
     // also keeps a badge that arrives after this clone was made.
     matchedEvents.set(clone, matchedEventRef(event));
     patternMemories.set(clone, patternMemoryRef(event));
+    if (event.fromCloud) clone.fromCloud = true;
     return clone;
   }
 }
@@ -230,6 +236,23 @@ export class ContainerEventLogEntry extends LogEntry<string> {
   }
   getComponent(): Component {
     return ContainerEventLogItem;
+  }
+}
+
+/** Where an app's log goes from a container it replaced to a newer one, above that one's first line. */
+export class ReplacedLogEntry extends LogEntry<string> {
+  constructor(
+    first: LogEntry<LogMessage>,
+    public readonly from: string,
+    public readonly to: string,
+    /** The container it replaced. */
+    public readonly before: { id: string; host: string; end?: number; removed?: RemovedContainer },
+  ) {
+    // Log ids are unsigned, so the negated one is free.
+    super(`Container replaced: ${from} -> ${to}`, first.containerID, -first.id, first.date, "stderr", "");
+  }
+  getComponent(): Component {
+    return ReplacedLogItem;
   }
 }
 
@@ -393,6 +416,20 @@ export class SkippedLogsEntry extends LogEntry<string> {
 }
 
 export class LoadMoreLogEntry extends LogEntry<string> {
+  /**
+   * Past the oldest container still here: `cloud` reads on from Dozzle Cloud, `offer` says it could.
+   * `failed` and `stopped` wait for the reader to ask again.
+   */
+  public get past(): Past | undefined {
+    return pastRef(this).value;
+  }
+  public set past(past: Past | undefined) {
+    pastRef(this).value = past;
+  }
+
+  /** Set by the row on screen, and called right before older lines go in above the reader. */
+  declare public beforeInsert?: () => void;
+
   constructor(
     date: Date,
     // Resolves true when the load brought lines, or "start" when it only reached a
@@ -431,6 +468,14 @@ export class RangeEdgeLogEntry extends LogEntry<string> {
   getComponent(): Component {
     return RangeEdgeLogItem;
   }
+}
+
+type Past = "cloud" | "offer" | "failed" | "stopped";
+const pasts = new WeakMap<LoadMoreLogEntry, ShallowRef<Past | undefined>>();
+function pastRef(entry: LoadMoreLogEntry): ShallowRef<Past | undefined> {
+  let existing = pasts.get(entry);
+  if (!existing) pasts.set(entry, (existing = shallowRef<Past>()));
+  return existing;
 }
 
 function patternMemoryRef(entry: LogEntry<any>): ShallowRef<PatternMemory | undefined> {

@@ -1,6 +1,7 @@
 import { ShallowRef, type Ref } from "vue";
 import { type LogMessage, DeployLogEntry, LogEntry, LoadMoreLogEntry, SkippedLogsEntry } from "@/models/LogEntry";
-import { Container } from "@/models/Container";
+import { Container, isStopped } from "@/models/Container";
+import type { PastPage } from "@/composable/containers/pastContainers";
 import { loadBetween } from "./loadBetween";
 import { notOnScreen } from "./logWindow";
 import { useAlertMerger, isStreamLog } from "@/composable/cloud/alertMerger";
@@ -66,6 +67,8 @@ export function useLogLoader(
     startEdge,
     loadedOlder,
     markersTrimmed,
+    anchor,
+    readPast,
   }: {
     // The start the person picked; nothing older is loaded.
     floor?: Ref<Date | undefined>;
@@ -76,9 +79,13 @@ export function useLogLoader(
     loadedOlder?: (reachedStart: Set<string>) => void;
     // Called with the update markers a trim took off the window.
     markersTrimmed?: (markers: DeployLogEntry[]) => void;
+    // The moment the view was opened on, which an alert can sit on without a line.
+    anchor?: () => Date | undefined;
+    // Starts reading what came before every container here, one page a call.
+    readPast?: (row: LoadMoreLogEntry) => () => Promise<PastPage>;
   } = {},
 ) {
-  const { withAlerts, decorateVisible, forgetTrimmed } = useAlertMerger(messages, containers, params);
+  const { withAlerts, decorateVisible, forgetTrimmed } = useAlertMerger(messages, containers, params, anchor);
 
   // Every trim goes through here. Scrolling back reloads those lines, and their
   // decorations have to come with them.
@@ -109,13 +116,14 @@ export function useLogLoader(
     if (containers.value.length === 0) return false;
 
     const [loader, ...existingLogs] = messages.value;
-    if (existingLogs.length === 0) return false;
 
     let reachedStart = reachedStartByLoader.get(entry);
     if (!reachedStart) reachedStartByLoader.set(entry, (reachedStart = new Set()));
     // Containers already at their start would only send back what is on screen.
     const pending = containers.value.filter((c) => !reachedStart.has(c.id));
-    if (pending.length === 0) return false;
+    // shortcut: a removed copy's lines come after every living copy's, however far back those go;
+    // read Cloud from where the removed one ended if that hides too much in apps with several copies.
+    if (pending.length === 0) return loadPast(entry);
 
     const containerIDs = new Set(containers.value.map((c) => c.id));
     const oldestByContainer = new Map<string, LogEntry<LogMessage>>();
@@ -137,7 +145,7 @@ export function useLogLoader(
     }
 
     const cursor = olderCursor(oldestByContainer, reachedStart);
-    const to = cursor?.date ?? (existingLogs.find(isStreamLog) ?? existingLogs[0]).date;
+    let to = cursor?.date ?? (existingLogs.find(isStreamLog) ?? existingLogs[0] ?? loader).date;
 
     // With a floor, every load asks for [floor, cursor] at once. Docker scans its
     // log from the start for any window, so a narrower one costs the same and could
@@ -155,7 +163,16 @@ export function useLogLoader(
     // already has every line in [from, to] on screen, and `min` would only widen its
     // window to send back more of them. With a floor it stays, so it can reach it.
     const since = from;
-    const fetching = start ? pending : pending.filter((c) => !((oldestByContainer.get(c.id)?.date ?? since) < since));
+    let fetching = start ? pending : pending.filter((c) => !((oldestByContainer.get(c.id)?.date ?? since) < since));
+    // One the stream leaves out, a replaced swarm task, can have run on after the cursor: its last lines
+    // go between those on screen, so it is read from its end first.
+    const outlived = pending.filter(
+      (c) => !start && cursor && isStopped(c) && !oldestByContainer.has(c.id) && c.finishedAt > cursor.date,
+    );
+    if (outlived.length > 0) {
+      fetching = outlived;
+      to = new Date();
+    }
     // Split across the containers asked, so a page stays about 100 lines as
     // containers reach their start.
     const min = start ? undefined : Math.min(FETCH_PAGE, Math.ceil(100 / fetching.length));
@@ -164,7 +181,10 @@ export function useLogLoader(
       started();
       // lastSeenId pins the cursor's own container to the line on screen, and
       // widens `to` a little, which only brings back lines already on screen.
-      const { logs, signal } = await loadBetween(fetching, params, from, to, { min, lastSeenId: cursor?.id });
+      const { logs, signal } = await loadBetween(fetching, params, from, to, {
+        min,
+        lastSeenId: outlived.length > 0 ? undefined : cursor?.id,
+      });
       // The stream keeps flushing while the page loads, and a fresh window opens
       // under a new loader, so merge into what is on screen now, not the snapshot.
       if (signal.aborted || messages.value[0] !== loader) return false;
@@ -177,12 +197,43 @@ export function useLogLoader(
       const current = messages.value;
       if (current[0] !== loader) return false;
       if (older.length > 0 || head !== loader) {
+        entry.beforeInsert?.();
         messages.value = [head, ...mergeByTime(current.slice(1), older)];
       }
       loadedOlder?.(new Set(reachedStart));
       return older.length > 0 || (reachedStart.size > reachedBefore && "start");
     } catch (err) {
       console.error(err);
+      return false;
+    } finally {
+      finished();
+    }
+  }
+
+  // Like the starts reached, a place in the past belongs to one window.
+  const pastByLoader = new WeakMap<LoadMoreLogEntry, NonNullable<ReturnType<NonNullable<typeof readPast>>>>();
+
+  async function loadPast(loader: LoadMoreLogEntry): Promise<boolean | "start"> {
+    if (!readPast) return false;
+    let next = pastByLoader.get(loader);
+    if (!next) pastByLoader.set(loader, (next = readPast(loader)));
+    // Asked again after a failure or a stop.
+    if (loader.past === "failed" || loader.past === "stopped") loader.past = "cloud";
+    try {
+      started();
+      const { lines, more, stopped } = await next();
+      const older = await withAlerts(lines.filter(notOnScreen(messages.value)), () => messages.value[0] === loader);
+      const current = messages.value;
+      if (current[0] !== loader) return false;
+      if (older.length > 0) {
+        loader.beforeInsert?.();
+        messages.value = [loader, ...mergeByTime(current.slice(1), older)];
+      }
+      if (stopped) loader.past = "stopped";
+      return older.length > 0 || (more && "start");
+    } catch (err) {
+      console.error(err);
+      if (loader.past === "cloud") loader.past = "failed";
       return false;
     } finally {
       finished();
@@ -228,5 +279,5 @@ export function useLogLoader(
     }
   }
 
-  return { loadOlderLogs, loadSkippedLogs, decorateWithAlerts: decorateVisible, windowTrimmed };
+  return { loadOlderLogs, loadSkippedLogs, withAlerts, decorateWithAlerts: decorateVisible, windowTrimmed };
 }

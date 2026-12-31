@@ -84,6 +84,7 @@ function mountActions(logEntry: SimpleLogEntry | ComplexLogEntry | GroupedLogEnt
           showHostname: false,
           namePrefix: "",
           historical: false,
+          caughtUp: true,
         }),
       },
     },

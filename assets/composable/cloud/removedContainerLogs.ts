@@ -32,7 +32,8 @@ const MAX_EXPORT_PAGES = 100;
 export function hitToLogEvent(hit: CloudLogHit, id: number): LogEvent {
   const stream: LogEvent["s"] = hit.stream === "stdout" || hit.stream === "stderr" ? hit.stream : "unknown";
   const base = {
-    ts: Math.floor(hit.ts / 1e6),
+    // Rounded: nanoseconds are past what a number holds, and a hair under is another millisecond.
+    ts: Math.round(hit.ts / 1e6),
     id,
     l: (hit.level || "unknown").toLowerCase() as Level,
     s: stream,
@@ -53,6 +54,28 @@ export function hitToLogEvent(hit: CloudLogHit, id: number): LogEvent {
   return { ...base, t: "single", m: escapeHtml(hit.message) };
 }
 
+/** One page of the lines Cloud stored for a container, newest first, from `before` back. */
+export async function fetchStoredLines(
+  containerId: string,
+  before: string,
+  signal?: AbortSignal,
+): Promise<BrowseResponse> {
+  let url = withBase(`/api/cloud/search/logs?containerId=${encodeURIComponent(containerId)}&limit=200`);
+  if (before) url += `&before=${before}`;
+  const res = await fetch(url, { signal });
+  if (res.status === 204) return {};
+  if (!res.ok) throw new Error(`cloud browse failed: ${res.status}`);
+  return (await res.json()) as BrowseResponse;
+}
+
+/** A stored line as an entry of a live view. Cloud's id for it is the one the stream gave it. */
+export function storedLine(hit: CloudLogHit) {
+  // A line without an id gets its time in microseconds, negated: real ids are never negative.
+  const entry = asLogEntry(hitToLogEvent(hit, hit.logId || -Math.floor(hit.ts / 1000)));
+  entry.fromCloud = true;
+  return entry;
+}
+
 /**
  * The lines Dozzle Cloud stored for one removed container, read back through the
  * search route's browse mode: newest first from Cloud, kept oldest first here so
@@ -71,14 +94,7 @@ export function useRemovedContainerLogs(containerId: Ref<string>) {
   let nextBefore = "";
   let aborter: AbortController | null = null;
 
-  async function fetchPage(before: string, signal: AbortSignal): Promise<BrowseResponse> {
-    let url = withBase(`/api/cloud/search/logs?containerId=${encodeURIComponent(containerId.value)}&limit=200`);
-    if (before) url += `&before=${before}`;
-    const res = await fetch(url, { signal });
-    if (res.status === 204) return {};
-    if (!res.ok) throw new Error(`cloud browse failed: ${res.status}`);
-    return (await res.json()) as BrowseResponse;
-  }
+  const fetchPage = (before: string, signal: AbortSignal) => fetchStoredLines(containerId.value, before, signal);
 
   function apply(body: BrowseResponse, older: boolean) {
     const page = [...(body.hits ?? [])].reverse();

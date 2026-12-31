@@ -117,7 +117,6 @@ label:
   host-unreachable: "nicht erreichbar"
   agent-unreachable: "Agent unter {endpoint} nicht erreichbar"
   agent-outdated: "Agent {version}"
-  historical-at: "Historische Logs · {time}"
   containers: Container
   container: Keine Container | 1 Container | {count} Container
   alert-events: Keine Ereignisse | 1 Ereignis | {count} Ereignisse
@@ -287,6 +286,7 @@ button:
   redirect: Umleiten
   retry: Erneut versuchen
   refresh: Aktualisieren
+  load-older: Ältere Logs laden
 placeholder:
   filter: "Filtern…"
   find-logs: In Logs suchen oder Regex
@@ -1267,6 +1267,7 @@ update-marker:
   updated: "Aktualisiert"
   rolled-back: "Zurückgesetzt"
   undone: "Update rückgängig gemacht"
+  replaced: "Container ersetzt"
   roll-back: "Zurücksetzen"
   by:
     schedule: "durch den Auto-Update-Zeitplan"
@@ -1392,5 +1393,7 @@ removed-container:
   no-logs-docs: "Festlegen, was gesendet wird"
   local-only: "{name} wurde {time} entfernt."
   cloud-keeps: "Dozzle Cloud bewahrt Logs entfernter Container auf."
+  loading-from-cloud: "Ältere Logs werden aus Dozzle Cloud geladen"
+  above-from-cloud: "Die Logs darüber kommen aus Dozzle Cloud"
   stats-connect: "Dozzle Cloud verbinden, um Statistiken zu behalten"
   load-failed: "Die Logs konnten nicht aus Dozzle Cloud geladen werden."

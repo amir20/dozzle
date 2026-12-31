@@ -4,7 +4,7 @@
        Cloud has enough to draw, so a container that sent no stats keeps the row it had.
        In the live strip's colours the numbers read as still running, so this one is the
        same parts gone quiet: an outline for the filled panel, grey bars, muted
-       numbers, and a history glyph leading it. No network or disk: a rate is about
+       numbers, and the cloud it comes from leading it. No network or disk: a rate is about
        now, and a stopped container has none. -->
   <div
     v-if="points.length >= MIN_POINTS"
@@ -13,7 +13,7 @@
     data-testid="stopped-stats"
   >
     <span class="flex items-center px-2.5">
-      <mdi:history class="size-3.5 opacity-60" />
+      <mdi:cloud-outline class="size-3.5 opacity-60" />
     </span>
 
     <StatCard label="CPU" class="@4xl:min-w-52">

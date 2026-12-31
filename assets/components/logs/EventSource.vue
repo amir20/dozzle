@@ -15,21 +15,24 @@
     :range="emptyRange"
   />
   <EmptyState
-    v-else-if="noLogs && !waitingForMoreLog && !inSearch"
+    v-else-if="showsEmpty"
     data-testid="no-logs"
     :title="$t('label.no-logs')"
     :hint="$t('label.no-logs-hint')"
   >
     <template #icon><mdi:text-box-outline class="size-6" /></template>
   </EmptyState>
-  <slot :messages="messages" v-else></slot>
-  <IndeterminateBar :color :intensity="streaming ? 1 : 0" v-if="!historical && !stopped" />
+  <slot v-else :messages="messages"></slot>
+  <!-- With no line yet the row that reads older ones is still there, under the notice. -->
+  <slot v-if="showsEmpty && messages.length" :messages="messages"></slot>
+  <IndeterminateBar :color :intensity="streaming ? 1 : 0" v-if="!historical && caughtUp && !stopped" />
 </template>
 
 <script lang="ts" setup generic="T">
 import { LogStreamSource } from "@/composable/logs/eventStreams";
 import { Container, HistoricalContainer, isStopped } from "@/models/Container";
 import { LoadMoreLogEntry } from "@/models/LogEntry";
+import { momentOf } from "@/composable/logs/timeRange";
 import { isStreamLog } from "@/composable/cloud/alertMerger";
 const route = useRoute();
 
@@ -38,7 +41,7 @@ const { entity, streamSource } = defineProps<{
   entity: T;
 }>();
 
-const { historical, timeRange, containers } = useLoggingContext();
+const { historical, timeRange, containers, caughtUp } = useLoggingContext();
 
 const { messages, opened, loading, error, searchStatus } = streamSource(toRef(() => entity));
 
@@ -73,31 +76,37 @@ const stopped = computed(() => containers.value.length > 0 && containers.value.e
 const streaming = refAutoReset(false, 2000);
 watch(messages, () => (streaming.value = true));
 
-const noLogs = computed(() => messages.value.length === 0);
+const noLogs = computed(() => messages.value.every((m) => m instanceof LoadMoreLogEntry));
 const waitingForMoreLog = refAutoReset(false, 3000);
 watchImmediate(loading, () => (waitingForMoreLog.value = true));
+const showsEmpty = computed(
+  () => !loading.value && !emptyRange.value && noLogs.value && !waitingForMoreLog.value && !inSearch.value,
+);
 
 defineExpose({
-  clear: () => (messages.value = []),
+  // Reading the past, the row at the bottom is what loads the lines still to come.
+  clear: () => (messages.value = caughtUp.value ? [] : messages.value.slice(-1)),
 });
 
-// A historical view opens on a moment, and the reader has to land on that
+// A historical view, or an app's page with ?at=, opens on a moment, and the reader has to land on that
 // moment. `?logId` names the exact line when the thing that sent them here had
 // one. A metric or container alert has no line at all, and without the second
 // branch the view stayed wherever it loaded — the bottom of a window that can
 // run to hundreds of lines, with the moment clicked thousands of pixels above
 // the fold. That is what "show me the logs around it" showing no alert was.
-if (historical.value) {
+const openedAt = entity instanceof HistoricalContainer ? entity.date : momentOf(timeRange.value);
+if (openedAt) {
   const targetId = typeof route.query.logId === "string" ? route.query.logId : undefined;
-  watchOnce(messages, async () => {
+  const stop = watch(messages, async () => {
+    if (noLogs.value) return;
+    stop();
     await nextTick();
     const byId = targetId ? document.getElementById(targetId) : null;
     if (byId) {
       byId.scrollIntoView({ behavior: "instant", block: "center" });
       return;
     }
-    const openedOn = entity instanceof HistoricalContainer ? entity.date.getTime() : undefined;
-    if (openedOn === undefined) return;
+    const openedOn = openedAt.getTime();
     // The first real row at or past the moment, which is where an alert with no
     // line of its own is spliced in. Load-more rows carry `now` as their date
     // and pin to the ends, so they would match ahead of anything real.

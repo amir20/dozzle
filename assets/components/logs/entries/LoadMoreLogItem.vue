@@ -1,6 +1,33 @@
 <template>
   <div ref="root" class="flex min-h-px flex-1 content-center justify-center">
-    <span class="loading loading-bars loading-md text-primary m-2" v-show="isLoading"></span>
+    <span
+      v-if="isLoading && past === 'cloud'"
+      class="text-base-content/70 m-2 flex items-center gap-2 font-sans text-xs"
+      data-testid="loading-from-cloud"
+    >
+      <mdi:cloud-outline class="text-info size-4 motion-safe:animate-pulse" />
+      {{ $t("removed-container.loading-from-cloud") }}
+    </span>
+    <RouterLink
+      v-else-if="past === 'offer'"
+      to="/settings/cloud"
+      class="link link-hover text-base-content/70 m-2 flex items-center gap-2 font-sans text-xs"
+      data-testid="cloud-offer"
+    >
+      <mdi:cloud-outline class="text-info size-4" />
+      {{ cloudConfig?.linked ? $t("error.removed-logs-stream") : $t("error.removed-logs-connect") }}
+    </RouterLink>
+    <span
+      v-else-if="past === 'failed' || past === 'stopped'"
+      class="text-base-content/70 m-2 flex items-center gap-2 font-sans text-xs"
+      data-testid="load-again"
+    >
+      <template v-if="past === 'failed'">{{ $t("removed-container.load-failed") }}</template>
+      <button type="button" class="btn btn-xs" @click="loadUnlessBusy()">
+        {{ past === "failed" ? $t("button.retry") : $t("button.load-older") }}
+      </button>
+    </span>
+    <span v-else class="loading loading-bars loading-md text-primary m-2" v-show="isLoading"></span>
   </div>
 </template>
 <script lang="ts" setup>
@@ -10,26 +37,47 @@ const { logEntry } = defineProps<{
   logEntry: LoadMoreLogEntry;
 }>();
 
+const { cloudConfig } = useCloudConfig();
 const isLoading = ref(false);
+const past = computed(() => logEntry.past);
 const root = ref<HTMLElement>();
+
+// Older lines are asked for this many screens before the reader gets to them.
+const AHEAD = logEntry.rememberScrollPosition ? 2 : 0;
+// Set where the view scrolls inside the page. The observer looks past its edges only when it is told which box.
+const pane = ref<HTMLElement>();
+onMounted(() => (pane.value = root.value?.closest<HTMLElement>("[data-scrolling]") ?? undefined));
+
+const boxOf = (scroller: Element) =>
+  scroller === document.documentElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
 
 // The observer only reports changes, so a load that leaves the row on screen has
 // to look for itself.
 function inView(scroller: Element) {
   if (!root.value?.isConnected) return false;
   const row = root.value.getBoundingClientRect();
-  const box =
-    scroller === document.documentElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
-  return row.bottom > box.top && row.top < box.bottom;
+  const box = boxOf(scroller);
+  return row.bottom > box.top - AHEAD * (box.bottom - box.top) && row.top < box.bottom;
 }
 
 async function load() {
   const scroller = root.value?.closest("[data-scrolling]") || document.documentElement;
-  // The row under the loader is what the reader is looking at. Older lines can
-  // land above it, or merge in by time below the view, and the stream keeps
-  // appending at the bottom; only what lands above it should move the view.
-  const anchor = root.value?.closest("li")?.nextElementSibling;
-  const anchorTop = anchor?.getBoundingClientRect().top;
+  // The first row in view is what the reader is looking at: loading starts well before they
+  // reach the loader. Older lines can land above it, or merge in by time below the view, and
+  // the stream keeps appending at the bottom; only what lands above it should move the view.
+  let anchor = root.value?.closest("li")?.nextElementSibling;
+  let anchorTop: number | undefined;
+  let browserKeeps = false;
+  // The reader can have scrolled on while the lines were on their way: what counts is where they are now.
+  const takePlace = () => {
+    const { top } = boxOf(scroller);
+    while (anchor?.nextElementSibling && anchor.getBoundingClientRect().bottom <= top)
+      anchor = anchor.nextElementSibling;
+    anchorTop = anchor?.getBoundingClientRect().top;
+    // Away from the top the browser holds the place itself, and moving the view by hand would cut a swipe short.
+    browserKeeps = scroller.scrollTop > 0 && !!globalThis.CSS?.supports?.("overflow-anchor", "auto");
+  };
+  logEntry.beforeInsert = takePlace;
   const list = root.value?.closest("ul");
   const rowsBefore = list?.childElementCount;
   isLoading.value = true;
@@ -39,6 +87,8 @@ async function load() {
   } catch (err) {
     console.error(err);
   } finally {
+    // Nothing went in, but the reader can have moved all the same.
+    if (anchorTop === undefined) takePlace();
     isLoading.value = false;
   }
   await nextTick();
@@ -48,7 +98,8 @@ async function load() {
   // position stands. The last page swaps this row for the start edge but keeps
   // the anchor, so that page still holds the reader's place.
   const current = anchor?.isConnected ? anchor : anchor?.id ? document.getElementById(anchor.id) : null;
-  if (logEntry.rememberScrollPosition && current && anchorTop !== undefined) {
+  const kept = browserKeeps && current === anchor;
+  if (logEntry.rememberScrollPosition && current && anchorTop !== undefined && !kept) {
     scroller.scrollTop += current.getBoundingClientRect().top - anchorTop;
   }
   // With folding on, a page of older repeats only grows the top run's ×N. No row
@@ -60,8 +111,7 @@ async function load() {
 
 // Covers the loads that follow one another too, not just the one in flight.
 let busy = false;
-useIntersectionObserver(root, async (entries) => {
-  if (entries[0].intersectionRatio <= 0) return;
+async function loadUnlessBusy() {
   if (busy) return;
   busy = true;
   try {
@@ -69,7 +119,14 @@ useIntersectionObserver(root, async (entries) => {
   } finally {
     busy = false;
   }
-});
+}
+useIntersectionObserver(
+  root,
+  async (entries) => {
+    if (entries[0].intersectionRatio > 0) await loadUnlessBusy();
+  },
+  { root: pane, rootMargin: `${AHEAD * 100}% 0px 0px` },
+);
 </script>
 
 <style scoped></style>

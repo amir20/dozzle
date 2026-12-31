@@ -117,7 +117,6 @@ label:
   host-unreachable: "erişilemiyor"
   agent-unreachable: "{endpoint} adresindeki ajana ulaşılamıyor"
   agent-outdated: "ajan {version}"
-  historical-at: "Geçmiş günlükler · {time}"
   containers: Konteynerlar
   container: Konteyner yok | 1 konteyner | {count} konteyner
   alert-events: Olay yok | 1 olay | {count} olay
@@ -289,6 +288,7 @@ button:
   redirect: Yönlendir
   retry: Yeniden dene
   refresh: Yenile
+  load-older: "Daha eski günlükleri yükle"
 placeholder:
   filter: "Filtrele…"
   find-logs: Günlüklerde ara veya regex
@@ -1269,6 +1269,7 @@ update-marker:
   updated: "Güncellendi"
   rolled-back: "Geri alındı"
   undone: "Güncelleme geri alındı"
+  replaced: "Konteyner değiştirildi"
   roll-back: "Geri al"
   by:
     schedule: "otomatik güncelleme zamanlamasıyla"
@@ -1394,5 +1395,7 @@ removed-container:
   no-logs-docs: "Neyin gönderileceğini seçme"
   local-only: "{name} {time} kaldırıldı."
   cloud-keeps: "Dozzle Cloud kaldırılan konteynerlerin günlüklerini saklar."
+  loading-from-cloud: "Eski günlükler Dozzle Cloud'dan yükleniyor"
+  above-from-cloud: "Yukarıdaki günlükler Dozzle Cloud'dan"
   stats-connect: "İstatistikleri saklamak için Dozzle Cloud'a bağlanın"
   load-failed: "Günlükler Dozzle Cloud'dan yüklenemedi."

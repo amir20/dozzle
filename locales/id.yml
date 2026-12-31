@@ -118,7 +118,6 @@ label:
   host-unreachable: "tidak dapat dijangkau"
   agent-unreachable: "Tidak dapat menjangkau agen di {endpoint}"
   agent-outdated: "agen {version}"
-  historical-at: "Log historis · {time}"
   containers: Kontainer
   container: Tidak ada kontainer | 1 kontainer | {count} kontainer
   alert-events: Tidak ada peristiwa | 1 peristiwa | {count} peristiwa
@@ -293,6 +292,7 @@ button:
   redirect: Alihkan
   retry: Coba lagi
   refresh: Muat Ulang
+  load-older: Muat log yang lebih lama
 
 placeholder:
   filter: "Filter…"
@@ -1279,6 +1279,7 @@ update-marker:
   updated: "Diperbarui"
   rolled-back: "Dikembalikan"
   undone: "Pembaruan dibatalkan"
+  replaced: "Kontainer diganti"
   roll-back: "Kembalikan"
   by:
     schedule: "oleh jadwal pembaruan otomatis"
@@ -1404,5 +1405,7 @@ removed-container:
   no-logs-docs: "Memilih apa yang dikirim"
   local-only: "{name} dihapus {time}."
   cloud-keeps: "Dozzle Cloud menyimpan log container yang sudah dihapus."
+  loading-from-cloud: "Memuat log lama dari Dozzle Cloud"
+  above-from-cloud: "Log di atas berasal dari Dozzle Cloud"
   stats-connect: "Hubungkan Dozzle Cloud untuk menyimpan statistik"
   load-failed: "Gagal memuat log dari Dozzle Cloud."

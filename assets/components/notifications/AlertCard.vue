@@ -104,7 +104,7 @@
             local webhook cannot have, because nothing remembers a fire-and-forget POST.
           -->
           <span v-if="linked && firings.length" class="flex items-center gap-1">
-            <mdi:history class="size-3.5 opacity-60" />
+            <mdi:cloud-outline class="size-3.5 opacity-60" />
             <span class="text-base-content font-mono font-semibold">{{ firings.length }}</span>
             {{ $t("notifications.history.fired-recently") }}
           </span>

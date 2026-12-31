@@ -10,6 +10,7 @@ import i18n from "@/modules/i18n";
 import { typedEvents } from "@/utils/events";
 import { Host, HostMetrics } from "./hosts";
 import { sessionHost } from "@/composable/app/storage";
+import { fetchRemoved } from "@/composable/containers/removedHistory";
 
 const { showToast, removeToast } = useToast();
 const { hosts, updateHost, updateHostMetrics, removeHost } = useHosts();
@@ -19,6 +20,9 @@ const { t } = i18n.global;
 
 // Matches updateFeedLimit in internal/web/update_feed.go.
 const MAX_RECENT_UPDATES = 20;
+// The server gives 50 a page. shortcut: stops at 500 updates of one container name, raise it if anyone scrolls that far.
+const MAX_REMOVED_PAGES = 10;
+const REMOVED_FRESH_MS = 60_000;
 const updateKey = (u: ContainerUpdate) => `${u.host}/${u.newId}/${u.at}`;
 
 // What /api/events/stream sends, by event name.
@@ -320,6 +324,26 @@ export const useContainerStore = defineStore("container", () => {
     for (const r of records) next.set(r.id, r);
     cloudRemoved.value = next;
   };
+  // A name's menu and its log both want Cloud's records, so they share one answer for a while.
+  const askedRemoved = new Map<string, Promise<void>>();
+  const askRemoved = (name: string) => {
+    let asked = askedRemoved.get(name);
+    if (!asked) {
+      asked = readRemoved(name);
+      askedRemoved.set(name, asked);
+      const forget = () => askedRemoved.delete(name);
+      asked.then(() => setTimeout(forget, REMOVED_FRESH_MS), forget);
+    }
+    return asked;
+  };
+  async function readRemoved(name: string) {
+    let before: number | undefined;
+    for (let page = 0; page < MAX_REMOVED_PAGES; page++) {
+      const got = await fetchRemoved({ name, before });
+      rememberRemoved(got.containers);
+      if (!(before = got.nextBefore)) return;
+    }
+  }
   const removedById = (id: Ref<string>) =>
     computed(() => removedContainers.value.find((c) => c.id === id.value) ?? cloudRemoved.value.get(id.value));
 
@@ -351,7 +375,10 @@ export const useContainerStore = defineStore("container", () => {
     removedContainers,
     removedById,
     rememberRemoved,
+    askRemoved,
+    cloudRemoved,
     allContainersById,
+    apps,
     appAt,
     appByKey,
     appRoute,

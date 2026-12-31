@@ -117,7 +117,6 @@ label:
   host-unreachable: "utilgængelig"
   agent-unreachable: "Kan ikke nå agenten på {endpoint}"
   agent-outdated: "agent {version}"
-  historical-at: "Historiske logs · {time}"
   containers: Containere
   container: Ingen containere | 1 container | {count} containere
   alert-events: Ingen hændelser | 1 hændelse | {count} hændelser
@@ -287,6 +286,7 @@ button:
   redirect: Omdiriger
   retry: Prøv igen
   refresh: Opdater
+  load-older: Indlæs ældre logs
 placeholder:
   filter: "Filtrer…"
   find-logs: Find i logs eller regex
@@ -1267,6 +1267,7 @@ update-marker:
   updated: "Opdateret"
   rolled-back: "Rullet tilbage"
   undone: "Opdatering fortrudt"
+  replaced: "Container udskiftet"
   roll-back: "Rul tilbage"
   by:
     schedule: "af den automatiske opdateringsplan"
@@ -1392,5 +1393,7 @@ removed-container:
   no-logs-docs: "Vælg hvad der sendes"
   local-only: "{name} blev fjernet {time}."
   cloud-keeps: "Dozzle Cloud gemmer logs fra fjernede containere."
+  loading-from-cloud: "Henter ældre logs fra Dozzle Cloud"
+  above-from-cloud: "Logs herover kommer fra Dozzle Cloud"
   stats-connect: "Forbind Dozzle Cloud for at beholde statistik"
   load-failed: "Kunne ikke hente logs fra Dozzle Cloud."

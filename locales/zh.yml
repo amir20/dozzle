@@ -117,7 +117,6 @@ label:
   host-unreachable: "无法连接"
   agent-unreachable: "无法连接到位于 {endpoint} 的代理"
   agent-outdated: "代理 {version}"
-  historical-at: "历史日志 · {time}"
   containers: 容器
   container: 无容器 | 1 容器 | {count} 容器
   alert-events: 无事件 | 1 个事件 | {count} 个事件
@@ -287,6 +286,7 @@ button:
   redirect: 重定向
   retry: 重试
   refresh: 刷新
+  load-older: 加载更早的日志
 placeholder:
   filter: "筛选…"
   find-logs: 在日志中查找或正则
@@ -1267,6 +1267,7 @@ update-marker:
   updated: "已更新"
   rolled-back: "已回滚"
   undone: "更新已撤销"
+  replaced: "容器已替换"
   roll-back: "回滚"
   by:
     schedule: "由自动更新计划"
@@ -1392,5 +1393,7 @@ removed-container:
   no-logs-docs: "选择要发送的内容"
   local-only: "{name} 已于{time}移除。"
   cloud-keeps: "Dozzle Cloud 会保留已移除容器的日志。"
+  loading-from-cloud: "正在从 Dozzle Cloud 加载更早的日志"
+  above-from-cloud: "以上日志来自 Dozzle Cloud"
   stats-connect: "连接 Dozzle Cloud 以保留统计数据"
   load-failed: "无法从 Dozzle Cloud 加载日志。"

@@ -22,7 +22,8 @@ vi.mock("@/stores/container", async () => {
     useContainerStore: defineStore("log-item-test-containers", () => {
       const containers = shallowRef<Container[]>([]);
       const currentContainer = (id: Ref<string>) => computed(() => containers.value.find((c) => c.id === id.value));
-      return { containers, currentContainer };
+      const removedById = () => computed(() => undefined);
+      return { containers, currentContainer, removedById };
     }),
   };
 });
@@ -49,6 +50,7 @@ function mountItem(containerID: string, namePrefix = "") {
           showHostname: true,
           namePrefix,
           historical: false,
+          caughtUp: true,
         }),
       },
     },

@@ -76,6 +76,7 @@ describe("groupApps", () => {
     expect(ids(groupApps([compose("1"), compose("2", "h1", "exited")], { hostName })[0])).toEqual(["1", "2"]);
     const tasks = [task("a", "exited"), task("b", "running")];
     expect(ids(groupApps(tasks, { hostName })[0])).toEqual(["b"]);
+    expect(groupApps(tasks, { hostName })[0].all.map((c) => c.id)).toEqual(["a", "b"]);
     expect(ids(groupApps(tasks, { hostName, stopped: true })[0])).toEqual(["a", "b"]);
     expect(ids(groupApps([task("a", "exited")], { hostName })[0])).toEqual(["a"]);
   });

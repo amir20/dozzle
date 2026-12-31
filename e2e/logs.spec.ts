@@ -32,3 +32,13 @@ test("keeps the newest log entry in view while streaming", async ({ page }) => {
   await expect.poll(() => entries.count(), { timeout: 20_000 }).toBeGreaterThan(initial);
   await expect(entries.last()).toBeInViewport();
 });
+
+test("a link to a moment opens the app there, and reading on reaches live", async ({ page }) => {
+  const moment = new Date(Date.now() - 5_000).toISOString();
+  await page.goto(`${page.url()}?at=${moment}`);
+  const entries = page.locator("ul[data-logs] > li");
+  await expect(entries.first()).toBeVisible();
+  const initial = await entries.count();
+  await expect.poll(() => entries.count(), { timeout: 20_000 }).toBeGreaterThan(initial);
+  await expect(entries.last()).toBeInViewport();
+});

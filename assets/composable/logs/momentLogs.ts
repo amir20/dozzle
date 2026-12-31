@@ -1,0 +1,120 @@
+import type { ShallowRef } from "vue";
+import type { Container } from "@/models/Container";
+import { type LogEntry, type LogMessage, LoadMoreLogEntry } from "@/models/LogEntry";
+import { loadBetween } from "./loadBetween";
+import { FETCH_PAGE, mergeByTime } from "./logLoader";
+import { notOnScreen } from "./logWindow";
+
+// Asked for past now: the host's clock can be ahead of the browser's.
+const AHEAD_MS = 24 * 60 * 60_000;
+
+// Lines a page holds, split across the containers it is read from.
+const PAGE = 100;
+
+type MomentOptions = {
+  at: Date;
+  messages: ShallowRef<LogEntry<LogMessage>[]>;
+  containers: Ref<Container[]>;
+  params: Ref<URLSearchParams>;
+  loadingMore: Ref<boolean>;
+  loadOlderLogs: (entry: LoadMoreLogEntry) => Promise<boolean | "start">;
+  withAlerts: (logs: LogEntry<LogMessage>[]) => Promise<LogEntry<LogMessage>[]>;
+  /**
+   * The view holds every line up to now. The stream takes over from `since`, and replays
+   * only so many lines, so it has to open before anything else is waited for.
+   */
+  goLive: (since?: Date) => void;
+};
+
+/**
+ * A log opened on a moment in the past: the lines around it, older ones above on
+ * scroll as in the live view, newer ones below a page at a time until they reach now.
+ */
+export function useMomentLogs(options: MomentOptions) {
+  const { at, messages, containers, params, loadingMore, loadOlderLogs, withAlerts, goLive } = options;
+  // Every line up to here is on screen.
+  let readTo = at;
+  // Bumped by each open and on the way out, so a page still loading is dropped.
+  let turn = 0;
+  onScopeDispose(() => turn++);
+
+  // Each container sends its own page, and a full one may have more after it. Lines past
+  // the earliest such end wait for the next page, or they would show above ones not read yet.
+  async function readForward() {
+    const from = readTo;
+    let asked = Math.max(20, Math.ceil(PAGE / containers.value.length));
+    while (true) {
+      const { logs, signal } = await loadBetween(containers.value, params, from, new Date(Date.now() + AHEAD_MS), {
+        maxStart: asked,
+      });
+      if (signal.aborted) return undefined;
+      const pages = Map.groupBy(logs, (line) => line.containerID);
+      const ends = [...pages.values()].filter((p) => p.length >= asked).map((p) => p.at(-1)!.date.getTime());
+      const reachedNow = ends.length === 0;
+      const end = Math.min(...ends);
+      const lines = logs.filter((l) => reachedNow || l.date.getTime() <= end).filter(notOnScreen(messages.value));
+      if (!reachedNow && lines.length === 0 && asked < FETCH_PAGE) {
+        asked = FETCH_PAGE;
+        continue;
+      }
+      // shortcut: past 500 lines of one container in one millisecond, the rest of that
+      // millisecond is skipped. Page by line id if that ever shows up.
+      if (!reachedNow) readTo = new Date(lines.length > 0 ? end : end + 1);
+      return { lines, from, reachedNow };
+    }
+  }
+
+  async function open() {
+    const opened = ++turn;
+    readTo = at;
+    loadingMore.value = true;
+    try {
+      const [older, newer] = await Promise.all([
+        loadBetween(containers.value, params, new Date(at.getTime() - 5 * 60_000), at, {
+          min: Math.max(1, Math.ceil(PAGE / containers.value.length)),
+        }),
+        readForward(),
+      ]);
+      if (opened !== turn || older.signal.aborted || !newer) return;
+      const merged = mergeByTime(older.logs, newer.lines.filter(notOnScreen(older.logs)));
+      const lines = newer.reachedNow ? merged : await withAlerts(merged);
+      if (opened !== turn) return;
+      if (lines.length === 0 && newer.reachedNow) return goLive();
+      // A row's id is its date and its key, so the two loaders are a millisecond apart.
+      const now = Date.now();
+      const bottom = newer.reachedNow ? [] : [new LoadMoreLogEntry(new Date(now + 1), loadNewerLogs, false)];
+      messages.value = [new LoadMoreLogEntry(new Date(now), loadOlderLogs), ...lines, ...bottom];
+      if (newer.reachedNow) goLive(newer.from);
+    } catch (error) {
+      console.error(error);
+      if (opened === turn) goLive();
+    } finally {
+      if (opened === turn) loadingMore.value = false;
+    }
+  }
+
+  // Resolves true when lines came in, so the row, if still on screen, loads again.
+  async function loadNewerLogs(entry: LoadMoreLogEntry): Promise<boolean> {
+    const opened = turn;
+    loadingMore.value = true;
+    try {
+      const newer = await readForward();
+      if (!newer) return false;
+      const lines = newer.reachedNow ? newer.lines : await withAlerts(newer.lines);
+      if (opened !== turn || messages.value.at(-1) !== entry) return false;
+      // By time, not just below: a removed container's lines above can be newer than these.
+      const above = messages.value.slice(0, -1);
+      const top = above[0] instanceof LoadMoreLogEntry ? above.splice(0, 1) : [];
+      messages.value = [...top, ...mergeByTime(above, lines), ...(newer.reachedNow ? [] : [entry])];
+      if (newer.reachedNow) goLive(newer.from);
+      return !newer.reachedNow;
+    } catch (error) {
+      console.error(error);
+      return false;
+    } finally {
+      if (opened === turn) loadingMore.value = false;
+    }
+  }
+
+  return { open };
+}

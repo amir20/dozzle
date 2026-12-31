@@ -127,6 +127,22 @@ describe("useAlertMerger", () => {
     });
   });
 
+  test("asks about a removed container whose lines are on screen", async () => {
+    respondWith([]);
+    const gone = new SimpleLogEntry("l", "gone", 9, new Date(50), "info", "stdout", "l");
+    const messages = shallowRef<LogEntry<LogMessage>[]>([gone, log(1, 100)]);
+    const asked = () =>
+      new URL((global.fetch as any).mock.lastCall[0], "http://localhost").searchParams.get("containerIds");
+    await withMerger(messages, async ({ withAlerts, decorateVisible }) => {
+      await withAlerts([gone]);
+      expect(asked()).toBe("abc,gone");
+      respondWith([]);
+      decorateVisible();
+      await vi.advanceTimersByTimeAsync(500);
+      expect(asked()).toBe("abc,gone");
+    });
+  });
+
   test("decorateVisible keeps load-more rows at both ends", async () => {
     // A time-anchored alert older than every line on screen: without holding the
     // loaders out of the merge it would sort ahead of the head one.

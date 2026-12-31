@@ -138,7 +138,7 @@ const publishedLines = shallowRef<Ref<LogEntry<LogMessage>[]>>();
  * its own. */
 export function buildViewContext(scroll: { currentDate: Date }): ComputedRef<ViewContext> {
   const route = useRoute();
-  const { containers, levels, historical } = useLoggingContext();
+  const { containers, levels, historical, caughtUp } = useLoggingContext();
   const { appliedSearchFilter, isSearching } = useSearchFilter();
 
   return computed(() => {
@@ -154,7 +154,7 @@ export function buildViewContext(scroll: { currentDate: Date }): ComputedRef<Vie
       search: isSearching.value ? appliedSearchFilter.value : undefined,
       levels: narrowedLevels(levels.value),
       visibleAt: scroll.currentDate.toISOString(),
-      historical: historical.value,
+      historical: historical.value || !caughtUp.value,
     };
   });
 }

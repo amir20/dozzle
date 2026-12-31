@@ -12,7 +12,7 @@ export function useHistoricalContainerLog(historicalContainer: Ref<HistoricalCon
   const opened = ref(false);
   const loading = ref(true);
   const error = ref(false);
-  // Historical views are a fixed window around a log id, never a running search.
+  // A historical view is a fixed range, never a running search.
   const searchStatus = ref<SearchStatus>({ active: false, done: false, matches: 0 });
   const container = toRef(() => historicalContainer.value.container);
 
@@ -32,7 +32,6 @@ export function useHistoricalContainerLog(historicalContainer: Ref<HistoricalCon
   const anchor = () => historicalContainer.value.date;
   const { withAlerts, decorateVisible, alertsAvailable } = useAlertMerger(messages, containers, params, anchor);
 
-  const route = useRoute();
   const router = useRouter();
   const until = computed(() => historicalContainer.value.until);
 
@@ -42,7 +41,7 @@ export function useHistoricalContainerLog(historicalContainer: Ref<HistoricalCon
     const { date, until: end } = historicalContainer.value;
     const earlier = (ms: number) => () =>
       router.replace(
-        timeRangeRoute(container.value.id, { kind: "range", from: new Date(date.getTime() - ms), until: end! }),
+        timeRangeRoute(container.value.id, { kind: "range", from: new Date(date.getTime() - ms), until: end }),
       );
     return new RangeEdgeLogEntry(date, "start", [
       { label: "1m", run: earlier(60_000) },
@@ -55,9 +54,9 @@ export function useHistoricalContainerLog(historicalContainer: Ref<HistoricalCon
     const { date, until: end } = historicalContainer.value;
     const later = (ms: number) => () =>
       router.replace(
-        timeRangeRoute(container.value.id, { kind: "range", from: date, until: new Date(end!.getTime() + ms) }),
+        timeRangeRoute(container.value.id, { kind: "range", from: date, until: new Date(end.getTime() + ms) }),
       );
-    return new RangeEdgeLogEntry(end!, "end", [
+    return new RangeEdgeLogEntry(end, "end", [
       { label: "1m", run: later(60_000) },
       { label: "5m", run: later(5 * 60_000) },
       {
@@ -80,7 +79,7 @@ export function useHistoricalContainerLog(historicalContainer: Ref<HistoricalCon
 
   // A later end reopens the bottom of a window that had reached the old one.
   watch(until, (end, previous) => {
-    if (!end || !previous || end <= previous) return;
+    if (end <= previous) return;
     const last = messages.value.at(-1);
     if (last instanceof RangeEdgeLogEntry && last.edge === "end") {
       messages.value = [...messages.value.slice(0, -1), new LoadMoreLogEntry(new Date(), loadNewerLogs, false)];
@@ -90,37 +89,8 @@ export function useHistoricalContainerLog(historicalContainer: Ref<HistoricalCon
   async function loadLogs() {
     loadingMore.value = true;
     try {
-      if (until.value) {
-        const wasLinked = alertsAvailable.value;
-        await loadRange(until.value);
-        loading.value = false;
-        opened.value = true;
-        if (!wasLinked && alertsAvailable.value) decorateVisible();
-        return;
-      }
-      const lastSeenId = route.query.logId ? +route.query.logId : undefined;
-      const [{ logs: before }, { logs: after }] = await Promise.all([
-        loadBetween(
-          [container.value],
-          params,
-          new Date(historicalContainer.value.date.getTime() - 1000 * 60 * 5),
-          new Date(historicalContainer.value.date.getTime() + 1000),
-          {
-            min: 50,
-            lastSeenId,
-          },
-        ),
-        loadBetween([container.value], params, historicalContainer.value.date, new Date(), {
-          maxStart: 50,
-        }),
-      ]);
-      // A row's id is its date, and it is the row's key: the two loaders need a
-      // millisecond apart.
-      const now = Date.now();
-      const loaderOlder = new LoadMoreLogEntry(new Date(now), loadOlderLogs);
-      const loadNewer = new LoadMoreLogEntry(new Date(now + 1), loadNewerLogs, false);
       const wasLinked = alertsAvailable.value;
-      messages.value = [loaderOlder, ...(await withAlerts([...before, ...after])), loadNewer];
+      await loadRange(until.value);
       loading.value = false;
       opened.value = true;
       // Only for the boot race: the cloud config arrives asynchronously, so
@@ -137,66 +107,29 @@ export function useHistoricalContainerLog(historicalContainer: Ref<HistoricalCon
 
   watchArray([params, container], loadLogs, { immediate: true });
 
-  // Both resolve true when lines came in, so the row, if still on screen, loads again.
-  async function loadOlderLogs(entry: LoadMoreLogEntry): Promise<boolean> {
-    loadingMore.value = true;
-    try {
-      // First real line, not messages[1]: alert and event rows sit between the
-      // loader and the logs, and their id is an anchor timestamp rather than a
-      // line hash, so using one as lastSeenId would match nothing.
-      const item = messages.value.find(isStreamLog);
-      if (!item) return false;
-      const { logs, signal } = await loadBetween(
-        [container.value],
-        params,
-        new Date(item.date.getTime() - 1000 * 60 * 5),
-        item.date,
-        {
-          min: 200,
-          lastSeenId: item.id,
-        },
-      );
-
-      if (signal.aborted || !logs.length) return false;
-
-      const older = await withAlerts(logs);
-      // The other end, the alert poll or a new window may have written meanwhile.
-      if (messages.value[0] !== entry) return false;
-      messages.value = [entry, ...older, ...messages.value.slice(1)];
-      return true;
-    } catch (error) {
-      console.error(error);
-      return false;
-    } finally {
-      loadingMore.value = false;
-    }
-  }
-
+  // Resolves true when lines came in, so the row, if still on screen, loads again.
   async function loadNewerLogs(entry: LoadMoreLogEntry): Promise<boolean> {
     loadingMore.value = true;
     try {
-      // Last real line, for the same reason loadOlderLogs skips back past the
-      // synthetic rows.
+      // Last real line: alert and event rows sit among the logs, and their id is an
+      // anchor timestamp rather than a line hash, so it would match nothing.
       const item = messages.value.findLast(isStreamLog);
       const end = until.value;
-      // An empty range has no line to continue from, only its start.
-      if (!item && !end) return false;
       const { logs, signal } = await loadBetween(
         [container.value],
         params,
         item?.date ?? historicalContainer.value.date,
-        end ?? new Date(),
+        end,
         {
-          maxStart: end ? FETCH_PAGE : 100,
+          maxStart: FETCH_PAGE,
           startId: item?.id,
         },
       );
 
       if (signal.aborted) return false;
 
-      // Inside a range, a short page means the end is reached.
-      const reachedEnd = end !== undefined && logs.length < FETCH_PAGE;
-      if (!logs.length && !reachedEnd) return false;
+      // A short page means the end is reached.
+      const reachedEnd = logs.length < FETCH_PAGE;
 
       const newer = await withAlerts(logs);
       if (messages.value.at(-1) !== entry) return false;
