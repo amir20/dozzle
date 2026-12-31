@@ -1145,7 +1145,7 @@ func (m *MultiHostService) FollowRemovals(ctx context.Context, records *containe
 	})
 }
 
-const appsRelistInterval = time.Minute
+const appsRelistInterval = 10 * time.Minute
 
 // FollowApps records the app of every container on every host in index until ctx
 // ends, hosts that join later included.
@@ -1180,8 +1180,8 @@ func (m *MultiHostService) FollowApps(ctx context.Context, index *container.AppI
 				case event.Container != nil && event.Container.Host != "":
 					index.Remember([]container.Container{*event.Container})
 				default:
-					if containers, err := m.ListContainersForHost(event.Host, nil); err == nil {
-						index.Remember(containers)
+					if started, err := m.FindContainer(event.Host, event.ActorID, nil); err == nil {
+						index.Remember([]container.Container{started.Container})
 					}
 				}
 			}

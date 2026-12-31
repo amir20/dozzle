@@ -13,7 +13,7 @@ import {
   RangeEdgeLogEntry,
 } from "@/models/LogEntry";
 import { timeRangeRoute } from "./timeRange";
-import type { App } from "@/models/appKey";
+import { type App, spansHosts } from "@/models/appKey";
 import { Service, Stack } from "@/models/Stack";
 import { Container, GroupedContainers } from "@/models/Container";
 import { parseMessage } from "./loadBetween";
@@ -56,7 +56,8 @@ export function useAppStream(app: Ref<App>): LogStreamSource {
   return useLogStream(
     computed(() => {
       const query = new URLSearchParams({ app: app.value.key });
-      if (stopped || showAllContainers.value) query.set("all", "1");
+      // Only these ask: elsewhere the sidebar toggle would start the log over for nothing.
+      if (spansHosts(app.value.key) && (stopped || showAllContainers.value)) query.set("all", "1");
       return `/api/apps/logs/stream?${query}`;
     }),
     computed(() => (app.value.copies.length === 1 ? app.value.copies[0] : undefined)),

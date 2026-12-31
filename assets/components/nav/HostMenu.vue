@@ -472,12 +472,14 @@ const historyId = computed(() =>
   route.name === "/container/[id].time.[datetime]" ? (route.params as { id: string }).id : undefined,
 );
 
-// An app on one host opens that host. A swarm or Kubernetes one can be on many.
+// Opening an app shows a host it runs on, unless the one shown already does. Once per
+// address: an update replaces the containers and must not pull the sidebar back.
 watch(
-  () => (route.name === "/app/[...path]" ? streamedIds.value[0] : undefined),
-  (id) => {
-    const container = id && containerStore.findContainerById(id);
-    if (container) setHost(container.host);
+  () => (route.name === "/app/[...path]" && streamedIds.value.length ? route.path : undefined),
+  (path) => {
+    if (!path) return;
+    const on = streamedIds.value.map((id) => containerStore.findContainerById(id)?.host);
+    if (on[0] && !on.includes(sessionHost.value ?? "")) setHost(on[0]);
   },
   { immediate: true },
 );
