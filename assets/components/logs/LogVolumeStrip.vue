@@ -35,9 +35,9 @@ const { available } = useCloudSearchHandoff();
 const { past, load } = usePastContainers(toRef(() => app));
 const stored = shallowRef<StoredVolume>();
 const asking = ref(available.value);
-const ids = computed(() => app.all.map((c) => c.id).join());
+const ids = computed(() => app.all.map((c) => c.id));
 watch(
-  [available, ids, now],
+  [available, () => ids.value.join(), now],
   async (_, __, onCleanup) => {
     let stale = false;
     onCleanup(() => (stale = true));
@@ -46,7 +46,7 @@ watch(
       asking.value = !stored.value;
       try {
         await load();
-        if (past.value.length) answer = await fetchStoredVolume([ids.value, ...past.value.map((r) => r.id)]);
+        if (past.value.length) answer = await fetchStoredVolume([...ids.value, ...past.value.map((r) => r.id)]);
       } catch (e) {
         console.warn(e);
         // One missed refresh is no reason to draw another strip.
