@@ -23,6 +23,7 @@ import (
 	"github.com/moby/moby/api/types/events"
 	"github.com/moby/moby/api/types/image"
 	"github.com/moby/moby/api/types/mount"
+	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/api/types/system"
 	"github.com/moby/moby/client"
 
@@ -941,6 +942,20 @@ func newContainer(c docker.Summary, host string) container.Container {
 	}
 }
 
+// portBindings returns the host ports a container is bound to. HostConfig only has what
+// was asked for: no host port for "80", the whole range for "8000-8010:80" and nothing for
+// --publish-all. A container that is not running has no bound ports, so it keeps those.
+func portBindings(c docker.InspectResponse) network.PortMap {
+	if c.NetworkSettings != nil {
+		for _, bindings := range c.NetworkSettings.Ports {
+			if len(bindings) > 0 {
+				return c.NetworkSettings.Ports
+			}
+		}
+	}
+	return c.HostConfig.PortBindings
+}
+
 // cpuLimit returns how many CPUs a container may use, or 0 for no limit. The engine keeps
 // --cpus and --cpu-quota apart and refuses both on one container.
 func cpuLimit(hc *docker.HostConfig) float64 {
@@ -973,7 +988,7 @@ func newContainerFromJSON(c docker.InspectResponse, host string) container.Conta
 
 	// Format port bindings as readable strings
 	var ports []string
-	for port, bindings := range c.HostConfig.PortBindings {
+	for port, bindings := range portBindings(c) {
 		for _, b := range bindings {
 			if b.HostPort != "" {
 				// An unset HostIP is the zero netip.Addr, which prints as "invalid IP".

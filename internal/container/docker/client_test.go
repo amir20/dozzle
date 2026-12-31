@@ -791,6 +791,42 @@ func Test_newContainerFromJSON_portWithoutHostIP(t *testing.T) {
 	assert.Equal(t, []string{":5432->5432/tcp"}, c.Ports)
 }
 
+// The host port Docker picked is only in NetworkSettings: HostConfig has "" for "80", the
+// whole range for "18200-18210:81", and nothing for a port published by --publish-all.
+func Test_newContainerFromJSON_boundPorts(t *testing.T) {
+	inspect := docker.InspectResponse{
+		ID:    "abcdefghijklmnopqrst",
+		Name:  "/ports",
+		State: &docker.State{Status: "running", Running: true},
+		HostConfig: &docker.HostConfig{PublishAllPorts: true, PortBindings: network.PortMap{
+			network.MustParsePort("80/tcp"): {{}},
+			network.MustParsePort("81/tcp"): {{HostIP: netip.MustParseAddr("127.0.0.1"), HostPort: "18200-18210"}},
+		}},
+		Config: &docker.Config{},
+		NetworkSettings: &docker.NetworkSettings{Ports: network.PortMap{
+			network.MustParsePort("80/tcp"): {
+				{HostIP: netip.MustParseAddr("0.0.0.0"), HostPort: "32769"},
+				{HostIP: netip.MustParseAddr("::"), HostPort: "32769"},
+			},
+			network.MustParsePort("81/tcp"): {{HostIP: netip.MustParseAddr("127.0.0.1"), HostPort: "18200"}},
+			network.MustParsePort("82/tcp"): {{HostIP: netip.MustParseAddr("0.0.0.0"), HostPort: "32770"}},
+			network.MustParsePort("83/tcp"): nil,
+		}},
+	}
+	assert.ElementsMatch(t, []string{
+		"0.0.0.0:32769->80/tcp",
+		":::32769->80/tcp",
+		"127.0.0.1:18200->81/tcp",
+		"0.0.0.0:32770->82/tcp",
+	}, newContainerFromJSON(inspect, "localhost").Ports)
+
+	// Docker empties NetworkSettings.Ports when the container stops.
+	inspect.State = &docker.State{Status: "exited"}
+	inspect.NetworkSettings.Ports = network.PortMap{}
+	inspect.HostConfig.PortBindings = network.PortMap{network.MustParsePort("80/tcp"): {{HostPort: "8080"}}}
+	assert.Equal(t, []string{":8080->80/tcp"}, newContainerFromJSON(inspect, "localhost").Ports)
+}
+
 func Test_newContainerFromJSON_cpuLimit(t *testing.T) {
 	tests := []struct {
 		name      string
