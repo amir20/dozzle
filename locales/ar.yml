@@ -77,6 +77,8 @@ toolbar:
   none: "لا شيء"
   section-logs: "السجلات"
   section-filters: "المرشّحات"
+  container-filters: "فلاتر الحاويات"
+  container-filters-hint: "فلاتر تلقائية من تسميات الحاويات. أوقفها لعرض كل الأسطر."
   section-display: "العرض"
   section-export: "التصدير"
   section-container: "الحاوية"

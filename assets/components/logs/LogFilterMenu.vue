@@ -29,8 +29,11 @@
           <carbon:circle-solid class="text-red size-2" v-if="streamConfig.stderr" />
           <carbon:circle-solid class="text-blue size-2" v-if="streamConfig.stdout" />
         </span>
-        <span v-if="levelsFiltered" class="relative flex">
-          <mdi:filter-outline class="size-3.5 opacity-70" />
+        <span v-if="levelsFiltered || autoFilterCount > 0" class="relative flex">
+          <mdi:filter-outline
+            class="size-3.5"
+            :class="autoFiltersApplied || levelsFiltered ? 'opacity-70' : 'opacity-30'"
+          />
           <span class="bg-primary absolute -end-0.5 -top-0.5 size-1.5 rounded-full"></span>
         </span>
       </button>
@@ -69,7 +72,8 @@ const { label, following } = useTimeRangeMenu(
 );
 
 const { streamConfig } = useLoggingContext();
-const { streamSummary, levelSummary, levelsFiltered } = useLogFilterSummary();
+const { streamSummary, levelSummary, levelsFiltered, autoFilterCount, autoFiltersEnabled, autoFiltersApplied } =
+  useLogFilterSummary();
 const { t } = useI18n();
 
 const summary = computed(() =>
@@ -77,6 +81,9 @@ const summary = computed(() =>
     timed.value ? label.value : undefined,
     `${t("toolbar.streams")}: ${streamSummary.value}`,
     `${t("toolbar.levels")}: ${levelSummary.value}`,
+    autoFilterCount.value > 0
+      ? `${t("toolbar.container-filters")}: ${autoFiltersEnabled.value ? autoFilterCount.value : t("toolbar.none")}`
+      : undefined,
   ]
     .filter(Boolean)
     .join(" · "),

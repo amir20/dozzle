@@ -77,6 +77,8 @@ toolbar:
   none: 無
   section-logs: 日誌
   section-filters: 篩選
+  container-filters: "容器篩選器"
+  container-filters-hint: "根據容器標籤自動篩選。關閉後顯示所有列。"
   section-display: 顯示
   section-export: 匯出
   section-container: 容器

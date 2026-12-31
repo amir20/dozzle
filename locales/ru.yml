@@ -77,6 +77,8 @@ toolbar:
   none: Нет
   section-logs: Логи
   section-filters: Фильтры
+  container-filters: "Фильтры контейнеров"
+  container-filters-hint: "Автоматические фильтры из меток контейнеров. Отключите, чтобы показать все строки."
   section-display: Отображение
   section-export: Экспорт
   section-container: Контейнер

@@ -77,6 +77,8 @@ toolbar:
   none: Aucun
   section-logs: Journaux
   section-filters: Filtres
+  container-filters: "Filtres de conteneurs"
+  container-filters-hint: "Filtres automatiques issus des étiquettes des conteneurs. Désactivez-les pour afficher toutes les lignes."
   section-display: Affichage
   section-export: Exporter
   section-container: Conteneur

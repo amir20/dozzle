@@ -77,6 +77,8 @@ toolbar:
   none: "कोई नहीं"
   section-logs: "लॉग"
   section-filters: "फ़िल्टर"
+  container-filters: "कंटेनर फ़िल्टर"
+  container-filters-hint: "कंटेनर लेबल से स्वचालित फ़िल्टर। सभी पंक्तियाँ दिखाने के लिए बंद करें।"
   section-display: "डिस्प्ले"
   section-export: "एक्सपोर्ट"
   section-container: "कंटेनर"

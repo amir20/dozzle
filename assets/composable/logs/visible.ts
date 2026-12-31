@@ -1,4 +1,5 @@
 import { ComplexLogEntry, type LogMessage, type LogEntry } from "@/models/LogEntry";
+import { autoFilterAllows, autoFilterText } from "./containerAutoFilters";
 
 export type VisibleKeysSource = Map<string[], boolean> | ((containerID: string) => Map<string[], boolean>);
 
@@ -13,9 +14,15 @@ export function useVisibleKeysByContainer(): (containerID: string) => Map<string
 
 export function useVisibleFilter(visibleKeys: Ref<VisibleKeysSource>) {
   const { isSearching, inverseFilter } = useSearchFilter();
+  const { filters: autoFilters, enabled: autoFiltersEnabled } = useContainerAutoFilters();
   function filteredPayload(messages: Ref<LogEntry<LogMessage>[]>) {
     return computed(() => {
       return messages.value
+        .filter((d) => {
+          if (!autoFiltersEnabled.value) return true;
+          const filter = autoFilters.value.get(d.containerID);
+          return !filter || autoFilterAllows(filter, autoFilterText(d));
+        })
         .map((d) => {
           if (d instanceof ComplexLogEntry) {
             const keys = toRef(() => {

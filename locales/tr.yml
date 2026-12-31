@@ -77,6 +77,8 @@ toolbar:
   none: Hiçbiri
   section-logs: Günlükler
   section-filters: Filtreler
+  container-filters: "Konteyner filtreleri"
+  container-filters-hint: "Konteyner etiketlerinden otomatik filtreler. Tüm satırları göstermek için kapatın."
   section-display: Görünüm
   section-export: Dışa aktar
   section-container: Konteyner

@@ -77,6 +77,8 @@ toolbar:
   none: Tidak ada
   section-logs: Log
   section-filters: Filter
+  container-filters: "Filter kontainer"
+  container-filters-hint: "Filter otomatis dari label kontainer. Matikan untuk menampilkan semua baris."
   section-display: Tampilan
   section-export: Ekspor
   section-container: Kontainer

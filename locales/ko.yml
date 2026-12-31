@@ -77,6 +77,8 @@ toolbar:
   none: 없음
   section-logs: 로그
   section-filters: 필터
+  container-filters: "컨테이너 필터"
+  container-filters-hint: "컨테이너 라벨의 자동 필터입니다. 모든 줄을 표시하려면 끄세요."
   section-display: 표시
   section-export: 내보내기
   section-container: 컨테이너

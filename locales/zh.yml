@@ -77,6 +77,8 @@ toolbar:
   none: 无
   section-logs: 日志
   section-filters: 筛选
+  container-filters: "容器过滤器"
+  container-filters-hint: "根据容器标签自动过滤。关闭后显示所有行。"
   section-display: 显示
   section-export: 导出
   section-container: 容器

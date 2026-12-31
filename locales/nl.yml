@@ -77,6 +77,8 @@ toolbar:
   none: Geen
   section-logs: Logs
   section-filters: Filters
+  container-filters: "Containerfilters"
+  container-filters-hint: "Automatische filters uit containerlabels. Schakel uit om alle regels te tonen."
   section-display: Weergave
   section-export: Exporteren
   section-container: Container

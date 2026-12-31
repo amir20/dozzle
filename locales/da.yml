@@ -77,6 +77,8 @@ toolbar:
   none: Ingen
   section-logs: Logs
   section-filters: Filtre
+  container-filters: "Containerfiltre"
+  container-filters-hint: "Automatiske filtre fra containerlabels. Slå fra for at vise alle linjer."
   section-display: Visning
   section-export: Eksport
   section-container: Container

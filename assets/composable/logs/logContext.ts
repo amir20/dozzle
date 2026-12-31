@@ -8,6 +8,8 @@ type LogContext = {
   loadingMore: boolean;
   hasComplexLogs: boolean;
   levels: Set<Level>;
+  // Per-container dev.dozzle.filter.* labels; off only for this view session.
+  containerAutoFilters: boolean;
   showContainerName: boolean;
   showHostname: boolean;
   // Prefix every container in the view shares, dropped from the name tag.
@@ -46,6 +48,7 @@ export const provideLoggingContext = (
     loadingMore: false,
     hasComplexLogs: false,
     levels: new Set<Level>(allLevels),
+    containerAutoFilters: true,
     showContainerName,
     showHostname,
     namePrefix: computed(() => sharedNamePrefix(containers.value)),
@@ -87,6 +90,7 @@ export const useLoggingContext = () => {
       loadingMore: false,
       hasComplexLogs: false,
       levels: new Set<Level>(allLevels),
+      containerAutoFilters: true,
       showContainerName: false,
       showHostname: false,
       namePrefix: "",

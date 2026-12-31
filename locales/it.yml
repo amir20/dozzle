@@ -77,6 +77,8 @@ toolbar:
   none: Nessuno
   section-logs: Log
   section-filters: Filtri
+  container-filters: "Filtri dei container"
+  container-filters-hint: "Filtri automatici dalle etichette dei container. Disattivali per mostrare tutte le righe."
   section-display: Visualizzazione
   section-export: Esporta
   section-container: Container

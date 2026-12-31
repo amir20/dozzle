@@ -77,6 +77,8 @@ toolbar:
   none: Brak
   section-logs: Logi
   section-filters: Filtry
+  container-filters: "Filtry kontenerów"
+  container-filters-hint: "Automatyczne filtry z etykiet kontenerów. Wyłącz, aby pokazać wszystkie wiersze."
   section-display: Wyświetlanie
   section-export: Eksport
   section-container: Kontener

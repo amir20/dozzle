@@ -77,6 +77,8 @@ toolbar:
   none: "Không có"
   section-logs: "Log"
   section-filters: "Bộ lọc"
+  container-filters: "Bộ lọc container"
+  container-filters-hint: "Bộ lọc tự động từ nhãn container. Tắt để hiển thị tất cả dòng."
   section-display: "Hiển thị"
   section-export: "Xuất"
   section-container: "Container"

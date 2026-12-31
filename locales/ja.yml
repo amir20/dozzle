@@ -77,6 +77,8 @@ toolbar:
   none: なし
   section-logs: ログ
   section-filters: フィルタ
+  container-filters: "コンテナフィルター"
+  container-filters-hint: "コンテナラベルからの自動フィルター。すべての行を表示するにはオフにします。"
   section-display: 表示
   section-export: エクスポート
   section-container: コンテナ

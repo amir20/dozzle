@@ -77,6 +77,8 @@ toolbar:
   none: "هیچ‌کدام"
   section-logs: "لاگ‌ها"
   section-filters: "فیلترها"
+  container-filters: "فیلترهای کانتینر"
+  container-filters-hint: "فیلترهای خودکار از برچسب‌های کانتینر. برای نمایش همه خطوط خاموش کنید."
   section-display: "نمایش"
   section-export: "خروجی"
   section-container: "کانتینر"

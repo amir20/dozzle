@@ -54,6 +54,24 @@
       </ul>
     </details>
   </li>
+  <li v-if="autoFilterCount > 0">
+    <a
+      class="flex items-center justify-between gap-2"
+      :title="$t('toolbar.container-filters-hint')"
+      @click="containerAutoFilters = !containerAutoFilters"
+    >
+      <span class="flex items-center gap-2">
+        <mdi:filter-cog-outline />
+        {{ $t("toolbar.container-filters") }}
+        <span class="badge badge-sm">{{ autoFilterCount }}</span>
+      </span>
+      <Toggle
+        class="toggle-xs pointer-events-none"
+        :model-value="containerAutoFilters"
+        :title="$t('toolbar.container-filters')"
+      />
+    </a>
+  </li>
 </template>
 
 <script lang="ts" setup>
@@ -62,8 +80,8 @@ import { allLevels } from "@/composable/logs/logContext";
 // The Streams and Levels rows, shared by the filter chip and by the actions menu
 // wherever the chip has no room (a phone, a pinned column). Renders bare `li`s,
 // so it goes inside a `ul.menu.log-menu`.
-const { streamConfig, levels } = useLoggingContext();
-const { streamSummary, levelSummary } = useLogFilterSummary();
+const { streamConfig, levels, containerAutoFilters } = useLoggingContext();
+const { streamSummary, levelSummary, autoFilterCount } = useLogFilterSummary();
 const { t } = useI18n();
 
 const streamOptions = computed(() => [

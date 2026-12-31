@@ -32,6 +32,8 @@ toolbar:
   none: Brez
   section-logs: Dnevniki
   section-filters: Filtri
+  container-filters: "Filtri vsebnikov"
+  container-filters-hint: "Samodejni filtri iz oznak vsebnikov. Izklopite za prikaz vseh vrstic."
   section-display: Prikaz
   section-export: Izvoz
   section-container: Vsebnik

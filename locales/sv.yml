@@ -77,6 +77,8 @@ toolbar:
   none: "Inga"
   section-logs: "Loggar"
   section-filters: "Filter"
+  container-filters: "Containerfilter"
+  container-filters-hint: "Automatiska filter från containeretiketter. Stäng av för att visa alla rader."
   section-display: "Visning"
   section-export: "Export"
   section-container: "Container"

@@ -22,5 +22,8 @@ export function useLogFilterSummary() {
     levelsFiltered.value ? `${levels.value.size}/${allLevels.length}` : t("toolbar.all"),
   );
 
-  return { streamSummary, levelSummary, levelsFiltered };
+  const { count: autoFilterCount, enabled: autoFiltersEnabled } = useContainerAutoFilters();
+  const autoFiltersApplied = computed(() => autoFiltersEnabled.value && autoFilterCount.value > 0);
+
+  return { streamSummary, levelSummary, levelsFiltered, autoFilterCount, autoFiltersEnabled, autoFiltersApplied };
 }
