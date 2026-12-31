@@ -77,6 +77,23 @@ describe("pastLogReader", () => {
     expect(vi.mocked(fetchStoredLines).mock.calls.map(([id]) => id)).toEqual(["b"]);
   });
 
+  test("asks several containers at once when each has only a few lines", async () => {
+    const ids = [..."gfedcba"];
+    stored = Object.fromEntries(ids.map((id, i) => [id, [1_000 - i * 100]]));
+    let open = 0;
+    let most = 0;
+    const answer = vi.mocked(fetchStoredLines).getMockImplementation()!;
+    vi.mocked(fetchStoredLines).mockImplementation(async (...args) => {
+      most = Math.max(most, ++open);
+      await Promise.resolve();
+      open--;
+      return answer(...args);
+    });
+    const page = await pastLogReader(async () => ids.map((id, i) => record(id, id, 1_000 - i * 100)))();
+    expect(page.lines.map((l) => l.containerID).join("")).toBe("abcdefg");
+    expect(most).toBe(4);
+  });
+
   test("a failed page can be asked for again", async () => {
     stored = { a: span(0, 3, 1) };
     const next = pastLogReader(async () => [record("a", "a", 10)]);

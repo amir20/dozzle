@@ -32,6 +32,12 @@ const isLoading = ref(false);
 const past = computed(() => logEntry.past);
 const root = ref<HTMLElement>();
 
+// Older lines are asked for this many screens before the reader gets to them.
+const AHEAD = logEntry.rememberScrollPosition ? 2 : 0;
+// Set where the view scrolls inside the page. The observer looks past its edges only when it is told which box.
+const pane = ref<HTMLElement>();
+onMounted(() => (pane.value = root.value?.closest<HTMLElement>("[data-scrolling]") ?? undefined));
+
 // The observer only reports changes, so a load that leaves the row on screen has
 // to look for itself.
 function inView(scroller: Element) {
@@ -39,7 +45,7 @@ function inView(scroller: Element) {
   const row = root.value.getBoundingClientRect();
   const box =
     scroller === document.documentElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
-  return row.bottom > box.top && row.top < box.bottom;
+  return row.bottom > box.top - AHEAD * (box.bottom - box.top) && row.top < box.bottom;
 }
 
 async function load() {
@@ -48,7 +54,14 @@ async function load() {
   // land above it, or merge in by time below the view, and the stream keeps
   // appending at the bottom; only what lands above it should move the view.
   const anchor = root.value?.closest("li")?.nextElementSibling;
-  const anchorTop = anchor?.getBoundingClientRect().top;
+  let anchorTop = anchor?.getBoundingClientRect().top;
+  let browserKeeps = false;
+  // The reader can have scrolled on while the lines were on their way: what counts is where they are now.
+  logEntry.beforeInsert = () => {
+    anchorTop = anchor?.getBoundingClientRect().top;
+    // Away from the top the browser holds the place itself, and moving the view by hand would cut a swipe short.
+    browserKeeps = scroller.scrollTop > 0 && !!globalThis.CSS?.supports?.("overflow-anchor", "auto");
+  };
   const list = root.value?.closest("ul");
   const rowsBefore = list?.childElementCount;
   isLoading.value = true;
@@ -67,7 +80,8 @@ async function load() {
   // position stands. The last page swaps this row for the start edge but keeps
   // the anchor, so that page still holds the reader's place.
   const current = anchor?.isConnected ? anchor : anchor?.id ? document.getElementById(anchor.id) : null;
-  if (logEntry.rememberScrollPosition && current && anchorTop !== undefined) {
+  const kept = browserKeeps && current === anchor;
+  if (logEntry.rememberScrollPosition && current && anchorTop !== undefined && !kept) {
     scroller.scrollTop += current.getBoundingClientRect().top - anchorTop;
   }
   // With folding on, a page of older repeats only grows the top run's ×N. No row
@@ -79,16 +93,20 @@ async function load() {
 
 // Covers the loads that follow one another too, not just the one in flight.
 let busy = false;
-useIntersectionObserver(root, async (entries) => {
-  if (entries[0].intersectionRatio <= 0) return;
-  if (busy) return;
-  busy = true;
-  try {
-    await load();
-  } finally {
-    busy = false;
-  }
-});
+useIntersectionObserver(
+  root,
+  async (entries) => {
+    if (entries[0].intersectionRatio <= 0) return;
+    if (busy) return;
+    busy = true;
+    try {
+      await load();
+    } finally {
+      busy = false;
+    }
+  },
+  { root: pane, rootMargin: `${AHEAD * 100}% 0px 0px` },
+);
 </script>
 
 <style scoped></style>
