@@ -125,7 +125,7 @@ func ReplacementSpec(old dcontainer.InspectResponse, oldImage *image.InspectResp
 	cfg.Env = slices.Clone(cfg.Env)
 	hc.Binds = slices.Clone(hc.Binds)
 
-	if cfg.Hostname != "" && strings.HasPrefix(old.ID, cfg.Hostname) {
+	if cfg.Hostname == shortID(old.ID) {
 		cfg.Hostname = ""
 	}
 
@@ -394,10 +394,11 @@ func sanitizeNetworkMode(cfg *dcontainer.Config, hc *dcontainer.HostConfig) bool
 		hc.PublishAllPorts = false
 	}
 	if isHostMode {
-		cfg.Hostname = ""
 		hc.Links = nil
 	}
-	if hc.UTSMode.IsHost() {
+	// Podman can also join another container's UTS namespace, and refuses a
+	// hostname for any but a private one.
+	if hc.UTSMode != "" && hc.UTSMode != "private" {
 		cfg.Hostname = ""
 	}
 	return isContainerMode || isHostMode
