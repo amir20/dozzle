@@ -8,11 +8,11 @@ export interface StoredVolume {
 }
 
 // Cloud's own cap on one count.
-const MAX_CONTAINERS = 200;
+export const MAX_COUNTED = 200;
 
 /** Counts the stored lines of these containers, newest first, over everything Cloud has. Undefined when it has none. */
 export async function fetchStoredVolume(ids: string[]): Promise<StoredVolume | undefined> {
-  const res = await fetch(withBase(`/api/cloud/logs/volume?ids=${ids.slice(0, MAX_CONTAINERS).join()}`));
+  const res = await fetch(withBase(`/api/cloud/logs/volume?ids=${ids.slice(0, MAX_COUNTED).join()}`));
   if (!res.ok) throw new Error(`log volume: ${res.status}`);
   const body: { volume: VolumeBucket[]; stepNs: number; containers: { id: string; first: number }[] } =
     await res.json();
