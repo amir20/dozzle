@@ -29,7 +29,8 @@ export function appKey({ id, name, host, labels }: Keyed): string {
   return `${host}/${nameBeforeUpdate(name.replace(/^\//, ""))}`;
 }
 
-const spansHosts = (key: string) => key.startsWith("swarm/") || key.startsWith("k8s/");
+/** Whether an app runs on any node, where a stopped task or pod is the past rather than a copy. */
+export const spansHosts = (key: string) => key.startsWith("swarm/") || key.startsWith("k8s/");
 
 /** The key as a person reads it: the host by name, and a workload without its kind. */
 function shortPath(key: string, hostName: (id: string) => string | undefined): string {

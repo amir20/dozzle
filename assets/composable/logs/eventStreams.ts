@@ -14,7 +14,7 @@ import {
 } from "@/models/LogEntry";
 import { momentOf, timeRangeRoute } from "./timeRange";
 import { useMomentLogs } from "./momentLogs";
-import type { App } from "@/models/appKey";
+import { type App, spansHosts } from "@/models/appKey";
 import type { RemovedContainer } from "@/types/generated/container";
 import { pastLogReader, usePastContainers } from "@/composable/containers/pastContainers";
 import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
@@ -61,7 +61,8 @@ export function useAppStream(app: Ref<App>): LogStreamSource {
   return useLogStream(
     computed(() => {
       const query = new URLSearchParams({ app: app.value.key });
-      if (stopped || showAllContainers.value) query.set("all", "1");
+      // Only these ask: elsewhere the sidebar toggle would start the log over for nothing.
+      if (spansHosts(app.value.key) && (stopped || showAllContainers.value)) query.set("all", "1");
       return `/api/apps/logs/stream?${query}`;
     }),
     computed(() => (app.value.copies.length === 1 ? app.value.copies[0] : undefined)),
@@ -500,6 +501,9 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
       loading.value = false;
       opened.value = true;
       error.value = false;
+      // A new container with nothing to show yet still has the one before it to go back to.
+      if (history && messages.value.length === 0 && !isSearching.value)
+        messages.value = withLoader([], (lines) => lines);
     };
   }
 
