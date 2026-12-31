@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: "Tìm trong tất cả container"
   show: "Hiện {std}"
   show-all: "Hiện tất cả"
+  copies-hidden: "{count} đã ẩn"
+  last-copy: "Không thể ẩn container cuối cùng đang hiển thị"
   stop: "Dừng"
   start: "Khởi động"
   restart: "Khởi động lại"

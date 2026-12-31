@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: 搜尋所有容器
   show: 僅顯示 {std}
   show-all: 顯示全部
+  copies-hidden: "已隱藏 {count} 個"
+  last-copy: "無法隱藏最後一個顯示的容器"
   stop: 停止
   start: 啟動
   restart: 重新啟動

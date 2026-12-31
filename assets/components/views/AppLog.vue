@@ -25,7 +25,23 @@
             </li>
           </ul>
         </div>
-        <MultiContainerStat class="ms-auto" :containers="app.copies" />
+        <!-- Says that the log is not whole, and brings the rest back. -->
+        <button
+          v-if="hiddenCount"
+          type="button"
+          class="btn btn-ghost btn-sm bg-base-content/10 me-auto h-7 min-h-7 shrink-0 gap-1.5 px-2 font-normal pointer-coarse:h-11"
+          :title="$t('toolbar.show-all')"
+          :aria-label="`${$t('toolbar.copies-hidden', { count: hiddenCount })}. ${$t('toolbar.show-all')}`"
+          data-testid="copies-hidden"
+          @click="page.hiddenCopies.value = new Set()"
+        >
+          <mdi:eye-off-outline class="size-4" />
+          <span class="text-xs sm:hidden">{{ hiddenCount }}</span>
+          <span class="text-xs max-sm:hidden">{{ $t("toolbar.copies-hidden", { count: hiddenCount }) }}</span>
+          <mdi:close class="size-3.5 opacity-60" />
+        </button>
+        <!-- On a phone the name needs the room more. -->
+        <MultiContainerStat class="ms-auto" :class="{ 'max-sm:hidden': hiddenCount }" :containers="app.copies" />
         <LogFilterMenu v-if="!isMobile" />
         <MultiContainerActionToolbar :name="app.name" @clear="viewer?.clear()" />
       </div>
@@ -35,7 +51,7 @@
     <template #default>
       <ViewerWithSource
         ref="viewer"
-        :stream-source="useAppStream"
+        :stream-source="stream"
         :entity="app"
         :visible-keys="visibleKeys"
         :decorate="(messages) => markReplaced(messages, app, past)"
@@ -62,7 +78,9 @@ const {
 
 const page = inject(appPageKey)!;
 const { past } = page;
+const stream = (app: Ref<App>) => useAppStream(app, page.hiddenIds);
 const viewer = useTemplateRef<ComponentExposed<typeof ViewerWithSource>>("viewer");
+const hiddenCount = computed(() => app.copies.filter((c) => page.hiddenIds.value.has(c.id)).length);
 const only = computed(() => (app.copies.length === 1 ? app.copies[0] : undefined));
 
 // Several hosts means the name alone does not say where this runs, as in ContainerTitle.

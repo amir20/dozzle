@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: Tüm konteynerlerde ara
   show: Sadece {std} göster
   show-all: Tüm akışları göster
+  copies-hidden: "{count} gizli"
+  last-copy: "Görünen son konteyner gizlenemez"
   stop: Durdur
   start: Başlat
   restart: Yeniden Başlat

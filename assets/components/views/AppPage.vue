@@ -8,7 +8,7 @@ import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
 import { fetchStoredVolume, type StoredVolume } from "@/composable/cloud/storedVolume";
 import { usePastContainers } from "@/composable/containers/pastContainers";
 import { fillsTooLittle, fromFirstLine, stripStart } from "@/composable/logs/volumeWindow";
-import { appPageKey } from "@/composable/logs/appPage";
+import { appPageKey, hiddenContainers } from "@/composable/logs/appPage";
 import { showLogVolume } from "@/stores/settings";
 
 // What outlives the log view: a jump to another moment is a new view, and neither the
@@ -95,5 +95,17 @@ useIntervalFn(() => {
 
 const hidden = computed(() => !volume.value && (unsupported.value || failed.value));
 
-provide(appPageKey, { volume, hidden, now, past, starts: computed(() => stored.value?.starts), filters: undefined });
+const hiddenCopies = ref<ReadonlySet<string>>(new Set());
+const hiddenIds = computed(() => hiddenContainers(app, hiddenCopies.value));
+
+provide(appPageKey, {
+  volume,
+  hidden,
+  now,
+  past,
+  starts: computed(() => stored.value?.starts),
+  filters: undefined,
+  hiddenCopies,
+  hiddenIds,
+});
 </script>

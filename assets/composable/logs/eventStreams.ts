@@ -55,7 +55,7 @@ export function useContainerStream(container: Ref<Container>): LogStreamSource {
  * Every copy of an app. The server adds the ones that start while it is open, so an
  * update neither changes the url nor starts the view over.
  */
-export function useAppStream(app: Ref<App>): LogStreamSource {
+export function useAppStream(app: Ref<App>, hidden: Ref<ReadonlySet<string>>): LogStreamSource {
   // Read once: an app opened with nothing running shows what stopped, and keeps to it.
   const stopped = !app.value.copies.some((c) => c.state === "running");
   const { past, load } = usePastContainers(app);
@@ -68,7 +68,8 @@ export function useAppStream(app: Ref<App>): LogStreamSource {
     }),
     computed(() => (app.value.copies.length === 1 ? app.value.copies[0] : undefined)),
     {
-      containers: computed(() => app.value.all),
+      containers: computed(() => app.value.all.filter((c) => !hidden.value.has(c.id))),
+      hidden,
       past: async () => {
         await load();
         return past.value;
@@ -138,8 +139,13 @@ type LogStream = {
 };
 
 // `history` is what older lines are read from, when that is more than what streams:
-// containers still here, and removed ones whose lines Dozzle Cloud kept.
-type History = { containers: Ref<Container[]>; past: () => Promise<RemovedContainer[]> };
+// containers still here, and removed ones whose lines Dozzle Cloud kept. `hidden` are the
+// ones still here that are left out.
+type History = {
+  containers: Ref<Container[]>;
+  hidden: Ref<ReadonlySet<string>>;
+  past: () => Promise<RemovedContainer[]>;
+};
 
 function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, history?: History) {
   const messages: ShallowRef<LogEntry<LogMessage>[]> = shallowRef([]);
@@ -517,6 +523,8 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     es.onmessage = (e) => {
       if (e.data) {
         const entry = parseMessage(e.data);
+        // Before it takes room in the window.
+        if (history?.hidden.value.has(entry.containerID)) return;
         if (resuming && !resuming(entry)) return;
         buffer.push(entry);
         flushBuffer();
@@ -540,7 +548,23 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     };
   }
 
-  watch(urlWithParams, () => (caughtUp.value ? connect() : openMoment()), { immediate: true });
+  if (history) {
+    const { hidden, containers } = history;
+    // At once, whichever way a line got in: the window is full of lines the reader can see.
+    watch(
+      [messages, hidden],
+      ([lines, ids]) => {
+        if (ids.size > 0 && lines.some((l) => ids.has(l.containerID)))
+          messages.value = lines.filter((l) => !ids.has(l.containerID));
+      },
+      { flush: "sync" },
+    );
+    // The lines of a copy shown again are not in the window, so it opens anew, as for a filter.
+    watch(hidden, (_, before) => containers.value.some((c) => before.has(c.id)) && open());
+  }
+
+  const open = () => (caughtUp.value ? connect() : openMoment());
+  watch(urlWithParams, open, { immediate: true });
 
   // The lines around the moment are in: show them without waiting for a stream, which with
   // lines up to now is only just opening.

@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: Cari di semua kontainer
   show: Tampilkan {std}
   show-all: Tampilkan semua
+  copies-hidden: "{count} disembunyikan"
+  last-copy: "Kontainer terakhir yang ditampilkan tidak dapat disembunyikan"
   stop: Hentikan
   start: Mulai
   restart: Mulai ulang

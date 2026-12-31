@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: Cerca in tutti i container
   show: Mostra solo {std}
   show-all: Mostra tutto
+  copies-hidden: "Nascosti: {count}"
+  last-copy: "L'ultimo container visibile non può essere nascosto"
   stop: Stop
   start: Start
   restart: Restart
