@@ -75,9 +75,12 @@ func cutShape(s, shape string) (rest string, ok bool) {
 //
 //	E0806 14:55:55.980915       1 fsHandler.go:121] failed to collect ...
 //	E20250211 04:32:53.433494   449 raft_server.cpp:181] Unable to resolve host ...
+//	E0000 00:00:1798671303.151907   16887 ssl_transport_security.cc:755] Could not load ...
 //
 // Used by the whole Kubernetes toolchain (kubelet, kube-*, cAdvisor, etcd
-// tooling). glog in C++ also writes the year, as Typesense does. The full
+// tooling). glog in C++ also writes the year, as Typesense does. Abseil, in gRPC
+// and TensorFlow, writes a zero date and Unix seconds until the program sets up
+// its logging, which Python programs rarely do. The full
 // "L[yyyy]mmdd hh:mm:ss.uuuuuu" shape is required so ordinary prose starting
 // with a capital letter cannot match.
 func hasKlogPrefix(s string) bool {
@@ -89,7 +92,9 @@ func hasKlogPrefix(s string) bool {
 		return false
 	}
 	rest, _ = cutShape(rest, "0000")
-	_, ok = cutShape(rest, " 00:00:00.000000")
+	if _, ok = cutShape(rest, " 00:00:00.000000"); !ok {
+		_, ok = cutShape(rest, " 00:00:0000000000.000000")
+	}
 	return ok
 }
 
