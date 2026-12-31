@@ -220,6 +220,7 @@ export class ComplexLogEntry extends LogEntry<JSONObject> {
     // also keeps a badge that arrives after this clone was made.
     matchedEvents.set(clone, matchedEventRef(event));
     patternMemories.set(clone, patternMemoryRef(event));
+    if (event.fromCloud) clone.fromCloud = true;
     return clone;
   }
 }
