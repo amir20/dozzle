@@ -6730,6 +6730,135 @@ func (x *SearchVolumeBucket) GetCount() int64 {
 	return 0
 }
 
+type GetLogVolumeRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The containers to count, summed. At most 50; more is InvalidArgument.
+	ContainerIds []string `protobuf:"bytes,1,rep,name=container_ids,json=containerIds,proto3" json:"container_ids,omitempty"`
+	// The time to count, unix nanoseconds: from_ns up to, not including, to_ns.
+	FromNs int64 `protobuf:"varint,2,opt,name=from_ns,json=fromNs,proto3" json:"from_ns,omitempty"`
+	ToNs   int64 `protobuf:"varint,3,opt,name=to_ns,json=toNs,proto3" json:"to_ns,omitempty"`
+	// Bucket width, in whole seconds. The first bucket starts at from_ns, so the counts line up with
+	// the ones Dozzle made itself. At most 120 buckets; more is InvalidArgument.
+	StepNs        int64 `protobuf:"varint,4,opt,name=step_ns,json=stepNs,proto3" json:"step_ns,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLogVolumeRequest) Reset() {
+	*x = GetLogVolumeRequest{}
+	mi := &file_cloud_proto_msgTypes[74]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLogVolumeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLogVolumeRequest) ProtoMessage() {}
+
+func (x *GetLogVolumeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cloud_proto_msgTypes[74]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLogVolumeRequest.ProtoReflect.Descriptor instead.
+func (*GetLogVolumeRequest) Descriptor() ([]byte, []int) {
+	return file_cloud_proto_rawDescGZIP(), []int{74}
+}
+
+func (x *GetLogVolumeRequest) GetContainerIds() []string {
+	if x != nil {
+		return x.ContainerIds
+	}
+	return nil
+}
+
+func (x *GetLogVolumeRequest) GetFromNs() int64 {
+	if x != nil {
+		return x.FromNs
+	}
+	return 0
+}
+
+func (x *GetLogVolumeRequest) GetToNs() int64 {
+	if x != nil {
+		return x.ToNs
+	}
+	return 0
+}
+
+func (x *GetLogVolumeRequest) GetStepNs() int64 {
+	if x != nil {
+		return x.StepNs
+	}
+	return 0
+}
+
+type GetLogVolumeResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Counts per (bucket, level), oldest first, empty pairs omitted. timestamp_ns
+	// is the start of the bucket.
+	Volume []*SearchVolumeBucket `protobuf:"bytes,1,rep,name=volume,proto3" json:"volume,omitempty"`
+	// The oldest moment Cloud can count: the search window or the plan's
+	// retention, whichever is shorter. Before it a missing bucket is unknown, not
+	// empty.
+	WindowStartNs int64 `protobuf:"varint,2,opt,name=window_start_ns,json=windowStartNs,proto3" json:"window_start_ns,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLogVolumeResponse) Reset() {
+	*x = GetLogVolumeResponse{}
+	mi := &file_cloud_proto_msgTypes[75]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLogVolumeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLogVolumeResponse) ProtoMessage() {}
+
+func (x *GetLogVolumeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_cloud_proto_msgTypes[75]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLogVolumeResponse.ProtoReflect.Descriptor instead.
+func (*GetLogVolumeResponse) Descriptor() ([]byte, []int) {
+	return file_cloud_proto_rawDescGZIP(), []int{75}
+}
+
+func (x *GetLogVolumeResponse) GetVolume() []*SearchVolumeBucket {
+	if x != nil {
+		return x.Volume
+	}
+	return nil
+}
+
+func (x *GetLogVolumeResponse) GetWindowStartNs() int64 {
+	if x != nil {
+		return x.WindowStartNs
+	}
+	return 0
+}
+
 type SearchLogHit struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TimestampNs   int64                  `protobuf:"varint,1,opt,name=timestamp_ns,json=timestampNs,proto3" json:"timestamp_ns,omitempty"`
@@ -6750,7 +6879,7 @@ type SearchLogHit struct {
 
 func (x *SearchLogHit) Reset() {
 	*x = SearchLogHit{}
-	mi := &file_cloud_proto_msgTypes[74]
+	mi := &file_cloud_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6762,7 +6891,7 @@ func (x *SearchLogHit) String() string {
 func (*SearchLogHit) ProtoMessage() {}
 
 func (x *SearchLogHit) ProtoReflect() protoreflect.Message {
-	mi := &file_cloud_proto_msgTypes[74]
+	mi := &file_cloud_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6775,7 +6904,7 @@ func (x *SearchLogHit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchLogHit.ProtoReflect.Descriptor instead.
 func (*SearchLogHit) Descriptor() ([]byte, []int) {
-	return file_cloud_proto_rawDescGZIP(), []int{74}
+	return file_cloud_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *SearchLogHit) GetTimestampNs() int64 {
@@ -6871,7 +7000,7 @@ type GetAlertsRequest struct {
 
 func (x *GetAlertsRequest) Reset() {
 	*x = GetAlertsRequest{}
-	mi := &file_cloud_proto_msgTypes[75]
+	mi := &file_cloud_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6883,7 +7012,7 @@ func (x *GetAlertsRequest) String() string {
 func (*GetAlertsRequest) ProtoMessage() {}
 
 func (x *GetAlertsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cloud_proto_msgTypes[75]
+	mi := &file_cloud_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6896,7 +7025,7 @@ func (x *GetAlertsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAlertsRequest.ProtoReflect.Descriptor instead.
 func (*GetAlertsRequest) Descriptor() ([]byte, []int) {
-	return file_cloud_proto_rawDescGZIP(), []int{75}
+	return file_cloud_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *GetAlertsRequest) GetContainerIds() []string {
@@ -7015,7 +7144,7 @@ type AlertHit struct {
 
 func (x *AlertHit) Reset() {
 	*x = AlertHit{}
-	mi := &file_cloud_proto_msgTypes[76]
+	mi := &file_cloud_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7027,7 +7156,7 @@ func (x *AlertHit) String() string {
 func (*AlertHit) ProtoMessage() {}
 
 func (x *AlertHit) ProtoReflect() protoreflect.Message {
-	mi := &file_cloud_proto_msgTypes[76]
+	mi := &file_cloud_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7040,7 +7169,7 @@ func (x *AlertHit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AlertHit.ProtoReflect.Descriptor instead.
 func (*AlertHit) Descriptor() ([]byte, []int) {
-	return file_cloud_proto_rawDescGZIP(), []int{76}
+	return file_cloud_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *AlertHit) GetAlertId() string {
@@ -7207,7 +7336,7 @@ type EventHit struct {
 
 func (x *EventHit) Reset() {
 	*x = EventHit{}
-	mi := &file_cloud_proto_msgTypes[77]
+	mi := &file_cloud_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7219,7 +7348,7 @@ func (x *EventHit) String() string {
 func (*EventHit) ProtoMessage() {}
 
 func (x *EventHit) ProtoReflect() protoreflect.Message {
-	mi := &file_cloud_proto_msgTypes[77]
+	mi := &file_cloud_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7232,7 +7361,7 @@ func (x *EventHit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventHit.ProtoReflect.Descriptor instead.
 func (*EventHit) Descriptor() ([]byte, []int) {
-	return file_cloud_proto_rawDescGZIP(), []int{77}
+	return file_cloud_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *EventHit) GetTsNs() int64 {
@@ -7342,7 +7471,7 @@ type DeployHit struct {
 
 func (x *DeployHit) Reset() {
 	*x = DeployHit{}
-	mi := &file_cloud_proto_msgTypes[78]
+	mi := &file_cloud_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7354,7 +7483,7 @@ func (x *DeployHit) String() string {
 func (*DeployHit) ProtoMessage() {}
 
 func (x *DeployHit) ProtoReflect() protoreflect.Message {
-	mi := &file_cloud_proto_msgTypes[78]
+	mi := &file_cloud_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7367,7 +7496,7 @@ func (x *DeployHit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeployHit.ProtoReflect.Descriptor instead.
 func (*DeployHit) Descriptor() ([]byte, []int) {
-	return file_cloud_proto_rawDescGZIP(), []int{78}
+	return file_cloud_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *DeployHit) GetDeployId() string {
@@ -7452,7 +7581,7 @@ type PatternLineRef struct {
 
 func (x *PatternLineRef) Reset() {
 	*x = PatternLineRef{}
-	mi := &file_cloud_proto_msgTypes[79]
+	mi := &file_cloud_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7464,7 +7593,7 @@ func (x *PatternLineRef) String() string {
 func (*PatternLineRef) ProtoMessage() {}
 
 func (x *PatternLineRef) ProtoReflect() protoreflect.Message {
-	mi := &file_cloud_proto_msgTypes[79]
+	mi := &file_cloud_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7477,7 +7606,7 @@ func (x *PatternLineRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PatternLineRef.ProtoReflect.Descriptor instead.
 func (*PatternLineRef) Descriptor() ([]byte, []int) {
-	return file_cloud_proto_rawDescGZIP(), []int{79}
+	return file_cloud_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *PatternLineRef) GetContainerId() string {
@@ -7507,7 +7636,7 @@ type GetPatternContextRequest struct {
 
 func (x *GetPatternContextRequest) Reset() {
 	*x = GetPatternContextRequest{}
-	mi := &file_cloud_proto_msgTypes[80]
+	mi := &file_cloud_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7519,7 +7648,7 @@ func (x *GetPatternContextRequest) String() string {
 func (*GetPatternContextRequest) ProtoMessage() {}
 
 func (x *GetPatternContextRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cloud_proto_msgTypes[80]
+	mi := &file_cloud_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7532,7 +7661,7 @@ func (x *GetPatternContextRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPatternContextRequest.ProtoReflect.Descriptor instead.
 func (*GetPatternContextRequest) Descriptor() ([]byte, []int) {
-	return file_cloud_proto_rawDescGZIP(), []int{80}
+	return file_cloud_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *GetPatternContextRequest) GetLines() []*PatternLineRef {
@@ -7579,7 +7708,7 @@ type PatternContext struct {
 
 func (x *PatternContext) Reset() {
 	*x = PatternContext{}
-	mi := &file_cloud_proto_msgTypes[81]
+	mi := &file_cloud_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7591,7 +7720,7 @@ func (x *PatternContext) String() string {
 func (*PatternContext) ProtoMessage() {}
 
 func (x *PatternContext) ProtoReflect() protoreflect.Message {
-	mi := &file_cloud_proto_msgTypes[81]
+	mi := &file_cloud_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7604,7 +7733,7 @@ func (x *PatternContext) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PatternContext.ProtoReflect.Descriptor instead.
 func (*PatternContext) Descriptor() ([]byte, []int) {
-	return file_cloud_proto_rawDescGZIP(), []int{81}
+	return file_cloud_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *PatternContext) GetContainerId() string {
@@ -7679,7 +7808,7 @@ type GetPatternContextResponse struct {
 
 func (x *GetPatternContextResponse) Reset() {
 	*x = GetPatternContextResponse{}
-	mi := &file_cloud_proto_msgTypes[82]
+	mi := &file_cloud_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7691,7 +7820,7 @@ func (x *GetPatternContextResponse) String() string {
 func (*GetPatternContextResponse) ProtoMessage() {}
 
 func (x *GetPatternContextResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_cloud_proto_msgTypes[82]
+	mi := &file_cloud_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7704,7 +7833,7 @@ func (x *GetPatternContextResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPatternContextResponse.ProtoReflect.Descriptor instead.
 func (*GetPatternContextResponse) Descriptor() ([]byte, []int) {
-	return file_cloud_proto_rawDescGZIP(), []int{82}
+	return file_cloud_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *GetPatternContextResponse) GetPatterns() []*PatternContext {
@@ -7732,7 +7861,7 @@ type GetAlertsResponse struct {
 
 func (x *GetAlertsResponse) Reset() {
 	*x = GetAlertsResponse{}
-	mi := &file_cloud_proto_msgTypes[83]
+	mi := &file_cloud_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7744,7 +7873,7 @@ func (x *GetAlertsResponse) String() string {
 func (*GetAlertsResponse) ProtoMessage() {}
 
 func (x *GetAlertsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_cloud_proto_msgTypes[83]
+	mi := &file_cloud_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7757,7 +7886,7 @@ func (x *GetAlertsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAlertsResponse.ProtoReflect.Descriptor instead.
 func (*GetAlertsResponse) Descriptor() ([]byte, []int) {
-	return file_cloud_proto_rawDescGZIP(), []int{83}
+	return file_cloud_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *GetAlertsResponse) GetHits() []*AlertHit {
@@ -7808,7 +7937,7 @@ type AlertBucket struct {
 
 func (x *AlertBucket) Reset() {
 	*x = AlertBucket{}
-	mi := &file_cloud_proto_msgTypes[84]
+	mi := &file_cloud_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7820,7 +7949,7 @@ func (x *AlertBucket) String() string {
 func (*AlertBucket) ProtoMessage() {}
 
 func (x *AlertBucket) ProtoReflect() protoreflect.Message {
-	mi := &file_cloud_proto_msgTypes[84]
+	mi := &file_cloud_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7833,7 +7962,7 @@ func (x *AlertBucket) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AlertBucket.ProtoReflect.Descriptor instead.
 func (*AlertBucket) Descriptor() ([]byte, []int) {
-	return file_cloud_proto_rawDescGZIP(), []int{84}
+	return file_cloud_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *AlertBucket) GetStartTsNs() int64 {
@@ -8444,7 +8573,15 @@ const file_cloud_proto_rawDesc = "" +
 	"\x12SearchVolumeBucket\x12!\n" +
 	"\ftimestamp_ns\x18\x01 \x01(\x03R\vtimestampNs\x12\x14\n" +
 	"\x05level\x18\x02 \x01(\tR\x05level\x12\x14\n" +
-	"\x05count\x18\x03 \x01(\x03R\x05count\"\xf3\x01\n" +
+	"\x05count\x18\x03 \x01(\x03R\x05count\"\x81\x01\n" +
+	"\x13GetLogVolumeRequest\x12#\n" +
+	"\rcontainer_ids\x18\x01 \x03(\tR\fcontainerIds\x12\x17\n" +
+	"\afrom_ns\x18\x02 \x01(\x03R\x06fromNs\x12\x13\n" +
+	"\x05to_ns\x18\x03 \x01(\x03R\x04toNs\x12\x17\n" +
+	"\astep_ns\x18\x04 \x01(\x03R\x06stepNs\"q\n" +
+	"\x14GetLogVolumeResponse\x121\n" +
+	"\x06volume\x18\x01 \x03(\v2\x19.cloud.SearchVolumeBucketR\x06volume\x12&\n" +
+	"\x0fwindow_start_ns\x18\x02 \x01(\x03R\rwindowStartNs\"\xf3\x01\n" +
 	"\fSearchLogHit\x12!\n" +
 	"\ftimestamp_ns\x18\x01 \x01(\x03R\vtimestampNs\x12\x17\n" +
 	"\ahost_id\x18\x02 \x01(\tR\x06hostId\x12!\n" +
@@ -8557,7 +8694,7 @@ const file_cloud_proto_rawDesc = "" +
 	"\x14PATTERN_STATUS_KNOWN\x10\x00\x12\x16\n" +
 	"\x12PATTERN_STATUS_NEW\x10\x01\x12\x19\n" +
 	"\x15PATTERN_STATUS_LOUDER\x10\x02\x12\x1b\n" +
-	"\x17PATTERN_STATUS_LEARNING\x10\x032\xee\a\n" +
+	"\x17PATTERN_STATUS_LEARNING\x10\x032\xb7\b\n" +
 	"\x10CloudToolService\x129\n" +
 	"\n" +
 	"ToolStream\x12\x13.cloud.ToolResponse\x1a\x12.cloud.ToolRequest(\x010\x01\x12A\n" +
@@ -8571,7 +8708,8 @@ const file_cloud_proto_rawDesc = "" +
 	"\x11GetPatternContext\x12\x1f.cloud.GetPatternContextRequest\x1a .cloud.GetPatternContextResponse\x12\\\n" +
 	"\x13GetContainerMetrics\x12!.cloud.GetContainerMetricsRequest\x1a\".cloud.GetContainerMetricsResponse\x12M\n" +
 	"\x0eGetHostMetrics\x12\x1c.cloud.GetHostMetricsRequest\x1a\x1d.cloud.GetHostMetricsResponse\x12G\n" +
-	"\fGetLogResume\x12\x1a.cloud.GetLogResumeRequest\x1a\x1b.cloud.GetLogResumeResponse\x12_\n" +
+	"\fGetLogResume\x12\x1a.cloud.GetLogResumeRequest\x1a\x1b.cloud.GetLogResumeResponse\x12G\n" +
+	"\fGetLogVolume\x12\x1a.cloud.GetLogVolumeRequest\x1a\x1b.cloud.GetLogVolumeResponse\x12_\n" +
 	"\x14ListRecentContainers\x12\".cloud.ListRecentContainersRequest\x1a#.cloud.ListRecentContainersResponse\x12:\n" +
 	"\x04Chat\x12\x16.cloud.ChatClientEvent\x1a\x16.cloud.ChatServerEvent(\x010\x01B&Z$github.com/amir20/dozzle/proto/cloudb\x06proto3"
 
@@ -8588,7 +8726,7 @@ func file_cloud_proto_rawDescGZIP() []byte {
 }
 
 var file_cloud_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_cloud_proto_msgTypes = make([]protoimpl.MessageInfo, 88)
+var file_cloud_proto_msgTypes = make([]protoimpl.MessageInfo, 90)
 var file_cloud_proto_goTypes = []any{
 	(ChatStepState)(0),                   // 0: cloud.ChatStepState
 	(ToolScope)(0),                       // 1: cloud.ToolScope
@@ -8667,20 +8805,22 @@ var file_cloud_proto_goTypes = []any{
 	(*SearchLogsRequest)(nil),            // 74: cloud.SearchLogsRequest
 	(*SearchLogsResponse)(nil),           // 75: cloud.SearchLogsResponse
 	(*SearchVolumeBucket)(nil),           // 76: cloud.SearchVolumeBucket
-	(*SearchLogHit)(nil),                 // 77: cloud.SearchLogHit
-	(*GetAlertsRequest)(nil),             // 78: cloud.GetAlertsRequest
-	(*AlertHit)(nil),                     // 79: cloud.AlertHit
-	(*EventHit)(nil),                     // 80: cloud.EventHit
-	(*DeployHit)(nil),                    // 81: cloud.DeployHit
-	(*PatternLineRef)(nil),               // 82: cloud.PatternLineRef
-	(*GetPatternContextRequest)(nil),     // 83: cloud.GetPatternContextRequest
-	(*PatternContext)(nil),               // 84: cloud.PatternContext
-	(*GetPatternContextResponse)(nil),    // 85: cloud.GetPatternContextResponse
-	(*GetAlertsResponse)(nil),            // 86: cloud.GetAlertsResponse
-	(*AlertBucket)(nil),                  // 87: cloud.AlertBucket
-	nil,                                  // 88: cloud.ContainerConfig.LabelHashesEntry
-	nil,                                  // 89: cloud.InspectContainerResult.LabelsEntry
-	nil,                                  // 90: cloud.RetroScanContainer.LevelCountsEntry
+	(*GetLogVolumeRequest)(nil),          // 77: cloud.GetLogVolumeRequest
+	(*GetLogVolumeResponse)(nil),         // 78: cloud.GetLogVolumeResponse
+	(*SearchLogHit)(nil),                 // 79: cloud.SearchLogHit
+	(*GetAlertsRequest)(nil),             // 80: cloud.GetAlertsRequest
+	(*AlertHit)(nil),                     // 81: cloud.AlertHit
+	(*EventHit)(nil),                     // 82: cloud.EventHit
+	(*DeployHit)(nil),                    // 83: cloud.DeployHit
+	(*PatternLineRef)(nil),               // 84: cloud.PatternLineRef
+	(*GetPatternContextRequest)(nil),     // 85: cloud.GetPatternContextRequest
+	(*PatternContext)(nil),               // 86: cloud.PatternContext
+	(*GetPatternContextResponse)(nil),    // 87: cloud.GetPatternContextResponse
+	(*GetAlertsResponse)(nil),            // 88: cloud.GetAlertsResponse
+	(*AlertBucket)(nil),                  // 89: cloud.AlertBucket
+	nil,                                  // 90: cloud.ContainerConfig.LabelHashesEntry
+	nil,                                  // 91: cloud.InspectContainerResult.LabelsEntry
+	nil,                                  // 92: cloud.RetroScanContainer.LevelCountsEntry
 }
 var file_cloud_proto_depIdxs = []int32{
 	5,  // 0: cloud.ViewContext.containers:type_name -> cloud.ViewContainer
@@ -8705,7 +8845,7 @@ var file_cloud_proto_depIdxs = []int32{
 	15, // 19: cloud.ChatVisualFacts.exit_codes:type_name -> cloud.ChatVisualExitCode
 	21, // 20: cloud.GetRecentDeploysResponse.deploys:type_name -> cloud.RecentDeploy
 	38, // 21: cloud.RecentDeploy.update:type_name -> cloud.ContainerUpdate
-	81, // 22: cloud.RecentDeploy.verdict:type_name -> cloud.DeployHit
+	83, // 22: cloud.RecentDeploy.verdict:type_name -> cloud.DeployHit
 	24, // 23: cloud.GetFindingsResponse.findings:type_name -> cloud.Finding
 	24, // 24: cloud.IgnoreFindingResponse.finding:type_name -> cloud.Finding
 	28, // 25: cloud.GetContainerMetricsResponse.points:type_name -> cloud.ContainerMetricPoint
@@ -8725,7 +8865,7 @@ var file_cloud_proto_depIdxs = []int32{
 	38, // 39: cloud.ToolResponse.container_update:type_name -> cloud.ContainerUpdate
 	37, // 40: cloud.ToolResponse.container_config:type_name -> cloud.ContainerConfig
 	44, // 41: cloud.ToolResponse.container_removed:type_name -> cloud.ContainerRemoved
-	88, // 42: cloud.ContainerConfig.label_hashes:type_name -> cloud.ContainerConfig.LabelHashesEntry
+	90, // 42: cloud.ContainerConfig.label_hashes:type_name -> cloud.ContainerConfig.LabelHashesEntry
 	45, // 43: cloud.GetLogResumeResponse.points:type_name -> cloud.LogResumePoint
 	43, // 44: cloud.ListRecentContainersResponse.containers:type_name -> cloud.RecentContainer
 	47, // 45: cloud.LogBatch.entries:type_name -> cloud.LogBatchEntry
@@ -8747,53 +8887,56 @@ var file_cloud_proto_depIdxs = []int32{
 	58, // 61: cloud.ListContainersResult.containers:type_name -> cloud.ContainerInfo
 	62, // 62: cloud.ContainerStatsResult.stats:type_name -> cloud.ContainerStatEntry
 	64, // 63: cloud.FetchLogsResult.entries:type_name -> cloud.LogEntry
-	89, // 64: cloud.InspectContainerResult.labels:type_name -> cloud.InspectContainerResult.LabelsEntry
+	91, // 64: cloud.InspectContainerResult.labels:type_name -> cloud.InspectContainerResult.LabelsEntry
 	69, // 65: cloud.InspectContainerResult.mount_details:type_name -> cloud.ContainerMount
 	67, // 66: cloud.InspectContainerResult.health_log:type_name -> cloud.HealthProbe
 	66, // 67: cloud.InspectContainersResult.containers:type_name -> cloud.InspectContainerResult
 	71, // 68: cloud.RetroScanResult.containers:type_name -> cloud.RetroScanContainer
-	90, // 69: cloud.RetroScanContainer.level_counts:type_name -> cloud.RetroScanContainer.LevelCountsEntry
+	92, // 69: cloud.RetroScanContainer.level_counts:type_name -> cloud.RetroScanContainer.LevelCountsEntry
 	64, // 70: cloud.RetroScanContainer.lines:type_name -> cloud.LogEntry
-	77, // 71: cloud.SearchLogsResponse.hits:type_name -> cloud.SearchLogHit
+	79, // 71: cloud.SearchLogsResponse.hits:type_name -> cloud.SearchLogHit
 	76, // 72: cloud.SearchLogsResponse.volume:type_name -> cloud.SearchVolumeBucket
-	81, // 73: cloud.EventHit.deploy:type_name -> cloud.DeployHit
-	82, // 74: cloud.GetPatternContextRequest.lines:type_name -> cloud.PatternLineRef
-	2,  // 75: cloud.PatternContext.status:type_name -> cloud.PatternStatus
-	84, // 76: cloud.GetPatternContextResponse.patterns:type_name -> cloud.PatternContext
-	79, // 77: cloud.GetAlertsResponse.hits:type_name -> cloud.AlertHit
-	80, // 78: cloud.GetAlertsResponse.events:type_name -> cloud.EventHit
-	87, // 79: cloud.GetAlertsResponse.buckets:type_name -> cloud.AlertBucket
-	36, // 80: cloud.CloudToolService.ToolStream:input_type -> cloud.ToolResponse
-	74, // 81: cloud.CloudToolService.SearchLogs:input_type -> cloud.SearchLogsRequest
-	78, // 82: cloud.CloudToolService.GetAlerts:input_type -> cloud.GetAlertsRequest
-	18, // 83: cloud.CloudToolService.GetRecentAlerts:input_type -> cloud.GetRecentAlertsRequest
-	19, // 84: cloud.CloudToolService.GetRecentDeploys:input_type -> cloud.GetRecentDeploysRequest
-	22, // 85: cloud.CloudToolService.GetFindings:input_type -> cloud.GetFindingsRequest
-	25, // 86: cloud.CloudToolService.IgnoreFinding:input_type -> cloud.IgnoreFindingRequest
-	83, // 87: cloud.CloudToolService.GetPatternContext:input_type -> cloud.GetPatternContextRequest
-	27, // 88: cloud.CloudToolService.GetContainerMetrics:input_type -> cloud.GetContainerMetricsRequest
-	30, // 89: cloud.CloudToolService.GetHostMetrics:input_type -> cloud.GetHostMetricsRequest
-	39, // 90: cloud.CloudToolService.GetLogResume:input_type -> cloud.GetLogResumeRequest
-	41, // 91: cloud.CloudToolService.ListRecentContainers:input_type -> cloud.ListRecentContainersRequest
-	7,  // 92: cloud.CloudToolService.Chat:input_type -> cloud.ChatClientEvent
-	35, // 93: cloud.CloudToolService.ToolStream:output_type -> cloud.ToolRequest
-	75, // 94: cloud.CloudToolService.SearchLogs:output_type -> cloud.SearchLogsResponse
-	86, // 95: cloud.CloudToolService.GetAlerts:output_type -> cloud.GetAlertsResponse
-	86, // 96: cloud.CloudToolService.GetRecentAlerts:output_type -> cloud.GetAlertsResponse
-	20, // 97: cloud.CloudToolService.GetRecentDeploys:output_type -> cloud.GetRecentDeploysResponse
-	23, // 98: cloud.CloudToolService.GetFindings:output_type -> cloud.GetFindingsResponse
-	26, // 99: cloud.CloudToolService.IgnoreFinding:output_type -> cloud.IgnoreFindingResponse
-	85, // 100: cloud.CloudToolService.GetPatternContext:output_type -> cloud.GetPatternContextResponse
-	29, // 101: cloud.CloudToolService.GetContainerMetrics:output_type -> cloud.GetContainerMetricsResponse
-	34, // 102: cloud.CloudToolService.GetHostMetrics:output_type -> cloud.GetHostMetricsResponse
-	40, // 103: cloud.CloudToolService.GetLogResume:output_type -> cloud.GetLogResumeResponse
-	42, // 104: cloud.CloudToolService.ListRecentContainers:output_type -> cloud.ListRecentContainersResponse
-	8,  // 105: cloud.CloudToolService.Chat:output_type -> cloud.ChatServerEvent
-	93, // [93:106] is the sub-list for method output_type
-	80, // [80:93] is the sub-list for method input_type
-	80, // [80:80] is the sub-list for extension type_name
-	80, // [80:80] is the sub-list for extension extendee
-	0,  // [0:80] is the sub-list for field type_name
+	76, // 73: cloud.GetLogVolumeResponse.volume:type_name -> cloud.SearchVolumeBucket
+	83, // 74: cloud.EventHit.deploy:type_name -> cloud.DeployHit
+	84, // 75: cloud.GetPatternContextRequest.lines:type_name -> cloud.PatternLineRef
+	2,  // 76: cloud.PatternContext.status:type_name -> cloud.PatternStatus
+	86, // 77: cloud.GetPatternContextResponse.patterns:type_name -> cloud.PatternContext
+	81, // 78: cloud.GetAlertsResponse.hits:type_name -> cloud.AlertHit
+	82, // 79: cloud.GetAlertsResponse.events:type_name -> cloud.EventHit
+	89, // 80: cloud.GetAlertsResponse.buckets:type_name -> cloud.AlertBucket
+	36, // 81: cloud.CloudToolService.ToolStream:input_type -> cloud.ToolResponse
+	74, // 82: cloud.CloudToolService.SearchLogs:input_type -> cloud.SearchLogsRequest
+	80, // 83: cloud.CloudToolService.GetAlerts:input_type -> cloud.GetAlertsRequest
+	18, // 84: cloud.CloudToolService.GetRecentAlerts:input_type -> cloud.GetRecentAlertsRequest
+	19, // 85: cloud.CloudToolService.GetRecentDeploys:input_type -> cloud.GetRecentDeploysRequest
+	22, // 86: cloud.CloudToolService.GetFindings:input_type -> cloud.GetFindingsRequest
+	25, // 87: cloud.CloudToolService.IgnoreFinding:input_type -> cloud.IgnoreFindingRequest
+	85, // 88: cloud.CloudToolService.GetPatternContext:input_type -> cloud.GetPatternContextRequest
+	27, // 89: cloud.CloudToolService.GetContainerMetrics:input_type -> cloud.GetContainerMetricsRequest
+	30, // 90: cloud.CloudToolService.GetHostMetrics:input_type -> cloud.GetHostMetricsRequest
+	39, // 91: cloud.CloudToolService.GetLogResume:input_type -> cloud.GetLogResumeRequest
+	77, // 92: cloud.CloudToolService.GetLogVolume:input_type -> cloud.GetLogVolumeRequest
+	41, // 93: cloud.CloudToolService.ListRecentContainers:input_type -> cloud.ListRecentContainersRequest
+	7,  // 94: cloud.CloudToolService.Chat:input_type -> cloud.ChatClientEvent
+	35, // 95: cloud.CloudToolService.ToolStream:output_type -> cloud.ToolRequest
+	75, // 96: cloud.CloudToolService.SearchLogs:output_type -> cloud.SearchLogsResponse
+	88, // 97: cloud.CloudToolService.GetAlerts:output_type -> cloud.GetAlertsResponse
+	88, // 98: cloud.CloudToolService.GetRecentAlerts:output_type -> cloud.GetAlertsResponse
+	20, // 99: cloud.CloudToolService.GetRecentDeploys:output_type -> cloud.GetRecentDeploysResponse
+	23, // 100: cloud.CloudToolService.GetFindings:output_type -> cloud.GetFindingsResponse
+	26, // 101: cloud.CloudToolService.IgnoreFinding:output_type -> cloud.IgnoreFindingResponse
+	87, // 102: cloud.CloudToolService.GetPatternContext:output_type -> cloud.GetPatternContextResponse
+	29, // 103: cloud.CloudToolService.GetContainerMetrics:output_type -> cloud.GetContainerMetricsResponse
+	34, // 104: cloud.CloudToolService.GetHostMetrics:output_type -> cloud.GetHostMetricsResponse
+	40, // 105: cloud.CloudToolService.GetLogResume:output_type -> cloud.GetLogResumeResponse
+	78, // 106: cloud.CloudToolService.GetLogVolume:output_type -> cloud.GetLogVolumeResponse
+	42, // 107: cloud.CloudToolService.ListRecentContainers:output_type -> cloud.ListRecentContainersResponse
+	8,  // 108: cloud.CloudToolService.Chat:output_type -> cloud.ChatServerEvent
+	95, // [95:109] is the sub-list for method output_type
+	81, // [81:95] is the sub-list for method input_type
+	81, // [81:81] is the sub-list for extension type_name
+	81, // [81:81] is the sub-list for extension extendee
+	0,  // [0:81] is the sub-list for field type_name
 }
 
 func init() { file_cloud_proto_init() }
@@ -8851,7 +8994,7 @@ func file_cloud_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cloud_proto_rawDesc), len(file_cloud_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   88,
+			NumMessages:   90,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
