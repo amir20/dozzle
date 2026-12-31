@@ -259,12 +259,6 @@ error:
     title: "Có gì đó không ổn"
     message: "Giao diện Dozzle đã hết thời gian chờ khi kết nối tới API. Vui lòng kiểm tra kết nối mạng rồi thử lại."
 alert:
-  redirected:
-    title: "Đã chuyển sang container mới"
-    message: "Dozzle đã tự động chuyển bạn sang container mới {containerId}."
-  similar-container-found:
-    title: "Tìm thấy container tương tự"
-    message: "Dozzle tìm thấy container tương tự {containerId} đang chạy trên cùng host và sẽ tự động chuyển sang đó, trừ khi bạn nhấp 'Hủy'."
   image-update:
     title: "Có bản cập nhật"
     message: "Đã có image mới hơn cho {image}."
@@ -594,8 +588,6 @@ settings:
   search-desc: "Thay cho tính năng tìm kiếm của trình duyệt khi xem một container."
   show-std: "Hiện nhãn stdout và stderr"
   show-std-desc: "Cho biết dòng đến từ stdout hay stderr."
-  automatic-redirect: "Theo dõi container được tạo lại"
-  automatic-redirect-desc: "Khi một container bị thay thế, chuyển sang container mới."
   compact: "Chế độ thu gọn"
   compact-desc: "Khoảng cách hẹp hơn để hiện được nhiều dòng hơn."
   size:
@@ -606,10 +598,6 @@ settings:
     auto: "Tự động"
     dark: "Tối"
     light: "Sáng"
-  redirect:
-    instant: "Ngay lập tức"
-    delayed: "Có độ trễ"
-    none: "Không"
   grouping:
     always: "Luôn luôn"
     at-least-2: "Nhóm từ 2 trở lên"

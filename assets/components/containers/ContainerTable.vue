@@ -144,7 +144,7 @@
                   <div class="flex items-center gap-2 max-md:h-6">
                     <router-link
                       class="min-w-0 flex-1 truncate font-medium max-md:text-base"
-                      :to="{ name: '/container/[id]', params: { id: container.id } }"
+                      :to="appRoute(container)"
                       :title="container.name"
                     >
                       {{ container.name }}
@@ -290,6 +290,7 @@ import { toRefs } from "@vueuse/core";
 
 const { t } = useI18n();
 const { hosts } = useHosts();
+const { appRoute } = useContainerStore();
 const multiHost = computed(() => Object.keys(hosts.value).length > 1);
 // k8s reads network and disk from the kubelets, which only answer once RBAC grants
 // nodes/stats. Both come from the same read, so a measured layer stands for both.

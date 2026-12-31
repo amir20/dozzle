@@ -143,9 +143,12 @@ export function buildViewContext(scroll: { currentDate: Date }): ComputedRef<Vie
 
   return computed(() => {
     const visible = containers.value ?? [];
+    // Told as the views Cloud already knows: an app is its one container, or several merged.
+    const one = route.name === "/app/[...path]" && visible.length === 1 ? visible[0].id : undefined;
+    const kind = routeKind(route.name);
     return {
-      kind: routeKind(route.name),
-      target: typeof route.params.id === "string" ? route.params.id : undefined,
+      kind: kind !== "app" ? kind : one ? "container" : "merged",
+      target: one ?? (typeof route.params.id === "string" ? route.params.id : undefined),
       containers: visible.map(({ id, name, host }) => ({ id, name, host })),
       hosts: [...new Set(visible.map(({ host }) => host))],
       search: isSearching.value ? appliedSearchFilter.value : undefined,

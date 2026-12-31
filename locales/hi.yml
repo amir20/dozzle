@@ -259,12 +259,6 @@ error:
     title: "कुछ ठीक नहीं है"
     message: "API से कनेक्ट करते समय Dozzle UI का समय खत्म हो गया। कृपया नेटवर्क कनेक्शन जांचें और फिर से कोशिश करें।"
 alert:
-  redirected:
-    title: "नए कंटेनर पर भेजा गया"
-    message: "Dozzle ने आपको अपने-आप नए कंटेनर {containerId} पर भेज दिया।"
-  similar-container-found:
-    title: "मिलता-जुलता कंटेनर मिला"
-    message: "Dozzle को उसी होस्ट पर चल रहा एक मिलता-जुलता कंटेनर {containerId} मिला है। जब तक आप 'रद्द करें' पर क्लिक नहीं करते, यह अपने-आप उस पर चला जाएगा।"
   image-update:
     title: "अपडेट उपलब्ध है"
     message: "{image} के लिए एक नई इमेज प्रकाशित हुई है।"
@@ -594,8 +588,6 @@ settings:
   search-desc: "कंटेनर देखते समय ब्राउज़र की खोज की जगह लेता है।"
   show-std: "stdout और stderr लेबल दिखाएं"
   show-std-desc: "बताएं कि लाइन stdout से आई या stderr से।"
-  automatic-redirect: "दोबारा बने कंटेनर पर जाएं"
-  automatic-redirect-desc: "कंटेनर बदले जाने पर नए कंटेनर पर पहुंचें।"
   compact: "कॉम्पैक्ट मोड"
   compact-desc: "कम जगह, ताकि स्क्रीन पर ज़्यादा लाइनें आएं।"
   size:
@@ -606,10 +598,6 @@ settings:
     auto: "ऑटो"
     dark: "डार्क"
     light: "लाइट"
-  redirect:
-    instant: "तुरंत"
-    delayed: "थोड़ी देर बाद"
-    none: "बंद"
   grouping:
     always: "हमेशा"
     at-least-2: "2 या उससे ज़्यादा के ग्रुप"

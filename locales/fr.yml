@@ -265,13 +265,6 @@ alert:
     title: "Mise à jour disponible"
     message: "Une image plus récente a été publiée pour {image}."
     enable-actions: '<a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">Activez les actions</a> pour la télécharger et recréer le conteneur ici.'
-  redirected:
-    title: Redirigé vers le nouveau conteneur
-    message: Dozzle vous a automatiquement redirigé vers le nouveau conteneur {containerId}.
-  similar-container-found:
-    title: Conteneur similaire trouvé
-    message: >-
-      Dozzle a trouvé un conteneur similaire {containerId} qui s'exécute sur le même hôte et basculera automatiquement vers lui à moins que vous ne cliquiez sur "Annuler".
   stale-ui:
     title: Actualisez pour terminer la mise à jour
     message: >-
@@ -356,8 +349,6 @@ settings:
   search-desc: "Remplace la recherche du navigateur lors de l'affichage d'un conteneur."
   show-std: Afficher les étiquettes stdout et stderr
   show-std-desc: "Indique si une ligne provient de stdout ou de stderr."
-  automatic-redirect: Suivre les conteneurs recréés
-  automatic-redirect-desc: "Quand un conteneur est remplacé, passer au nouveau."
   compact: Mode compact
   compact-desc: "Espacement réduit pour afficher plus de lignes à l'écran."
   size:
@@ -368,10 +359,6 @@ settings:
     auto: Auto
     dark: Sombre
     light: Clair
-  redirect:
-    instant: Instantané
-    delayed: Différé
-    none: Aucun
   grouping:
     always: Toujours
     at-least-2: "Groupes de 2 ou plus"

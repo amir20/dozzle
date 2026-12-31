@@ -5,13 +5,14 @@ import type { ContainerUpdate } from "@/models/ContainerUpdate";
 import type { RemovedContainer } from "@/types/generated/container";
 import type { AutoPruneRun } from "@/composable/setup/setup";
 import { Container } from "@/models/Container";
+import { appHref, appKey, findApp, groupApps, type App } from "@/models/appKey";
 import i18n from "@/modules/i18n";
 import { typedEvents } from "@/utils/events";
 import { Host, HostMetrics } from "./hosts";
 import { sessionHost } from "@/composable/app/storage";
 
 const { showToast, removeToast } = useToast();
-const { updateHost, updateHostMetrics, removeHost } = useHosts();
+const { hosts, updateHost, updateHostMetrics, removeHost } = useHosts();
 const { markStale } = useStaleUI();
 // @ts-ignore
 const { t } = i18n.global;
@@ -78,6 +79,25 @@ export const useContainerStore = defineStore("container", () => {
       : (c: Container) => c.state === "running";
     return containers.value.filter(filter);
   });
+
+  const hostName = (id: string) => hosts.value[id]?.name;
+  const apps = computed(() =>
+    groupApps(containers.value as Container[], { hostName, stopped: showAllContainers.value }),
+  );
+  const appsByKey = computed(() => new Map(apps.value.map((app) => [app.key, app])));
+  const appAt = (path: string): App | undefined => findApp(apps.value, path, hostName);
+  const appByKey = (key: string): App | undefined => appsByKey.value.get(key);
+  /** Where a container opens: the page of its app. */
+  const appRoute = (container: Container) => appHref(appByKey(appKey(container))?.path ?? appKey(container));
+  /**
+   * Where `/container/<id>` goes on to: the app this container is the only copy of. One
+   * copy of several keeps its own page, and so does a stopped one the app has moved past.
+   */
+  const soleCopyRoute = (id: string) => {
+    const container = allContainersById.value[id];
+    const app = container && appByKey(appKey(container as Container));
+    return app?.copies.length === 1 && app.copies[0].id === id ? appHref(app.path) : undefined;
+  };
 
   let errorTimer: ReturnType<typeof setTimeout> | null = null;
   // Set when the stream has been down long enough to tell the user (the same moment
@@ -332,6 +352,10 @@ export const useContainerStore = defineStore("container", () => {
     removedById,
     rememberRemoved,
     allContainersById,
+    appAt,
+    appByKey,
+    appRoute,
+    soleCopyRoute,
     containersByHost,
     visibleContainers,
     currentContainer,

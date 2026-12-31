@@ -17,7 +17,6 @@ export type Settings = {
   // Was collapseCloudRail. Renamed when the rail became the app's nav, so a strip
   // someone hid when it only held cloud panels does not now hide settings and logout.
   collapseRail: boolean;
-  automaticRedirect: "instant" | "delayed" | "none";
   locale: string;
   groupContainers: "always" | "at-least-2" | "never";
   showImageUpdateAlert: boolean;
@@ -48,7 +47,6 @@ export const DEFAULT_SETTINGS: Settings = {
   softWrap: true,
   collapseNav: false,
   collapseRail: false,
-  automaticRedirect: "delayed",
   locale: "",
   groupContainers: "at-least-2",
   showImageUpdateAlert: false,
@@ -63,14 +61,6 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export const settings = useProfileStorage("settings", DEFAULT_SETTINGS);
-
-// @ts-ignore: automaticRedirect is now a string enum, but might be a boolean in older data
-if (settings.value.automaticRedirect === true) {
-  settings.value.automaticRedirect = "delayed";
-  // @ts-ignore: automaticRedirect is now a string enum, but might be a boolean in older data
-} else if (settings.value.automaticRedirect === false) {
-  settings.value.automaticRedirect = "none";
-}
 
 export const {
   collapseNav,
@@ -89,7 +79,6 @@ export const {
   size,
   search,
   locale,
-  automaticRedirect,
   groupContainers,
   showAppIcons,
   highlightErrors,

@@ -145,7 +145,7 @@
               </NavItem>
               <Popup v-else>
                 <NavItem
-                  :to="{ name: '/container/[id]', params: { id: entry.item.id } }"
+                  :to="containerStore.appRoute(entry.item)"
                   :label="entry.item.name"
                   :title="entry.item.name"
                   :class="[
@@ -242,7 +242,7 @@ const { visibleContainers, removedContainers } = storeToRefs(containerStore);
 
 const pinnedStore = usePinnedLogsStore();
 
-const { isStreaming, isMerged } = useStreamedContainers();
+const { isStreaming, isMerged, ids: streamedIds } = useStreamedContainers();
 
 const { hosts } = useHosts();
 
@@ -470,6 +470,18 @@ const containerRoutes = ["/container/[id]", "/container/[id].time.[datetime]"];
 
 const historyId = computed(() =>
   route.name === "/container/[id].time.[datetime]" ? (route.params as { id: string }).id : undefined,
+);
+
+// Opening an app shows a host it runs on, unless the one shown already does. Once per
+// address: an update replaces the containers and must not pull the sidebar back.
+watch(
+  () => (route.name === "/app/[...path]" && streamedIds.value.length ? route.path : undefined),
+  (path) => {
+    if (!path) return;
+    const on = streamedIds.value.map((id) => containerStore.findContainerById(id)?.host);
+    if (on[0] && !on.includes(sessionHost.value ?? "")) setHost(on[0]);
+  },
+  { immediate: true },
 );
 
 watch(

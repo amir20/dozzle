@@ -262,13 +262,6 @@ error:
     message: >-
       انتهت مهلة اتصال واجهة Dozzle بواجهة البرمجة. يرجى التحقق من اتصال الشبكة ثم المحاولة مرة أخرى.
 alert:
-  redirected:
-    title: "تم التحويل إلى حاوية جديدة"
-    message: "حوّلك Dozzle تلقائياً إلى الحاوية الجديدة {containerId}."
-  similar-container-found:
-    title: "تم العثور على حاوية مشابهة"
-    message: >-
-      عثر Dozzle على الحاوية المشابهة {containerId} التي تعمل على المضيف نفسه، وسينتقل إليها تلقائياً ما لم تنقر «إلغاء».
   image-update:
     title: "يتوفر تحديث"
     message: "نُشرت صورة أحدث لـ {image}."
@@ -601,8 +594,6 @@ settings:
   search-desc: "يحل محل البحث في المتصفح أثناء عرض حاوية."
   show-std: "عرض تسميات stdout وstderr"
   show-std-desc: "يبيّن ما إذا كان السطر صادراً من stdout أو stderr."
-  automatic-redirect: "المتابعة إلى الحاويات المُعاد إنشاؤها"
-  automatic-redirect-desc: "عند استبدال حاوية، ينتقل تلقائياً إلى الجديدة."
   compact: "الوضع المضغوط"
   compact-desc: "مسافات أضيق لتظهر أسطر أكثر على الشاشة."
   size:
@@ -613,10 +604,6 @@ settings:
     auto: "تلقائي"
     dark: "داكن"
     light: "فاتح"
-  redirect:
-    instant: "فوري"
-    delayed: "متأخر"
-    none: "لا شيء"
   grouping:
     always: "دائماً"
     at-least-2: "مجموعات من 2 أو أكثر"

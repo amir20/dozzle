@@ -264,14 +264,6 @@ error:
       Dozzle UI timed out while connecting to API. Please check network
       connection and try again.
 alert:
-  redirected:
-    title: Redirected to new container
-    message: Dozzle automatically redirected you to new container {containerId}.
-  similar-container-found:
-    title: Similar container found
-    message: >-
-      Dozzle found a similar container {containerId} that is running on the same
-      host and will automatically switch to it unless you click 'Cancel'.
   image-update:
     title: Update available
     message: A newer image was published for {image}.
@@ -606,8 +598,6 @@ settings:
   search-desc: Replaces the browser's find while viewing a container.
   show-std: Show stdout and stderr labels
   show-std-desc: Mark whether a line came from stdout or stderr.
-  automatic-redirect: Follow recreated containers
-  automatic-redirect-desc: When a container is replaced, jump to the new one.
   compact: Compact mode
   compact-desc: Tighter spacing so more lines fit on screen.
   size:
@@ -618,10 +608,6 @@ settings:
     auto: Auto
     dark: Dark
     light: Light
-  redirect:
-    instant: Instant
-    delayed: Delayed
-    none: None
   grouping:
     always: Always
     at-least-2: "Groups of 2 or more"

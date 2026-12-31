@@ -970,7 +970,8 @@ function clearQuery() {
 
 function navigate(item: Item) {
   if (item.type === "container") {
-    router.push({ name: "/container/[id]", params: { id: item.id } });
+    const live = containerStore.findContainerById(item.id);
+    router.push(live ? containerStore.appRoute(live) : { name: "/container/[id]", params: { id: item.id } });
   } else if (item.type === "service") {
     router.push({ name: "/service/[name]", params: { name: item.id } });
   } else if (item.type === "stack") {

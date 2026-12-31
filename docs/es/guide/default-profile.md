@@ -1,7 +1,7 @@
 ---
 title: Perfil por defecto
 description: Incluye un profile.json por defecto para que los usuarios nuevos y anónimos de Dozzle empiecen con tu tema, marcas de tiempo, agrupación de la barra lateral y otros ajustes de interfaz.
-sourceHash: 3059321bba13
+sourceHash: f9efe1a0d7d0
 ---
 
 # Perfil por defecto
@@ -37,8 +37,7 @@ Si el archivo no existe, Dozzle arranca con sus valores por defecto. Solo hace f
     "hourStyle": "auto",
     "dateLocale": "auto",
     "locale": "en",
-    "groupContainers": "at-least-2",
-    "automaticRedirect": "delayed"
+    "groupContainers": "at-least-2"
   },
   "pinned": [],
   "visibleKeys": [],
@@ -67,7 +66,6 @@ Todos los campos son opcionales: incluye solo los que quieras sobrescribir.
 | `dateLocale`        | string  | Formato de fecha y hora: `auto`, `en-US`, `en-GB`, `de-DE`, `en-CA` |
 | `locale`            | string  | Idioma de la interfaz (por ejemplo `en`, `fr`, `de`)                |
 | `groupContainers`   | string  | Agrupación en la barra lateral: `always`, `at-least-2`, `never`     |
-| `automaticRedirect` | string  | Redirección a un contenedor nuevo: `instant`, `delayed`, `none`     |
 
 No se admiten valores fuera de estos conjuntos, así que `groupContainers: "stack"` o un `dateLocale` de `fr-FR` no harán lo que esperas.
 

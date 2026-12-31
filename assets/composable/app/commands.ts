@@ -221,13 +221,11 @@ export function useContainerCommands(containerRef: Ref<Container | undefined>, o
 export function useCommands() {
   const { t } = useI18n();
   const router = useRouter();
-  const route = useRoute();
   const containerStore = useContainerStore();
   const { visibleContainers, allContainersById } = storeToRefs(containerStore);
 
-  const currentId = computed(() =>
-    route?.name === "/container/[id]" && typeof route.params.id === "string" ? route.params.id : "",
-  );
+  const { ids: streamed } = useStreamedContainers();
+  const currentId = computed(() => (streamed.value.length === 1 ? streamed.value[0] : ""));
   // From every container, not only the visible ones, so a stopped container's
   // page still offers Start while stopped containers are hidden.
   const currentContainer = computed<Container | undefined>(() => allContainersById.value?.[currentId.value]);

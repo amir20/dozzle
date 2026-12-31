@@ -52,6 +52,12 @@ export const install = (app: App) => {
   router.beforeEach(() => {
     navigating = true;
   });
+  // Every link by container id lands on its app, without the container page in between.
+  router.beforeEach((to) => {
+    if (to.name !== "/container/[id]") return;
+    const path = useContainerStore().soleCopyRoute(to.params.id);
+    if (path) return { path, query: to.query, hash: to.hash };
+  });
   guardSettingsRoutes(router, settingsPages(config));
   router.afterEach(() => {
     navigating = false;

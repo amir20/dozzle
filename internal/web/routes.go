@@ -327,6 +327,8 @@ func createRouter(h *handler) *chi.Mux {
 				r.Get("/hosts/{host}/containers/{id}/volumes/{volume}", h.inspectVolume)
 				r.Get("/containers/logs/stream", h.streamContainerLogs) // ?container=<host>/<id>, repeated
 				r.Post("/containers/logs", h.containerLogs)             // form body: container=<host>/<id>, repeated; text, format=jsonl, or format=zip
+				r.Get("/apps/logs/stream", h.streamAppLogs)             // ?app=<key>
+				r.Get("/containers/{id}/app", h.containerApp)
 				r.Get("/labels/{labels}/logs/stream", h.streamLogsWithLabels)
 				r.Get("/groups/{group}/logs/stream", h.streamGroupedLogs)
 				r.Get("/host-groups/{group}/logs/stream", h.streamHostGroupLogs)

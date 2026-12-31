@@ -266,14 +266,6 @@ alert:
     title: "업데이트 사용 가능"
     message: "{image}의 새로운 이미지가 게시되었습니다."
     enable-actions: '여기에서 내려받아 다시 생성하려면 <a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">액션을 활성화</a>하세요.'
-  redirected:
-    title: 새 컨테이너로 이동했습니다
-    message: Dozzle이 자동으로 새 컨테이너 {containerId}로 이동했습니다.
-  similar-container-found:
-    title: 비슷한 컨테이너를 찾았습니다
-    message: >-
-      Dozzle이 같은 호스트에서 실행 중인 비슷한 컨테이너 {containerId}를 찾았습니다.
-      '취소'를 누르지 않으면 자동으로 해당 컨테이너로 전환됩니다.
   stale-ui:
     title: 새로고침하면 업데이트가 완료됩니다
     message: >-
@@ -358,8 +350,6 @@ settings:
   search-desc: "컨테이너를 보는 동안 브라우저의 찾기 기능을 대체합니다."
   show-std: stdout 및 stderr 라벨 표시
   show-std-desc: "줄이 stdout에서 왔는지 stderr에서 왔는지 표시합니다."
-  automatic-redirect: 재생성된 컨테이너 따라가기
-  automatic-redirect-desc: "컨테이너가 교체되면 새 컨테이너로 이동합니다."
   compact: 컴팩트 모드
   compact-desc: "간격을 좁혀 화면에 더 많은 줄을 표시합니다."
   size:
@@ -370,10 +360,6 @@ settings:
     auto: 자동
     dark: 어두움
     light: 밝음
-  redirect:
-    instant: 즉시
-    delayed: 지연
-    none: 안 함
   grouping:
     always: 항상
     at-least-2: "2개 이상인 그룹"

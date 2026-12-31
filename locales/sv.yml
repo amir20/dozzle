@@ -259,12 +259,6 @@ error:
     title: "Något stämmer inte"
     message: "Tidsgränsen överskreds när gränssnittet för Dozzle anslöt till API:et. Kontrollera nätverksanslutningen och försök igen."
 alert:
-  redirected:
-    title: "Omdirigerad till ny container"
-    message: "Dozzle omdirigerade dig automatiskt till den nya containern {containerId}."
-  similar-container-found:
-    title: "Liknande container hittades"
-    message: "Dozzle hittade en liknande container {containerId} som körs på samma värd och växlar automatiskt till den om du inte klickar på 'Avbryt'."
   image-update:
     title: "Uppdatering tillgänglig"
     message: "En nyare avbildning publicerades för {image}."
@@ -594,8 +588,6 @@ settings:
   search-desc: "Ersätter webbläsarens sökfunktion när du tittar på en container."
   show-std: "Visa stdout- och stderr-etiketter"
   show-std-desc: "Markera om en rad kom från stdout eller stderr."
-  automatic-redirect: "Följ återskapade containrar"
-  automatic-redirect-desc: "När en container ersätts, hoppa till den nya."
   compact: "Kompakt läge"
   compact-desc: "Tätare avstånd så att fler rader får plats på skärmen."
   size:
@@ -606,10 +598,6 @@ settings:
     auto: "Auto"
     dark: "Mörkt"
     light: "Ljust"
-  redirect:
-    instant: "Direkt"
-    delayed: "Fördröjd"
-    none: "Ingen"
   grouping:
     always: "Alltid"
     at-least-2: "Grupper med 2 eller fler"
