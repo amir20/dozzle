@@ -117,7 +117,6 @@ label:
   host-unreachable: "接続不可"
   agent-unreachable: "{endpoint} のエージェントに接続できません"
   agent-outdated: "エージェント {version}"
-  containers: コンテナ
   apps: "アプリ"
   container: コンテナなし | コンテナ 1 件 | コンテナ {count} 件
   alert-events: イベントなし | イベント 1 件 | イベント {count} 件

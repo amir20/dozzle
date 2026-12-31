@@ -117,7 +117,6 @@ label:
   host-unreachable: "ej nåbar"
   agent-unreachable: "Kan inte nå agenten på {endpoint}"
   agent-outdated: "agent {version}"
-  containers: "Containrar"
   apps: "Appar"
   container: "Inga containrar | 1 container | {count} containrar"
   alert-events: "Inga händelser | 1 händelse | {count} händelser"

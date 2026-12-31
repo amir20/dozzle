@@ -117,7 +117,6 @@ label:
   host-unreachable: "无法连接"
   agent-unreachable: "无法连接到位于 {endpoint} 的代理"
   agent-outdated: "代理 {version}"
-  containers: 容器
   apps: "应用"
   container: 无容器 | 1 容器 | {count} 容器
   alert-events: 无事件 | 1 个事件 | {count} 个事件

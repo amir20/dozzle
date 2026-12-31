@@ -117,7 +117,6 @@ label:
   host-unreachable: "पहुंच से बाहर"
   agent-unreachable: "{endpoint} पर एजेंट तक नहीं पहुंच पा रहे"
   agent-outdated: "एजेंट {version}"
-  containers: "कंटेनर"
   apps: "ऐप्स"
   container: "कोई कंटेनर नहीं | 1 कंटेनर | {count} कंटेनर"
   alert-events: "कोई इवेंट नहीं | 1 इवेंट | {count} इवेंट"

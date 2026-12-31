@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -895,6 +896,19 @@ func coolifyName(labels map[string]string) string {
 	return name
 }
 
+var statusExitCode = regexp.MustCompile(`^(?:Exited|Restarting) \((\d+)\)`)
+
+// exitCodeOf reads the exit code from a list status such as "Exited (2) 3 hours ago",
+// the only place a list has it: a stopped container is not inspected.
+func exitCodeOf(status string) int {
+	m := statusExitCode.FindStringSubmatch(status)
+	if m == nil {
+		return 0
+	}
+	code, _ := strconv.Atoi(m[1])
+	return code
+}
+
 func newContainer(c docker.Summary, host string) container.Container {
 	name := "no name"
 	if c.Labels["dev.dozzle.name"] != "" {
@@ -938,6 +952,8 @@ func newContainer(c docker.Summary, host string) container.Container {
 		Stats:   utils.NewRingBuffer[container.ContainerStat](300), // 300 seconds of stats
 		Group:   group,
 		Ports:   ports,
+
+		ExitCode: exitCodeOf(c.Status),
 	}
 }
 

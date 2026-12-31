@@ -348,3 +348,15 @@ test("the exit code comes with the list, with a live die, and goes when the cont
   await nextTick();
   expect(store.findContainerById("b")).toMatchObject({ state: "running", exitCode: 0 });
 });
+
+test("a crash loop is restarting between its runs, until it is stopped", async () => {
+  const { store, es } = setup();
+  es.emit("containers-changed", [json("a")]);
+  await nextTick();
+
+  const event = { actorId: "a", time: new Date().toISOString() };
+  es.emit("container-event", { ...event, name: "die", actorAttributes: { exitCode: "3", restarting: "true" } });
+  expect(store.findContainerById("a")).toMatchObject({ state: "restarting", exitCode: 3 });
+  es.emit("container-event", { ...event, name: "stop" });
+  expect(store.findContainerById("a")).toMatchObject({ state: "exited", exitCode: 3 });
+});

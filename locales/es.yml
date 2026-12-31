@@ -117,7 +117,6 @@ label:
   host-unreachable: "inaccesible"
   agent-unreachable: "No se puede contactar con el agente en {endpoint}"
   agent-outdated: "agente {version}"
-  containers: Contenedores
   apps: "Aplicaciones"
   container: No contenedores | 1 contenedor | {count} contenedores
   alert-events: Sin eventos | 1 evento | {count} eventos

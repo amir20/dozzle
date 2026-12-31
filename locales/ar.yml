@@ -117,7 +117,6 @@ label:
   host-unreachable: "غير قابل للوصول"
   agent-unreachable: "تعذّر الوصول إلى الوكيل على {endpoint}"
   agent-outdated: "الوكيل {version}"
-  containers: "الحاويات"
   apps: "التطبيقات"
   container: "لا توجد حاويات | حاوية واحدة | حاويتان | {count} حاويات | {count} حاوية | {count} حاوية"
   alert-events: "لا توجد أحداث | حدث واحد | حدثان | {count} أحداث | {count} حدثاً | {count} حدث"

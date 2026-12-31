@@ -173,10 +173,15 @@ export const useContainerStore = defineStore("container", () => {
       if (container) {
         switch (event.name) {
           case "die":
-            container.state = "exited";
+            // Docker says so when it starts the container again by itself.
+            container.state = event.actorAttributes?.restarting === "true" ? "restarting" : "exited";
             container.finishedAt = new Date(event.time);
             container.exitCode = Number(event.actorAttributes?.exitCode ?? 0);
             container.health = undefined;
+            break;
+          case "stop":
+            // Stopped while it waited to be started again: no other die follows.
+            if (container.state === "restarting") container.state = "exited";
             break;
           case "destroy":
             container.state = "deleted";

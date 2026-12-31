@@ -117,7 +117,6 @@ label:
   host-unreachable: "erişilemiyor"
   agent-unreachable: "{endpoint} adresindeki ajana ulaşılamıyor"
   agent-outdated: "ajan {version}"
-  containers: Konteynerlar
   apps: "Uygulamalar"
   container: Konteyner yok | 1 konteyner | {count} konteyner
   alert-events: Olay yok | 1 olay | {count} olay

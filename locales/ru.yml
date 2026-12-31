@@ -117,7 +117,6 @@ label:
   host-unreachable: "недоступен"
   agent-unreachable: "Не удаётся связаться с агентом по адресу {endpoint}"
   agent-outdated: "агент {version}"
-  containers: Контейнеры
   apps: "Приложения"
   container: Нет контейнеров | 1 контейнер | {count} контейнеров
   alert-events: Нет событий | 1 событие | {count} событий

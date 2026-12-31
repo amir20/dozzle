@@ -83,7 +83,7 @@ func RemovedFrom(c Container, at time.Time) RemovedContainer {
 		RemovedAt:  at.UTC(),
 		Workload:   WorkloadOf(c),
 	}
-	if c.State == "exited" || c.State == "dead" {
+	if c.State == "exited" || c.State == "dead" || c.State == "restarting" {
 		code := c.ExitCode
 		r.ExitCode = &code
 	}

@@ -120,7 +120,6 @@ label:
   service: Brak usług | 1 usługa | {count} usług
   services: Usługi
   host-count: Brak Hostów | 1 Host | {count} Hostów
-  containers: Kontenery
   apps: "Aplikacje"
   container: Brak kontenerów | 1 kontener | {count} kontenerów
   alert-events: Brak zdarzeń | 1 zdarzenie | {count} zdarzeń

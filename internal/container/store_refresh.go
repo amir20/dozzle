@@ -420,7 +420,7 @@ func keepLoopFields(from *Container, to *Container) {
 	to.State = from.State
 	// A die clears health, and "" alone would read as unknown and let a fetch taken
 	// while the container still ran put its old health back.
-	if from.State == "exited" || from.State == "dead" {
+	if from.State == "exited" || from.State == "dead" || from.State == "restarting" {
 		to.Health = ""
 	} else if from.Health != "" {
 		to.Health = from.Health

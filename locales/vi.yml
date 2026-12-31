@@ -117,7 +117,6 @@ label:
   host-unreachable: "không kết nối được"
   agent-unreachable: "Không thể kết nối tới agent tại {endpoint}"
   agent-outdated: "agent {version}"
-  containers: "Container"
   apps: "Ứng dụng"
   container: "Không có container nào | 1 container | {count} container"
   alert-events: "Không có sự kiện nào | 1 sự kiện | {count} sự kiện"

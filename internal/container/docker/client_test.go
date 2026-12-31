@@ -849,3 +849,15 @@ func Test_dockerClient_ContainerCreate_networkConnectFailure(t *testing.T) {
 	assert.Empty(t, id)
 	proxy.AssertExpectations(t)
 }
+
+func Test_newContainer_exitCodeFromStatus(t *testing.T) {
+	for status, want := range map[string]int{
+		"Exited (2) 3 hours ago":         2,
+		"Exited (0) 1 second ago":        0,
+		"Restarting (137) 4 seconds ago": 137,
+		"Up 3 hours (healthy)":           0,
+		"Created":                        0,
+	} {
+		assert.Equal(t, want, newContainer(docker.Summary{ID: "abcdefghijklmnop", Status: status}, "h").ExitCode, status)
+	}
+}
