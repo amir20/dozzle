@@ -791,6 +791,33 @@ func Test_newContainerFromJSON_portWithoutHostIP(t *testing.T) {
 	assert.Equal(t, []string{":5432->5432/tcp"}, c.Ports)
 }
 
+func Test_newContainerFromJSON_cpuLimit(t *testing.T) {
+	tests := []struct {
+		name      string
+		resources docker.Resources
+		want      float64
+	}{
+		{"no limit", docker.Resources{}, 0},
+		{"--cpus", docker.Resources{NanoCPUs: 1_500_000_000}, 1.5},
+		{"--cpu-quota with the default period", docker.Resources{CPUQuota: 50_000}, 0.5},
+		{"--cpu-quota with --cpu-period", docker.Resources{CPUQuota: 100_000, CPUPeriod: 50_000}, 2},
+		{"--cpu-period alone", docker.Resources{CPUPeriod: 50_000}, 0},
+		{"unlimited quota", docker.Resources{CPUQuota: -1}, 0},
+		{"--cpus on Podman, which reports both", docker.Resources{NanoCPUs: 500_000_000, CPUQuota: 50_000, CPUPeriod: 100_000}, 0.5},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := newContainerFromJSON(docker.InspectResponse{
+				ID:         "abcdefghijklmnopqrst",
+				State:      &docker.State{Status: "running", Running: true},
+				HostConfig: &docker.HostConfig{Resources: tt.resources},
+				Config:     &docker.Config{},
+			}, "localhost")
+			assert.Equal(t, tt.want, c.CPULimit)
+		})
+	}
+}
+
 func Test_dockerClient_ContainerCreate_multiNetwork(t *testing.T) {
 	proxy := new(mockedProxy)
 	proxy.On("ImageInspect", mock.Anything, "old-img").Return(client.ImageInspectResult{}, errors.New("missing"))
