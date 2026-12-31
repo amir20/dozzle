@@ -1,3 +1,4 @@
+import type { RemovedContainer } from "@/types/generated/container";
 import { Component, ComputedRef, Ref, ShallowRef } from "vue";
 import type { CloudAlert, CloudEvent } from "@/composable/cloud/cloudAlerts";
 import { flattenJSON } from "@/utils";
@@ -240,6 +241,8 @@ export class ReplacedLogEntry extends LogEntry<string> {
     first: LogEntry<LogMessage>,
     public readonly from: string,
     public readonly to: string,
+    /** The container it replaced. */
+    public readonly before: { id: string; host: string; end?: number; removed?: RemovedContainer },
   ) {
     // Log ids are unsigned, so the negated one is free.
     super(`Container replaced: ${from} -> ${to}`, first.containerID, -first.id, first.date, "stderr", "");

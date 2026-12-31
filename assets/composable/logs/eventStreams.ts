@@ -15,6 +15,9 @@ import {
 import { momentOf, timeRangeRoute } from "./timeRange";
 import { useMomentLogs } from "./momentLogs";
 import type { App } from "@/models/appKey";
+import type { RemovedContainer } from "@/types/generated/container";
+import { pastLogReader, usePastContainers } from "@/composable/containers/pastContainers";
+import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
 import { Service, Stack } from "@/models/Stack";
 import { Container, GroupedContainers } from "@/models/Container";
 import { parseMessage } from "./loadBetween";
@@ -31,7 +34,7 @@ import {
 } from "./updateMarkers";
 import { showAllContainers } from "@/stores/settings";
 
-const { isSearching } = useSearchFilter();
+const { isSearching, appliedSearchFilter } = useSearchFilter();
 
 // One container, or many on any hosts, each named as `container=<host>/<id>`.
 function containersStreamUrl(containers: Container[]) {
@@ -54,6 +57,7 @@ export function useContainerStream(container: Ref<Container>): LogStreamSource {
 export function useAppStream(app: Ref<App>): LogStreamSource {
   // Read once: an app opened with nothing running shows what stopped, and keeps to it.
   const stopped = !app.value.copies.some((c) => c.state === "running");
+  const { past, load } = usePastContainers(app);
   return useLogStream(
     computed(() => {
       const query = new URLSearchParams({ app: app.value.key });
@@ -61,7 +65,13 @@ export function useAppStream(app: Ref<App>): LogStreamSource {
       return `/api/apps/logs/stream?${query}`;
     }),
     computed(() => (app.value.copies.length === 1 ? app.value.copies[0] : undefined)),
-    computed(() => app.value.all),
+    {
+      containers: computed(() => app.value.all),
+      past: async () => {
+        await load();
+        return past.value;
+      },
+    },
   );
 }
 
@@ -125,8 +135,11 @@ type LogStream = {
   "search-status": Omit<SearchStatus, "active">;
 };
 
-// `history` is what older lines are read from, when that is more than what streams.
-function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, history?: Ref<Container[]>) {
+// `history` is what older lines are read from, when that is more than what streams:
+// containers still here, and removed ones whose lines Dozzle Cloud kept.
+type History = { containers: Ref<Container[]>; past: () => Promise<RemovedContainer[]> };
+
+function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, history?: History) {
   const messages: ShallowRef<LogEntry<LogMessage>[]> = shallowRef([]);
   // A plain array, not a ref: nothing renders the buffer, and rebuilding a new
   // array per arriving line turned the ~100-line opening burst into O(n^2)
@@ -137,7 +150,8 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
   const error = ref(false);
   const searchStatus = ref<SearchStatus>({ active: false, done: false, matches: 0 });
   const { paused: scrollingPaused } = useScrollContext();
-  const { hasComplexLogs, loadingMore, containers, timeRange, caughtUp } = useLoggingContext();
+  const { hasComplexLogs, loadingMore, containers, timeRange, caughtUp, streamConfig, levels } = useLoggingContext();
+  const { available: cloudKeepsLogs } = useCloudSearchHandoff();
   const router = useRouter();
   // "Live, from 15 minutes ago": the tail starts there and loading older stops there.
   // Only a single container's view carries one.
@@ -169,10 +183,11 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
   // do is say when it has assembled a new window.
   const { loadOlderLogs, loadSkippedLogs, withAlerts, decorateWithAlerts, windowTrimmed } = useLogLoader(
     messages,
-    history ?? allContainers,
+    history?.containers ?? allContainers,
     params,
     loadingMore,
     {
+      readPast: history && (() => readPast(history.past)),
       floor,
       loadedOlder: (reachedStart) => {
         messages.value = repositionMarkers(messages.value);
@@ -197,6 +212,17 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
       },
     },
   );
+
+  // The server filters its own lines; Cloud's are filtered here. A search stays with what
+  // the server can search.
+  function readPast(past: History["past"]) {
+    if (!cloudKeepsLogs.value || appliedSearchFilter.value || floor.value)
+      return async () => ({ lines: [], more: false });
+    return pastLogReader(past, shown);
+  }
+  const shown = (line: LogEntry<LogMessage>) =>
+    (line.std === "stderr" ? streamConfig.value.stderr : streamConfig.value.stdout) &&
+    levels.value.has(line.level ?? "unknown");
 
   const canLoadOlder = () => Boolean(container?.value) || containers.value.length > 0;
 
@@ -330,7 +356,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     useMomentLogs({
       at,
       messages,
-      containers: history ?? allContainers,
+      containers: history?.containers ?? allContainers,
       params,
       loadingMore,
       loadOlderLogs,

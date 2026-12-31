@@ -48,8 +48,7 @@ export function useMomentLogs(options: MomentOptions) {
         maxStart: asked,
       });
       if (signal.aborted) return undefined;
-      const pages = new Map<string, LogEntry<LogMessage>[]>();
-      for (const line of logs) pages.set(line.containerID, [...(pages.get(line.containerID) ?? []), line]);
+      const pages = Map.groupBy(logs, (line) => line.containerID);
       const ends = [...pages.values()].filter((p) => p.length >= asked).map((p) => p.at(-1)!.date.getTime());
       const reachedNow = ends.length === 0;
       const end = Math.min(...ends);
@@ -103,7 +102,10 @@ export function useMomentLogs(options: MomentOptions) {
       if (!newer) return false;
       const lines = newer.reachedNow ? newer.lines : await withAlerts(newer.lines);
       if (opened !== turn || messages.value.at(-1) !== entry) return false;
-      messages.value = [...messages.value.slice(0, -1), ...lines, ...(newer.reachedNow ? [] : [entry])];
+      // By time, not just below: a removed container's lines above can be newer than these.
+      const above = messages.value.slice(0, -1);
+      const top = above[0] instanceof LoadMoreLogEntry ? above.splice(0, 1) : [];
+      messages.value = [...top, ...mergeByTime(above, lines), ...(newer.reachedNow ? [] : [entry])];
       if (newer.reachedNow) goLive(newer.from);
       return !newer.reachedNow;
     } catch (error) {

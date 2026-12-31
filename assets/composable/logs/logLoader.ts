@@ -67,6 +67,7 @@ export function useLogLoader(
     loadedOlder,
     markersTrimmed,
     anchor,
+    readPast,
   }: {
     // The start the person picked; nothing older is loaded.
     floor?: Ref<Date | undefined>;
@@ -79,6 +80,8 @@ export function useLogLoader(
     markersTrimmed?: (markers: DeployLogEntry[]) => void;
     // The moment the view was opened on, which an alert can sit on without a line.
     anchor?: () => Date | undefined;
+    // Starts reading what came before every container here, one page a call.
+    readPast?: () => () => Promise<{ lines: LogEntry<LogMessage>[]; more: boolean }>;
   } = {},
 ) {
   const { withAlerts, decorateVisible, forgetTrimmed } = useAlertMerger(messages, containers, params, anchor);
@@ -118,7 +121,7 @@ export function useLogLoader(
     if (!reachedStart) reachedStartByLoader.set(entry, (reachedStart = new Set()));
     // Containers already at their start would only send back what is on screen.
     const pending = containers.value.filter((c) => !reachedStart.has(c.id));
-    if (pending.length === 0) return false;
+    if (pending.length === 0) return loadPast(entry);
 
     const containerIDs = new Set(containers.value.map((c) => c.id));
     const oldestByContainer = new Map<string, LogEntry<LogMessage>>();
@@ -184,6 +187,29 @@ export function useLogLoader(
       }
       loadedOlder?.(new Set(reachedStart));
       return older.length > 0 || (reachedStart.size > reachedBefore && "start");
+    } catch (err) {
+      console.error(err);
+      return false;
+    } finally {
+      finished();
+    }
+  }
+
+  // Like the starts reached, a place in the past belongs to one window.
+  const pastByLoader = new WeakMap<LoadMoreLogEntry, NonNullable<ReturnType<NonNullable<typeof readPast>>>>();
+
+  async function loadPast(loader: LoadMoreLogEntry): Promise<boolean | "start"> {
+    if (!readPast) return false;
+    let next = pastByLoader.get(loader);
+    if (!next) pastByLoader.set(loader, (next = readPast()));
+    try {
+      started();
+      const { lines, more } = await next();
+      const current = messages.value;
+      if (current[0] !== loader) return false;
+      const older = lines.filter(notOnScreen(current));
+      if (older.length > 0) messages.value = [loader, ...mergeByTime(current.slice(1), older)];
+      return older.length > 0 || (more && "start");
     } catch (err) {
       console.error(err);
       return false;

@@ -325,3 +325,35 @@ describe("loadSkippedLogs reaching the last skipped line", () => {
     expect(names(messages.value)).toEqual(["loader", "a400000", "a400001", "a400002", "a400003", "a400004"]);
   });
 });
+
+describe("loadOlderLogs past the first container", () => {
+  test("reads on in what came before, one reader for the window, and survives a failed page", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const loader = new LoadMoreLogEntry(new Date(), async () => {});
+    const messages = shallowRef<LogEntry<LogMessage>[]>([loader, of("a", 5_000)]);
+    const next = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("502"))
+      .mockResolvedValueOnce({ lines: [], more: true })
+      .mockResolvedValueOnce({ lines: [of("gone", 1_000), of("gone", 5_500)], more: false })
+      .mockResolvedValue({ lines: [], more: false });
+    const readPast = vi.fn(() => next);
+    const { loadOlderLogs } = useLogLoader(
+      messages,
+      ref([{ id: "a", host: "h" } as Container]) as Ref<Container[]>,
+      ref(new URLSearchParams()),
+      ref(false),
+      { readPast },
+    );
+    // The container itself is read back to its start first.
+    expect(await loadOlderLogs(loader)).toBe("start");
+    expect(next).not.toHaveBeenCalled();
+
+    expect(await loadOlderLogs(loader)).toBe(false);
+    expect(await loadOlderLogs(loader)).toBe("start");
+    expect(await loadOlderLogs(loader)).toBe(true);
+    expect(names(messages.value)).toEqual(["loader", "gone1000", "a5000", "gone5500"]);
+    expect(await loadOlderLogs(loader)).toBe(false);
+    expect(readPast).toHaveBeenCalledOnce();
+  });
+});

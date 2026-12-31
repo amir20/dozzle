@@ -152,8 +152,8 @@
                     entry.item.state,
                     {
                       'highlight-new': entry.item.isNew,
-                      'is-merged': isMerged && isStreaming(entry.item.id),
-                      'is-active': historyId === entry.item.id,
+                      'is-merged': isMerged && !onApp && isStreaming(entry.item.id),
+                      'is-active': historyId === entry.item.id || (onApp && isStreaming(entry.item.id)),
                       'keep-actions': entry.copies.length > 0,
                     },
                   ]"
@@ -177,7 +177,7 @@
                   <template #trailing v-if="historyId === entry.item.id">
                     <mdi:history class="size-3.5" />
                   </template>
-                  <template #trailing v-else-if="isMerged && isStreaming(entry.item.id)">
+                  <template #trailing v-else-if="isMerged && !onApp && isStreaming(entry.item.id)">
                     <ph:arrows-merge class="size-3.5" />
                   </template>
                   <!-- Its removed copies, which a redeploy left behind. -->
@@ -468,13 +468,16 @@ const visibleMenuItems = computed(() =>
 const route = useRoute();
 const containerRoutes = ["/container/[id]", "/container/[id].time.[datetime]"];
 
+// One app is one thing open, however many copies it runs.
+const onApp = computed(() => route.name === "/app/[...path]");
+
 const historyId = computed(() =>
   route.name === "/container/[id].time.[datetime]" ? (route.params as { id: string }).id : undefined,
 );
 
 // An app on one host opens that host. A swarm or Kubernetes one can be on many.
 watch(
-  () => (route.name === "/app/[...path]" ? streamedIds.value[0] : undefined),
+  () => (onApp.value ? streamedIds.value[0] : undefined),
   (id) => {
     const container = id && containerStore.findContainerById(id);
     if (container) setHost(container.host);

@@ -86,6 +86,17 @@ describe("useMomentLogs", () => {
     expect(bottom()).not.toBeInstanceOf(LoadMoreLogEntry);
   });
 
+  test("reads on in time order around newer lines of a removed container", async () => {
+    written = every("a", 0, 450, 10);
+    const { open, goLive, bottom, messages } = setup(["a"]);
+    await open();
+    // Scrolling up brought these in, from a container that stopped after the page on screen ends.
+    messages.value = [...messages.value.slice(0, -1), ...every("gone", 3_005, 3, 10), bottom()];
+    for (let i = 0; i < 40 && !goLive.mock.calls.length; i++) await bottom().loadMore();
+    const times = messages.value.filter((m) => m instanceof SimpleLogEntry).map((m) => m.date.getTime());
+    expect(times).toEqual([...times].sort((x, y) => x - y));
+  });
+
   test("gets past more lines in one millisecond than a page holds", async () => {
     written = [...Array.from({ length: 300 }, (_, i) => line("a", 2_000, i + 1)), line("a", 3_000)];
     const { open, goLive, texts, bottom } = setup(["a"]);

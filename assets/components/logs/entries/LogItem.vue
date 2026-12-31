@@ -37,14 +37,17 @@ const { logEntry } = defineProps<{
 }>();
 const { showHostname, showContainerName, namePrefix } = useLoggingContext();
 
-const { currentContainer } = useContainerStore();
+const { currentContainer, removedById } = useContainerStore();
 const { hosts } = useHosts();
 
 // A line can outlive its container: an update or recreate replaces it under a new
 // id while the lines it already wrote stay on screen.
 const container = currentContainer(toRef(() => logEntry.containerID));
 const host = computed(() => (container.value ? hosts.value[container.value.host] : undefined));
-const fullName = computed(() => container.value?.name ?? logEntry.containerID);
+const removed = removedById(toRef(() => logEntry.containerID));
+const fullName = computed(
+  () => container.value?.name ?? (removed.value ? baseContainerName(removed.value.name) : logEntry.containerID),
+);
 const shortName = computed(() =>
   namePrefix.value && fullName.value.startsWith(namePrefix.value)
     ? fullName.value.slice(namePrefix.value.length)

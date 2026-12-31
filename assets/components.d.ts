@@ -21,6 +21,7 @@ declare module 'vue' {
     AlertTimelineRow: typeof import('./components/cloud/rail/AlertTimelineRow.vue')['default']
     Announcements: typeof import('./components/shell/Announcements.vue')['default']
     AppLog: typeof import('./components/views/AppLog.vue')['default']
+    AppMenu: typeof import('./components/containers/AppMenu.vue')['default']
     AskWhyCrashed: typeof import('./components/cloud/AskWhyCrashed.vue')['default']
     BarChart: typeof import('./components/ui/BarChart.vue')['default']
     BrandMark: typeof import('./components/shell/BrandMark.vue')['default']
