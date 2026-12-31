@@ -52,6 +52,7 @@ toolbar:
   update-done: Konteyner başarıyla güncellendi
   update-up-to-date: Zaten güncel
   update-available: "Güncelleme mevcut"
+  update-to: "{version} sürümüne güncelle"
   check-for-updates: "Güncellemeleri denetle"
   checking-for-updates: "Güncellemeler denetleniyor..."
   no-updates: "Güncelleme yok"
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "Son bir saat"
   memory-lines: "Satır yok | 1 satır | {count} satır"
 label:
+  image: "İmaj"
+  web-page: "Web sayfası"
   no-matches: "Hiçbir şey eşleşmiyor"
   hide-sidebar: "Kenar çubuğunu gizle"
   show-sidebar: "Kenar çubuğunu göster"

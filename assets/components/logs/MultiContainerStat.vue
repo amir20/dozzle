@@ -1,6 +1,52 @@
 <template>
+  <DefineDetails>
+    <div class="divide-base-content/10 flex flex-col divide-y">
+      <StatCard
+        v-for="chart in charts"
+        :key="chart.id"
+        class="gap-2 px-4 py-3"
+        :label="chart.label"
+        :title="chart.title"
+      >
+        <template v-if="hovered?.chart === chart.id" #aside
+          ><span data-testid="stat-hover-time">{{ hoveredAgo }}</span></template
+        >
+        <template #value="{ hoveredValue }">
+          <span class="font-mono tabular-nums">
+            <span class="text-[13px] font-semibold">{{ chart.format(hoveredValue ?? chart.value) }}</span>
+            <span class="text-base-content/45 text-[11px]"> / {{ chart.limit }}</span>
+          </span>
+        </template>
+        <template #chart="{ onHoverValue, onHoverEnd }">
+          <BarChart
+            ref="barCharts"
+            :chart-data="chart.data"
+            :sampled-from="sampledFrom"
+            :bar-class="chart.barClass"
+            class="h-8 w-full"
+            @hover-value="
+              (value: number, index: number, bars: number) => (
+                onHoverValue(value),
+                (hovered = { chart: chart.id, index, bars })
+              )
+            "
+            @hover-end="(onHoverEnd(), (hovered = null))"
+          />
+        </template>
+      </StatCard>
+      <IOCard
+        :network-rx="networkRate.rx"
+        :network-tx="networkRate.tx"
+        :disk-read="diskRate.read"
+        :disk-write="diskRate.write"
+      />
+    </div>
+  </DefineDetails>
+  <Details v-if="inline" v-bind="$attrs" />
   <!-- Two numbers in the bar; the charts, limits, network and disk behind them open on hover. -->
   <Popover
+    v-else
+    v-bind="$attrs"
     hover
     placement="bottom-end"
     :close-on-select="false"
@@ -12,52 +58,17 @@
           <span class="text-base-content/50 text-[10px] font-medium tracking-wider">{{ item.label }}</span>
           <!-- Room for the usual widest value, so the row does not shift every second. -->
           <span class="min-w-[5ch] font-mono tabular-nums">{{ item.value }}</span>
+          <BarChart
+            ref="trends"
+            :chart-data="item.data"
+            :sampled-from="sampledFrom"
+            :bar-class="item.barClass"
+            class="pointer-events-none h-4 w-12 self-center max-md:hidden"
+          />
         </span>
       </button>
     </template>
-    <template #default="{ open }">
-      <div v-if="open" class="divide-base-content/10 flex flex-col divide-y">
-        <StatCard
-          v-for="chart in charts"
-          :key="chart.id"
-          class="gap-2 px-4 py-3"
-          :label="chart.label"
-          :title="chart.title"
-        >
-          <template v-if="hovered?.chart === chart.id" #aside
-            ><span data-testid="stat-hover-time">{{ hoveredAgo }}</span></template
-          >
-          <template #value="{ hoveredValue }">
-            <span class="font-mono tabular-nums">
-              <span class="text-[13px] font-semibold">{{ chart.format(hoveredValue ?? chart.value) }}</span>
-              <span class="text-base-content/45 text-[11px]"> / {{ chart.limit }}</span>
-            </span>
-          </template>
-          <template #chart="{ onHoverValue, onHoverEnd }">
-            <BarChart
-              ref="barCharts"
-              :chart-data="chart.data"
-              :sampled-from="sampledFrom"
-              :bar-class="chart.barClass"
-              class="h-8 w-full"
-              @hover-value="
-                (value: number, index: number, bars: number) => (
-                  onHoverValue(value),
-                  (hovered = { chart: chart.id, index, bars })
-                )
-              "
-              @hover-end="(onHoverEnd(), (hovered = null))"
-            />
-          </template>
-        </StatCard>
-        <IOCard
-          :network-rx="networkRate.rx"
-          :network-tx="networkRate.tx"
-          :disk-read="diskRate.read"
-          :disk-write="diskRate.write"
-        />
-      </div>
-    </template>
+    <template #default="{ open }"><Details v-if="open" /></template>
   </Popover>
 </template>
 
@@ -67,8 +78,13 @@ import StatCard from "@/components/ui/StatCard.vue";
 import IOCard from "@/components/ui/IOCard.vue";
 import BarChart from "@/components/ui/BarChart.vue";
 
-const { containers } = defineProps<{
+defineOptions({ inheritAttrs: false });
+const [DefineDetails, Details] = createReusableTemplate();
+
+const { containers, inline = false } = defineProps<{
   containers: Container[];
+  /** Only the charts, for a panel that is already open. */
+  inline?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -82,6 +98,7 @@ const sampledCount = ref(0);
 const sampledFrom = computed(() => Math.max(0, history.value.length - sampledCount.value));
 const { hosts } = useHosts();
 const barCharts = useTemplateRef<{ recalculate: () => void }[]>("barCharts");
+const trends = useTemplateRef<{ recalculate: () => void }[]>("trends");
 const networkRate = ref({ rx: 0, tx: 0 });
 const diskRate = ref({ read: 0, write: 0 });
 
@@ -181,7 +198,7 @@ watch(
     // Charts cache their downsampled bars and only patch the last bar per tick;
     // a container switch replaces the whole series, so force a full recalculate.
     nextTick(() => {
-      barCharts.value?.forEach((chart) => chart.recalculate());
+      for (const chart of [...(barCharts.value ?? []), ...(trends.value ?? [])]) chart.recalculate();
     });
   },
   { immediate: true },
@@ -231,8 +248,8 @@ const cpuText = (value: number) => `${Math.max(0, value).toFixed(1)}%`;
 const memoryText = (value: number) => formatBytes(value, { short: true, decimals: 1 });
 
 const summary = computed(() => [
-  { label: "CPU", value: cpuText(totalStat.value.cpu) },
-  { label: "MEM", value: memoryText(totalStat.value.memoryUsage) },
+  { label: "CPU", value: cpuText(totalStat.value.cpu), data: cpuData.value, barClass: "text-primary" },
+  { label: "MEM", value: memoryText(totalStat.value.memoryUsage), data: memoryData.value, barClass: "text-secondary" },
 ]);
 
 const charts = computed(() => [

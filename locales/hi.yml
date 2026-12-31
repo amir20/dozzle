@@ -52,6 +52,7 @@ toolbar:
   update-done: "कंटेनर सफलतापूर्वक अपडेट हो गया"
   update-up-to-date: "पहले से अप टू डेट है"
   update-available: "अपडेट उपलब्ध है"
+  update-to: "{version} पर अपडेट करें"
   check-for-updates: "अपडेट जांचें"
   checking-for-updates: "अपडेट जांचे जा रहे हैं..."
   no-updates: "कोई अपडेट नहीं"
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "पिछला घंटा"
   memory-lines: "कोई लाइन नहीं | 1 लाइन | {count} लाइनें"
 label:
+  image: "इमेज"
+  web-page: "वेब पेज"
   no-matches: "कुछ भी मेल नहीं खाता"
   hide-sidebar: "साइडबार छिपाएं"
   show-sidebar: "साइडबार दिखाएं"

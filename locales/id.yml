@@ -52,6 +52,7 @@ toolbar:
   update-done: Kontainer berhasil diperbarui
   update-up-to-date: Sudah versi terbaru
   update-available: "Pembaruan tersedia"
+  update-to: "Perbarui ke {version}"
   check-for-updates: "Periksa pembaruan"
   checking-for-updates: "Memeriksa pembaruan..."
   no-updates: "Tidak ada pembaruan"
@@ -112,6 +113,8 @@ log-details:
   memory-last-hour: "Satu jam terakhir"
   memory-lines: "Tidak ada baris | 1 baris | {count} baris"
 label:
+  image: "Image"
+  web-page: "Halaman web"
   no-matches: "Tidak ada yang cocok"
   hide-sidebar: "Sembunyikan bilah sisi"
   show-sidebar: "Tampilkan bilah sisi"

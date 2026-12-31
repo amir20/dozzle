@@ -52,6 +52,7 @@ toolbar:
   update-done: 컨테이너가 성공적으로 업데이트되었습니다
   update-up-to-date: 이미 최신 버전입니다
   update-available: "업데이트 사용 가능"
+  update-to: "{version}(으)로 업데이트"
   check-for-updates: "업데이트 확인"
   checking-for-updates: "업데이트 확인 중..."
   no-updates: "업데이트 없음"
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "지난 1시간"
   memory-lines: "줄 없음 | 1줄 | {count}줄"
 label:
+  image: "이미지"
+  web-page: "웹 페이지"
   no-matches: "일치하는 항목이 없습니다"
   hide-sidebar: "사이드바 숨기기"
   show-sidebar: "사이드바 표시"

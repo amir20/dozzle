@@ -76,6 +76,7 @@ toolbar:
   update-done: Zabojnik uspešno posodobljen
   update-up-to-date: Že posodobljen
   update-available: "Na voljo je posodobitev"
+  update-to: "Posodobi na {version}"
   check-for-updates: "Preveri posodobitve"
   checking-for-updates: "Preverjanje posodobitev..."
   no-updates: "Ni posodobitev"
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "Zadnja ura"
   memory-lines: "Ni vrstic | 1 vrstica | {count} vrstic"
 label:
+  image: "Slika"
+  web-page: "Spletna stran"
   no-matches: "Nič se ne ujema"
   hide-sidebar: "Skrij stransko vrstico"
   show-sidebar: "Prikaži stransko vrstico"

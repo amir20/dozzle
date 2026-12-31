@@ -52,6 +52,7 @@ toolbar:
   update-done: Контейнер успешно обновлён
   update-up-to-date: Уже обновлён
   update-available: "Доступно обновление"
+  update-to: "Обновить до {version}"
   check-for-updates: "Проверить обновления"
   checking-for-updates: "Проверка обновлений..."
   no-updates: "Обновлений нет"
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "Последний час"
   memory-lines: "Нет строк | 1 строка | {count} строк"
 label:
+  image: "Образ"
+  web-page: "Веб-страница"
   no-matches: "Ничего не найдено"
   hide-sidebar: "Скрыть боковую панель"
   show-sidebar: "Показать боковую панель"

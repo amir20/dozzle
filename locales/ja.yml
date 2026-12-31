@@ -52,6 +52,7 @@ toolbar:
   update-done: コンテナを更新しました
   update-up-to-date: すでに最新です
   update-available: 更新があります
+  update-to: "{version} に更新"
   check-for-updates: 更新を確認
   checking-for-updates: 更新を確認しています...
   no-updates: 更新はありません
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "過去 1 時間"
   memory-lines: "なし | 1 行 | {count} 行"
 label:
+  image: "イメージ"
+  web-page: "ウェブページ"
   no-matches: "一致するものはありません"
   hide-sidebar: "サイドバーを隠す"
   show-sidebar: "サイドバーを表示"

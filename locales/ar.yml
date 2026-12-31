@@ -52,6 +52,7 @@ toolbar:
   update-done: "تم تحديث الحاوية بنجاح"
   update-up-to-date: "محدَّثة بالفعل"
   update-available: "يتوفر تحديث"
+  update-to: "التحديث إلى {version}"
   check-for-updates: "التحقق من التحديثات"
   checking-for-updates: "جارٍ التحقق من التحديثات..."
   no-updates: "لا توجد تحديثات"
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "آخر ساعة"
   memory-lines: "لا توجد أسطر | سطر واحد | سطران | {count} أسطر | {count} سطراً | {count} سطر"
 label:
+  image: "الصورة"
+  web-page: "صفحة الويب"
   no-matches: "لا توجد نتائج مطابقة"
   hide-sidebar: "إخفاء الشريط الجانبي"
   show-sidebar: "عرض الشريط الجانبي"

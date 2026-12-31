@@ -52,6 +52,7 @@ toolbar:
   update-done: Container atualizado com sucesso
   update-up-to-date: Já está atualizado
   update-available: "Atualização disponível"
+  update-to: "Atualizar para {version}"
   check-for-updates: "Procurar atualizações"
   checking-for-updates: "Procurando atualizações..."
   no-updates: "Sem atualizações"
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "Última hora"
   memory-lines: "Nenhuma linha | 1 linha | {count} linhas"
 label:
+  image: "Imagem"
+  web-page: "Página web"
   no-matches: "Nada corresponde"
   hide-sidebar: "Ocultar a barra lateral"
   show-sidebar: "Mostrar a barra lateral"

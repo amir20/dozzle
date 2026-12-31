@@ -52,6 +52,7 @@ toolbar:
   update-done: Container updated successfully
   update-up-to-date: Already up to date
   update-available: Update available
+  update-to: "Update to {version}"
   check-for-updates: Check for updates
   checking-for-updates: Checking for updates...
   no-updates: No updates
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "Last hour"
   memory-lines: "No lines | 1 line | {count} lines"
 label:
+  image: Image
+  web-page: Web page
   no-matches: "Nothing matches"
   hide-sidebar: "Hide the sidebar"
   show-sidebar: "Show the sidebar"

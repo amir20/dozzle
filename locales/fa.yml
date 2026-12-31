@@ -52,6 +52,7 @@ toolbar:
   update-done: "کانتینر با موفقیت به‌روزرسانی شد"
   update-up-to-date: "از قبل به‌روز است"
   update-available: "به‌روزرسانی موجود است"
+  update-to: "به‌روزرسانی به {version}"
   check-for-updates: "بررسی به‌روزرسانی‌ها"
   checking-for-updates: "در حال بررسی به‌روزرسانی‌ها..."
   no-updates: "به‌روزرسانی‌ای وجود ندارد"
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "ساعت گذشته"
   memory-lines: "بدون خط | 1 خط | {count} خط"
 label:
+  image: "ایمیج"
+  web-page: "صفحهٔ وب"
   no-matches: "موردی یافت نشد"
   hide-sidebar: "پنهان کردن نوار کناری"
   show-sidebar: "نمایش نوار کناری"

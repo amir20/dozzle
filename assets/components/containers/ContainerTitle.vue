@@ -1,6 +1,7 @@
 <template>
   <div class="@container flex min-w-0 flex-1 items-center gap-1.5 md:gap-2">
-    <div class="inline-flex min-w-0 items-center text-sm">
+    <!-- On a phone what runs goes under the name instead of after it. -->
+    <div class="flex min-w-0 text-sm max-sm:flex-col max-sm:py-1.5 sm:items-center sm:gap-2">
       <!-- daisyUI insets breadcrumbs with a -0.25rem margin plus a matching
            0.25rem list padding. That pair is not accounted for in the intrinsic
            width, so the truncating name below always came up 4px short and
@@ -36,6 +37,7 @@
           </li>
         </ul>
       </div>
+      <ContainerAbout :container :historical class="max-sm:ps-6.5" />
     </div>
     <!-- Sits after the name so the name leads the row, and carries the same map-pin the
          sidebar's "Pinned" section uses: a star here and a pin there read as two unrelated
@@ -55,25 +57,6 @@
     <!-- A hint to go edit a compose file is desk work; on a phone it only costs the name. -->
     <ContainerLinkHint v-if="!isMobile" :container="container" />
     <VolumeWarning :container="container" />
-    <!-- The image is reference material, not a control: plain dimmed text keeps
-         it out of the name's way, and the copy affordance appears on hover.
-         No width cap: it takes whatever the row has left, and shrink-4 makes it
-         give up space well before the name does when the row gets tight. -->
-    <button
-      class="group text-base-content/45 hover:text-base-content/80 hidden min-w-0 shrink-4 cursor-copy items-center gap-1.5 font-mono text-xs transition-colors @md:inline-flex"
-      :title="`${imageTag}\n${$t('toolbar.copy-image')}`"
-      :aria-label="$t('toolbar.copy-image')"
-      @click="copyImage"
-    >
-      <span class="truncate">{{ imageTag.slice(imageTag.lastIndexOf("/") + 1) }}</span>
-      <span
-        v-if="container.imageVersion"
-        class="text-base-content/35 min-w-0 truncate"
-        :title="$t('toolbar.image-version', { image: isolate(imageTag), version: isolate(container.imageVersion) })"
-        >({{ container.imageVersion }})</span
-      >
-      <mdi:content-copy class="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
-    </button>
   </div>
 </template>
 
@@ -81,19 +64,15 @@
 import { Container } from "@/models/Container";
 import { appKey } from "@/models/appKey";
 
-const { container, pinnable = true } = defineProps<{ container: Container; pinnable?: boolean }>();
-
-const { copy } = useCopy();
+const {
+  container,
+  pinnable = true,
+  historical = false,
+} = defineProps<{ container: Container; pinnable?: boolean; historical?: boolean }>();
 
 // An update renames the old container before it removes it.
 const name = computed(() => baseContainerName(container.name));
 const iconProps = computed(() => ({ state: container.state, health: container.health, slug: container.icon }));
-
-const imageTag = computed(() => stripImageDigest(container.image));
-
-async function copyImage() {
-  await copy(imageTag.value);
-}
 
 const pinned = usePinnedContainer(() => container);
 

@@ -52,6 +52,7 @@ async function render(container: ReturnType<typeof containerFixture>, path = `/c
       plugins: [router, createI18n({ legacy: false, locale: "en", missingWarn: false, fallbackWarn: false })],
       stubs: {
         Popover: { template: "<div data-testid='switcher'><slot name='trigger' /><slot /></div>" },
+        ContainerAbout: true,
         RelativeTime: true,
         ContainerIcon: true,
         ContainerLink: true,

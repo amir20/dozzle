@@ -52,6 +52,7 @@ toolbar:
   update-done: "Containern har uppdaterats"
   update-up-to-date: "Redan uppdaterad"
   update-available: "Uppdatering tillgänglig"
+  update-to: "Uppdatera till {version}"
   check-for-updates: "Sök efter uppdateringar"
   checking-for-updates: "Söker efter uppdateringar..."
   no-updates: "Inga uppdateringar"
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "Senaste timmen"
   memory-lines: "Inga rader | 1 rad | {count} rader"
 label:
+  image: "Avbildning"
+  web-page: "Webbsida"
   no-matches: "Inga träffar"
   hide-sidebar: "Dölj sidopanelen"
   show-sidebar: "Visa sidopanelen"

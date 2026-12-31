@@ -52,6 +52,7 @@ toolbar:
   update-done: Kontener zaktualizowany pomyślnie
   update-up-to-date: Już aktualny
   update-available: "Dostępna aktualizacja"
+  update-to: "Aktualizuj do {version}"
   check-for-updates: "Sprawdź aktualizacje"
   checking-for-updates: "Sprawdzanie aktualizacji..."
   no-updates: "Brak aktualizacji"
@@ -111,6 +112,8 @@ log-details:
   memory-last-hour: "Ostatnia godzina"
   memory-lines: "Brak wierszy | 1 wiersz | {count} wierszy"
 label:
+  image: "Obraz"
+  web-page: "Strona internetowa"
   no-matches: "Nic nie pasuje"
   hide-sidebar: "Ukryj pasek boczny"
   show-sidebar: "Pokaż pasek boczny"
