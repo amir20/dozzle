@@ -248,7 +248,7 @@ export const useImageUpdates = () => {
 export const useImageUpdate = (container: Ref<Container>, historical: Ref<boolean> | boolean = false) => {
   const { t } = useI18n();
   const { showToast, removeToast } = useToast();
-  const { update } = useContainerActions(container);
+  const { update, actionStates } = useContainerActions(container);
 
   const isHistorical = computed(() => unref(historical));
 
@@ -335,6 +335,7 @@ export const useImageUpdate = (container: Ref<Container>, historical: Ref<boolea
     updateAvailable,
     showAlert,
     updatable,
+    updating: toRef(actionStates, "update"),
     isSelf: selfContainer,
     update: runUpdate,
     dismissed,

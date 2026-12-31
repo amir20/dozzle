@@ -71,7 +71,13 @@
 
         <div v-if="showAlert" class="border-base-content/10 flex flex-col gap-2 border-t px-4 py-3">
           <ImageUpdateVersions v-if="!result?.latestVersion" :result />
-          <button v-if="updatable" type="button" class="btn btn-sm btn-warning" @click="(close(), update())">
+          <button
+            v-if="updatable"
+            type="button"
+            class="btn btn-sm btn-warning"
+            :disabled="updating"
+            @click="(close(), update())"
+          >
             <carbon:upgrade /> {{ updateLabel }}
           </button>
           <div class="flex flex-wrap justify-between gap-2">
@@ -103,7 +109,7 @@ const { container, historical = false } = defineProps<{ container: Container; hi
 const { t } = useI18n();
 const { copy } = useCopy();
 const { latestRelease } = useAnnouncements();
-const { result, showAlert, updatable, isSelf, update, dismiss } = useImageUpdate(
+const { result, showAlert, updatable, updating, isSelf, update, dismiss } = useImageUpdate(
   toRef(() => container),
   toRef(() => historical),
 );

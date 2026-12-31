@@ -86,6 +86,14 @@ describe("ContainerAbout", () => {
     expect(chip(rebuilt).text()).toContain("Update available");
   });
 
+  // Plain containers have no guard on the server: a second press would pull and recreate twice.
+  test("cannot be updated twice at once", async () => {
+    const wrapper = await render({ status: "update-available", remoteDigest: "sha256:d", latestVersion: "2.9.0" });
+    vi.mocked(fetch).mockReturnValue(new Promise(() => {}));
+    await wrapper.get(".btn-warning").trigger("click");
+    expect(wrapper.get(".btn-warning").attributes("disabled")).toBeDefined();
+  });
+
   test("a log of the past offers no update", async () => {
     const wrapper = await render({ status: "update-available", remoteDigest: "sha256:c" }, {}, true);
     expect(chip(wrapper).exists()).toBe(false);
