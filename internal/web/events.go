@@ -110,6 +110,14 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 			staleHosts[host] = time.Now()
 			return nil, false
 		}
+		// The page has had the stats of every container it was sent, and gets new ones each second.
+		// Only after a failed list can there be some it has never seen.
+		_, stale := staleHosts[host]
+		if _, sent := visibleByHost[host]; sent && !stale {
+			for i := range containers {
+				containers[i].Stats = nil // these are copies
+			}
+		}
 		delete(staleHosts, host)
 		setVisible(host, containers)
 		return containers, true

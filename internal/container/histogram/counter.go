@@ -77,6 +77,8 @@ type series struct {
 	total  []uint32
 	errors []uint32
 	used   time.Time
+	// partial is set when the budget ran out at start: nobody has read what came before it.
+	partial bool
 }
 
 func (s *series) end(width time.Duration) time.Time {
@@ -141,14 +143,17 @@ func (c *Counter) count(ctx context.Context, key seriesKey, from, to time.Time, 
 	now := c.now()
 
 	// Whatever the cache holds from `from` onwards is reused, and only the lines
-	// after its end are read. A cache that starts after `from` cannot help: the
-	// read has to go back past it anyway.
+	// after its end are read. A cache that starts after `from` cannot help, as the
+	// read has to go back past it anyway, unless that is as far as the budget goes.
 	stopAt := from
 	c.mu.Lock()
-	if s := c.cache[key]; s != nil && !s.start.After(from) {
+	if s := c.cache[key]; s != nil && (s.partial || !s.start.After(from)) {
 		s.used = now
 		end := s.end(width)
 		copyBuckets(&out, s.start, s.total, s.errors)
+		if s.start.After(from) {
+			out.ScannedFrom = s.start
+		}
 		if !end.Before(to) {
 			c.mu.Unlock()
 			return out, nil
@@ -171,9 +176,10 @@ func (c *Counter) count(ctx context.Context, key seriesKey, from, to time.Time, 
 	copyBuckets(&out, scanned.start, scanned.total, scanned.errors)
 	if !scanned.scannedFrom.IsZero() {
 		out.ScannedFrom = scanned.scannedFrom
-		// The gap between what was cached and where the read stopped is unknown,
-		// so nothing here is stored: a later request will try again.
-		return out, nil
+		// What was cached before the gap is not known to go with this.
+		skip := min(int(scanned.scannedFrom.Sub(scanned.start)/width), len(scanned.total))
+		scanned.start = scanned.scannedFrom
+		scanned.total, scanned.errors = scanned.total[skip:], scanned.errors[skip:]
 	}
 
 	c.store(key, scanned, now)
@@ -218,11 +224,11 @@ func (c *Counter) store(key seriesKey, scanned scanResult, now time.Time) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	next := &series{start: scanned.start, used: now}
+	next := &series{start: scanned.start, used: now, partial: !scanned.scannedFrom.IsZero()}
 	// Extend the run already cached when the read picked up where it ended.
 	if s := c.cache[key]; s != nil && !s.start.After(scanned.start) && !s.end(width).Before(scanned.start) {
 		head := int(scanned.start.Sub(s.start) / width)
-		next.start = s.start
+		next.start, next.partial = s.start, s.partial
 		next.total = append(append(make([]uint32, 0, head+keep), s.total[:head]...), total...)
 		next.errors = append(append(make([]uint32, 0, head+keep), s.errors[:head]...), errs...)
 	} else {
@@ -233,6 +239,7 @@ func (c *Counter) store(key seriesKey, scanned scanResult, now time.Time) {
 		next.start = next.start.Add(time.Duration(extra) * width)
 		next.total = next.total[extra:]
 		next.errors = next.errors[extra:]
+		next.partial = false
 	}
 	c.cache[key] = next
 

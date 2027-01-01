@@ -306,7 +306,7 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 		config["profile"] = struct{}{}
 	}
 
-	manifest := h.readManifest()
+	manifest := h.viteManifest()
 	entryJS, styles, preloads := entryAssets(manifest, entryModule)
 	if page := pageModule(req.URL.Path); page != "" {
 		// The browser would only learn about these once the entry has run. After the entry's own,
@@ -507,6 +507,13 @@ func entryAssets(manifest map[string]any, entry string) (string, []string, []str
 	collect(entry)
 
 	return file, styles, preloads
+}
+
+// viteManifest is read once, since parsing it took most of the time of a page. It is part of the binary;
+// with LIVE_FS, a new build needs a restart.
+func (h *handler) viteManifest() map[string]any {
+	h.manifestOnce.Do(func() { h.parsedManifest = h.readManifest() })
+	return h.parsedManifest
 }
 
 func (h *handler) readManifest() map[string]any {

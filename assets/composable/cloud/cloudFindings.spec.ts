@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { computed, defineComponent, ref } from "vue";
 import { createI18n } from "vue-i18n";
@@ -11,6 +11,8 @@ const known = ref<{ host: string; id: string; name: string; state: string }[]>([
 vi.mock("@/stores/container", () => ({ useContainerStore: () => ({ containers: known.value }) }));
 const scope = ref([{ host: "h1", id: "a1", name: "api" }]);
 vi.mock("./cloudScope", () => ({ useCloudScope: () => ({ containers: computed(() => scope.value) }) }));
+const route = vi.hoisted(() => ({ name: "/" }));
+vi.mock("vue-router", () => ({ useRoute: () => route }));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/composable/app/toast", () => ({ useToast: () => ({ showToast: toast }) }));
 
@@ -70,6 +72,8 @@ function mountUnseen() {
   return dot;
 }
 
+// one left mounted asks again whenever a later test changes the scope
+enableAutoUnmount(afterEach);
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -341,5 +345,21 @@ describe("the findings dot", () => {
     answerOld(json({ findings: [finding("k1", { containers: [onWorker], firstSeenAt: 300 })] }));
     await flushPromises();
     expect(dot.value).toBe(false);
+  });
+
+  test("a log page that names its containers right after it opens asks once, about them", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(async (_url: string) => json({ findings: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    known.value = [{ ...onApi, state: "running" }];
+    route.name = "/container/[id]";
+    scope.value = [];
+    mountUnseen();
+    await vi.advanceTimersByTimeAsync(50);
+    scope.value = [onWorker];
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([findingsUrl([onWorker], "new")]);
+    route.name = "/";
+    vi.useRealTimers();
   });
 });

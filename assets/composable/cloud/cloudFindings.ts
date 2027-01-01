@@ -1,3 +1,4 @@
+import { promiseTimeout } from "@vueuse/core";
 import type { MaybeRefOrGetter } from "vue";
 import type { LogMoment } from "@/composable/logs/logJump";
 
@@ -308,6 +309,7 @@ export function useCloudFindings(filter: MaybeRefOrGetter<FindingsFilter>) {
  *  tab's dot. */
 export function useUnseenFindings(enabled: MaybeRefOrGetter<boolean> = true) {
   const containers = useFindingsScope();
+  const route = useRoute();
   const latest = ref<CloudFinding[]>([]);
   const names = computed(() => new Set(containers.value.map((c) => c.name)));
 
@@ -319,6 +321,10 @@ export function useUnseenFindings(enabled: MaybeRefOrGetter<boolean> = true) {
       const mine = ++request;
       latest.value = [];
       if (!key) return;
+      // A log page names its containers a moment after it opens. Until then the scope is the
+      // whole instance, and that answer would be thrown away.
+      if (isLogRoute(route)) await promiseTimeout(300);
+      if (mine !== request) return;
       try {
         const { findings } = await fetchFindings(containers.value, "new");
         if (mine === request) latest.value = findings;

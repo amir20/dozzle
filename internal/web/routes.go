@@ -249,6 +249,9 @@ type handler struct {
 	// hosts each user filter last saw a container on, see hostsWithContainers
 	filterHostsMu sync.Mutex
 	filterHosts   map[string]map[string]bool
+
+	manifestOnce   sync.Once
+	parsedManifest map[string]any
 }
 
 // Server is the HTTP server plus the usage beacon hooks main runs around it.

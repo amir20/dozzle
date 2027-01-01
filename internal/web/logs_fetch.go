@@ -105,7 +105,7 @@ func compressedWriter(w http.ResponseWriter, r *http.Request) (io.Writer, func()
 }
 
 // fetchWindowedLogs returns the matching events in win, widening the window back
-// in doubling steps until it holds win.minimum of them or reaches the container's
+// in steps eight times as long each until it holds win.minimum of them or reaches the container's
 // creation.
 func fetchWindowedLogs(ctx context.Context, containerService *container.ContainerService, win fetchWindow, filter logFilter, stdTypes container.StdType) ([]*container.LogEvent, error) {
 	buffer := utils.NewRingBuffer[*container.LogEvent](win.size)
@@ -162,7 +162,8 @@ func fetchWindowedLogs(ctx context.Context, containerService *container.Containe
 
 		from = from.Add(-delta)
 		// Capped, or dates centuries ahead overflow it to zero and from never moves.
-		delta = min(delta, math.MaxInt64/2) * 2
+		// Every read starts at the oldest line on disk whatever it asks for, so few big steps beat many small ones.
+		delta = min(delta, math.MaxInt64/8) * 8
 	}
 
 	return buffer.Data(), nil

@@ -1952,3 +1952,45 @@ func TestStore_missedDieCarriesExitCode(t *testing.T) {
 	assert.Equal(t, "die", missed[0].Name)
 	assert.Equal(t, "1", missed[0].ActorAttributes["exitCode"])
 }
+
+// filterClient answers a list only once every lookup of the test is waiting for it.
+type filterClient struct {
+	mockedClient
+	lists atomic.Int32
+}
+
+func (c *filterClient) ListContainers(ctx context.Context, filter ContainerLabels) ([]Container, error) {
+	if filter.Exists() {
+		c.lists.Add(1)
+		time.Sleep(time.Second)
+	}
+	return []Container{{ID: "a", FullyLoaded: true}, {ID: "b", FullyLoaded: true}}, nil
+}
+
+// A merged log looks up every container at once; each used to list the whole host.
+func TestStore_FindContainer_sharesTheFilterList(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		client := &filterClient{}
+		client.On("ContainerEvents", mock.Anything, mock.Anything).Return(nil).Run(func(args mock.Arguments) {
+			<-args.Get(0).(context.Context).Done()
+		})
+		client.On("Host").Return(Host{ID: "localhost"})
+		ctx, cancel := context.WithCancel(t.Context())
+		store := NewStore(ctx, client, &fakeStatsCollector{}, ContainerLabels{})
+		labels := ContainerLabels{"label": {"team=a"}}
+
+		var wg sync.WaitGroup
+		for _, id := range []string{"a", "b", "a", "b"} {
+			wg.Go(func() {
+				found, err := store.FindContainer(ctx, id, labels)
+				assert.NoError(t, err)
+				assert.Equal(t, id, found.ID)
+			})
+		}
+		wg.Wait()
+		assert.Equal(t, int32(1), client.lists.Load())
+
+		cancel()
+		synctest.Wait()
+	})
+}

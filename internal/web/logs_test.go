@@ -438,7 +438,7 @@ func Test_handler_between_dates_with_fill(t *testing.T) {
 		Return(io.NopCloser(bytes.NewReader(data)), nil).
 		Once()
 
-	mockedClient.On("ContainerLogsBetweenDates", mock.Anything, id, time.Date(2017, time.December, 30, 18, 0, 0, 0, time.UTC), to, container.STDALL).
+	mockedClient.On("ContainerLogsBetweenDates", mock.Anything, id, time.Date(2017, time.December, 28, 6, 0, 0, 0, time.UTC), to, container.STDALL).
 		Return(io.NopCloser(bytes.NewReader(data)), nil).
 		Once()
 
