@@ -13,7 +13,7 @@
     @pointerup="release"
     @pointercancel="held = undefined"
   >
-    <!-- Where to look: a burst of errors, and an update that replaced a container. -->
+    <!-- Where to look: a burst of errors, and a deploy when no volume strip shows it. -->
     <span
       v-for="mark in marks"
       :key="`${mark.kind}/${mark.y}`"
@@ -53,6 +53,7 @@ import { useMetricsClock, windowClock } from "@/composable/cloud/metricsTime";
 import type { Deploy } from "@/composable/logs/appPage";
 import { momentOf, parseAt } from "@/composable/logs/timeRange";
 import { errorBursts, shareBefore, timeAtShare } from "@/composable/logs/volumeWindow";
+import { showLogVolume } from "@/stores/settings";
 
 const { volume, now, deploys, moving, top, right } = defineProps<{
   /** The lines over everything available. */
@@ -101,10 +102,8 @@ const marks = computed(() => {
     ].map((y) => ({ kind, y }));
   return [
     ...at("error", errorBursts(volume)),
-    ...at(
-      "deploy",
-      deploys.map((deploy) => new Date(deploy.at)),
-    ),
+    // The volume strip shows them, where there is one. Here they would bury the errors.
+    ...at("deploy", showLogVolume.value && fitsVolumeStrip.value ? [] : deploys.map((deploy) => new Date(deploy.at))),
   ];
 });
 
