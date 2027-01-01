@@ -771,7 +771,7 @@ cloud:
     scan-paused: "Pemindaian dijeda"
     paused-title: "Cloud dapat mengawasi log Anda setelah streaming aktif"
     paused-body: "Pemindaian harian membaca error dan peringatan Anda setiap pagi lalu memublikasikan apa yang layak diperbaiki. Tidak ada yang bisa dibaca selama streaming log nonaktif."
-    streaming-off: "Streaming log nonaktif, jadi Cloud tidak menerima apa pun dari instans ini."
+    streaming-off: "Streaming log nonaktif, jadi Cloud tidak menerima log atau metrik dari instans ini."
     privacy: "Log dan metrik kontainer meninggalkan instans Anda. Variabel lingkungan tidak pernah, dan Anda dapat mengecualikan kontainer mana pun."
     privacy-link: "Apa yang dikirim"
     beat-now: "Sekarang"

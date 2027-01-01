@@ -759,7 +759,7 @@ cloud:
     scan-paused: "扫描已暂停"
     paused-title: "开启流式传输后，Cloud 就能盯着你的日志"
     paused-body: "每日扫描每天早上读取你的错误和警告，并发布值得修复的内容。日志流式传输关闭时，它没有任何内容可读。"
-    streaming-off: "日志流式传输已关闭，Cloud 收不到该实例的任何内容。"
+    streaming-off: "日志流式传输已关闭，Cloud 收不到该实例的日志和指标。"
     privacy: "日志和容器指标会离开你的实例。环境变量永远不会，并且你可以排除任何容器。"
     privacy-link: "发送了哪些内容"
     beat-now: "现在"

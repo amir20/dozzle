@@ -1008,7 +1008,7 @@ cloud:
     scan-paused: Scan paused
     paused-title: Cloud can watch your logs once streaming is on
     paused-body: The daily scan reads your errors and warnings each morning and posts what is worth fixing. It has nothing to read while log streaming is off.
-    streaming-off: Log streaming is off, so Cloud receives nothing from this instance.
+    streaming-off: Log streaming is off, so Cloud gets no logs or metrics from this instance.
     privacy: Logs and container metrics leave your instance. Environment variables never do, and you can exclude any container.
     privacy-link: What gets sent
     beat-now: Now

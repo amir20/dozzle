@@ -760,7 +760,7 @@ cloud:
     scan-paused: "掃描已暫停"
     paused-title: "開啟串流後，Cloud 就能盯著你的日誌"
     paused-body: "每日掃描每天早上讀取你的錯誤和警告，並發布值得修復的內容。日誌串流關閉時，它沒有任何內容可讀。"
-    streaming-off: "日誌串流已關閉，Cloud 收不到此執行個體的任何內容。"
+    streaming-off: "日誌串流已關閉，Cloud 收不到此執行個體的日誌和指標。"
     privacy: "日誌和容器指標會離開你的執行個體。環境變數永遠不會，而且你可以排除任何容器。"
     privacy-link: "傳送了哪些內容"
     beat-now: "現在"

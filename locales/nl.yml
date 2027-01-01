@@ -760,7 +760,7 @@ cloud:
     scan-paused: "Scan gepauzeerd"
     paused-title: "Cloud kan je logs volgen zodra streaming aanstaat"
     paused-body: "De dagelijkse scan leest elke ochtend je fouten en waarschuwingen en plaatst wat de moeite waard is om op te lossen. Er valt niets te lezen zolang logstreaming uitstaat."
-    streaming-off: "Logstreaming staat uit, dus Cloud ontvangt niets van deze instantie."
+    streaming-off: "Logstreaming staat uit, dus Cloud ontvangt geen logs of statistieken van deze instantie."
     privacy: "Logs en containermetrieken verlaten je instantie. Omgevingsvariabelen nooit, en je kunt elke container uitsluiten."
     privacy-link: "Wat wordt verstuurd"
     beat-now: "Nu"

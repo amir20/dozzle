@@ -998,7 +998,7 @@ cloud:
     scan-paused: "Skanning pausad"
     paused-title: "Dozzle Cloud kan bevaka dina loggar så snart strömning är på"
     paused-body: "Den dagliga skanningen läser dina fel och varningar varje morgon och visar vad som är värt att åtgärda. Den har inget att läsa så länge loggströmning är avstängd."
-    streaming-off: "Loggströmning är avstängd, så Dozzle Cloud tar inte emot något från den här instansen."
+    streaming-off: "Loggströmning är avstängd, så Dozzle Cloud tar inte emot några loggar eller mätvärden från den här instansen."
     privacy: "Loggar och mätvärden för containrar lämnar din instans. Miljövariabler gör det aldrig, och du kan undanta valfri container."
     privacy-link: "Vad som skickas"
     beat-now: "Nu"

@@ -761,7 +761,7 @@ cloud:
     scan-paused: "Tarama duraklatıldı"
     paused-title: "Akış açıldığında Cloud loglarınızı izleyebilir"
     paused-body: "Günlük tarama her sabah hatalarınızı ve uyarılarınızı okur ve düzeltmeye değer olanları yayınlar. Log akışı kapalıyken okuyacak bir şeyi yok."
-    streaming-off: "Log akışı kapalı, bu yüzden Cloud bu örnekten hiçbir şey almıyor."
+    streaming-off: "Log akışı kapalı, bu yüzden Cloud bu örnekten log veya metrik almıyor."
     privacy: "Loglar ve konteyner metrikleri örneğinizden çıkar. Ortam değişkenleri asla çıkmaz ve istediğiniz konteyneri hariç tutabilirsiniz."
     privacy-link: "Neler gönderiliyor"
     beat-now: "Şimdi"

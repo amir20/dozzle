@@ -763,7 +763,7 @@ cloud:
     scan-paused: "Pregled zaustavljen"
     paused-title: "Cloud lahko spremlja vaše dnevnike, ko vklopite pretakanje"
     paused-body: "Dnevni pregled vsako jutro prebere vaše napake in opozorila ter objavi, kaj je vredno popraviti. Dokler je pretakanje dnevnikov izklopljeno, nima česa brati."
-    streaming-off: "Pretakanje dnevnikov je izklopljeno, zato Cloud iz tega primerka ne prejme ničesar."
+    streaming-off: "Pretakanje dnevnikov je izklopljeno, zato Cloud iz tega primerka ne prejema dnevnikov ali metrik."
     privacy: "Dnevniki in metrike vsebnikov zapustijo vaš primerek. Okoljske spremenljivke nikoli in izključite lahko katerikoli vsebnik."
     privacy-link: "Kaj se pošilja"
     beat-now: "Zdaj"

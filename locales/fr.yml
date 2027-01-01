@@ -759,7 +759,7 @@ cloud:
     scan-paused: "Analyse en pause"
     paused-title: "Cloud pourra surveiller vos logs une fois le streaming activé"
     paused-body: "L'analyse quotidienne lit vos erreurs et avertissements chaque matin et publie ce qui mérite d'être corrigé. Elle n'a rien à lire tant que le streaming des logs est désactivé."
-    streaming-off: "Le streaming des logs est désactivé, Cloud ne reçoit donc rien de cette instance."
+    streaming-off: "Le streaming des logs est désactivé, Cloud ne reçoit donc ni logs ni métriques de cette instance."
     privacy: "Les logs et les métriques des conteneurs quittent votre instance. Jamais les variables d'environnement, et vous pouvez exclure n'importe quel conteneur."
     privacy-link: "Ce qui est envoyé"
     beat-now: "Maintenant"

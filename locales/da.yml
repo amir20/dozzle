@@ -759,7 +759,7 @@ cloud:
     scan-paused: "Scanning sat på pause"
     paused-title: "Cloud kan holde øje med dine logs, når streaming er slået til"
     paused-body: "Den daglige scanning læser dine fejl og advarsler hver morgen og lægger op, hvad der er værd at rette. Den har intet at læse, mens logstreaming er slået fra."
-    streaming-off: "Logstreaming er slået fra, så Cloud modtager intet fra denne instans."
+    streaming-off: "Logstreaming er slået fra, så Cloud modtager ingen logs eller målinger fra denne instans."
     privacy: "Logs og containermetrikker forlader din instans. Miljøvariabler gør det aldrig, og du kan udelade enhver container."
     privacy-link: "Hvad der sendes"
     beat-now: "Nu"

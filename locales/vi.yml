@@ -998,7 +998,7 @@ cloud:
     scan-paused: "Đã tạm dừng quét"
     paused-title: "Cloud có thể theo dõi log của bạn khi bật gửi log"
     paused-body: "Lần quét hằng ngày đọc các lỗi và cảnh báo mỗi sáng rồi đăng những gì đáng sửa. Khi tắt gửi log thì không có gì để đọc."
-    streaming-off: "Gửi log đang tắt nên Cloud không nhận được gì từ bản Dozzle này."
+    streaming-off: "Gửi log đang tắt nên Cloud không nhận được log hay số liệu từ bản Dozzle này."
     privacy: "Log và chỉ số của container được gửi ra khỏi bản Dozzle của bạn. Biến môi trường thì không bao giờ, và bạn có thể loại trừ bất kỳ container nào."
     privacy-link: "Những gì được gửi đi"
     beat-now: "Bây giờ"

@@ -760,7 +760,7 @@ cloud:
     scan-paused: "Skanowanie wstrzymane"
     paused-title: "Cloud będzie pilnował twoich logów, gdy włączysz streaming"
     paused-body: "Codzienne skanowanie czyta twoje błędy i ostrzeżenia każdego ranka i publikuje to, co warto naprawić. Nie ma czego czytać, dopóki streaming logów jest wyłączony."
-    streaming-off: "Streaming logów jest wyłączony, więc Cloud nie otrzymuje nic z tej instancji."
+    streaming-off: "Streaming logów jest wyłączony, więc Cloud nie otrzymuje logów ani metryk z tej instancji."
     privacy: "Logi i metryki kontenerów opuszczają twoją instancję. Zmienne środowiskowe nigdy, a każdy kontener możesz wykluczyć."
     privacy-link: "Co jest wysyłane"
     beat-now: "Teraz"
