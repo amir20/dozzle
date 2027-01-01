@@ -1,7 +1,7 @@
 ---
 title: Mises à jour des conteneurs
 description: Comment Dozzle détecte les images plus récentes de vos conteneurs Docker et les met à jour à la main ou selon un planning, avec restauration automatique et nettoyage des anciennes images.
-sourceHash: 94d179063b27
+sourceHash: 49e134b9b675
 ---
 
 # Mises à jour des conteneurs
@@ -214,7 +214,7 @@ Avec `DOZZLE_IMAGE_CHECK_MODE=manual`, le bouton affiche **Rechercher des mises 
 
 ## Mise à jour automatique des conteneurs {#auto-updating-containers}
 
-Dozzle peut mettre à jour des conteneurs selon un planning. Cela se règle dans **Paramètres → Mises à jour** ou dans l'[assistant de configuration](/fr/guide/setup-wizard#auto-update) :
+Dozzle peut mettre à jour des conteneurs selon un planning. Cela se règle dans **Paramètres → Mises à jour** :
 
 - **Quand :** désactivé, tous les jours ou chaque semaine le dimanche, à une heure donnée. Équivalent à `DOZZLE_AUTO_UPDATE` et `DOZZLE_AUTO_UPDATE_TIME`.
 - **Quels conteneurs :** **Dozzle seulement**, **Conteneurs avec label** (par défaut) ou **Tout**. Dozzle lui-même suit le planning dans les trois cas. Équivalent à `DOZZLE_UPDATE_CONTAINERS` (`off`, `labelled` ou `all`).

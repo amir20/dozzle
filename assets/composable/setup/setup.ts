@@ -1,12 +1,6 @@
-// State and API for the setup wizard (SetupWizard.vue).
-//
-// The step list is a pure function of GET /api/setup plus two cloud facts, so the
-// rules for "which steps does this install see" are testable without a browser.
+// State and API for the setup dialog (SetupWizard.vue) and the server pages in Settings.
 
 import type { UpdateContainersMode } from "@/composable/containers/updatePolicy";
-
-export type SetupStepId = "login" | "actions" | "hosts" | "cloud" | "update" | "restart";
-export type SetupStepState = "done" | "current" | "todo" | "skipped" | "disabled";
 
 export type AutoUpdateMode = "off" | "daily" | "weekly";
 export type AutoUpdateReason =
@@ -144,53 +138,21 @@ export interface SetupStatus {
   customCert?: boolean;
 }
 
-// What a step tells the wizard's footer. The step owns what "Next" means on it
-// (create the account, save toggles, restart), the wizard owns moving between steps.
-export type SetupNextResult = "advance" | "skip" | "stay" | "finish";
-
-export interface SetupStepHandle {
-  nextLabel: string;
-  nextDisabled: boolean;
-  // True when going forward is not the answer the step should favor, e.g. an optional step.
-  nextPlain: boolean;
-  // Set on steps that are fine to pass on. It sits beside Next at the same size,
-  // so declining never reads as the lesser, harder-to-find choice.
-  skipLabel?: string;
-  // The actions step's unsaved switch, so steps that depend on it react before Next.
-  actionsDraft?: boolean;
-  // Unsaved changes on the step. Jumping away from the rail saves them first, the
-  // same as Next, so a click on another step never quietly drops them.
-  dirty?: boolean;
-  busy: boolean;
-  next: () => Promise<SetupNextResult>;
-}
-
-export interface SetupCloudFacts {
-  linked: boolean;
-  canLink: boolean;
-}
-
-// Written right before anything that leaves the page (a restart, the cloud link
-// round trip) so the wizard reopens at the step after it.
+// Written right before anything that leaves the page: the cloud link round trip, which
+// comes back to the same dialog, or the restart, which should have applied what was saved.
 export const SETUP_RESUME_KEY = "DOZZLE_SETUP_RESUME";
+export type SetupResume = "cloud" | "restart";
 
-export function setupSteps(status: SetupStatus, cloud: SetupCloudFacts): SetupStepId[] {
-  const steps: SetupStepId[] = [];
-  // An operator who pinned the provider with a flag has already answered this.
-  if (!status.locked.authProvider) steps.push("login");
-  // Nothing to toggle when both are pinned.
-  if (!(status.locked.enableActions && status.locked.enableShell)) steps.push("actions");
-  // Right after actions, so restarting from chat builds on the choice just made.
-  // Actions is never greyed out, so this pairing holds on every install.
-  if (!cloud.linked && cloud.canLink) steps.push("cloud");
-  // Adding a host applies live, so the step never feeds the restart at the end.
-  if (status.canAddAgents) steps.push("hosts");
-  // Always listed so people see what actions would unlock. The wizard greys it out
-  // while actions are off, since self-update is an action.
-  if (status.mode === "server" && status.autoUpdate) steps.push("update");
-  steps.push("restart");
-  return steps;
-}
+// Both mirror what POST /api/setup/account accepts. bcrypt hashes no more than 72 bytes.
+export const setupUsernameValid = (username: string) => /^[A-Za-z0-9_.-]{1,64}$/.test(username);
+export const setupPasswordValid = (password: string) =>
+  password.length >= 8 && new TextEncoder().encode(password).length <= 72;
+
+// For a users.yml the server found and will not overwrite.
+export const SIMPLE_LOGIN_SNIPPET = `services:
+  dozzle:
+    environment:
+      DOZZLE_AUTH_PROVIDER: simple`;
 
 // Every hour on the hour, plus whatever the file holds if someone wrote 03:30 by hand.
 export function setupUpdateTimes(current: string): string[] {
@@ -211,7 +173,7 @@ export function setupShouldAutoOpen(input: {
   authProvider: string;
   setupSeen: boolean;
   profile: object | undefined;
-  resume: SetupStepId | undefined;
+  resume: SetupResume | undefined;
   hideMenu: boolean;
   disabled?: boolean;
 }): boolean {
@@ -219,35 +181,6 @@ export function setupShouldAutoOpen(input: {
   if (input.resume) return true;
   if (input.disabled) return false;
   return input.authProvider === "none" && !input.setupSeen && Object.keys(input.profile ?? {}).length === 0;
-}
-
-// Login counts as done once a provider is running or saved and waiting for a restart.
-export function setupLoginConfigured(status: SetupStatus): boolean {
-  return status.authProvider !== "none" || !!status.pending.authProvider;
-}
-
-// Whether a step already holds a choice, so reopening the wizard later shows it as
-// done instead of asking again from scratch.
-export function setupStepConfigured(id: SetupStepId, status: SetupStatus): boolean {
-  if (id === "login") return setupLoginConfigured(status);
-  if (id === "actions") {
-    const toggles = setupToggles(status);
-    return toggles.enableActions || toggles.enableShell;
-  }
-  if (id === "hosts") return (status.agents?.length ?? 0) > 0;
-  if (id === "update") return !!status.autoUpdate && status.autoUpdate.mode !== "off";
-  return false;
-}
-
-// Whether a step the user left before a restart or the cloud round trip counts as
-// done once the wizard resumes. Nothing remembers what was skipped across the
-// reload, so the answer comes from what the server and Cloud report: walking away
-// from the Cloud page, or skipping login, must not come back as a check mark.
-// Actions has no skip, so leaving it was an answer either way.
-export function setupResumeDone(id: SetupStepId, status: SetupStatus, cloudLinked: boolean): boolean {
-  if (id === "cloud") return cloudLinked;
-  if (id === "actions") return true;
-  return setupStepConfigured(id, status);
 }
 
 // What each toggle will be after the next restart.
@@ -283,8 +216,8 @@ export function setupAccessMessageKey(status: SetupStatus): string {
   return status.authProvider === "none" ? "setup.actions.window-closed" : "setup.actions.no-access";
 }
 
-// Whether this browser may change server settings at all: the same rule for every
-// setup step and every server page in Settings. dozzle.yml outside a volume is lost
+// Whether this browser may change server settings at all: the same rule for the
+// setup dialog and every server page in Settings. dozzle.yml outside a volume is lost
 // on the next recreate, so nothing is saved there either.
 export function setupCanEdit(status: SetupStatus): boolean {
   return status.dataPersisted && status.canWrite;
@@ -311,8 +244,7 @@ export interface SetupPendingChange {
   time?: string;
 }
 
-// What the next restart changes, in the order the wizard's last step and the settings
-// banner list them.
+// What the next restart changes, in the order the settings banner lists them.
 export function setupPendingChanges(status: SetupStatus): SetupPendingChange[] {
   const { authProvider, enableActions, enableShell } = status.pending;
   const rows: SetupPendingChange[] = [];
@@ -339,20 +271,20 @@ export function setupEnvSnippet(status: SetupStatus): string {
   return ["services:", "  dozzle:", "    environment:", ...lines].join("\n");
 }
 
-export function readSetupResume(): SetupStepId | undefined {
+export function readSetupResume(): SetupResume | undefined {
   try {
     const value = localStorage.getItem(SETUP_RESUME_KEY);
-    return value ? (value as SetupStepId) : undefined;
+    return value ? (value as SetupResume) : undefined;
   } catch {
     return undefined;
   }
 }
 
-export function writeSetupResume(step: SetupStepId) {
+export function writeSetupResume(step: SetupResume) {
   try {
     localStorage.setItem(SETUP_RESUME_KEY, step);
   } catch {
-    // Private windows and blocked storage: the wizard just does not resume.
+    // Private windows and blocked storage: setup just does not resume.
   }
 }
 
@@ -390,9 +322,8 @@ export class SetupError extends Error {
   }
 }
 
-// The message for a failed login save or the restart that follows it. Login writes
-// only run with auth off, so a 403 there is always the closed window.
-export function setupLoginErrorKey(e: unknown): string {
+// The message for a failed login or setup save.
+export function setupSaveErrorKey(e: unknown): string {
   if (e instanceof SetupError) {
     if (e.status === 409) return "setup.error.conflict";
     if (e.status === 412) return "setup.error.no-data";
@@ -415,7 +346,7 @@ async function request(path: string, init?: RequestInit) {
   return res;
 }
 
-// Shared across the layout's wizard and the settings pages.
+// Shared across the layout's setup dialog and the settings pages.
 const status = ref<SetupStatus | null>(null);
 const loading = ref(false);
 const loadError = ref(false);
@@ -501,8 +432,20 @@ export function useSetup() {
   // The restart lands ~500ms after the 202, so a response right away is still the
   // old process. Back means it answered after failing once, or after 2s. A self-update
   // keeps the old process up for much longer, so it passes mustGoDown.
-  // Lands on `to` once back: the wizard starts over at /, Settings returns to its page.
-  async function waitForRestart({ timeout = 60_000, interval = 500, mustGoDown = false, to = "/" } = {}) {
+  // Lands on `to` once back, after `beforeReturn` had its chance with the new process.
+  async function waitForRestart({
+    timeout = 60_000,
+    interval = 500,
+    mustGoDown = false,
+    to = "/",
+    beforeReturn,
+  }: {
+    timeout?: number;
+    interval?: number;
+    mustGoDown?: boolean;
+    to?: string;
+    beforeReturn?: () => Promise<void>;
+  } = {}) {
     const started = Date.now();
     let failed = false;
     while (Date.now() - started < timeout) {
@@ -516,6 +459,7 @@ export function useSetup() {
       }
       if (!ok) failed = true;
       else if (failed || (!mustGoDown && Date.now() - started >= 2000)) {
+        await beforeReturn?.().catch(() => {});
         window.location.assign(withBase(to));
         return true;
       }
@@ -553,7 +497,7 @@ export function useSetup() {
   };
 }
 
-// Restarting Dozzle to apply what is pending: the wizard's last step and the banner on
+// Restarting Dozzle to apply what is pending: the setup dialog and the banner on
 // every settings page run the same sequence. The page goes away on success, so only
 // a failure or a slow restart is ever left to show.
 export function useSetupRestart() {
@@ -562,7 +506,7 @@ export function useSetupRestart() {
   const phase = ref<"idle" | "restarting" | "timeout">("idle");
   const error = ref("");
 
-  async function restartNow({ to }: { to?: string } = {}): Promise<boolean> {
+  async function restartNow(options: { to?: string; beforeReturn?: () => Promise<void> } = {}): Promise<boolean> {
     error.value = "";
     phase.value = "restarting";
     try {
@@ -572,7 +516,7 @@ export function useSetupRestart() {
       error.value = t("setup.error.generic");
       return false;
     }
-    if (!(await waitForRestart({ to }))) phase.value = "timeout";
+    if (!(await waitForRestart(options))) phase.value = "timeout";
     return true;
   }
 

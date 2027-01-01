@@ -43,6 +43,7 @@ declare global {
   const SETTINGS_PAGE_LABELS: typeof import('./composable/app/settingsPages').SETTINGS_PAGE_LABELS
   const SETUP_RESUME_KEY: typeof import('./composable/setup/setup').SETUP_RESUME_KEY
   const SHOWN_STATUSES: typeof import('./composable/cloud/patternMemory').SHOWN_STATUSES
+  const SIMPLE_LOGIN_SNIPPET: typeof import('./composable/setup/setup').SIMPLE_LOGIN_SNIPPET
   const SetupError: typeof import('./composable/setup/setup').SetupError
   const TEMPLATE_VARIABLES: typeof import('./composable/editor/templateEditor').TEMPLATE_VARIABLES
   const TIMELINE_WINDOWS: typeof import('./composable/cloud/alertsTimeline').TIMELINE_WINDOWS
@@ -415,15 +416,13 @@ declare global {
   const setupCanRestartNow: typeof import('./composable/setup/setup').setupCanRestartNow
   const setupEnvSnippet: typeof import('./composable/setup/setup').setupEnvSnippet
   const setupHasPending: typeof import('./composable/setup/setup').setupHasPending
-  const setupLoginConfigured: typeof import('./composable/setup/setup').setupLoginConfigured
-  const setupLoginErrorKey: typeof import('./composable/setup/setup').setupLoginErrorKey
+  const setupPasswordValid: typeof import('./composable/setup/setup').setupPasswordValid
   const setupPendingChanges: typeof import('./composable/setup/setup').setupPendingChanges
-  const setupResumeDone: typeof import('./composable/setup/setup').setupResumeDone
+  const setupSaveErrorKey: typeof import('./composable/setup/setup').setupSaveErrorKey
   const setupShouldAutoOpen: typeof import('./composable/setup/setup').setupShouldAutoOpen
-  const setupStepConfigured: typeof import('./composable/setup/setup').setupStepConfigured
-  const setupSteps: typeof import('./composable/setup/setup').setupSteps
   const setupToggles: typeof import('./composable/setup/setup').setupToggles
   const setupUpdateTimes: typeof import('./composable/setup/setup').setupUpdateTimes
+  const setupUsernameValid: typeof import('./composable/setup/setup').setupUsernameValid
   const shallowReactive: typeof import('vue').shallowReactive
   const shallowReadonly: typeof import('vue').shallowReadonly
   const shallowRef: typeof import('vue').shallowRef
@@ -963,7 +962,7 @@ declare global {
   export type { SelfUpdatePhase } from './composable/setup/selfUpdate'
   import('./composable/setup/selfUpdate')
   // @ts-ignore
-  export type { SetupError, SetupStepId, SetupStepState, AutoUpdateMode, AutoUpdateReason, SetupAutoUpdate, SetupAutoPrune, AutoPruneRun, SetupAgent, SetupAgentCert, SetupStatus, SetupNextResult, SetupStepHandle, SetupCloudFacts, SetupPendingChange, SetupErrorCode } from './composable/setup/setup'
+  export type { SetupError, AutoUpdateMode, AutoUpdateReason, SetupAutoUpdate, SetupAutoPrune, AutoPruneRun, SetupAgent, SetupAgentCert, SetupStatus, SetupResume, SetupPendingChange, SetupErrorCode } from './composable/setup/setup'
   import('./composable/setup/setup')
   // @ts-ignore
   export type { ScrollSample } from './composable/ui/compactOnScroll'
@@ -1025,6 +1024,7 @@ declare module 'vue' {
     readonly SETTINGS_PAGE_LABELS: UnwrapRef<typeof import('./composable/app/settingsPages')['SETTINGS_PAGE_LABELS']>
     readonly SETUP_RESUME_KEY: UnwrapRef<typeof import('./composable/setup/setup')['SETUP_RESUME_KEY']>
     readonly SHOWN_STATUSES: UnwrapRef<typeof import('./composable/cloud/patternMemory')['SHOWN_STATUSES']>
+    readonly SIMPLE_LOGIN_SNIPPET: UnwrapRef<typeof import('./composable/setup/setup')['SIMPLE_LOGIN_SNIPPET']>
     readonly SetupError: UnwrapRef<typeof import('./composable/setup/setup')['SetupError']>
     readonly TEMPLATE_VARIABLES: UnwrapRef<typeof import('./composable/editor/templateEditor')['TEMPLATE_VARIABLES']>
     readonly TIMELINE_WINDOWS: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['TIMELINE_WINDOWS']>
@@ -1378,15 +1378,13 @@ declare module 'vue' {
     readonly setupCanRestartNow: UnwrapRef<typeof import('./composable/setup/setup')['setupCanRestartNow']>
     readonly setupEnvSnippet: UnwrapRef<typeof import('./composable/setup/setup')['setupEnvSnippet']>
     readonly setupHasPending: UnwrapRef<typeof import('./composable/setup/setup')['setupHasPending']>
-    readonly setupLoginConfigured: UnwrapRef<typeof import('./composable/setup/setup')['setupLoginConfigured']>
-    readonly setupLoginErrorKey: UnwrapRef<typeof import('./composable/setup/setup')['setupLoginErrorKey']>
+    readonly setupPasswordValid: UnwrapRef<typeof import('./composable/setup/setup')['setupPasswordValid']>
     readonly setupPendingChanges: UnwrapRef<typeof import('./composable/setup/setup')['setupPendingChanges']>
-    readonly setupResumeDone: UnwrapRef<typeof import('./composable/setup/setup')['setupResumeDone']>
+    readonly setupSaveErrorKey: UnwrapRef<typeof import('./composable/setup/setup')['setupSaveErrorKey']>
     readonly setupShouldAutoOpen: UnwrapRef<typeof import('./composable/setup/setup')['setupShouldAutoOpen']>
-    readonly setupStepConfigured: UnwrapRef<typeof import('./composable/setup/setup')['setupStepConfigured']>
-    readonly setupSteps: UnwrapRef<typeof import('./composable/setup/setup')['setupSteps']>
     readonly setupToggles: UnwrapRef<typeof import('./composable/setup/setup')['setupToggles']>
     readonly setupUpdateTimes: UnwrapRef<typeof import('./composable/setup/setup')['setupUpdateTimes']>
+    readonly setupUsernameValid: UnwrapRef<typeof import('./composable/setup/setup')['setupUsernameValid']>
     readonly shallowReactive: UnwrapRef<typeof import('vue')['shallowReactive']>
     readonly shallowReadonly: UnwrapRef<typeof import('vue')['shallowReadonly']>
     readonly shallowRef: UnwrapRef<typeof import('vue')['shallowRef']>

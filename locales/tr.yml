@@ -330,7 +330,7 @@ settings:
   after-restart: "Yeniden başlatmadan sonra"
   restart-pending: "1 değişiklik yeniden başlatmadan sonra geçerli olur | {count} değişiklik yeniden başlatmadan sonra geçerli olur"
   run-setup: "Kurulumu yeniden çalıştır"
-  run-setup-desc: "Giriş, eylemler, sunucular, Dozzle Cloud ve güncellemeler üzerinden adım adım geçiş. İçindeki her şey Ayarlar'da da var."
+  run-setup-desc: "Giriş, konteyner eylemleri ve Dozzle Cloud tek ekranda. İçindeki her şey Ayarlar'da da var."
   reset: Varsayılanlara sıfırla
   sponsor: Sponsor ol
   new-version: "{version} mevcut"
@@ -1058,28 +1058,24 @@ command-palette:
   back-hint: "geri"
 setup:
   title: Dozzle kurulumu
-  next: İleri
   back: Geri
-  finish-later: Daha sonra bitir
   close: Kapat
   copy: Kopyala
+  start:
+    title: "Dozzle çalışıyor"
+    found: "İstediğinizi seçin veya doğrudan loglarınıza gidin. | 1 konteyner bulundu. İstediğinizi seçin veya doğrudan loglarınıza gidin. | {count} konteyner bulundu. İstediğinizi seçin veya doğrudan loglarınıza gidin."
+    login: "Giriş zorunlu olsun"
+    login-desc: "Giriş olmadan, bu sayfaya erişebilen herkes loglarınızı okuyabilir."
+    login-other: "Bunun yerine proxy'mi veya tek oturum açmayı kullan"
+    actions: "Konteynerleri başlat, durdur ve yeniden başlat"
+    cloud-desc: "Bir şeyler bozulduğunda haberdar olun ve güncellemeden sonra logları saklayın."
+    more: "Diğer sunucular, kabuk ve otomatik güncelleme Ayarlar'da."
+    save: "Kaydet ve loglarımı aç"
   steps:
     login: Giriş
-    login-note: Önce bunu yapın
     actions: İşlemler ve kabuk
-    cloud: Dozzle Cloud
-    cloud-note: İsteğe bağlı
-    hosts: "Sunucular"
-    hosts-note: "İsteğe bağlı"
     update: "Otomatik güncelleme"
-    update-note: "Eylemler gerekli"
-    restart: Yeniden başlat
   login:
-    title: Girişi aç
-    subtitle: Dozzle'a erişebilen herkes loglarınızı okuyabilir. Her şeyden önce erişimi kısıtlayın.
-    no-data-title: /data bağlı değil
-    no-data-body: Kullanıcılar ve ayarlar /data içine kaydedilir. Bir birim olmadan konteyner bir sonraki yeniden oluşturulduğunda kaybolurlar. Bir birim bağlayın ve tekrar kontrol edin.
-    check-again: Tekrar kontrol et
     tab-account: Dozzle hesabı
     tab-proxy: Kendi proxy'm
     tab-oidc: OIDC
@@ -1102,15 +1098,8 @@ setup:
     use-proxy: Kendi proxy'mi kullan
     oidc-body: OIDC bir istemci sırrı gerektirdiği için burada hiçbir şey kaydedilmez. Bunları compose dosyanıza ekleyin ve konteyneri yeniden oluşturun.
     oidc-docs: OpenID Connect rehberi
-    skip: "Giriş olmadan devam et"
-    manual-restart: Dozzle burada kendini yeniden başlatamıyor. Girişi açmak için konteyneri yeniden başlatın veya bunu compose dosyanızda ayarlayın.
-    restart-hint: Giriş sayfasına yönlendirileceksiniz. Giriş yaptıktan sonra kurulum devam eder.
   actions:
-    title: İşlemler ve kabuk
     subtitle: Dozzle'ın konteynerlerinize neler yapabileceğine karar verin.
-    example-status: Çıktı (1) 2 dakika önce
-    example-restart: Yeniden başlat
-    example: "Örnek"
     actions-label: Başlat, durdur ve yeniden başlat
     actions-desc: Çöken bir konteyneri hatayı bulduğunuz sayfadan düzeltin.
     shell-label: Kabuk
@@ -1120,7 +1109,6 @@ setup:
     window-closed: "Giriş olmadan kurulum, yeni bir kurulumun yalnızca ilk 15 dakikasında değişiklik kabul eder. Bunları ortam değişkenleriyle ayarlayın veya önce girişi açın."
     window-closed-env: "Giriş olmadan kurulum, yeni bir kurulumun yalnızca ilk 15 dakikasında değişiklik kabul eder. Compose dosyanızda {envs} ayarlayın veya önce girişi açın."
     no-access: Hesabınız bu ayarları değiştiremez.
-    restart-note: Bunlar Dozzle yeniden başladıktan sonra geçerli olur.
   hosts:
     title: "Başka bir sunucu ekle"
     subtitle: "Diğer makinelerinizdeki konteynerleri bu Dozzle'dan görün. Her birinde bir ajan çalıştırın, ardından adresini buraya ekleyin."
@@ -1139,7 +1127,6 @@ setup:
     connected: "Bağlı"
     offline: "Bağlı değil"
     remove: "Kaldır"
-    skip: "Şimdi değil"
     error-exists: "Bu ajan zaten eklenmiş."
     error-duplicate: "Bu makine zaten başka bir ana bilgisayar olarak bağlı. Bu ajan aynı Docker motorunu kullanıyorsa ona kendi DOZZLE_HOST_ID değerini verin."
     error-connect: "Ajana bağlanılamadı: {reason}"
@@ -1158,22 +1145,9 @@ setup:
     private-error: "Özel sertifika oluşturulamadı, bu yüzden ortak sertifika kullanılıyor. {reason}"
     private-missing: "Bu Dozzle'ın henüz özel sertifikası yok. Özel sertifikayı yeniden açıp tekrar deneyin."
   cloud:
-    title: Dozzle Cloud'a bağlan
     subtitle: Bir sekmeyi açık tutmadan bir şeyler bozulduğunda haberdar olun.
-    report-title: "Düzeltilmesi gerekenler, sizin için bulundu"
-    report-body: "Dozzle Cloud hatalarınızı ve uyarılarınızı okur, hangilerinin düzeltilmeye değer olduğunu ve nasıl düzeltileceğini söyler."
-    alerts-title: Bir şey bozulduğu anda uyarılar
-    alerts-body: "Çökmeler, OOM sonlandırmaları ve hata artışları Telegram, Discord, Slack veya e-postaya gönderilir."
-    chat-title: "Neyin bozulduğunu telefonunuzdan sorun"
-    chat-body: "Telegram veya Discord botuna yazın. Loglarınızı okur ve eylemler açıksa siz onayladıktan sonra bir container'ı yeniden başlatır."
     connect: Dozzle Cloud'a bağlan
-    first-week: "İlk haftanızda her sabah, bulunan her sorunu ve nasıl düzeltileceğini anlatan bir rapor alırsınız."
-    learn-more: Daha fazla bilgi
-    skip: "Şimdi değil"
   update:
-    pill-on: "Eylemleri kullanır · açık"
-    pill-pending: "Eylemlerle birlikte açılır"
-    title: "Konteynerleri güncel tutun"
     subtitle: "Sakin bir saatte Dozzle daha yeni imajları arar, kendini ve seçtiğiniz konteynerleri günceller. Ayarlar, kullanıcılar ve uyarılar korunur."
     auto-label: "Otomatik güncelle"
     auto-desc: "Daha yeni imajlar olup olmadığını kontrol eder ve varsa Dozzle'ı ve aşağıdaki konteynerleri günceller."
@@ -1182,21 +1156,16 @@ setup:
     server-time: "Sunucunun saat dilimini kullanır."
     daily: "Günlük"
     weekly: "Her pazar"
-    version-label: "Sürüm"
     update-now: "Şimdi güncelle"
     pulling: "Yeni imaj çekiliyor"
     up-to-date: "Dozzle zaten güncel."
     restarting: "Dozzle kendini yeni sürümle değiştiriyor."
     restarting-hint: "Yeni sürüm yanıt verir vermez sayfa yeniden yüklenir."
-    needs-actions: "Şimdi güncelle, yeniden başlatmadan sonra eylemler açıldığında çalışır."
     reason-pinned-tag: "Sabitlenmiş bir sürüm etiketi kullanıyorsunuz, bu yüzden çekilecek daha yeni bir şey yok. Güncelleme almak için latest gibi bir etiket kullanın."
     reason-unsupported: "Dozzle burada kendi konteynerini bulamıyor, bu yüzden kendini değiştiremez."
     reason-swarm-worker: "Dozzle bir worker düğümünde Swarm servisi olarak çalışıyor. Servisi yalnızca bir manager güncelleyebilir; Dozzle'ı bir manager üzerinde çalıştırın veya docker service update ile güncelleyin."
     pull-denied: "{image} çekilemedi. Yalnızca bu makinede bulunuyor olabilir ya da kayıt defteri docker login gerektiriyor."
-    cloud-hint: "Dozzle Cloud ile her güncelleme önceki hatalarla karşılaştırılır ve hatalar arttıysa geri alma önerilir."
   restart:
-    title: Dozzle'ı yeniden başlat
-    subtitle: Bu değişiklikler kaydedildi ve yeniden başlatmadan sonra çalışmaya başlar.
     change-auth: Giriş
     "on": "Açık"
     "off": "Kapalı"
@@ -1207,11 +1176,6 @@ setup:
     slow-body: Dozzle henüz geri gelmedi. Konteyneri kontrol edin, ardından sayfayı yenileyin.
     reload: Yenile
     manual: Dozzle burada kendini yeniden başlatamıyor. Konteyneri yeniden başlatın veya bunları compose dosyanızda ayarlayın.
-    done-title: Her şey hazır
-    done-body: Yeniden başlatma gerekmiyor. Buraya istediğiniz zaman Ayarlar'dan dönebilirsiniz.
-    nothing-title: "Yeniden başlatılacak bir şey yok"
-    nothing-body: "Bu sefer hiçbir adım ayarlanmadı. Hazır olduğunuzda kurulumu Ayarlar'dan açabilirsiniz."
-    cloud-later: "Dozzle Cloud, istediğiniz zaman Ayarlar'da. Tek sunucu için ücretsiz."
     done: Tamam
   error:
     generic: Bir şeyler ters gitti. Tekrar deneyin.

@@ -35,7 +35,7 @@ const busy = computed(() => !!panel.value?.busy);
 // /data, and closing resets the form for the next open.
 const isOpen = ref(false);
 
-// The status is shared with the wizard, so it may already be here. Read it again
+// The status is shared with the setup dialog, so it may already be here. Read it again
 // anyway: the list of agents is what this dialog is about.
 function open() {
   isOpen.value = true;

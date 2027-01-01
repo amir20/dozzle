@@ -305,7 +305,6 @@ const creating = ref(false);
 const createdCount = ref(0);
 let usageReported = false;
 
-// Same rail as the setup wizard, so linking Cloud from there feels like one flow.
 const railSteps = computed(() => {
   const ids = ["watching", "alerts", "done"] as const;
   return ids.map((id, i) => {
@@ -721,7 +720,7 @@ async function answerFirst({ container, question, line }: LinkQuestion) {
   });
 }
 
-// Handed over by the setup wizard once it closes. Immediate, because the wizard may
+// Handed over by the setup dialog once it closes. Immediate, because that may
 // have closed before this component mounted.
 watch(
   requested,
@@ -739,7 +738,7 @@ onMounted(() => {
     dropLinkAsk();
     showCloudLinkFailed();
   }
-  // Back from linking. When the wizard started the link it has already claimed the
+  // Back from linking. When the setup dialog started the link it has already claimed the
   // return (and dropped the hash); the pending check keeps that explicit.
   if (window.location.hash === "#cloudLinked" && !cloudWelcomePending()) {
     dropLinkedHash();

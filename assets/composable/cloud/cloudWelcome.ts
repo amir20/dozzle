@@ -1,9 +1,9 @@
 // The cloud welcome normally opens when the link round trip lands back on
-// #cloudLinked. When the setup wizard started that link, the wizard owns the return
+// #cloudLinked. When the setup dialog started that link, it owns the return
 // and hands the welcome over once it closes, so the two modals never open at once
-// and people who link from the wizard still get the starter alerts.
+// and people who link from setup still get the starter alerts.
 //
-// The marker lives in localStorage because the wizard can restart Dozzle between
+// The marker lives in localStorage because setup can restart Dozzle between
 // linking Cloud and closing, which reloads the page.
 
 const PENDING_KEY = "DOZZLE_CLOUD_WELCOME_PENDING";

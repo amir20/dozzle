@@ -1,7 +1,7 @@
 ---
 title: Modo agente
 description: Ejecuta Dozzle en modo agente para ver los logs de hosts Docker remotos por TLS, organizar los hosts en grupos y proteger los agentes con tu propio certificado.
-sourceHash: 6570c7dec6b5
+sourceHash: e529987b0c3e
 ---
 
 # Modo agente
@@ -84,7 +84,7 @@ Ten en cuenta que no hace falta montar el socket local de Docker al conectarte a
 > Puedes conectarte a varios agentes indicando varias variables de entorno `DOZZLE_REMOTE_AGENT`. Por ejemplo, `DOZZLE_REMOTE_AGENT=agent1:7007,agent2:7007`.
 
 > [!TIP]
-> En modo servidor también puedes añadir un agente desde la interfaz, con **Añadir host** al final de la lista de hosts, en **Configuración → Hosts** o en el paso Hosts del [asistente de configuración](/es/guide/setup-wizard). Dozzle se conecta al agente antes de guardarlo, y el host aparece sin reiniciar. Los agentes añadidos así se guardan en `/data/dozzle.yml`, por lo que `/data` tiene que estar en un volumen. Los agentes definidos con `DOZZLE_REMOTE_AGENT` se quedan como están y no se pueden quitar desde la interfaz.
+> En modo servidor también puedes añadir un agente desde la interfaz, con **Añadir host** al final de la lista de hosts o en **Configuración → Hosts**. Dozzle se conecta al agente antes de guardarlo, y el host aparece sin reiniciar. Los agentes añadidos así se guardan en `/data/dozzle.yml`, por lo que `/data` tiene que estar en un volumen. Los agentes definidos con `DOZZLE_REMOTE_AGENT` se quedan como están y no se pueden quitar desde la interfaz.
 
 ## <Icon icon="mdi:group" inline /> Grupos de hosts
 

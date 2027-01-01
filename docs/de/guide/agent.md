@@ -1,7 +1,7 @@
 ---
 title: Agent-Modus
 description: Betreibe Dozzle im Agent-Modus, um Logs entfernter Docker-Hosts über TLS anzuzeigen, Hosts in Gruppen zu ordnen und Agents mit einem eigenen Zertifikat abzusichern.
-sourceHash: 6570c7dec6b5
+sourceHash: e529987b0c3e
 ---
 
 # Agent-Modus
@@ -84,7 +84,7 @@ Beachte, dass du den lokalen Docker-Socket nicht einhängen musst, wenn du dich 
 > Du kannst dich mit mehreren Agents verbinden, indem du mehrere `DOZZLE_REMOTE_AGENT`-Umgebungsvariablen angibst. Zum Beispiel `DOZZLE_REMOTE_AGENT=agent1:7007,agent2:7007`.
 
 > [!TIP]
-> Im Server-Modus kannst du einen Agent auch in der Oberfläche hinzufügen, über **Host hinzufügen** am Ende der Host-Liste, unter **Einstellungen → Hosts** oder im Schritt Hosts des [Einrichtungsassistenten](/de/guide/setup-wizard). Dozzle verbindet sich mit dem Agent, bevor es ihn speichert, und der Host erscheint ohne Neustart. So hinzugefügte Agents werden in `/data/dozzle.yml` gespeichert, deshalb muss `/data` auf einem Volume liegen. Agents aus `DOZZLE_REMOTE_AGENT` bleiben unverändert und lassen sich nicht in der Oberfläche entfernen.
+> Im Server-Modus kannst du einen Agent auch in der Oberfläche hinzufügen, über **Host hinzufügen** am Ende der Host-Liste oder unter **Einstellungen → Hosts**. Dozzle verbindet sich mit dem Agent, bevor es ihn speichert, und der Host erscheint ohne Neustart. So hinzugefügte Agents werden in `/data/dozzle.yml` gespeichert, deshalb muss `/data` auf einem Volume liegen. Agents aus `DOZZLE_REMOTE_AGENT` bleiben unverändert und lassen sich nicht in der Oberfläche entfernen.
 
 ## <Icon icon="mdi:group" inline /> Host-Gruppen
 

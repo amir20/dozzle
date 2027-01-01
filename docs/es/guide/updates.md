@@ -1,7 +1,7 @@
 ---
 title: Actualizaciones de contenedores
 description: Cómo Dozzle comprueba si tus contenedores de Docker tienen imágenes más nuevas y los actualiza a mano o según una programación, con reversión automática y limpieza de imágenes antiguas.
-sourceHash: 94d179063b27
+sourceHash: 49e134b9b675
 ---
 
 # Actualizaciones de contenedores
@@ -214,7 +214,7 @@ Con `DOZZLE_IMAGE_CHECK_MODE=manual`, el botón dice **Buscar actualizaciones** 
 
 ## Actualizar contenedores automáticamente {#auto-updating-containers}
 
-Dozzle puede actualizar contenedores de forma programada. Se configura en **Configuración → Actualizaciones** o en el [asistente de configuración](/es/guide/setup-wizard#auto-update):
+Dozzle puede actualizar contenedores de forma programada. Se configura en **Configuración → Actualizaciones**:
 
 - **Cuándo:** desactivada, a diario o cada semana el domingo, a una hora del día. Igual que `DOZZLE_AUTO_UPDATE` y `DOZZLE_AUTO_UPDATE_TIME`.
 - **Qué contenedores:** **Solo Dozzle**, **Contenedores con etiqueta** (por defecto) o **Todo**. Dozzle sigue la programación en los tres casos. Igual que `DOZZLE_UPDATE_CONTAINERS` (`off`, `labelled` o `all`).

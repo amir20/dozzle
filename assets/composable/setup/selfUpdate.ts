@@ -1,11 +1,7 @@
 // Pulling a newer image and letting Dozzle replace its own container.
-//
-// Two surfaces offer this: the wizard's Auto-update step and the About footer in
-// settings. They render it differently, but the phases, the progress maths and the
-// wording of a failed pull have to match, so they live here.
 
 import type { ImageUpdateResult, ImageUpdateStatus } from "@/composable/containers/imageUpdate";
-import type { SetupStatus, SetupStepId } from "@/composable/setup/setup";
+import type { SetupStatus } from "@/composable/setup/setup";
 
 export type SelfUpdatePhase = "idle" | "pulling" | "up-to-date" | "restarting" | "timeout";
 
@@ -63,7 +59,7 @@ export function selfUpdateHeadline(
   return hasRelease ? "release" : "current";
 }
 
-export function useSelfUpdate({ resume }: { resume?: SetupStepId } = {}) {
+export function useSelfUpdate() {
   const { t } = useI18n();
   const { updateSelf, waitForRestart } = useSetup();
 
@@ -129,8 +125,6 @@ export function useSelfUpdate({ resume }: { resume?: SetupStepId } = {}) {
     }
     if (!launched) return;
 
-    // The new container comes back where the update was started from.
-    if (resume) writeSetupResume(resume);
     phase.value = "restarting";
     if (!(await waitForRestart({ timeout: 180_000, mustGoDown: true }))) phase.value = "timeout";
   }
