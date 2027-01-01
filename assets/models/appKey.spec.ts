@@ -80,6 +80,25 @@ describe("groupApps", () => {
     expect(ids(groupApps(tasks, { hostName, stopped: true })[0])).toEqual(["a", "b"]);
     expect(ids(groupApps([task("a", "exited")], { hostName })[0])).toEqual(["a"]);
   });
+
+  test("between two runs of a crash loop, counts what each slot ran last", () => {
+    const run = (id: string, start: number, name = "web.1", host = "h1", state: ContainerState = "exited") => {
+      const labels = {
+        "com.docker.swarm.service.id": "s",
+        "com.docker.swarm.service.name": "web",
+        "com.docker.swarm.task.id": id,
+        "com.docker.swarm.task.name": `${name}.${id}`,
+      };
+      return containerFixture({ id, name: `${name}.${id}`, host, state, labels, created: new Date(start) });
+    };
+    // A slot's task can move to another node.
+    const replicated = [run("a", 1), run("b", 3, "web.1", "h2"), run("c", 2), run("d", 1, "web.2")];
+    expect(ids(groupApps(replicated, { hostName })[0])).toEqual(["b", "d"]);
+    expect(groupApps(replicated, { hostName })[0].all).toHaveLength(4);
+    // One on every node: they all have the service's name.
+    const everywhere = [run("a", 1, "web"), run("b", 2, "web"), run("c", 1, "web", "h2")];
+    expect(ids(groupApps(everywhere, { hostName })[0])).toEqual(["b", "c"]);
+  });
 });
 
 test("appHref keeps the slashes and escapes the rest", () => {
