@@ -144,7 +144,6 @@ label:
   event-metric: Metryka
   event-container: Kontener
   memory-new: "Nowy"
-  running-containers: Działające kontenery
   all-containers: Wszystkie kontenery
   all-namespaces: Wszystkie przestrzenie nazw
   namespaces: Przestrzenie nazw

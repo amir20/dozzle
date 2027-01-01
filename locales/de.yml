@@ -144,7 +144,6 @@ label:
   host-count: Keine Hosts | 1 Host | {count} Hosts
   service: Kein Service | 1 Service | {count} Services
   services: Service
-  running-containers: Laufende Container
   all-containers: Alle Container
   all-namespaces: Alle Namespaces
   namespaces: Namespaces

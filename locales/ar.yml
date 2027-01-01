@@ -144,7 +144,6 @@ label:
   host-count: "لا يوجد مضيفون | مضيف واحد | مضيفان | {count} مضيفين | {count} مضيفاً | {count} مضيف"
   service: "لا توجد خدمات | خدمة واحدة | خدمتان | {count} خدمات | {count} خدمة | {count} خدمة"
   services: "الخدمات"
-  running-containers: "الحاويات قيد التشغيل"
   all-containers: "كل الحاويات"
   all-namespaces: "الكل"
   namespaces: "مساحات الأسماء"

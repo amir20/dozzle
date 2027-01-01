@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from "vitest";
 import type { Container } from "@/models/Container";
 import { appKey, groupApps } from "@/models/appKey";
 import { containerFixture } from "@/testing/containerFixture";
-import { appRows, soleApp, withProject } from "./sidebarApps";
+import { appRows, byRunningThenLabel, soleApp, withProject } from "./sidebarApps";
 
 vi.mock("@/stores/config", () => ({
   __esModule: true,
@@ -61,9 +61,25 @@ describe("appRows", () => {
   });
 
   test("the copy in trouble leads, even one the list itself leaves out", () => {
-    const [row] = rows([web(1), web(2, { state: "restarting" })]);
-    expect(row.lead.id).toBe("web-2");
-    expect(row.visible.map((c) => c.id)).toEqual(["web-1"]);
+    const [restarting] = rows([web(1), web(2, { state: "restarting" })]);
+    expect(restarting.lead.id).toBe("web-2");
+    expect(restarting.visible.map((c) => c.id)).toEqual(["web-1", "web-2"]);
+
+    const [failed] = rows([web(1), web(2, { state: "exited", exitCode: 1 })]);
+    expect(failed.lead.id).toBe("web-2");
+    expect(failed.visible.map((c) => c.id)).toEqual(["web-1"]);
+  });
+
+  test.each(["restarting", "paused"] as const)("a %s app keeps its place", (state) => {
+    const list = (state: "running" | "restarting" | "paused") =>
+      rows([
+        containerFixture({ id: "b", name: "beta", host: "h" }),
+        containerFixture({ id: "a", name: "alpha", host: "h", state }),
+      ])
+        .sort(byRunningThenLabel)
+        .map((r) => r.label);
+    expect(list("running")).toEqual(["alpha", "beta"]);
+    expect(list(state)).toEqual(["alpha", "beta"]);
   });
 
   test("tasks an update replaced are not copies, and fold as past ones", () => {

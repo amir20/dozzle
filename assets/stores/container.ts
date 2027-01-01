@@ -4,7 +4,7 @@ import type { ContainerHealth, ContainerJson, ContainerStat } from "@/types/Cont
 import type { ContainerUpdate } from "@/models/ContainerUpdate";
 import type { RemovedContainer } from "@/types/generated/container";
 import type { AutoPruneRun } from "@/composable/setup/setup";
-import { Container } from "@/models/Container";
+import { Container, isStopped } from "@/models/Container";
 import { appHref, appKey, findApp, groupApps, type App } from "@/models/appKey";
 import i18n from "@/modules/i18n";
 import { typedEvents } from "@/utils/events";
@@ -78,9 +78,7 @@ export const useContainerStore = defineStore("container", () => {
   const visibleContainers = computed(() => {
     // A destroyed container lingers as "deleted" until the next list covering its host
     // drops it (see updateContainers), so leave it out of what is shown and counted.
-    const filter = showAllContainers.value
-      ? (c: Container) => c.state !== "deleted"
-      : (c: Container) => c.state === "running";
+    const filter = showAllContainers.value ? (c: Container) => c.state !== "deleted" : (c: Container) => !isStopped(c);
     return containers.value.filter(filter);
   });
 

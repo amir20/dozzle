@@ -226,7 +226,7 @@
 <script lang="ts" setup>
 import { isStopped, type Container } from "@/models/Container";
 import { appHref, type App } from "@/models/appKey";
-import { appRows, withProject, type AppRow } from "@/composable/nav/sidebarApps";
+import { appRows, byRunningThenLabel, withProject, type AppRow } from "@/composable/nav/sidebarApps";
 import type { RemovedContainer } from "@/types/generated/container";
 import type { NameRow } from "@/composable/containers/removedHistory";
 import { sessionHost, pinnedHosts } from "@/composable/app/storage";
@@ -312,10 +312,8 @@ const collapseAll = () => {
 };
 
 const debouncedPinnedContainers = debouncedRef(pinnedContainers, 200);
-const runs = ({ visible }: AppRow) => visible.some((c) => c.state === "running");
-const sorter = (a: AppRow, b: AppRow) => Number(runs(b)) - Number(runs(a)) || a.label.localeCompare(b.label);
 const sortedApps = computed(() =>
-  appRows(apps.value as App[], sessionHost.value, showAllContainers.value).sort(sorter),
+  appRows(apps.value as App[], sessionHost.value, showAllContainers.value).sort(byRunningThenLabel),
 );
 
 const { query, active: filtering, filterGroups, isOpen, setOpen } = useListFilter();
@@ -421,14 +419,15 @@ const menuItems = computed(() => {
   }
 
   singular.sort(
-    (a, b) => Number(isRemoved(a)) - Number(isRemoved(b)) || (isRemoved(a) ? 0 : sorter(a as AppRow, b as AppRow)),
+    (a, b) =>
+      Number(isRemoved(a)) - Number(isRemoved(b)) || (isRemoved(a) ? 0 : byRunningThenLabel(a as AppRow, b as AppRow)),
   );
 
   if (singular.length) {
     items.push({
-      // One key whatever the label says, so flipping "show all" keeps it open or closed.
+      // The key it is saved under when collapsed.
       key: "label.running-containers",
-      label: showAllContainers.value || filtering.value ? "label.all-containers" : "label.running-containers",
+      label: "label.apps",
       containers: singular,
       icon: Containers,
     });

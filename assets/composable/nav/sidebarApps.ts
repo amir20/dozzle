@@ -21,7 +21,7 @@ export interface AppRow {
 
 export function appRows(apps: App[], host: string | null, stopped: boolean): AppRow[] {
   return apps.flatMap((app) => {
-    const visible = app.all.filter((c) => c.host === host && (stopped || c.state === "running"));
+    const visible = app.all.filter((c) => c.host === host && (stopped || !isStopped(c)));
     if (!visible.length) return [];
     // Asked for stopped containers, a service counts every task Swarm still lists.
     const running = spansHosts(app.key) ? app.copies.filter((c) => c.state === "running") : [];
@@ -39,6 +39,11 @@ export function appRows(apps: App[], host: string | null, stopped: boolean): App
     };
   });
 }
+
+const runs = ({ visible }: AppRow) => visible.some((c) => !isStopped(c));
+/** What runs first, by name: a container between two restarts keeps its place. */
+export const byRunningThenLabel = (a: AppRow, b: AppRow) =>
+  Number(runs(b)) - Number(runs(a)) || a.label.localeCompare(b.label);
 
 /** The row as it reads outside its project's group, where two projects can both have a `web`. */
 export function withProject(row: AppRow): AppRow {

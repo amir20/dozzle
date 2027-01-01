@@ -80,6 +80,7 @@
 </template>
 
 <script lang="ts" setup>
+import { isStopped } from "@/models/Container";
 import type { App } from "@/models/appKey";
 import type { UsageKey } from "@/composable/app/usage";
 import { attention } from "@/composable/containers/attention";
@@ -92,9 +93,7 @@ const { hosts } = useHosts();
 const { apps, ready } = storeToRefs(useContainerStore()) as unknown as { apps: Ref<App[]>; ready: Ref<boolean> };
 
 const dashboardApps = computed(() =>
-  apps.value.filter(
-    ({ copies }) => showAllContainers.value || copies.some((c) => c.state === "running" || c.state === "restarting"),
-  ),
+  apps.value.filter(({ copies }) => showAllContainers.value || copies.some((c) => !isStopped(c))),
 );
 
 // Updating many containers at once is an action, so none of it exists when

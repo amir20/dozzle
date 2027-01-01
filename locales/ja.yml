@@ -144,7 +144,6 @@ label:
   host-count: ホストなし | ホスト 1 台 | ホスト {count} 台
   service: サービスなし | サービス 1 件 | サービス {count} 件
   services: サービス
-  running-containers: 実行中のコンテナ
   all-containers: すべてのコンテナ
   all-namespaces: すべて
   namespaces: 名前空間

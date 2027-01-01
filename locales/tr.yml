@@ -144,7 +144,6 @@ label:
   host-count: Ana Bilgisayar yok | 1 Ana Bilgisayar | {count} Ana Bilgisayar
   service: Servis yok | 1 servis | {count} servis
   services: Servisler
-  running-containers: Çalışan Konteynerlar
   all-containers: Tüm Konteynerlar
   all-namespaces: Tümü
   namespaces: Ad Alanları

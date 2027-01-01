@@ -144,7 +144,6 @@ label:
   host-count: "Inga värdar | 1 värd | {count} värdar"
   service: "Inga tjänster | 1 tjänst | {count} tjänster"
   services: "Tjänster"
-  running-containers: "Körande containrar"
   all-containers: "Alla containrar"
   all-namespaces: "Alla"
   namespaces: "Namnrymder"

@@ -144,7 +144,6 @@ label:
   host-count: Нет Хостов | 1 Хост | {count} Хостов
   service: Нет сервисов | 1 сервис | {count} сервисов
   services: Сервисы
-  running-containers: Запущенные контейнеры
   all-containers: Все контейнеры
   all-namespaces: Все пространства имён
   namespaces: Пространства имён

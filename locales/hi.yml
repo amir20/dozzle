@@ -144,7 +144,6 @@ label:
   host-count: "कोई होस्ट नहीं | 1 होस्ट | {count} होस्ट"
   service: "कोई सर्विस नहीं | 1 सर्विस | {count} सर्विस"
   services: "सर्विस"
-  running-containers: "चल रहे कंटेनर"
   all-containers: "सभी कंटेनर"
   all-namespaces: "सभी"
   namespaces: "नेमस्पेस"

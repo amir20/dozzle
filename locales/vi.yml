@@ -144,7 +144,6 @@ label:
   host-count: "Không có host nào | 1 host | {count} host"
   service: "Không có service nào | 1 service | {count} service"
   services: "Service"
-  running-containers: "Container đang chạy"
   all-containers: "Tất cả container"
   all-namespaces: "Tất cả"
   namespaces: "Namespace"

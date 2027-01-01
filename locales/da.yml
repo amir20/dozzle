@@ -144,7 +144,6 @@ label:
   host-count: Ingen Værter | 1 Vært | {count} Værter
   service: Ingen tjenester | 1 tjeneste | {count} tjenester
   services: Tjenester
-  running-containers: Kørende Containere
   all-containers: Alle Containere
   all-namespaces: Alle Navneområder
   namespaces: Navneområder

@@ -145,7 +145,6 @@ label:
   host-count: Tidak ada Host | 1 Host | {count} Host
   service: Tidak ada layanan | 1 layanan | {count} layanan
   services: Layanan
-  running-containers: Kontainer Berjalan
   all-containers: Semua Kontainer
   all-namespaces: Semua Namespace
   namespaces: Namespace

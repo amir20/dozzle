@@ -144,7 +144,6 @@ label:
   host-count: "بدون میزبان | 1 میزبان | {count} میزبان"
   service: "بدون سرویس | 1 سرویس | {count} سرویس"
   services: "سرویس‌ها"
-  running-containers: "کانتینرهای در حال اجرا"
   all-containers: "همه کانتینرها"
   all-namespaces: "همه"
   namespaces: "فضاهای نام"
