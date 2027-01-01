@@ -11,7 +11,7 @@ The headline in v11.6 is what happens after a container is gone. A removed conta
 
 Until now, `docker rm` or a redeploy took a container's logs with it. The crash you wanted to look at was gone by the time you opened Dozzle.
 
-- **Removed containers stay in the sidebar.** With **Show all containers** on, a container removed in the last 24 hours shows as a muted row inside its group (compose project, stack, namespace), with its app icon and a trash badge. Hover it to see when it was removed. The sidebar filter finds them too.
+- **Removed containers stay in the sidebar.** With **Show stopped containers** on, a container removed in the last 24 hours shows as a muted row inside its group (compose project, stack, namespace), with its app icon and a trash badge. Hover it to see when it was removed. The sidebar filter finds them too.
 - **Open one and read its logs.** With Dozzle Cloud linked, the row opens the container's stored logs, read-only, at the same URL the container had. A link someone sent you before the container was removed still works. The title bar says how it ended: the exit code, or that it ran out of memory. Scroll up for older lines, back to the start of what Cloud kept.
 - **Download and copy.** The menu has Download, Copy logs and Copy permanent link, up to 20,000 lines.
 - **It survives a restart.** After Dozzle restarts, it asks Cloud which containers have stored logs and lists the ones that are gone, including containers removed while Dozzle was down.
@@ -20,7 +20,7 @@ Until now, `docker rm` or a redeploy took a container's logs with it. The crash 
 
 Without Cloud, a removed container still shows in the sidebar with how it ended, and its page says so in one line. Logs are kept for containers that stream to Cloud, which is every container by default. A container labelled `dev.dozzle.cloud.min_level=disabled` sends nothing, so there is nothing to show for it. See [Your Data](/guide/dozzle-cloud/your-data) and [Connecting Your Instance](/guide/dozzle-cloud/connecting).
 
-**Show all containers** now applies in Swarm stacks, services and groups as well, so stopped tasks show there when it is on.
+**Show stopped containers** now applies in Swarm stacks, services and groups as well, so stopped tasks show there when it is on.
 
 ## Dozzle Cloud for iPhone, now on the App Store
 

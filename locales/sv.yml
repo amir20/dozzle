@@ -191,7 +191,6 @@ label:
     scanned-to: "tillbaka till {time}"
     empty: "Inga matchande loggar"
     empty-hint: "Genomsökte alla loggar. Prova en annan sökterm eller rensa sökningen."
-  show-all-containers: "Visa alla containrar"
   collapse-all: "Fäll ihop alla"
   expand-all: "Expandera alla"
   more-options: "Fler alternativ"
@@ -247,7 +246,7 @@ app-alert:
   unhealthy-hint: "Dess hälsokontroll misslyckas"
   unhealthy-rule: "{name} blev ohälsosam"
   error: "Den loggar ett fel"
-  error-hint: "Högst en gång i timmen"
+  error-hint: "Högst en gång i timmen per container"
   error-rule: "{name} loggade ett fel"
   send-to: "Skicka till"
 hint:
@@ -486,7 +485,7 @@ cloud-chat:
     top-restarts: "Toppcontainrar efter omstarter"
 cloud-search:
   section-logs: "Loggar"
-  no-matches: "Inga containrar eller kommandon matchar"
+  no-matches: "Inga appar eller kommandon matchar"
   nav-hint: "navigera"
   pin-shortcut: "fäst kolumn"
   merge-shortcut: "slå ihop till ström"
@@ -495,7 +494,7 @@ cloud-search:
   search-logs-for: 'Sök efter "{query}" i alla loggar'
   across-containers: "indexerat över alla dina containrar"
   connect-to-enable: "Anslut Dozzle Cloud för att söka i loggar"
-  enable-streaming-to-search: "Aktivera strömning av loggar till molnet för att söka"
+  enable-streaming-to-search: "Strömma loggar till Dozzle Cloud för att söka i dem"
   open-container: "öppna"
   search-logs-shortcut: "sök i loggar"
   cloud-connected: "Molnet anslutet"

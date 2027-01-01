@@ -191,7 +191,6 @@ label:
     scanned-to: "back to {time}"
     empty: "No matching logs"
     empty-hint: "Searched all logs. Try a different term or clear the search."
-  show-all-containers: Show all containers
   collapse-all: Collapse all
   expand-all: Expand all
   more-options: More options
@@ -247,7 +246,7 @@ app-alert:
   unhealthy-hint: "Its health check fails"
   unhealthy-rule: "{name} became unhealthy"
   error: "It logs an error"
-  error-hint: "At most once an hour"
+  error-hint: "At most once an hour per container"
   error-rule: "{name} logged an error"
   send-to: "Send to"
 hint:
@@ -496,7 +495,7 @@ cloud-chat:
     top-restarts: "Top containers by restarts"
 cloud-search:
   section-logs: Logs
-  no-matches: No containers or commands match
+  no-matches: "No apps or commands match"
   nav-hint: navigate
   pin-shortcut: pin column
   merge-shortcut: merge into stream
@@ -505,7 +504,7 @@ cloud-search:
   search-logs-for: "Search every log for “{query}”"
   across-containers: indexed across all your containers
   connect-to-enable: Connect Dozzle Cloud to search logs
-  enable-streaming-to-search: Enable Stream Logs to Cloud to search
+  enable-streaming-to-search: "Stream logs to Dozzle Cloud to search them"
   open-container: open
   search-logs-shortcut: search logs
   cloud-connected: Cloud connected

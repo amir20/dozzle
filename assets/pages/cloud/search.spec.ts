@@ -14,7 +14,7 @@ vi.mock("@/stores/config", () => ({
   withBase: (p: string) => p,
 }));
 
-const message = vi.hoisted(() => ({ text: "", available: true }));
+const message = vi.hoisted(() => ({ text: "", available: true, linked: false }));
 vi.mock("@/composable/cloud/cloudLogSearch", async () => {
   const { ref } = await import("vue");
   return {
@@ -55,7 +55,7 @@ vi.mock("@/stores/container", async () => {
 });
 vi.mock("@/composable/cloud/cloudConfig", async () => {
   const { ref } = await import("vue");
-  return { useCloudConfig: () => ({ cloudConfig: ref(null) }) };
+  return { useCloudConfig: () => ({ cloudConfig: ref(message.linked ? { linked: true } : null) }) };
 });
 
 import Search from "./search.vue";
@@ -94,6 +94,7 @@ describe("cloud search highlight", () => {
 describe("cloud search that can't run", () => {
   afterEach(() => {
     message.available = true;
+    message.linked = false;
     Object.assign(config, { canLinkCloud: true });
   });
 
@@ -106,5 +107,14 @@ describe("cloud search that can't run", () => {
     const wrapper = await render("timeout");
     expect(wrapper.text()).not.toContain("cloud-search.no-results");
     expect(wrapper.find('a[href="/settings/cloud"]').exists()).toBe(canLinkCloud);
+  });
+
+  test("someone who can't change a linked Cloud is told why there is nothing", async () => {
+    message.available = false;
+    message.linked = true;
+    Object.assign(config, { canLinkCloud: false });
+    const wrapper = await render("timeout");
+    expect(wrapper.text()).toContain("cloud.welcome.streaming-off");
+    expect(wrapper.find('a[href="/settings/cloud"]').exists()).toBe(false);
   });
 });

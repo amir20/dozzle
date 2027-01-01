@@ -17,7 +17,7 @@
         <button type="button" class="nav-menu-item" @click="toggleShowAllContainers()">
           <mdi:check class="size-4 shrink-0" v-if="showAllContainers" />
           <span class="size-4 shrink-0" v-else></span>
-          {{ $t("label.show-all-containers") }}
+          {{ $t("settings.show-stopped-containers") }}
         </button>
         <button type="button" class="nav-menu-item" v-if="hasCollapsible && !filtering" @click="collapseAll()">
           <mdi:unfold-more-horizontal class="size-4 shrink-0 opacity-60" v-if="allCollapsed" />
@@ -143,7 +143,8 @@
                   />
                 </template>
               </NavItem>
-              <Popup v-else>
+              <!-- The card is about one container, so a row that stands for several has none. -->
+              <Popup v-else :disabled="entry.item.count > 1">
                 <NavItem
                   :to="appHref(entry.item.app.path)"
                   :label="entry.item.label"
@@ -504,10 +505,6 @@ const toggleShowAllContainers = () => (showAllContainers.value = !showAllContain
 
 .containers :deep(.exited) {
   @apply opacity-60;
-}
-
-.containers :deep(.deleted) {
-  @apply hidden;
 }
 
 /* The copies toggle always shows and is wider than the row actions NavItem makes room for. */

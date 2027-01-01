@@ -192,7 +192,6 @@ label:
     scanned-to: "kembali ke {time}"
     empty: "Tidak ada log yang cocok"
     empty-hint: "Semua log sudah dicari. Coba kata lain atau hapus pencarian."
-  show-all-containers: Tampilkan semua kontainer
   collapse-all: Tutup semua
   expand-all: Buka semua
   more-options: Opsi lainnya
@@ -250,7 +249,7 @@ app-alert:
   unhealthy-hint: "Pemeriksaan kesehatannya gagal"
   unhealthy-rule: "{name} menjadi tidak sehat"
   error: "Saat mencatat error"
-  error-hint: "Paling banyak sekali per jam"
+  error-hint: "Paling banyak sekali per jam per kontainer"
   error-rule: "{name} mencatat error"
   send-to: "Kirim ke"
 hint:
@@ -1008,7 +1007,7 @@ cloud-chat:
     top-restarts: "Kontainer dengan restart terbanyak"
 cloud-search:
   section-logs: "Log"
-  no-matches: "Tidak ada kontainer atau perintah yang cocok"
+  no-matches: "Tidak ada aplikasi atau perintah yang cocok"
   nav-hint: "navigasi"
   pin-shortcut: "sematkan kolom"
   merge-shortcut: "gabungkan ke stream"
@@ -1017,7 +1016,7 @@ cloud-search:
   search-logs-for: 'Cari "{query}" di semua log'
   across-containers: "diindeks di semua kontainer Anda"
   connect-to-enable: "Hubungkan Dozzle Cloud untuk mencari log"
-  enable-streaming-to-search: "Aktifkan streaming log ke Cloud"
+  enable-streaming-to-search: "Alirkan log ke Dozzle Cloud untuk mencari di dalamnya"
   open-container: "buka"
   search-logs-shortcut: "cari log"
   cloud-connected: "Cloud terhubung"

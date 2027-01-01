@@ -1,7 +1,7 @@
 ---
 title: Neu in v11.6
 description: Dozzle v11.6 behält entfernte Container in der Seitenleiste und öffnet ihre Logs aus Dozzle Cloud, die iPhone-App von Dozzle Cloud ist im App Store, und Log-Zeilen bekommen einen lesbaren Stil und Zusammenfassen.
-sourceHash: 6e4f6aa73d59
+sourceHash: ff346a7b4df7
 ---
 
 # <Icon icon="mdi:party-popper" inline /> Neu in v11.6
@@ -12,7 +12,7 @@ Das Wichtigste in v11.6 ist, was passiert, nachdem ein Container weg ist. Ein en
 
 Bisher nahm `docker rm` oder ein Redeploy die Logs eines Containers mit. Der Absturz, den du dir ansehen wolltest, war weg, bis du Dozzle geöffnet hast.
 
-- **Entfernte Container bleiben in der Seitenleiste.** Mit **Zeige alle Container** erscheint ein Container, der in den letzten 24 Stunden entfernt wurde, als gedämpfte Zeile in seiner Gruppe (Compose-Projekt, Stack, Namespace), mit seinem App-Icon und einem Papierkorb-Badge. Fahr mit der Maus darüber, um zu sehen, wann er entfernt wurde. Der Filter der Seitenleiste findet sie ebenfalls.
+- **Entfernte Container bleiben in der Seitenleiste.** Mit **Zeige gestoppte Container** erscheint ein Container, der in den letzten 24 Stunden entfernt wurde, als gedämpfte Zeile in seiner Gruppe (Compose-Projekt, Stack, Namespace), mit seinem App-Icon und einem Papierkorb-Badge. Fahr mit der Maus darüber, um zu sehen, wann er entfernt wurde. Der Filter der Seitenleiste findet sie ebenfalls.
 - **Öffne einen und lies seine Logs.** Ist Dozzle Cloud verbunden, öffnet die Zeile die gespeicherten Logs des Containers, schreibgeschützt, unter derselben URL, die der Container hatte. Ein Link, den dir jemand geschickt hat, bevor der Container entfernt wurde, funktioniert weiterhin. Die Titelleiste sagt, wie er geendet hat: den Exit-Code, oder dass ihm der Speicher ausging. Scroll nach oben für ältere Zeilen, zurück bis zum Anfang dessen, was Cloud aufbewahrt hat.
 - **Herunterladen und kopieren.** Das Menü hat Herunterladen, Logs kopieren und Permanentlink kopieren, für bis zu 20.000 Zeilen.
 - **Es übersteht einen Neustart.** Nach einem Neustart fragt Dozzle bei Cloud nach, welche Container gespeicherte Logs haben, und listet die auf, die weg sind, auch Container, die entfernt wurden, während Dozzle nicht lief.
@@ -21,7 +21,7 @@ Bisher nahm `docker rm` oder ein Redeploy die Logs eines Containers mit. Der Abs
 
 Ohne Cloud erscheint ein entfernter Container trotzdem in der Seitenleiste, samt der Angabe, wie er geendet hat, und seine Seite sagt das in einer Zeile. Logs werden für Container aufbewahrt, die an Cloud streamen, und das sind standardmäßig alle. Ein Container mit dem Label `dev.dozzle.cloud.min_level=disabled` sendet nichts, also gibt es für ihn nichts anzuzeigen. Siehe [Deine Daten](/de/guide/dozzle-cloud/your-data) und [Instanz verbinden](/de/guide/dozzle-cloud/connecting).
 
-**Zeige alle Container** gilt jetzt auch in Swarm-Stacks, Services und Gruppen, gestoppte Tasks erscheinen dort also, wenn es eingeschaltet ist.
+**Zeige gestoppte Container** gilt jetzt auch in Swarm-Stacks, Services und Gruppen, gestoppte Tasks erscheinen dort also, wenn es eingeschaltet ist.
 
 ## Dozzle Cloud für iPhone, jetzt im App Store
 

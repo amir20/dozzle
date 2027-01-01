@@ -74,6 +74,7 @@ function render(ageMinutes: number, shownApp = app(ageMinutes)) {
     wrapper,
     shown: () => wrapper.find("[data-testid=volume-strip]").exists(),
     counts: () => chart().props("data") as { start: Date; width: number; total: number[] } | undefined,
+    fromCloud: () => wrapper.find("[title='cloud.title']").exists(),
     marks: () => chart().props("marks") as { at: number }[],
   };
 }
@@ -151,6 +152,7 @@ describe("with Dozzle Cloud and containers that are gone", () => {
     const strip = render(60);
     await pass(0.1);
     expect(strip.counts()?.start.getTime()).toBe(NOW - 14 * 24 * 60 * MINUTE);
+    expect(strip.fromCloud()).toBe(true);
     await pass(60);
     expect(asked).toEqual({ histogram: 0, cloud: 1 });
   });
@@ -160,6 +162,7 @@ describe("with Dozzle Cloud and containers that are gone", () => {
     const strip = render(60);
     await pass(0.1);
     expect(strip.counts()?.start.getTime()).toBe(NOW - 60 * MINUTE);
+    expect(strip.fromCloud()).toBe(false);
   });
 
   test("counts here when Cloud was linked after these containers started", async () => {

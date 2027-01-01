@@ -11,7 +11,6 @@
     :id
     :date
     :until
-    show-title
     :scrollable="pinnedLogs.length > 0"
     v-else-if="currentContainer && until"
     :key="route.params.datetime"

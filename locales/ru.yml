@@ -191,7 +191,6 @@ label:
     scanned-to: "до {time}"
     empty: "Нет подходящих логов"
     empty-hint: "Просмотрены все логи. Попробуйте другой запрос или очистите поиск."
-  show-all-containers: Показать все контейнеры
   collapse-all: Свернуть все
   expand-all: Развернуть все
   more-options: Дополнительные параметры
@@ -247,7 +246,7 @@ app-alert:
   unhealthy-hint: "Проверка состояния не пройдена"
   unhealthy-rule: "{name}: неисправен"
   error: "При ошибке в логах"
-  error-hint: "Не чаще раза в час"
+  error-hint: "Не чаще раза в час на контейнер"
   error-rule: "{name}: ошибка в логах"
   send-to: "Отправлять в"
 hint:
@@ -996,7 +995,7 @@ cloud-chat:
     top-restarts: "Контейнеры с наибольшим числом перезапусков"
 cloud-search:
   section-logs: "Логи"
-  no-matches: "Нет подходящих контейнеров или команд"
+  no-matches: "Нет подходящих приложений или команд"
   nav-hint: "навигация"
   pin-shortcut: "закрепить столбец"
   merge-shortcut: "объединить в поток"
@@ -1005,7 +1004,7 @@ cloud-search:
   search-logs-for: 'Искать "{query}" во всех логах'
   across-containers: "проиндексированных по всем вашим контейнерам"
   connect-to-enable: "Подключите Dozzle Cloud, чтобы искать в логах"
-  enable-streaming-to-search: "Включите стриминг логов в Cloud"
+  enable-streaming-to-search: "Отправляйте логи в Dozzle Cloud, чтобы искать по ним"
   open-container: "открыть"
   search-logs-shortcut: "поиск логов"
   cloud-connected: "Cloud подключён"

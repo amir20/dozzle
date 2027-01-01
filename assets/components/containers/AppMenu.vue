@@ -8,7 +8,7 @@
   >
     <template #trigger><slot :menu="true"></slot></template>
     <!-- Drawn like the app's group in the left nav: the same rows, icons and order. -->
-    <ul class="menu-rows space-y-px font-sans">
+    <ul class="space-y-px font-sans">
       <!-- The app's one log, which is what its page shows; the rest narrow it to a single container. -->
       <NavItem
         v-if="app"
@@ -239,13 +239,3 @@ const rows = computed(() => [
   ...gone.value.slice(0, shown.value),
 ]);
 </script>
-
-<style scoped>
-@reference "@/main.css";
-
-@media (pointer: coarse) {
-  .menu-rows :deep(.nav-item) {
-    @apply h-11;
-  }
-}
-</style>

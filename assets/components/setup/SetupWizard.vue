@@ -87,19 +87,35 @@
                   :aria-describedby="hintId"
                   :disabled="busy"
                 />
-                <input
-                  ref="passwordInput"
-                  v-model="password"
-                  type="password"
-                  autocomplete="new-password"
-                  class="input h-11 w-full text-base"
-                  :class="tried && !passwordValid ? 'input-error' : 'focus:input-primary'"
-                  :placeholder="$t('setup.login.password')"
-                  :aria-label="$t('setup.login.password')"
-                  :aria-invalid="tried && !passwordValid"
-                  :aria-describedby="hintId"
-                  :disabled="busy"
-                />
+                <div class="relative">
+                  <input
+                    ref="passwordInput"
+                    v-model="password"
+                    :type="passwordShown ? 'text' : 'password'"
+                    autocomplete="new-password"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    class="input h-11 w-full pe-11 text-base"
+                    :class="tried && !passwordValid ? 'input-error' : 'focus:input-primary'"
+                    :placeholder="$t('setup.login.password')"
+                    :aria-label="$t('setup.login.password')"
+                    :aria-invalid="tried && !passwordValid"
+                    :aria-describedby="hintId"
+                    :disabled="busy"
+                  />
+                  <button
+                    type="button"
+                    class="text-base-content/60 hover:text-base-content absolute end-0 top-0 z-1 grid size-11 cursor-pointer place-items-center"
+                    :title="passwordShown ? $t('inspect.hide-value') : $t('inspect.show-value')"
+                    :aria-label="`${passwordShown ? $t('inspect.hide-value') : $t('inspect.show-value')}: ${$t('setup.login.password')}`"
+                    :disabled="busy"
+                    data-testid="show-password"
+                    @click="passwordShown = !passwordShown"
+                  >
+                    <mdi:eye-off-outline v-if="passwordShown" class="size-5" />
+                    <mdi:eye-outline v-else class="size-5" />
+                  </button>
+                </div>
               </div>
               <p
                 :id="hintId"
@@ -234,6 +250,7 @@ volumes:
 const login = ref(false);
 const username = ref("");
 const password = ref("");
+const passwordShown = ref(false);
 const actions = ref(false);
 // A save was refused for what is typed, so the fields say so.
 const tried = ref(false);
@@ -360,7 +377,7 @@ if (linkFailed) history.replaceState(history.state, "", window.location.pathname
 // Opened by hand it shows a spinner right away. Opened by itself it waits for the
 // status first, so a server without the setup API never flashes an error at anyone.
 async function open(auto: boolean) {
-  login.value = tried.value = false;
+  login.value = tried.value = passwordShown.value = false;
   username.value = password.value = error.value = restartError.value = "";
   phase.value = "idle";
   if (!auto) show();

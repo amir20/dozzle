@@ -736,8 +736,14 @@ watch(
 onMounted(() => {
   if (window.location.hash === "#cloudLinkFailed") {
     dropLinkedHash();
+    // What was typed is still worth finishing, with another try or another destination.
+    const alert = takeLinkAlert();
     dropLinkAsk();
-    showCloudLinkFailed();
+    if (alert) {
+      // The form says that linking failed: its drawer would cover a toast.
+      alertToFinish.value = { ...alert, linkFailed: true };
+      router.push("/notifications");
+    } else showCloudLinkFailed();
   }
   // Back from linking. When the setup dialog started the link it has already claimed the
   // return (and dropped the hash); the pending check keeps that explicit.

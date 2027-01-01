@@ -191,7 +191,6 @@ label:
     scanned-to: "tilbage til {time}"
     empty: "Ingen matchende logs"
     empty-hint: "Søgte i alle logs. Prøv et andet søgeord, eller ryd søgningen."
-  show-all-containers: Vis alle containere
   collapse-all: Kollaps alle
   expand-all: Udvid alle
   more-options: Flere valgmuligheder
@@ -247,7 +246,7 @@ app-alert:
   unhealthy-hint: "Dens sundhedstjek fejler"
   unhealthy-rule: "{name} blev usund"
   error: "Den logger en fejl"
-  error-hint: "Højst én gang i timen"
+  error-hint: "Højst én gang i timen pr. container"
   error-rule: "{name} loggede en fejl"
   send-to: "Send til"
 hint:
@@ -996,7 +995,7 @@ cloud-chat:
     top-restarts: "Containere med flest genstarter"
 cloud-search:
   section-logs: "Logs"
-  no-matches: "Ingen containere eller kommandoer matcher"
+  no-matches: "Ingen apps eller kommandoer matcher"
   nav-hint: "naviger"
   pin-shortcut: "fastgør kolonne"
   merge-shortcut: "flet ind i strømmen"
@@ -1005,7 +1004,7 @@ cloud-search:
   search-logs-for: 'Søg efter "{query}" i alle logs'
   across-containers: "indekseret på tværs af alle dine containere"
   connect-to-enable: "Tilslut Dozzle Cloud for at søge i logs"
-  enable-streaming-to-search: "Aktiver log-streaming til Cloud"
+  enable-streaming-to-search: "Stream logs til Dozzle Cloud for at søge i dem"
   open-container: "åbn"
   search-logs-shortcut: "søg logs"
   cloud-connected: "Cloud tilsluttet"

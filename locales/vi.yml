@@ -191,7 +191,6 @@ label:
     scanned-to: "đến {time}"
     empty: "Không có log nào khớp"
     empty-hint: "Đã tìm trong toàn bộ log. Hãy thử từ khóa khác hoặc xóa tìm kiếm."
-  show-all-containers: "Hiện tất cả container"
   collapse-all: "Thu gọn tất cả"
   expand-all: "Mở rộng tất cả"
   more-options: "Tùy chọn khác"
@@ -247,7 +246,7 @@ app-alert:
   unhealthy-hint: "Kiểm tra sức khỏe thất bại"
   unhealthy-rule: "{name} không còn khỏe mạnh"
   error: "Khi ghi lỗi vào nhật ký"
-  error-hint: "Nhiều nhất một lần mỗi giờ"
+  error-hint: "Nhiều nhất một lần mỗi giờ cho mỗi container"
   error-rule: "{name} đã ghi một lỗi"
   send-to: "Gửi đến"
 hint:
@@ -486,7 +485,7 @@ cloud-chat:
     top-restarts: "Container khởi động lại nhiều nhất"
 cloud-search:
   section-logs: "Log"
-  no-matches: "Không có container hoặc lệnh nào khớp"
+  no-matches: "Không có ứng dụng hoặc lệnh nào khớp"
   nav-hint: "di chuyển"
   pin-shortcut: "ghim cột"
   merge-shortcut: "gộp vào luồng"
@@ -495,7 +494,7 @@ cloud-search:
   search-logs-for: 'Tìm "{query}" trong mọi log'
   across-containers: "đã lập chỉ mục trên mọi container của bạn"
   connect-to-enable: "Kết nối Dozzle Cloud để tìm trong log"
-  enable-streaming-to-search: "Bật Gửi log lên Cloud để tìm kiếm"
+  enable-streaming-to-search: "Gửi log lên Dozzle Cloud để tìm kiếm trong đó"
   open-container: "mở"
   search-logs-shortcut: "tìm trong log"
   cloud-connected: "Đã kết nối Cloud"

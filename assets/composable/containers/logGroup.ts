@@ -57,6 +57,6 @@ export function useLogGroup(members: () => Members | undefined): ComputedRef<App
   return computed(() => held.value && asApp(held.value, route.path, store.appByKey));
 }
 
-/** The stream of every container with a label. It follows "Show all containers", as the Swarm and Kubernetes tabs do. */
+/** The stream of every container with a label. It follows "Show stopped containers", as the Swarm and Kubernetes tabs do. */
 export const labelStream = (label: string, value: string) =>
   `/api/labels/${label}:${value}/logs/stream${showAllContainers.value ? "?all=1" : ""}`;

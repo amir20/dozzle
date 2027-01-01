@@ -157,7 +157,6 @@ label:
     scanned-to: "回溯至 {time}"
     empty: "没有匹配的日志"
     empty-hint: "已搜索所有日志。请尝试其他关键词或清除搜索。"
-  show-all-containers: 显示所有容器
   collapse-all: 折叠全部
   expand-all: 展开全部
   more-options: 更多选项
@@ -247,7 +246,7 @@ app-alert:
   unhealthy-hint: "健康检查失败"
   unhealthy-rule: "{name} 变为不健康"
   error: "记录错误时"
-  error-hint: "每小时最多一次"
+  error-hint: "每个容器每小时最多一次"
   error-rule: "{name} 记录了错误"
   send-to: "发送到"
 hint:
@@ -996,7 +995,7 @@ cloud-chat:
     top-restarts: "重启最多的容器"
 cloud-search:
   section-logs: "日志"
-  no-matches: "没有匹配的容器或命令"
+  no-matches: "没有匹配的应用或命令"
   nav-hint: "导航"
   pin-shortcut: "固定列"
   merge-shortcut: "合并到日志流"
@@ -1005,7 +1004,7 @@ cloud-search:
   search-logs-for: '在所有日志中搜索 "{query}"'
   across-containers: "已在所有容器中建立索引"
   connect-to-enable: "连接 Dozzle Cloud 以搜索日志"
-  enable-streaming-to-search: "启用日志流式传输到 Cloud"
+  enable-streaming-to-search: "将日志发送到 Dozzle Cloud 以便搜索"
   open-container: "打开"
   search-logs-shortcut: "搜索日志"
   cloud-connected: "Cloud 已连接"
