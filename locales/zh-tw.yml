@@ -157,7 +157,6 @@ label:
     scanned-to: "回溯至 {time}"
     empty: "沒有符合的日誌"
     empty-hint: "已搜尋所有日誌。請試試其他關鍵字或清除搜尋。"
-  show-all-containers: 顯示所有容器
   collapse-all: 摺疊全部
   expand-all: 展開全部
   more-options: 更多選項
@@ -247,7 +246,7 @@ app-alert:
   unhealthy-hint: "健康檢查失敗"
   unhealthy-rule: "{name} 變為不健康"
   error: "記錄錯誤時"
-  error-hint: "每小時最多一次"
+  error-hint: "每個容器每小時最多一次"
   error-rule: "{name} 記錄了錯誤"
   send-to: "傳送到"
 hint:
@@ -996,7 +995,7 @@ cloud-chat:
     top-restarts: "重新啟動最多的容器"
 cloud-search:
   section-logs: "日誌"
-  no-matches: "沒有符合的容器或指令"
+  no-matches: "沒有符合的應用程式或指令"
   nav-hint: "導覽"
   pin-shortcut: "釘選為欄位"
   merge-shortcut: "合併到日誌串流"
@@ -1005,7 +1004,7 @@ cloud-search:
   search-logs-for: '在所有日誌中搜尋 "{query}"'
   across-containers: "已在所有容器中建立索引"
   connect-to-enable: "連接 Dozzle Cloud 以搜尋日誌"
-  enable-streaming-to-search: "啟用日誌串流到 Cloud"
+  enable-streaming-to-search: "將日誌傳送到 Dozzle Cloud 以便搜尋"
   open-container: "打開"
   search-logs-shortcut: "搜尋日誌"
   cloud-connected: "Cloud 已連接"

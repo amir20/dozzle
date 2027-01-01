@@ -191,7 +191,6 @@ label:
     scanned-to: "{time} तक"
     empty: "कोई मेल खाता लॉग नहीं"
     empty-hint: "सभी लॉग खोज लिए गए। कोई दूसरा शब्द आज़माएं या खोज साफ़ करें।"
-  show-all-containers: "सभी कंटेनर दिखाएं"
   collapse-all: "सभी समेटें"
   expand-all: "सभी फैलाएं"
   more-options: "और विकल्प"
@@ -247,7 +246,7 @@ app-alert:
   unhealthy-hint: "इसकी हेल्थ चेक विफल हो"
   unhealthy-rule: "{name} अस्वस्थ हो गया"
   error: "जब यह कोई त्रुटि लॉग करे"
-  error-hint: "घंटे में ज़्यादा से ज़्यादा एक बार"
+  error-hint: "हर कंटेनर के लिए घंटे में ज़्यादा से ज़्यादा एक बार"
   error-rule: "{name} ने एक त्रुटि लॉग की"
   send-to: "यहाँ भेजें"
 hint:
@@ -486,7 +485,7 @@ cloud-chat:
     top-restarts: "रीस्टार्ट के हिसाब से टॉप कंटेनर"
 cloud-search:
   section-logs: "लॉग"
-  no-matches: "कोई कंटेनर या कमांड मेल नहीं खाता"
+  no-matches: "कोई ऐप या कमांड मेल नहीं खाता"
   nav-hint: "नेविगेट करें"
   pin-shortcut: "कॉलम पिन करें"
   merge-shortcut: "स्ट्रीम में मिलाएं"
@@ -495,7 +494,7 @@ cloud-search:
   search-logs-for: 'सभी लॉग में "{query}" खोजें'
   across-containers: "आपके सभी कंटेनरों में इंडेक्स किया गया"
   connect-to-enable: "लॉग खोजने के लिए Dozzle Cloud कनेक्ट करें"
-  enable-streaming-to-search: "खोजने के लिए Cloud पर लॉग स्ट्रीमिंग चालू करें"
+  enable-streaming-to-search: "लॉग में खोजने के लिए उन्हें Dozzle Cloud पर स्ट्रीम करें"
   open-container: "खोलें"
   search-logs-shortcut: "लॉग खोजें"
   cloud-connected: "Cloud कनेक्ट है"

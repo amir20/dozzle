@@ -191,7 +191,6 @@ label:
     scanned-to: "terug tot {time}"
     empty: "Geen overeenkomende logs"
     empty-hint: "Alle logs doorzocht. Probeer een andere zoekterm of wis de zoekopdracht."
-  show-all-containers: Toon alle containers
   collapse-all: Alles inklappen
   expand-all: Alles uitklappen
   more-options: Meer opties
@@ -247,7 +246,7 @@ app-alert:
   unhealthy-hint: "De gezondheidscontrole mislukt"
   unhealthy-rule: "{name} is ongezond geworden"
   error: "Als het een fout logt"
-  error-hint: "Hoogstens één keer per uur"
+  error-hint: "Hoogstens één keer per uur per container"
   error-rule: "{name} heeft een fout gelogd"
   send-to: "Versturen naar"
 hint:
@@ -996,7 +995,7 @@ cloud-chat:
     top-restarts: "Containers met de meeste herstarts"
 cloud-search:
   section-logs: "Logs"
-  no-matches: "Geen containers of commando's gevonden"
+  no-matches: "Geen apps of commando's gevonden"
   nav-hint: "navigeren"
   pin-shortcut: "kolom vastzetten"
   merge-shortcut: "samenvoegen in stream"
@@ -1005,7 +1004,7 @@ cloud-search:
   search-logs-for: '"{query}" zoeken in alle logs'
   across-containers: "geïndexeerd over al je containers"
   connect-to-enable: "Dozzle Cloud verbinden om logs te zoeken"
-  enable-streaming-to-search: "Schakel logstreaming naar Cloud in"
+  enable-streaming-to-search: "Stream logs naar Dozzle Cloud om ze te doorzoeken"
   open-container: "openen"
   search-logs-shortcut: "logs zoeken"
   cloud-connected: "Cloud verbonden"

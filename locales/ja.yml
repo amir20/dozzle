@@ -191,7 +191,6 @@ label:
     scanned-to: "{time} までさかのぼりました"
     empty: "一致するログはありません"
     empty-hint: "すべてのログを検索しました。別の語句を試すか、検索をクリアしてください。"
-  show-all-containers: すべてのコンテナを表示
   collapse-all: すべて折りたたむ
   expand-all: すべて展開
   more-options: その他のオプション
@@ -247,7 +246,7 @@ app-alert:
   unhealthy-hint: "ヘルスチェックに失敗した"
   unhealthy-rule: "{name} が異常になりました"
   error: "エラーを記録したとき"
-  error-hint: "最大で 1 時間に 1 回"
+  error-hint: "コンテナごとに最大で 1 時間に 1 回"
   error-rule: "{name} がエラーを記録しました"
   send-to: "送信先"
 hint:
@@ -490,7 +489,7 @@ cloud-chat:
     top-restarts: "再起動の多いコンテナ"
 cloud-search:
   section-logs: ログ
-  no-matches: 一致するコンテナやコマンドはありません
+  no-matches: "一致するアプリやコマンドはありません"
   nav-hint: 移動
   pin-shortcut: 列を固定
   merge-shortcut: ストリームに統合
@@ -499,7 +498,7 @@ cloud-search:
   search-logs-for: 'すべてのログで "{query}" を検索'
   across-containers: すべてのコンテナを横断してインデックス済み
   connect-to-enable: ログを検索するには Dozzle Cloud に接続してください
-  enable-streaming-to-search: 検索するには「ログを Cloud にストリーム」を有効にしてください
+  enable-streaming-to-search: "ログを Dozzle Cloud に送信すると検索できます"
   open-container: 開く
   search-logs-shortcut: ログを検索
   cloud-connected: Cloud に接続済み

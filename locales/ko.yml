@@ -191,7 +191,6 @@ label:
     scanned-to: "{time}까지"
     empty: "일치하는 로그가 없습니다"
     empty-hint: "모든 로그를 검색했습니다. 다른 검색어를 시도하거나 검색을 지우세요."
-  show-all-containers: 전체 컨테이너 보기
   collapse-all: 전체 접기
   expand-all: 전체 펼치기
   more-options: 추가 옵션
@@ -247,7 +246,7 @@ app-alert:
   unhealthy-hint: "상태 확인에 실패함"
   unhealthy-rule: "{name} 비정상 상태"
   error: "오류를 기록할 때"
-  error-hint: "한 시간에 최대 한 번"
+  error-hint: "컨테이너마다 한 시간에 최대 한 번"
   error-rule: "{name} 오류 기록"
   send-to: "보낼 곳"
 hint:
@@ -996,7 +995,7 @@ cloud-chat:
     top-restarts: "재시작 횟수 상위 컨테이너"
 cloud-search:
   section-logs: "로그"
-  no-matches: "일치하는 컨테이너나 명령이 없습니다"
+  no-matches: "일치하는 앱이나 명령이 없습니다"
   nav-hint: "이동"
   pin-shortcut: "열로 고정"
   merge-shortcut: "스트림에 병합"
@@ -1005,7 +1004,7 @@ cloud-search:
   search-logs-for: '모든 로그에서 "{query}" 검색'
   across-containers: "모든 컨테이너에서 색인됨"
   connect-to-enable: "로그를 검색하려면 Dozzle Cloud에 연결하세요"
-  enable-streaming-to-search: "Cloud로 로그 스트리밍 활성화"
+  enable-streaming-to-search: "Dozzle Cloud로 로그를 스트리밍하면 검색할 수 있습니다"
   open-container: "열기"
   search-logs-shortcut: "로그 검색"
   cloud-connected: "Cloud 연결됨"

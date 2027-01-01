@@ -191,7 +191,6 @@ label:
     scanned-to: "{time} tarihine kadar"
     empty: "Eşleşen log yok"
     empty-hint: "Tüm loglar arandı. Farklı bir terim deneyin veya aramayı temizleyin."
-  show-all-containers: Tüm konteynerleri göster
   collapse-all: Hepsini daralt
   expand-all: Hepsini genişlet
   more-options: Diğer seçenekler
@@ -247,7 +246,7 @@ app-alert:
   unhealthy-hint: "Sağlık kontrolü başarısız olur"
   unhealthy-rule: "{name} sağlıksız hale geldi"
   error: "Hata kaydederse"
-  error-hint: "Saatte en fazla bir kez"
+  error-hint: "Konteyner başına saatte en fazla bir kez"
   error-rule: "{name} bir hata kaydetti"
   send-to: "Gönderilecek yer"
 hint:
@@ -997,7 +996,7 @@ cloud-chat:
     top-restarts: "En çok yeniden başlatılan konteynerler"
 cloud-search:
   section-logs: "Loglar"
-  no-matches: "Eşleşen konteyner veya komut yok"
+  no-matches: "Eşleşen uygulama veya komut yok"
   nav-hint: "gezin"
   pin-shortcut: "sütunu sabitle"
   merge-shortcut: "akışa birleştir"
@@ -1006,7 +1005,7 @@ cloud-search:
   search-logs-for: 'Tüm loglarda "{query}" ara'
   across-containers: "tüm konteynerleriniz arasında indekslenmiş"
   connect-to-enable: "Logları aramak için Dozzle Cloud'a bağlanın"
-  enable-streaming-to-search: "Log akışını Cloud'a etkinleştirin"
+  enable-streaming-to-search: "Loglarda arama yapmak için onları Dozzle Cloud'a gönderin"
   open-container: "aç"
   search-logs-shortcut: "logları ara"
   cloud-connected: "Cloud bağlı"

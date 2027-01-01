@@ -1,7 +1,7 @@
 ---
 title: Novedades de la v11.6
 description: Dozzle v11.6 mantiene los contenedores eliminados en la barra lateral y abre sus logs desde Dozzle Cloud, la app de iPhone de Dozzle Cloud está en el App Store y las líneas de log ganan un estilo legible y el agrupado de repeticiones.
-sourceHash: 6e4f6aa73d59
+sourceHash: ff346a7b4df7
 ---
 
 # <Icon icon="mdi:party-popper" inline /> Novedades de la v11.6
@@ -12,7 +12,7 @@ Lo principal de la v11.6 es lo que pasa cuando un contenedor ya no está. Un con
 
 Hasta ahora, un `docker rm` o un redespliegue se llevaba los logs del contenedor. El fallo que querías revisar ya no estaba cuando abrías Dozzle.
 
-- **Los contenedores eliminados se quedan en la barra lateral.** Con **Mostrar todos los contenedores** activado, un contenedor eliminado en las últimas 24 horas aparece como una fila atenuada dentro de su grupo (proyecto de compose, stack, namespace), con su icono de aplicación y un distintivo de papelera. Pasa el ratón por encima para ver cuándo se eliminó. El filtro de la barra lateral también los encuentra.
+- **Los contenedores eliminados se quedan en la barra lateral.** Con **Mostrar contenedores parados** activado, un contenedor eliminado en las últimas 24 horas aparece como una fila atenuada dentro de su grupo (proyecto de compose, stack, namespace), con su icono de aplicación y un distintivo de papelera. Pasa el ratón por encima para ver cuándo se eliminó. El filtro de la barra lateral también los encuentra.
 - **Ábrelo y lee sus logs.** Con Dozzle Cloud enlazado, la fila abre los logs guardados del contenedor, en solo lectura, en la misma URL que tenía el contenedor. Un enlace que alguien te envió antes de que se eliminara el contenedor sigue funcionando. La barra de título dice cómo terminó: el código de salida, o que se quedó sin memoria. Desplázate hacia arriba para ver líneas más antiguas, hasta el principio de lo que Cloud guardó.
 - **Descargar y copiar.** El menú tiene Descargar, Copiar registros y Copiar enlace permanente, hasta 20.000 líneas.
 - **Sobrevive a un reinicio.** Cuando Dozzle se reinicia, pregunta a Cloud qué contenedores tienen logs guardados y lista los que ya no existen, incluidos los contenedores eliminados mientras Dozzle estaba caído.
@@ -21,7 +21,7 @@ Hasta ahora, un `docker rm` o un redespliegue se llevaba los logs del contenedor
 
 Sin Cloud, un contenedor eliminado sigue apareciendo en la barra lateral con cómo terminó, y su página lo explica en una línea. Se guardan logs de los contenedores que envían a Cloud, que por defecto son todos. Un contenedor con la etiqueta `dev.dozzle.cloud.min_level=disabled` no envía nada, así que no hay nada que mostrar de él. Consulta [Tus datos](/es/guide/dozzle-cloud/your-data) y [Vincular tu instancia](/es/guide/dozzle-cloud/connecting).
 
-**Mostrar todos los contenedores** se aplica ahora también en los stacks, servicios y grupos de Swarm, así que las tareas detenidas aparecen ahí cuando está activado.
+**Mostrar contenedores parados** se aplica ahora también en los stacks, servicios y grupos de Swarm, así que las tareas detenidas aparecen ahí cuando está activado.
 
 ## Dozzle Cloud para iPhone, ahora en el App Store
 

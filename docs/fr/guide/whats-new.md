@@ -1,7 +1,7 @@
 ---
 title: Nouveautés de la v11.6
 description: Dozzle v11.6 garde les conteneurs supprimés dans la barre latérale et ouvre leurs logs depuis Dozzle Cloud, l'app iPhone Dozzle Cloud est sur l'App Store, et les lignes de log gagnent un style lisible et le regroupement.
-sourceHash: 6e4f6aa73d59
+sourceHash: ff346a7b4df7
 ---
 
 # <Icon icon="mdi:party-popper" inline /> Nouveautés de la v11.6
@@ -12,7 +12,7 @@ Le point fort de la v11.6, c'est ce qui se passe une fois qu'un conteneur a disp
 
 Jusqu'ici, un `docker rm` ou un redéploiement emportait les logs du conteneur avec lui. Le plantage que vous vouliez examiner avait disparu le temps d'ouvrir Dozzle.
 
-- **Les conteneurs supprimés restent dans la barre latérale.** Avec **Afficher tous les conteneurs** activé, un conteneur supprimé au cours des dernières 24 heures apparaît comme une ligne atténuée dans son groupe (projet compose, stack, namespace), avec son icône d'application et un badge de corbeille. Survolez-le pour voir quand il a été supprimé. Le filtre de la barre latérale les trouve aussi.
+- **Les conteneurs supprimés restent dans la barre latérale.** Avec **Afficher les conteneurs arrêtés** activé, un conteneur supprimé au cours des dernières 24 heures apparaît comme une ligne atténuée dans son groupe (projet compose, stack, namespace), avec son icône d'application et un badge de corbeille. Survolez-le pour voir quand il a été supprimé. Le filtre de la barre latérale les trouve aussi.
 - **Ouvrez-en un et lisez ses logs.** Avec Dozzle Cloud relié, la ligne ouvre les logs conservés du conteneur, en lecture seule, à la même URL que celle du conteneur. Un lien qu'on vous a envoyé avant la suppression du conteneur fonctionne toujours. La barre de titre indique comment il s'est terminé : le code de sortie, ou un manque de mémoire. Remontez pour charger des lignes plus anciennes, jusqu'au début de ce que Cloud a gardé.
 - **Télécharger et copier.** Le menu propose Download, Copy logs et Copy permanent link, jusqu'à 20 000 lignes.
 - **Ça survit à un redémarrage.** Après un redémarrage de Dozzle, il demande à Cloud quels conteneurs ont des logs conservés et liste ceux qui ont disparu, y compris les conteneurs supprimés pendant que Dozzle était arrêté.
@@ -21,7 +21,7 @@ Jusqu'ici, un `docker rm` ou un redéploiement emportait les logs du conteneur a
 
 Sans Cloud, un conteneur supprimé apparaît toujours dans la barre latérale avec la façon dont il s'est terminé, et sa page le dit en une ligne. Les logs sont conservés pour les conteneurs qui transmettent à Cloud, c'est-à-dire tous les conteneurs par défaut. Un conteneur portant le label `dev.dozzle.cloud.min_level=disabled` n'envoie rien, il n'y a donc rien à afficher pour lui. Voir [Vos données](/fr/guide/dozzle-cloud/your-data) et [Relier votre instance](/fr/guide/dozzle-cloud/connecting).
 
-**Afficher tous les conteneurs** s'applique désormais aussi aux stacks, services et groupes Swarm : les tâches arrêtées y apparaissent quand l'option est activée.
+**Afficher les conteneurs arrêtés** s'applique désormais aussi aux stacks, services et groupes Swarm : les tâches arrêtées y apparaissent quand l'option est activée.
 
 ## Dozzle Cloud pour iPhone, désormais sur l'App Store
 

@@ -20,7 +20,7 @@
         <button type="button" class="nav-menu-item" @click="showAllContainers = !showAllContainers">
           <mdi:check class="size-4 shrink-0" v-if="showAllContainers" />
           <span class="size-4 shrink-0" v-else></span>
-          {{ $t("label.show-all-containers") }}
+          {{ $t("settings.show-stopped-containers") }}
         </button>
         <button type="button" class="nav-menu-item" v-if="!filtering" @click="toggleAll()">
           <mdi:unfold-more-horizontal class="size-4 shrink-0 opacity-60" v-if="allCollapsed" />

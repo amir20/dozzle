@@ -191,7 +191,6 @@ label:
     scanned-to: "até {time}"
     empty: "Nenhum log correspondente"
     empty-hint: "Todos os logs foram pesquisados. Tente outro termo ou limpe a pesquisa."
-  show-all-containers: Mostrar todos os containers
   collapse-all: Recolher tudo
   expand-all: Expandir tudo
   more-options: Mais opções
@@ -247,7 +246,7 @@ app-alert:
   unhealthy-hint: "A verificação de saúde falha"
   unhealthy-rule: "{name} deixou de estar saudável"
   error: "Se registar um erro"
-  error-hint: "No máximo uma vez por hora"
+  error-hint: "No máximo uma vez por hora por container"
   error-rule: "{name} registou um erro"
   send-to: "Enviar para"
 hint:
@@ -995,7 +994,7 @@ cloud-chat:
     top-restarts: "Contêineres com mais reinícios"
 cloud-search:
   section-logs: "Logs"
-  no-matches: "Nenhum container ou comando corresponde"
+  no-matches: "Nenhuma aplicação ou comando corresponde"
   nav-hint: "navegar"
   pin-shortcut: "fixar coluna"
   merge-shortcut: "mesclar no fluxo"
@@ -1004,7 +1003,7 @@ cloud-search:
   search-logs-for: 'Buscar "{query}" em todos os logs'
   across-containers: "indexados em todos os seus containers"
   connect-to-enable: "Conectar Dozzle Cloud para buscar logs"
-  enable-streaming-to-search: "Ativar streaming de logs para a Cloud"
+  enable-streaming-to-search: "Envie os logs ao Dozzle Cloud para pesquisar neles"
   open-container: "abrir"
   search-logs-shortcut: "buscar logs"
   cloud-connected: "Cloud conectado"
