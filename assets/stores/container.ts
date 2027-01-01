@@ -268,7 +268,8 @@ export const useContainerStore = defineStore("container", () => {
 
     existingContainers.forEach((c) => {
       const existing = allContainersById.value[c.id];
-      if (flagNew && existing.state !== "running" && c.state === "running") {
+      // A crash loop starting its next run is not news.
+      if (flagNew && isStopped(existing) && c.state === "running") {
         existing.isNew = true;
       }
       // A start reaches here as a re-list, with no event of its own, so this is the

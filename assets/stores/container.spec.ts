@@ -358,6 +358,9 @@ test("a crash loop is restarting between its runs, until it is stopped", async (
   es.emit("container-event", { ...event, name: "die", actorAttributes: { exitCode: "3", restarting: "true" } });
   expect(store.findContainerById("a")).toMatchObject({ state: "restarting", exitCode: 3 });
   expect(store.visibleContainers.map((c) => c.id)).toEqual(["a"]);
+  es.emit("containers-changed", [json("a")]);
+  expect(store.findContainerById("a")).toMatchObject({ state: "running", isNew: false });
+  es.emit("container-event", { ...event, name: "die", actorAttributes: { exitCode: "3", restarting: "true" } });
   es.emit("container-event", { ...event, name: "stop" });
   expect(store.findContainerById("a")).toMatchObject({ state: "exited", exitCode: 3 });
   expect(store.visibleContainers).toEqual([]);
