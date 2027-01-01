@@ -17,6 +17,7 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"slices"
 
 	"github.com/amir20/dozzle/internal/auth"
 	"github.com/amir20/dozzle/internal/profile"
@@ -296,6 +297,21 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 
 	manifest := h.readManifest()
 	entryJS, styles, preloads := entryAssets(manifest, entryModule)
+	if page := pageModule(req.URL.Path); page != "" {
+		// The browser would only learn about these once the entry has run. After the entry's own,
+		// which is the order they are applied in when the page's script loads them.
+		pageJS, pageStyles, pagePreloads := entryAssets(manifest, page)
+		for _, file := range append(pagePreloads, pageJS) {
+			if file != "" && file != entryJS && !slices.Contains(preloads, file) {
+				preloads = append(preloads, file)
+			}
+		}
+		for _, file := range pageStyles {
+			if !slices.Contains(styles, file) {
+				styles = append(styles, file)
+			}
+		}
+	}
 
 	data := map[string]any{
 		"Config":  config,
@@ -369,6 +385,18 @@ func cacheControlFor(name string) string {
 }
 
 const entryModule = "assets/main.ts"
+
+// pageModule is the page a path opens, for the two that are opened the most. The
+// others load their files once the entry has run.
+func pageModule(path string) string {
+	switch {
+	case path == "":
+		return "assets/pages/index.vue"
+	case strings.HasPrefix(path, "app/"):
+		return "assets/pages/app/[...path].vue"
+	}
+	return ""
+}
 
 // entryAssets resolves the entry chunk's script, every stylesheet it depends on, and
 // every other chunk in its static import graph.

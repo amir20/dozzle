@@ -63,6 +63,35 @@ func TestEntryAssetsMissingEntry(t *testing.T) {
 	assert.Empty(t, preloads)
 }
 
+func Test_index_preloads_the_files_of_the_page_it_opens(t *testing.T) {
+	const manifest = `{
+		"assets/main.ts": {"file": "main.js", "css": ["main.css"], "imports": ["_shared.js"]},
+		"_shared.js": {"file": "shared.js", "css": ["shared.css"]},
+		"_table.js": {"file": "table.js", "css": ["table.css"], "imports": ["_shared.js"]},
+		"_log.js": {"file": "log.js", "imports": ["assets/main.ts"]},
+		"assets/pages/index.vue": {"file": "home.js", "css": ["home.css"], "imports": ["_shared.js", "_table.js"]},
+		"assets/pages/app/[...path].vue": {"file": "app.js", "imports": ["_log.js"]},
+		"assets/pages/login.vue": {"file": "login.js"}
+	}`
+	h := twoHostsHandler(&twoHosts{}, Config{})
+	h.content = fstest.MapFS{
+		".vite/manifest.json": {Data: []byte(manifest)},
+		"index.html":          {Data: []byte(`{{ range .Styles }}{{ . }} {{ end }}| {{ range .Preload }}{{ . }} {{ end }}| {{ .Entry }}`)},
+	}
+
+	for path, want := range map[string]string{
+		"/":                    "shared.css main.css table.css home.css | shared.js table.js home.js | main.js",
+		"/app/local/shop/web":  "shared.css main.css | shared.js log.js app.js | main.js",
+		"/settings":            "shared.css main.css | shared.js | main.js",
+		"/login?redirectUrl=/": "shared.css main.css | shared.js | main.js",
+	} {
+		h.config.Authorization.Provider = NONE
+		rr := httptest.NewRecorder()
+		createRouter(h).ServeHTTP(rr, httptest.NewRequest(http.MethodGet, path, nil))
+		assert.Equal(t, want, rr.Body.String(), path)
+	}
+}
+
 // The page decides whether to ask for the cloud status and the recent-alerts
 // history at all from `linked`, so fetching it put a round trip in front of both.
 // The server knows it at render time; this pins that the shell says so.
