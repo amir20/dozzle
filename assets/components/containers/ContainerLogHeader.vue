@@ -2,7 +2,7 @@
   <div class="@container mx-2 flex items-center gap-1 md:ms-4 md:gap-2">
     <ContainerTitle :container="container" />
     <MultiContainerStat
-      class="ms-auto hidden lg:hidden @xl:flex lg:@3xl:flex"
+      class="ms-auto hidden max-lg:@xl:flex lg:@3xl:flex"
       :containers="[container]"
       v-if="container.state === 'running'"
     />

@@ -1,9 +1,10 @@
 <template>
-  <!-- Gives way before the name does: at a smaller shrink the name still loses a fraction of a pixel and ellipsizes. -->
+  <!-- Gives way before the name does, down to the chip: at a smaller shrink the name still loses a fraction of a pixel
+       and ellipsizes. The text breaks anywhere so only the chip counts as its minimum width. -->
   <Popover
     hover
     sheet
-    class="min-w-0 shrink-[99999]"
+    class="min-w-min shrink-[99999]"
     panel-class="rounded-box border-base-content/10 bg-base-200 w-88 border shadow-lg"
     :close-on-select="false"
   >
@@ -13,12 +14,12 @@
         class="text-base-content/60 hover:text-base-content flex h-6 max-w-full min-w-0 items-center gap-2 font-mono text-xs transition-colors"
         data-testid="container-about"
       >
-        <span class="truncate">
+        <span class="line-clamp-1 text-start break-all">
           <bdi>{{ version }}</bdi><template v-if="uptime(container)"> · <ContainerUptime :container /></template>
         </span>
         <span
           v-if="showAlert"
-          class="bg-warning/15 text-base-content shrink-0 rounded-full px-2 py-0.5 font-sans font-medium"
+          class="bg-warning/15 text-base-content shrink-0 rounded-full px-2 py-0.5 font-sans font-medium whitespace-nowrap"
           data-testid="update-chip"
         >
           <span class="hidden @lg:inline">{{ updateLabel }}</span>

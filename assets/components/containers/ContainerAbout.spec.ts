@@ -88,6 +88,8 @@ describe("ContainerAbout", () => {
       ["Update to 2.9.0", ["hidden", "@lg:inline"]],
       ["Update", ["@lg:hidden"]],
     ]);
+    // Never narrower than the chip, or a long app name pushes it over CPU and MEM.
+    expect(wrapper.get("[data-testid=container-about]").element.parentElement!.className).toContain("min-w-min");
     expect(wrapper.get(".btn-warning").text()).toBe("Update to 2.9.0");
     expect(wrapper.get("[data-testid=container-about]").find(".btn-warning").exists()).toBe(false);
 
