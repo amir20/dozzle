@@ -53,7 +53,11 @@
     panel-class="rounded-box border-base-content/10 bg-base-200 w-72 border shadow-lg"
   >
     <template #trigger>
-      <button type="button" class="btn btn-ghost btn-sm h-7 min-h-7 gap-3 px-2 text-xs font-normal" data-testid="stats">
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm h-7 min-h-7 gap-3 px-2 text-xs font-normal pointer-coarse:h-11"
+        data-testid="stats"
+      >
         <span v-for="item in summary" :key="item.label" class="flex items-baseline gap-1.5">
           <span class="text-base-content/50 text-[10px] font-medium tracking-wider">{{ item.label }}</span>
           <!-- Room for the usual widest value, so the row does not shift every second. -->

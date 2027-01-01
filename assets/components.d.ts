@@ -26,6 +26,7 @@ declare module 'vue' {
     AppLog: typeof import('./components/views/AppLog.vue')['default']
     AppMenu: typeof import('./components/containers/AppMenu.vue')['default']
     AppPage: typeof import('./components/views/AppPage.vue')['default']
+    AppTrouble: typeof import('./components/containers/AppTrouble.vue')['default']
     AskWhyCrashed: typeof import('./components/cloud/AskWhyCrashed.vue')['default']
     AttentionList: typeof import('./components/containers/AttentionList.vue')['default']
     BarChart: typeof import('./components/ui/BarChart.vue')['default']

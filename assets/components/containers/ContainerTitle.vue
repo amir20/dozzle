@@ -25,7 +25,10 @@
                 <component
                   :is="menu ? 'button' : 'div'"
                   class="flex min-w-0 items-center gap-1.5"
-                  :class="{ 'btn btn-ghost btn-xs md:btn-sm max-w-full px-1.5': menu }"
+                  :class="{
+                    'btn btn-ghost btn-xs md:btn-sm relative max-w-full px-1.5 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-top-2 pointer-coarse:after:bottom-0':
+                      menu,
+                  }"
                   :type="menu ? 'button' : undefined"
                 >
                   <ContainerIcon v-bind="iconProps" class="size-4 shrink-0" />

@@ -11,11 +11,15 @@
     <template #trigger>
       <button
         type="button"
-        class="text-base-content/60 hover:text-base-content flex h-6 max-w-full min-w-0 items-center gap-2 font-mono text-xs transition-colors"
+        class="text-base-content/60 hover:text-base-content relative flex h-6 max-w-full min-w-0 items-center gap-2 font-mono text-xs transition-colors pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-0 pointer-coarse:after:-bottom-3"
         data-testid="container-about"
       >
+        <AppTrouble v-if="!historical" class="shrink-0" :status :copies="[container]" />
         <span class="line-clamp-1 text-start break-all">
-          <bdi>{{ version }}</bdi><template v-if="uptime(container)"> · <ContainerUptime :container /></template>
+          <!-- "Restarting" is already said. -->
+          <bdi>{{ version }}</bdi><template v-if="uptime(container) && (historical || status.trouble !== 'restarting')">
+            · <ContainerUptime :container
+          /></template>
         </span>
         <span
           v-if="showAlert"
@@ -104,6 +108,7 @@
 
 <script lang="ts" setup>
 import { type Container, uptime } from "@/models/Container";
+import { appStatus } from "@/models/appStatus";
 
 const { container, historical = false } = defineProps<{ container: Container; historical?: boolean }>();
 
@@ -116,6 +121,7 @@ const { result, showAlert, updatable, updating, isSelf, update, dismiss } = useI
 );
 
 const image = computed(() => stripImageDigest(container.image));
+const status = computed(() => appStatus({ key: "", copies: [container] }));
 const version = computed(() => runningVersion(container));
 
 const updateLabel = computed(() => {
