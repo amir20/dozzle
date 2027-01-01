@@ -543,7 +543,8 @@ function appItem(app: App): Item {
     path: appHref(app.path),
     // The name of one container tells it apart already; that of a service does not.
     project: several ? appProject(app) : undefined,
-    copies,
+    // useFuse watches the list deeply, so the containers' own stats would rebuild its index every second.
+    copies: markRaw([...copies]),
     aliases: several ? [appProject(app), ...copies.map((c) => c.name), ...hostLabels] : undefined,
   };
 }
