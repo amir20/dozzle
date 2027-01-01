@@ -611,6 +611,17 @@ describe("<ContainerEventSource />", () => {
       wrapper.unmount();
     });
 
+    test("puts lines that arrive late, as from a node that comes back, where they belong", async () => {
+      const { wrapper, emit, lines } = await open();
+      emit("a", 20_000);
+      await vi.advanceTimersByTimeAsync(2000);
+      emit("b", 5000);
+      emit("b", 20_001);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(lines()).toEqual(["a1", "b2", "b5000", "a20000", "b20001"]);
+      wrapper.unmount();
+    });
+
     test("a search picked up after a dropped connection leaves the window to the others too", async () => {
       const { wrapper, hidden, lines } = await open();
       search.searchQueryFilter.value = "line";

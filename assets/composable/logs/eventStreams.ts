@@ -109,6 +109,9 @@ type History = {
   past: () => Promise<RemovedContainer[]>;
 };
 
+// Hosts answer a few milliseconds apart. Only lines older than this are late.
+const LATE_MS = 1000;
+
 function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, history?: History) {
   const messages: ShallowRef<LogEntry<LogMessage>[]> = shallowRef([]);
   // A plain array, not a ref: nothing renders the buffer, and rebuilding a new
@@ -249,7 +252,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
       buffer.sort((a, b) => a.date.getTime() - b.date.getTime());
     }
     sortNext = false;
-    const batch = buffer;
+    let batch = buffer;
     buffer = [];
 
     // The first batch that fits opens the view, headed by the load-more row, and
@@ -259,6 +262,16 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     // too, or the next small batch lands here and replaces the window it kept.
     const wasInitial = initial;
     initial = false;
+    // A Swarm node that comes back sends what its tasks wrote while it was not known, which
+    // belongs between the lines on screen.
+    if (!wasInitial && history && history.containers.value.length > 1 && !scrollingPaused.value) {
+      const before = newestOnScreen(messages.value) - LATE_MS;
+      const late = batch.filter((l) => l.date.getTime() < before);
+      if (late.length > 0) {
+        batch = batch.filter((l) => l.date.getTime() >= before);
+        messages.value = repositionMarkers(withLoader(messages.value, (lines) => mergeByTime(lines, late)));
+      }
+    }
     const overflows = messages.value.length + batch.length > config.maxLogs;
     const paused = scrollingPaused.value === true;
     if (wasInitial && !overflows) {
