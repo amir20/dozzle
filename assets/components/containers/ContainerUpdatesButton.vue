@@ -67,8 +67,15 @@ const count = computed(() => containers.value.filter(hasUpdate).length);
 onMounted(() => checkAll());
 
 // Watched for as long as the dashboard is up, so a job started by the schedule
-// or another tab shows here and the drawer can be opened to follow it.
-onScopeDispose(hold());
+// or another tab shows here and the drawer can be opened to follow it. Let go of while
+// the tab is hidden: over plain HTTP all tabs share the browser's six connections.
+watch(
+  useDocumentVisibility(),
+  (now, _, onCleanup) => {
+    if (now === "visible") onCleanup(hold());
+  },
+  { immediate: true },
+);
 
 function open() {
   showDrawer(ContainerUpdatesDrawer, {}, "lg");
