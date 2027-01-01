@@ -11,7 +11,8 @@
       </summary>
       <ul class="menu">
         <li v-for="option in streamOptions" :key="option.label">
-          <a
+          <button
+            type="button"
             @click="
               streamConfig.stdout = option.stdout;
               streamConfig.stderr = option.stderr;
@@ -23,7 +24,7 @@
             />
             <div v-else class="w-4"></div>
             {{ option.label }}
-          </a>
+          </button>
         </li>
       </ul>
     </details>
@@ -42,14 +43,18 @@
       </summary>
       <ul class="menu">
         <li v-for="level in allLevels">
-          <a class="capitalize" @click="levels.has(level) ? levels.delete(level) : levels.add(level)">
+          <button
+            type="button"
+            class="capitalize"
+            @click="levels.has(level) ? levels.delete(level) : levels.add(level)"
+          >
             <mdi:check class="w-4" v-if="levels.has(level)" />
             <div v-else class="w-4"></div>
 
             <div class="flex">
               <div class="badge" :data-level="level">{{ level }}</div>
             </div>
-          </a>
+          </button>
         </li>
       </ul>
     </details>

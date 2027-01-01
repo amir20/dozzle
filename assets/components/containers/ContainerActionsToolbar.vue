@@ -19,53 +19,53 @@
     <ul class="menu log-menu w-full p-0">
       <li class="section" v-if="!historical || hasComplexLogs">{{ $t("toolbar.section-logs") }}</li>
       <li v-if="!historical">
-        <a @click="showSearch = true">
+        <button type="button" @click="showSearch = true">
           <mdi:magnify /> {{ $t("toolbar.search") }}
           <KeyShortcut char="f" :modifiers="['mod']" />
-        </a>
+        </button>
       </li>
       <!-- The title bar's pin is icon-only to keep the row short, so this is where the
            feature is actually named. Menu rows are what people scan when hunting. -->
       <li>
-        <a @click="pinned = !pinned">
+        <button type="button" @click="pinned = !pinned">
           <ph:map-pin-simple-fill v-if="pinned" class="text-secondary" />
           <ph:map-pin-simple v-else />
           {{ pinned ? $t("toolbar.unpin") : $t("toolbar.pin") }}
           <KeyShortcut v-if="isMainView" char="p" />
-        </a>
+        </button>
       </li>
       <li v-if="!historical && canAlertOn(container)">
-        <a @click="alertDialog?.open(container)" data-testid="app-alert">
+        <button type="button" @click="alertDialog?.open(container)" data-testid="app-alert">
           <mdi:bell-outline />
           <span class="max-w-64 truncate">{{ $t("app-alert.title", { name: alertTargetFor(container).name }) }}</span>
-        </a>
+        </button>
       </li>
       <li v-if="!historical">
-        <a @click="clear()">
+        <button type="button" @click="clear()">
           <mdi:trash-can-outline /> {{ $t("toolbar.clear") }}
           <KeyShortcut char="l" :modifiers="['shift', 'mod']" />
-        </a>
+        </button>
       </li>
       <li v-if="hasComplexLogs">
-        <a @click="openAnalytics()">
+        <button type="button" @click="openAnalytics()">
           <ph:file-sql /> {{ $t("analytics.title") }}
           <KeyShortcut v-if="isMainView" char="s" />
-        </a>
+        </button>
       </li>
       <!-- A phone has no rail strip, so this one row is the way into all three
            panels: named for Cloud rather than chat, carrying the alerts dot the
            strip would have shown, and opening where the reader needs to look. -->
       <li v-if="cloudLinked && isMobile">
-        <a @click="openCloud(unseenAlerts)">
+        <button type="button" @click="openCloud(unseenAlerts)">
           <mdi:cloud-outline /> {{ $t("cloud.title") }}
           <span v-if="unseenAlerts" class="bg-warning ms-auto size-1.5 rounded-full"></span>
-        </a>
+        </button>
       </li>
       <li v-else-if="cloudLinked">
-        <a @click="openRail('chat')">
+        <button type="button" @click="openRail('chat')">
           <mdi:cloud-outline class="text-info opacity-100!" /> {{ $t("cloud-chat.title") }}
           <KeyShortcut v-if="isMainView" char="." />
-        </a>
+        </button>
       </li>
       <!-- The filter chip in the title bar carries these where it fits; a phone and a
            pinned column have no room for it, so they land here instead. Time is phone
@@ -80,19 +80,19 @@
       <LogVolumeRow heading />
       <LogExportRows :containers="[container]" :name="downloadName" :shortcuts="isMainView" />
       <li>
-        <a @click="copyPermalink()">
+        <button type="button" @click="copyPermalink()">
           <mdi:link-variant />
           {{ $t("toolbar.copy-permalink") }}
-        </a>
+        </button>
       </li>
 
       <!-- Container Actions (Enabled via config) -->
       <li class="section" v-if="!historical">{{ $t("toolbar.section-container") }}</li>
       <li v-if="!historical">
-        <a @click="showDrawer(ContainerInspect, { container })">
+        <button type="button" @click="showDrawer(ContainerInspect, { container })">
           <mdi:information-outline /> {{ $t("toolbar.inspect") }}
           <KeyShortcut v-if="isMainView" char="i" />
-        </a>
+        </button>
       </li>
       <template v-if="actionsAllowed && !historical">
         <!-- Kubernetes has no stop or start for one container, only restart. -->
@@ -149,18 +149,18 @@
 
       <template v-if="shellAllowed && !historical">
         <li>
-          <a @click="showDrawer(Terminal, { container, action: 'attach' }, 'lg')">
+          <button type="button" @click="showDrawer(Terminal, { container, action: 'attach' }, 'lg')">
             <ri:terminal-window-fill />
             {{ $t("toolbar.attach") }}
             <KeyShortcut v-if="isMainView" char="a" />
-          </a>
+          </button>
         </li>
         <li>
-          <a @click="showDrawer(Terminal, { container, action: 'exec' }, 'lg')">
+          <button type="button" @click="showDrawer(Terminal, { container, action: 'exec' }, 'lg')">
             <material-symbols:terminal />
             {{ $t("toolbar.shell") }}
             <KeyShortcut v-if="isMainView" char="e" />
-          </a>
+          </button>
         </li>
       </template>
 
@@ -169,10 +169,10 @@
       <template v-if="imageCheckState === 'check'">
         <li class="section">{{ $t("toolbar.section-image") }}</li>
         <li>
-          <a @click.stop="checkImageUpdate(true)">
+          <button type="button" @click.stop="checkImageUpdate(true)">
             <carbon:upgrade :class="{ 'animate-spin': checkingImageUpdate }" />
             {{ checkingImageUpdate ? $t("toolbar.checking-for-updates") : $t("toolbar.check-for-updates") }}
-          </a>
+          </button>
         </li>
       </template>
 

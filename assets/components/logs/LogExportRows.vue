@@ -1,18 +1,18 @@
 <template>
   <li class="section">{{ $t("toolbar.section-export") }}</li>
   <li v-if="enableDownload">
-    <a @click="downloadLogs()">
+    <button type="button" @click="downloadLogs()">
       <mdi:download />
       {{ isFiltered ? $t("toolbar.download-filtered") : $t("toolbar.download") }}
       <KeyShortcut v-if="shortcuts" char="d" />
-    </a>
+    </button>
   </li>
   <li>
-    <a @click="copyLogs()">
+    <button type="button" @click="copyLogs()">
       <mdi:content-copy />
       {{ isFiltered ? $t("toolbar.copy-filtered-logs") : $t("toolbar.copy-logs") }}
       <KeyShortcut v-if="shortcuts" char="c" />
-    </a>
+    </button>
   </li>
 </template>
 
