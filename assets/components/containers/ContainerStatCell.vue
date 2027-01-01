@@ -13,6 +13,7 @@
   <div v-else class="flex flex-row items-center gap-2">
     <template v-if="mode === 'chart'">
       <BarChart
+        :key="container.historyKey"
         class="h-4 flex-1"
         :chart-data="chartData"
         :bar-class="barClass"

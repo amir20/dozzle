@@ -113,10 +113,9 @@ const updates = computed(() =>
 );
 
 const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 10_000) });
-const looping = new Set<string>();
 const { findings, clearSince } = useHomeFindings();
 const broken = computed(() =>
-  withFindings(attention(apps.value, Object.values(hosts.value), +now.value, looping), apps.value, findings.value),
+  withFindings(attention(apps.value, Object.values(hosts.value), +now.value), apps.value, findings.value),
 );
 // A host that is away may have anything wrong with it.
 const allGood = computed(() =>

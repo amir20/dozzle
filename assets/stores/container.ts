@@ -296,7 +296,7 @@ export const useContainerStore = defineStore("container", () => {
       }
       // A start reaches here as a re-list, with no event of its own, so this is the
       // only place a restarted container learns when its new run began.
-      existing.applyJSON(c);
+      existing.applyJSON(c, { replay: full });
     });
 
     const mapped = newContainers.map((c) => {

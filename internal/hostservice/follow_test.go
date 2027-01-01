@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"io"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -140,4 +141,33 @@ func TestMultiHostService_RekeyDoesNotResubscribe(t *testing.T) {
 	}
 	events, stats, startedSubs := added.counts()
 	assert.Equal(t, [3]int{1, 1, 1}, [3]int{events, stats, startedSubs})
+}
+
+// startingService hands out the channel its events are sent on.
+type startingService struct {
+	liveService
+	subscribed chan chan<- container.ContainerEvent
+}
+
+func (s *startingService) SubscribeEvents(_ context.Context, events chan<- container.ContainerEvent) {
+	s.subscribed <- events
+}
+
+// Old /container/<id> links only resolve when a container was recorded as it started:
+// one replaced before the next full list is in no list at all.
+func TestMultiHostService_FollowAppsRecordsStarts(t *testing.T) {
+	client := &startingService{
+		host:       container.Host{ID: "local"},
+		subscribed: make(chan chan<- container.ContainerEvent, 1),
+	}
+	manager := newRetriableClientManager(nil, nil, time.Second, tls.Certificate{}, nil, client)
+	index := container.OpenAppIndex(filepath.Join(t.TempDir(), "apps.json"))
+	NewMultiHostService(manager, time.Second).FollowApps(t.Context(), index)
+
+	started := container.Container{ID: "new", Name: "api", Host: "local", State: "running"}
+	(<-client.subscribed) <- container.ContainerEvent{Name: "start", ActorID: "new", Host: "local", Container: &started}
+	require.Eventually(t, func() bool {
+		app, ok := index.Find("new")
+		return ok && app == container.AppKey(started)
+	}, time.Second, 5*time.Millisecond)
 }

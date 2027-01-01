@@ -256,6 +256,8 @@ export class Container {
   // bytes in the writable layer; undefined until the server has measured it
   public sizeRw?: number;
   public volumes: VolumeUsage[];
+  // how often the stats history was replaced by another, see `historyKey`
+  private refills = 0;
 
   constructor(init: ContainerInit) {
     this.id = init.id;
@@ -304,6 +306,11 @@ export class Container {
   // not a measurement: it must never be averaged or read out as a value.
   get sampledStats() {
     return unref(this._sampledStats);
+  }
+
+  /** Changes when the history is not the one before with samples added, so what was made from it has to start over. */
+  get historyKey() {
+    return this.id + (this.sampledStats ? "" : "*") + (this.refills || "");
   }
 
   get movingAverage() {
@@ -532,14 +539,15 @@ export class Container {
     return Boolean(this.labels["com.docker.swarm.service.id"]);
   }
 
-  // Puts samples the server kept in the window of a container that has none yet.
+  // Makes the samples the server kept the whole window.
   private fillHistory(stats: Stat[]) {
     const recent = stats.slice(-300);
-    if (!recent.length) return;
+    if (this.sampledStats) this.refills++;
     const self = toRaw(this);
-    self._stat.value = recent.at(-1)!;
-    self._statsHistory.value = markRaw([...self._statsHistory.value.slice(recent.length), ...recent]);
     self._sampledStats.value = recent.length;
+    if (!recent.length) return;
+    self._stat.value = recent.at(-1)!;
+    self._statsHistory.value = markRaw([...Array(300 - recent.length).fill(emptyStat()), ...recent]);
     self.movingAverageStat.value = recent.at(-1)!;
     if (recent.length >= 2) self.movingAverageRateRef.value = ratesBetween(recent.at(-2)!, recent.at(-1)!);
   }
@@ -609,8 +617,9 @@ export class Container {
 
   // Copies what can change on a live container from a fresh payload. `whole` is set
   // for a container-updated event, which always carries the whole container, so a
-  // field missing there is gone; a re-list leaves a missing field as it was.
-  public applyJSON(c: ContainerJson, { whole = false } = {}) {
+  // field missing there is gone; a re-list leaves a missing field as it was. `replay` is
+  // set for the list sent on connect: samples were missed before it, so its history counts.
+  public applyJSON(c: ContainerJson, { whole = false, replay = false } = {}) {
     // The apps are grouped by the name and the labels. Setting either one again, even to the same
     // value (a setter always counts as a change), grouped them once per container in the list.
     this._name = c.name;
@@ -631,7 +640,7 @@ export class Container {
     // Every payload knows the ports and leaves the field out when there are none.
     this.ports = c.ports ?? [];
     // One that came with the page has no history until the stream lists it.
-    if (this.sampledStats === 0) this.fillHistory(decodeStats(c.stats));
+    if (replay || this.sampledStats === 0) this.fillHistory(decodeStats(c.stats));
     if (c.sizeRw !== undefined) this.sizeRw = c.sizeRw;
     if (whole) {
       if (c.mountStats) this.updateMountStats(c.mountStats);

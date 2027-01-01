@@ -57,6 +57,9 @@ type Store struct {
 	// announced is the StartedAt each container was last announced to new-container
 	// subscribers with. Only the event loop touches it.
 	announced map[string]time.Time
+	// restartChecks cancels the pending checkRestart of each container that waits to be
+	// started again. Only the event loop touches it.
+	restartChecks map[string]context.CancelFunc
 
 	// subscribers
 	subscribers             *xsync.Map[context.Context, *eventSubscriber]
@@ -105,6 +108,7 @@ func newStore(ctx context.Context, client Client, statsCollect StatsCollector, l
 		events:                  make(chan ContainerEvent),
 		ctx:                     ctx,
 		labels:                  labels,
+		restartChecks:           make(map[string]context.CancelFunc),
 	}
 	s.volumeMonitor = newVolumeMonitor(s)
 	s.volumeMonitor.start(ctx)

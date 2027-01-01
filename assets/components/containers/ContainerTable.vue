@@ -317,7 +317,8 @@
 <script setup lang="ts">
 import { Container, diskRate, networkRate, uptime } from "@/models/Container";
 import { appHref, type App } from "@/models/appKey";
-import { appLabel, appProject, appStatus, troubleText, type AppStatus } from "@/models/appStatus";
+import { appLabel, appProject, troubleText, type AppStatus } from "@/models/appStatus";
+import { steadyStatus } from "@/composable/containers/attention";
 import { showAppIcons } from "@/stores/settings";
 import { toRefs } from "@vueuse/core";
 
@@ -478,7 +479,7 @@ const storage = useStorage<{ column: keys; direction: 1 | -1 }>("DOZZLE_TABLE_AP
   direction: 1 as 1 | -1,
 });
 const { column: sortField, direction } = toRefs<typeof storage.value>(storage);
-const counter = useInterval(10000);
+const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 10_000) });
 
 const hostNames = (app: App) => [...new Set(app.copies.map((c) => c.hostLabel ?? ""))];
 const rows = computed<Row[]>(() => {
@@ -498,7 +499,7 @@ const rows = computed<Row[]>(() => {
           ]
             .filter(Boolean)
             .join(" · ");
-    return { app, name, host, where, ...appStatus(app) };
+    return { app, name, host, where, ...steadyStatus(app, +now.value) };
   });
 });
 const filteredRows = computed(() =>
@@ -506,7 +507,8 @@ const filteredRows = computed(() =>
 );
 // Only the order waits for the next count: a row itself always shows its app as it is now.
 const order = computedWithControl(
-  () => [filteredRows.value.length, sortField.value, direction.value, average.value, counter.value],
+  // Without reading the rows: each container in a list would build them all again.
+  () => [apps.length, selectedHost.value, sortField.value, direction.value, average.value, +now.value],
   () => {
     const sorted = [...filteredRows.value].sort((a, b) => fields[sortField.value].sortFunc(a, b));
     return new Map(sorted.map(({ app }, i) => [app.key, i]));

@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { nextTick, watch } from "vue";
+import type { Container } from "@/models/Container";
 import type { ContainerJson } from "@/types/Container";
 
 const config = vi.hoisted(() => ({
@@ -44,6 +45,7 @@ const trackUsage = vi.hoisted(() => vi.fn());
 vi.mock("@/composable/app/usage", () => ({ trackUsage }));
 
 const { useContainerStore } = await import("./container");
+const { networkRate } = await import("@/models/Container");
 const { useHosts } = await import("./hosts");
 
 function json(id: string, host = "localhost", state = "running"): ContainerJson {
@@ -233,6 +235,35 @@ describe("a tab out of sight", () => {
     // A connection that is lost after that still counts.
     again.onopen?.(new Event("open"));
     expect(trackUsage).toHaveBeenCalledWith("stream.reconnect");
+  });
+
+  test("starts the stats over, so what was missed is no burst", async () => {
+    const { store, es } = setup();
+    const totals = ["networkRxTotal", "networkTxTotal", "diskReadTotal", "diskWriteTotal"];
+    const at = (second: number) => Object.fromEntries(totals.map((k) => [k, second * 1000]));
+    // The history goes over the wire as the steps between its points.
+    const history = (from: number) => ({
+      ...Object.fromEntries(totals.map((k) => [k, [from * 1000, 1000]])),
+      ...{ cpu: [from, from], memory: [0, 0], memoryUsage: [0, 0] },
+    });
+    es.onopen?.(new Event("open"));
+    es.emit("containers-changed", [{ ...json("a"), stats: history(1) }]);
+    const key = store.containers[0].historyKey;
+
+    es.onopen?.(new Event("open"));
+    es.emit("containers-changed", [{ ...json("a"), stats: history(3600) }]);
+    es.emit("container-stat", { id: "a", cpu: 1, memory: 0, memoryUsage: 0, ...at(3602) });
+    const [a] = store.containers;
+    expect(networkRate(a as Container, true)).toEqual({ rx: 1000, tx: 1000 });
+    expect(a.statsHistory.at(-4)?.cpu).toBe(0);
+    expect(a.sampledStats).toBe(3);
+    // Totals over several containers go by this.
+    expect(a.historyKey).not.toBe(key);
+
+    es.onopen?.(new Event("open"));
+    es.emit("containers-changed", [json("a")]);
+    es.emit("container-stat", { id: "a", cpu: 1, memory: 0, memoryUsage: 0, ...at(7200) });
+    expect(networkRate(a as Container)).toBeUndefined();
   });
 
   test("keeps the stream when it is shown again within the minute", async () => {
