@@ -71,7 +71,6 @@ describe("<ContainerEventSource />", () => {
       streamSource = useContainerStream,
       levels = ["info"],
       paused = false,
-      attachTo = document.body,
     }: {
       searchFilter?: string | undefined;
       hourStyle?: "auto" | "24" | "12";
@@ -83,7 +82,6 @@ describe("<ContainerEventSource />", () => {
       levels?: Level[];
       // The reader has scrolled up.
       paused?: boolean;
-      attachTo?: HTMLElement;
     } = {
       hourStyle: "auto",
     },
@@ -182,7 +180,7 @@ describe("<ContainerEventSource />", () => {
     }
 
     return mount(Component, {
-      attachTo,
+      attachTo: document.body,
       global,
       slots: {
         default: `
@@ -449,27 +447,25 @@ describe("<ContainerEventSource />", () => {
       // The stream has not opened yet.
       expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts.map((row) => (row as Element).id)).toEqual([
         "2",
+        "2",
       ]);
       wrapper.unmount();
     });
 
-    // Centred, a row taller than the screen shows its middle.
-    test("lands on the first line of a row taller than the screen", async () => {
+    // Centred, a row taller than the screen shows its middle. Once more when the rows around it are drawn.
+    test("lands with the first line in the middle, and again once the rows have their height", async () => {
       serve(3);
-      const view = document.createElement("section");
-      view.dataset.scrollView = "";
-      view.innerHTML = "<header data-scroll-header></header>";
-      document.body.append(view);
-      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-        return this.tagName === "HEADER" ? new DOMRect(0, 0, 100, 50) : new DOMRect(0, -800, 100, 2000);
+      const margins: string[] = [];
+      vi.mocked(Element.prototype.scrollIntoView).mockImplementation(function (this: HTMLElement) {
+        margins.push(this.style.scrollMarginTop);
       });
-      const wrapper = createLogEventSource({ timeRange: { kind: "live", at }, attachTo: view });
+      const wrapper = createLogEventSource({ timeRange: { kind: "live", at } });
       await vi.advanceTimersByTimeAsync(500);
-      const scrolled = vi.mocked(Element.prototype.scrollIntoView).mock.calls;
-      expect(scrolled.map(([options]) => (options as ScrollIntoViewOptions).block)).toEqual(["center", "start"]);
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.calls.map(([o]) => o)).toEqual(
+        Array(2).fill({ behavior: "instant", block: "start" }),
+      );
+      expect(margins).toEqual(Array(2).fill(`${window.innerHeight / 2}px`));
       wrapper.unmount();
-      view.remove();
-      vi.mocked(Element.prototype.getBoundingClientRect).mockRestore();
     });
 
     test("lands on the moment again when another filter reloads the lines around it", async () => {
@@ -477,11 +473,11 @@ describe("<ContainerEventSource />", () => {
       const wrapper = createLogEventSource({ timeRange: { kind: "live", at } });
       await vi.advanceTimersByTimeAsync(500);
       const scrolled = vi.mocked(Element.prototype.scrollIntoView);
-      expect(scrolled).toHaveBeenCalledTimes(1);
+      expect(scrolled).toHaveBeenCalledTimes(2);
       search.searchQueryFilter.value = "line";
       search.showSearch.value = true;
       await vi.advanceTimersByTimeAsync(2000);
-      expect(scrolled).toHaveBeenCalledTimes(2);
+      expect(scrolled).toHaveBeenCalledTimes(4);
       search.searchQueryFilter.value = "";
       search.showSearch.value = false;
       await vi.advanceTimersByTimeAsync(1000);

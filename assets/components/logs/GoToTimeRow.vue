@@ -22,7 +22,7 @@
 
 <script lang="ts" setup>
 import { appPageKey } from "@/composable/logs/appPage";
-import { latestStart, previousStart } from "@/composable/logs/appStarts";
+import { latestStart, previousStart, readingFrom } from "@/composable/logs/appStarts";
 import { momentOf, parseAt } from "@/composable/logs/timeRange";
 import { useMetricsClock, windowClock } from "@/composable/cloud/metricsTime";
 import Latest from "~icons/mdi/rocket-launch-outline";
@@ -33,7 +33,7 @@ const open = useGoToTime();
 const goTo = useGoToMoment();
 const route = useRoute();
 const { containers } = useLoggingContext();
-const { visible } = useScrollContext();
+const { paused, visible } = useScrollContext();
 const { t } = useI18n();
 
 const starts = computed(() => {
@@ -41,9 +41,12 @@ const starts = computed(() => {
   const shown = containers.value.filter((c) => !page.hiddenIds.value.has(c.id));
   const latest = latestStart(shown);
   const opened = momentOf(parseAt(route.query.at) ?? { kind: "live" })?.getTime();
-  // Docker has no lines from before the oldest container still here, only Dozzle Cloud does.
-  const readable = page.deploys.value.filter(({ at }) => at >= page.oldest.value || page.starts.value);
-  const previous = previousStart(readable, latest, visible.value?.from.getTime(), opened);
+  // Docker has no lines from before the oldest container still here. Dozzle Cloud can, as far back as it counted.
+  const stored = page.starts.value && page.volume.value?.start.getTime();
+  const readable = page.deploys.value.filter(
+    (d) => !d.hidden && d.at >= Math.min(page.oldest.value, stored ?? Infinity),
+  );
+  const previous = previousStart(readable, latest, readingFrom(paused.value, visible.value, opened));
   return [
     { key: "latest-start", label: t("time-range.latest-start"), icon: Latest, at: latest, stored: false },
     {

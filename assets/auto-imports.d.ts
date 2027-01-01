@@ -381,6 +381,7 @@ declare global {
   const reactivePick: typeof import('@vueuse/core').reactivePick
   const readSetupResume: typeof import('./composable/setup/setup').readSetupResume
   const readUpdateProgress: typeof import('./composable/containers/containerActions').readUpdateProgress
+  const readingFrom: typeof import('./composable/logs/appStarts').readingFrom
   const readonly: typeof import('vue').readonly
   const ref: typeof import('vue').ref
   const refAutoReset: typeof import('@vueuse/core').refAutoReset
@@ -1365,6 +1366,7 @@ declare module 'vue' {
     readonly reactivePick: UnwrapRef<typeof import('@vueuse/core')['reactivePick']>
     readonly readSetupResume: UnwrapRef<typeof import('./composable/setup/setup')['readSetupResume']>
     readonly readUpdateProgress: UnwrapRef<typeof import('./composable/containers/containerActions')['readUpdateProgress']>
+    readonly readingFrom: UnwrapRef<typeof import('./composable/logs/appStarts')['readingFrom']>
     readonly readonly: UnwrapRef<typeof import('vue')['readonly']>
     readonly ref: UnwrapRef<typeof import('vue')['ref']>
     readonly refAutoReset: UnwrapRef<typeof import('@vueuse/core')['refAutoReset']>

@@ -132,7 +132,11 @@ const starts = computed(() => stored.value?.starts);
 const deploys = computed(() =>
   partsOf(app, past.value)
     .flatMap((part) =>
-      deployMarks(part.app, part.past, starts.value).map((mark) => ({ ...mark, name: app.group && part.app.name })),
+      deployMarks(part.app, part.past, starts.value).map((mark) => ({
+        ...mark,
+        name: app.group && part.app.name,
+        hidden: part.app.all.every((c) => hiddenIds.value.has(c.id)),
+      })),
     )
     .sort((a, b) => a.at - b.at),
 );

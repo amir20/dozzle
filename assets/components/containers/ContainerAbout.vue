@@ -15,11 +15,13 @@
         data-testid="container-about"
       >
         <AppTrouble v-if="!historical" class="shrink-0" :status :copies="[container]" />
-        <span class="line-clamp-1 text-start break-all">
+        <!-- Wraps out of sight when it does not fit: "U…" says nothing. -->
+        <span class="flex h-4 min-w-0 flex-wrap overflow-hidden text-start break-all">
+          <bdi class="line-clamp-1">{{ version }}</bdi>
           <!-- "Restarting" is already said. -->
-          <bdi>{{ version }}</bdi><template v-if="uptime(container) && (historical || status.trouble !== 'restarting')">
-            · <ContainerUptime :container
-          /></template>
+          <span v-if="uptime(container) && (historical || status.trouble !== 'restarting')" class="whitespace-pre-wrap"
+            >{{ " · " }}<ContainerUptime :container
+          /></span>
         </span>
         <span
           v-if="showAlert"

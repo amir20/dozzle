@@ -6,7 +6,14 @@ import type { Container } from "@/models/Container";
 import { type App, spansHosts } from "@/models/appKey";
 import { baseContainerName } from "@/composable/containers/baseContainerName";
 
-export type Deploy = { at: number; from: string; to: string; name?: string };
+export type Deploy = {
+  at: number;
+  from: string;
+  to: string;
+  name?: string;
+  /** The reader left its app out of the log. */
+  hidden?: boolean;
+};
 
 /** What an app's page holds on to while its log is opened on one moment after another. */
 export type AppPage = {
