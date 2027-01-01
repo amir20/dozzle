@@ -83,6 +83,7 @@
         <MultiContainerActionToolbar
           :class="{ 'max-sm:ms-auto': about?.trouble }"
           :name="app.name"
+          :pin="app.group ? undefined : app.copies[0]"
           :service
           :workload
           @clear="viewer?.clear()"

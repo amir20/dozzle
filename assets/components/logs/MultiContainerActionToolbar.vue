@@ -13,6 +13,14 @@
           <KeyShortcut char="f" :modifiers="['mod']" />
         </a>
       </li>
+      <li v-if="pin">
+        <a @click="pinned = !pinned">
+          <ph:map-pin-simple-fill v-if="pinned" class="text-secondary" />
+          <ph:map-pin-simple v-else />
+          {{ pinned ? $t("toolbar.unpin") : $t("toolbar.pin") }}
+          <KeyShortcut char="p" />
+        </a>
+      </li>
       <li>
         <a @click="clear()">
           <mdi:trash-can-outline /> {{ $t("toolbar.clear") }}
@@ -90,6 +98,7 @@
 import type { Shortcut } from "@/composable/ui/keys";
 import type { K8sWorkload } from "@/composable/containers/rolloutRestart";
 import type { Service } from "@/models/Stack";
+import type { Container } from "@/models/Container";
 import type { BulkAction, BulkPlan } from "@/composable/containers/bulkContainerActions";
 import type { Component } from "vue";
 import CarbonRestart from "~icons/carbon/restart";
@@ -108,7 +117,14 @@ const clear = () => emit("clear");
 
 // A k8s workload adds a rollout restart and a replicated swarm service a scale;
 // every other merged view leaves both unset.
-const { name, workload, service } = defineProps<{ name?: string; workload?: K8sWorkload; service?: Service }>();
+const { name, workload, service, pin } = defineProps<{
+  name?: string;
+  workload?: K8sWorkload;
+  service?: Service;
+  /** A copy of the app to pin. Unset for a group, which has no row in the sidebar to pin. */
+  pin?: Container;
+}>();
+const pinned = usePinnedContainer(() => pin!);
 const { restarting, rolloutRestart } = useRolloutRestart();
 const scalable = computed(() => scalableService(service));
 const scaleDialog = useTemplateRef("scaleDialog");
@@ -121,6 +137,11 @@ const openAnalytics = () => showDrawer(LogAnalytics, { containers: toValue(conta
 const canAnalyze = computed(() => hasComplexLogs.value && toValue(containers).length > 0);
 
 useLetterShortcut("s", openAnalytics, canAnalyze);
+useLetterShortcut(
+  "p",
+  () => (pinned.value = !pinned.value),
+  () => !!pin,
+);
 
 const { t } = useI18n();
 
