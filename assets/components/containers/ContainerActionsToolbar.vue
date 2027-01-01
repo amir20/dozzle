@@ -266,7 +266,6 @@ const imageCheckState = computed(() => {
 });
 
 // One copy of several keeps its own name, which says which of them it is.
-const containerStore = useContainerStore();
 const downloadName = computed(() => {
   const app = containerStore.appByKey(appKey(container));
   return app?.copies.length === 1 && app.copies[0].id === container.id ? appFileName(app) : container.name;
