@@ -12,13 +12,13 @@
       <!-- The app's one log, which is what its page shows; the rest narrow it to a single container. -->
       <NavItem
         v-if="app"
-        :to="appHref(app.path)"
+        :to="app.group?.href ?? appHref(app.path)"
         :label="$t('label.all-containers')"
         active-class=""
         :class="{ 'is-active': !current }"
         data-testid="app-all"
       >
-        <template #icon><octicon:container-24 class="size-4" /></template>
+        <template #icon><component :is="app.group?.icon ?? ContainerMark" class="size-4" /></template>
         <template #trailing v-if="app.copies.length > 1">
           <span class="text-base-content/50 text-xs tabular-nums">{{ app.copies.length }}</span>
         </template>
@@ -105,6 +105,7 @@ import { type Container, canRestart, isStopped, lastTransition, powerAction } fr
 import { type App, appHref, appKey } from "@/models/appKey";
 import { imageTag } from "@/models/ContainerUpdate";
 import { usePastContainers } from "@/composable/containers/pastContainers";
+import ContainerMark from "~icons/octicon/container-24";
 import type { BulkAction } from "@/composable/containers/bulkContainerActions";
 import { appPageKey, copyName } from "@/composable/logs/appPage";
 
@@ -176,14 +177,16 @@ function copyOf(c: Container) {
   return { container: c, hidden, last, actions: actionsOf(c) };
 }
 
-// A Swarm task an update replaced has the name of the one now running, which keeps it.
+// A Swarm task an update replaced has the name of the one now running, which keeps it. On
+// another host the name stays too, as the row says which host.
 const sharesName = (c: Container) =>
-  (app?.copies.includes(c) ? app.copies : live.value).some((o) => o !== c && o.name === c.name);
+  (app?.copies.includes(c) ? app.copies : live.value).some((o) => o !== c && o.name === c.name && o.host === c.host);
 
 const rows = computed(() => [
   ...live.value.map((c) => ({
     id: c.id,
-    label: sharesName(c) ? c.id.slice(0, 12) : c.name,
+    // Among several apps an id does not say whose container it is.
+    label: !app?.group && sharesName(c) ? c.id.slice(0, 12) : c.name,
     title: c.isSwarm ? c.swarmId : c.name,
     state: c.state,
     health: c.health,

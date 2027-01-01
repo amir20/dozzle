@@ -54,20 +54,33 @@ const AHEAD = logEntry.rememberScrollPosition ? 2 : 0;
 const pane = ref<HTMLElement>();
 onMounted(() => (pane.value = root.value?.closest<HTMLElement>("[data-scrolling]") ?? undefined));
 
+const scrollerOf = () => root.value?.closest("[data-scrolling]") || document.documentElement;
 const boxOf = (scroller: Element) =>
   scroller === document.documentElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
+
+const scroll = useScrollContext();
+
+// Containers go back a different way each. Someone reading up must not get to where one is still
+// missing, and see its lines go in around them. Undefined while that is far enough off.
+function missingAhead(scroller: Element) {
+  const whole = scroll.paused && logEntry.rememberScrollPosition ? logEntry.wholeFrom?.() : undefined;
+  const line = whole === undefined ? null : root.value?.closest("ul")?.querySelector(`[id="${whole}"]`);
+  const box = boxOf(scroller);
+  return line && line.getBoundingClientRect().bottom > box.top - AHEAD * (box.bottom - box.top) ? whole : undefined;
+}
 
 // The observer only reports changes, so a load that leaves the row on screen has
 // to look for itself.
 function inView(scroller: Element) {
   if (!root.value?.isConnected) return false;
-  const row = root.value.getBoundingClientRect();
+  if (missingAhead(scroller) !== undefined) return true;
   const box = boxOf(scroller);
+  const row = root.value.getBoundingClientRect();
   return row.bottom > box.top - AHEAD * (box.bottom - box.top) && row.top < box.bottom;
 }
 
 async function load() {
-  const scroller = root.value?.closest("[data-scrolling]") || document.documentElement;
+  const scroller = scrollerOf();
   // The first row in view is what the reader is looking at: loading starts well before they
   // reach the loader. Older lines can land above it, or merge in by time below the view, and
   // the stream keeps appending at the bottom; only what lands above it should move the view.
@@ -126,6 +139,19 @@ async function loadUnlessBusy() {
     busy = false;
   }
 }
+// Once per line: a load that got no further would only be asked again at every scroll.
+let asked: number | undefined;
+const loadAhead = useThrottleFn(
+  () => {
+    const missing = busy ? undefined : missingAhead(scrollerOf());
+    if (missing === undefined || missing === asked) return;
+    asked = missing;
+    loadUnlessBusy();
+  },
+  100,
+  true,
+);
+useEventListener(document, "scroll", loadAhead, { capture: true, passive: true });
 useIntersectionObserver(
   root,
   async (entries) => {

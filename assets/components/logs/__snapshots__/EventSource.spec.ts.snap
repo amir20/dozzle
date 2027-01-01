@@ -221,5 +221,6 @@ LoadMoreLogEntry {
   "rawMessage": "info",
   "rememberScrollPosition": true,
   "std": "stderr",
+  "wholeFrom": [Function],
 }
 `;

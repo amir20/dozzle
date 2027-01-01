@@ -15,9 +15,15 @@
                     type="button"
                     class="btn btn-ghost btn-xs md:btn-sm flex max-w-full min-w-0 items-center gap-1.5 px-1.5"
                   >
-                    <octicon:container-24 class="size-4 shrink-0" />
+                    <component :is="app.group?.icon ?? ContainerMark" class="size-4 shrink-0" />
                     <span class="truncate">{{ app.name }}</span>
-                    <span class="text-base-content/50 text-xs tabular-nums">×{{ app.copies.length }}</span>
+                    <span class="text-base-content/50 shrink-0 text-xs tabular-nums">
+                      <template v-if="app.group">
+                        <span class="max-sm:hidden">{{ $t("label.container", app.copies.length) }}</span>
+                        <span class="sm:hidden">{{ app.copies.length }}</span>
+                      </template>
+                      <template v-else>×{{ app.copies.length }}</template>
+                    </span>
                     <mdi:chevron-down class="text-base-content/50 shrink-0" />
                   </button>
                 </AppMenu>
@@ -43,7 +49,7 @@
         <!-- On a phone the name needs the room more. -->
         <MultiContainerStat class="ms-auto" :class="{ 'max-sm:hidden': hiddenCount }" :containers="app.copies" />
         <LogFilterMenu v-if="!isMobile" />
-        <MultiContainerActionToolbar :name="app.name" @clear="viewer?.clear()" />
+        <MultiContainerActionToolbar :name="app.name" :service :workload @clear="viewer?.clear()" />
       </div>
       <GoToTimeDialog />
       <LogVolumeStrip v-if="showLogVolume && fitsVolumeStrip" :app />
@@ -54,7 +60,7 @@
         :stream-source="stream"
         :entity="app"
         :visible-keys="visibleKeys"
-        :decorate="(messages) => markReplaced(messages, app, past)"
+        :decorate="decorate"
       />
     </template>
   </ScrollableView>
@@ -67,6 +73,9 @@ import { type TimeRange } from "@/composable/logs/timeRange";
 import { showLogVolume } from "@/stores/settings";
 import type { App } from "@/models/appKey";
 import { appPageKey } from "@/composable/logs/appPage";
+import { partsOf } from "@/composable/containers/pastContainers";
+import type { LogEntry, LogMessage } from "@/models/LogEntry";
+import ContainerMark from "~icons/octicon/container-24";
 import { markReplaced } from "@/composable/logs/replacedContainers";
 import { visibleKeysForContainer } from "@/composable/app/storage";
 
@@ -81,13 +90,23 @@ const { past } = page;
 const stream = (app: Ref<App>) => useAppStream(app, page.hiddenIds);
 const viewer = useTemplateRef<ComponentExposed<typeof ViewerWithSource>>("viewer");
 const hiddenCount = computed(() => app.copies.filter((c) => page.hiddenIds.value.has(c.id)).length);
-const only = computed(() => (app.copies.length === 1 ? app.copies[0] : undefined));
+const only = computed(() => (!app.group && app.copies.length === 1 ? app.copies[0] : undefined));
 
 // Several hosts means the name alone does not say where this runs, as in ContainerTitle.
 const hostLabel = computed(() => {
   const labels = new Set(app.copies.map((c) => c.hostLabel));
-  return config.hosts.length > 1 && labels.size === 1 ? [...labels][0] : undefined;
+  const [label] = labels;
+  return config.hosts.length > 1 && labels.size === 1 && label !== app.name ? label : undefined;
 });
+
+// A container is replaced by one of its own app, never by another of the group.
+const parts = computed(() => partsOf(app, past.value));
+const decorate = (messages: LogEntry<LogMessage>[]) =>
+  parts.value.reduce((lines, part) => markReplaced(lines, part.app, part.past), messages);
+
+// What one Swarm service or Kubernetes workload can do as a whole.
+const service = computed(() => (app.group && !app.group.whole ? undefined : swarmService(app.copies)));
+const workload = computed(() => (app.group && !app.group.whole ? undefined : sharedWorkload(app.copies)));
 
 // With one copy its fields apply to every line, so those of the copy it replaced keep theirs.
 const byContainer = useVisibleKeysByContainer();
@@ -95,7 +114,11 @@ const visibleKeys = computed(() => (only.value ? visibleKeysForContainer(only.va
 
 const context = provideLoggingContext(
   toRef(() => app.copies),
-  { showContainerName: !only.value, timeRange: toRef(() => timeRange) },
+  {
+    showContainerName: !only.value,
+    showHostname: (app.group?.hosts?.size ?? 0) > 1,
+    timeRange: toRef(() => timeRange),
+  },
 );
 Object.assign(context, page.filters);
 onBeforeUnmount(() => (page.filters = { streamConfig: context.streamConfig, levels: context.levels }));

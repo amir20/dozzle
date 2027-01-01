@@ -2,7 +2,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { describe, expect, test, vi } from "vitest";
-import { defineComponent, h, nextTick, provide, shallowRef, Suspense, type Ref } from "vue";
+import { computed, defineComponent, h, nextTick, provide, ref, shallowRef, Suspense, type Ref } from "vue";
 import { createI18n } from "vue-i18n";
 import { Container } from "@/models/Container";
 import { ComplexLogEntry } from "@/models/LogEntry";
@@ -10,7 +10,9 @@ import { drawerContext } from "@/composable/app/drawer";
 import { useContainerStore } from "@/stores/container";
 import ComplexLogItem from "@/components/logs/entries/ComplexLogItem.vue";
 import LogDetails from "@/components/logs/entries/LogDetails.vue";
-import ServiceLog from "./ServiceLog.vue";
+import type { App } from "@/models/appKey";
+import { appPageKey, type AppPage } from "@/composable/logs/appPage";
+import AppLog from "./AppLog.vue";
 import { containerFixture } from "@/testing/containerFixture";
 
 vi.mock("@/stores/config", () => ({
@@ -47,7 +49,7 @@ function entry(id: string, sequence: number) {
   return new ComplexLogEntry(payload, id, sequence, new Date(), "info", "stdout", JSON.stringify(payload));
 }
 
-describe("service log field settings", () => {
+describe("field settings of an app with several copies", () => {
   test("applies drawer toggles per source and preserves shared replica settings", async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
@@ -59,14 +61,18 @@ describe("service log field settings", () => {
     ];
     const messages = shallowRef([entry("a", 1), entry("b", 2), entry("c", 3)]);
     const selected = shallowRef<ComplexLogEntry | null>(null);
+    const app = computed(
+      () => ({ key: "swarm/service", name: "service", copies: store.containers, all: store.containers }) as App,
+    );
     const Root = defineComponent({
       setup() {
+        provide(appPageKey, { past: ref([]), hiddenIds: ref(new Set()) } as unknown as AppPage);
         provide(drawerContext, (_component, props) => {
           selected.value = props.entry;
         });
         return () =>
           h("div", [
-            h(ServiceLog, { name: "service" }),
+            h(AppLog, { app: app.value }),
             h(Suspense, null, {
               default: () =>
                 selected.value ? h(LogDetails, { entry: selected.value, key: selected.value.id }) : h("div"),

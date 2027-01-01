@@ -224,6 +224,47 @@ describe("with Dozzle Cloud and nothing gone", () => {
   });
 });
 
+describe("of a group", () => {
+  const group = (size: number) => {
+    const shown = app(60);
+    shown.all = Array.from({ length: size }, (_, i) => containerFixture({ ...shown.all[0], id: `c${i}` }));
+    return { ...shown, key: "/host/h", group: { apps: [shown], href: "/host/h", stream: "", icon: {} } } as App;
+  };
+
+  test("is counted on disk up to a size, and has no strip past it", async () => {
+    const small = render(60, group(25));
+    await pass(0.1);
+    expect(small.counts()?.total).toHaveLength(120);
+    expect(asked.histogram).toBe(25);
+
+    const large = render(60, group(26));
+    await pass(20);
+    expect(large.shown()).toBe(false);
+    expect(asked.histogram).toBeLessThanOrEqual(25 * 5);
+  });
+
+  test("past that size it shows what Cloud has, even when that is not all", async () => {
+    available.value = true;
+    cloud = storedFrom(60 * 24, 12);
+    const strip = render(60, { ...group(60), all: group(60).all.map((c) => ((c.created = new Date(0)), c)) });
+    await pass(0.1);
+    expect(strip.counts()?.start.getTime()).toBe(NOW - 24 * 60 * MINUTE);
+    expect(asked.histogram).toBe(0);
+  });
+
+  test("gives up on a count that takes too long, for good", async () => {
+    vi.useRealTimers();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(new DOMException("", "TimeoutError")));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_: string, { signal }: RequestInit) => signal?.throwIfAborted()),
+    );
+    const strip = render(60, group(3));
+    await vi.waitFor(() => expect(strip.shown()).toBe(false));
+    expect(AbortSignal.timeout).toHaveBeenCalledWith(10_000);
+  });
+});
+
 describe("going to a time", () => {
   const WIDTH = 1200;
   /** Presses at `from` px and lets go at `to`, over a strip 1200px wide. Returns the time asked for. */

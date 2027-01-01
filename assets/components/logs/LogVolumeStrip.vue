@@ -42,6 +42,7 @@
 <script lang="ts" setup>
 import type { App } from "@/models/appKey";
 import { useMetricsClock, windowClock } from "@/composable/cloud/metricsTime";
+import { partsOf } from "@/composable/containers/pastContainers";
 import { deployMarks } from "@/composable/logs/replacedContainers";
 import { appPageKey } from "@/composable/logs/appPage";
 import { parseAt, momentOf } from "@/composable/logs/timeRange";
@@ -74,16 +75,20 @@ const reading = computed(() => {
 const marks = computed(() => {
   if (!volume.value) return [];
   const { start, width } = volume.value;
-  const perBar = Object.groupBy(deployMarks(app, past.value, starts.value), ({ at }) =>
-    Math.floor((at - start.getTime()) / width),
-  );
+  const deploys = partsOf(app, past.value)
+    // Among several apps a mark says whose it is.
+    .flatMap((part) =>
+      deployMarks(part.app, part.past, starts.value).map((mark) => ({ ...mark, name: app.group && part.app.name })),
+    )
+    .sort((a, b) => a.at - b.at);
+  const perBar = Object.groupBy(deploys, ({ at }) => Math.floor((at - start.getTime()) / width));
   return Object.values(perBar).map((deploys) => ({
     at: deploys![0].at,
     title: deploys!
-      .map(({ at, from, to }) => {
+      .map(({ at, from, to, name }) => {
         const what =
           from && to && from !== to ? `${t("update-marker.updated")} · ${from} → ${to}` : t("update-marker.replaced");
-        return `${what} · ${edge(new Date(at))}`;
+        return `${name ? `${name} · ` : ""}${what} · ${edge(new Date(at))}`;
       })
       .join("\n"),
   }));

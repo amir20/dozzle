@@ -19,8 +19,7 @@ import type { RemovedContainer } from "@/types/generated/container";
 import { pastLog, type PastPage, usePastContainers } from "@/composable/containers/pastContainers";
 import { useMetricsClock, windowClock } from "@/composable/cloud/metricsTime";
 import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
-import { Service, Stack } from "@/models/Stack";
-import { Container, GroupedContainers } from "@/models/Container";
+import { Container } from "@/models/Container";
 import { parseMessage } from "./loadBetween";
 import { mergeByTime, useLogLoader } from "./logLoader";
 import { appendBatch, newerThanOnScreen, newestOnScreen, notOnScreen } from "./logWindow";
@@ -37,8 +36,8 @@ import { showAllContainers } from "@/stores/settings";
 
 const { isSearching, appliedSearchFilter } = useSearchFilter();
 
-// One container, or many on any hosts, each named as `container=<host>/<id>`.
-function containersStreamUrl(containers: Container[]) {
+/** One container, or many on any hosts, each named as `container=<host>/<id>`. */
+export function containersStreamUrl(containers: Container[]) {
   const query = new URLSearchParams();
   appendContainerRefs(query, containers);
   return `/api/containers/logs/stream?${query}`;
@@ -52,7 +51,7 @@ export function useContainerStream(container: Ref<Container>): LogStreamSource {
 }
 
 /**
- * Every copy of an app. The server adds the ones that start while it is open, so an
+ * Every copy of an app, or every container of a group of them. The server adds the ones that start while it is open, so an
  * update neither changes the url nor starts the view over.
  */
 export function useAppStream(app: Ref<App>, hidden: Ref<ReadonlySet<string>>): LogStreamSource {
@@ -61,6 +60,7 @@ export function useAppStream(app: Ref<App>, hidden: Ref<ReadonlySet<string>>): L
   const { past, load } = usePastContainers(app);
   return useLogStream(
     computed(() => {
+      if (app.value.group) return app.value.group.stream;
       const query = new URLSearchParams({ app: app.value.key });
       // Only these ask: elsewhere the sidebar toggle would start the log over for nothing.
       if (spansHosts(app.value.key) && (stopped || showAllContainers.value)) query.set("all", "1");
@@ -68,7 +68,8 @@ export function useAppStream(app: Ref<App>, hidden: Ref<ReadonlySet<string>>): L
     }),
     computed(() => (app.value.copies.length === 1 ? app.value.copies[0] : undefined)),
     {
-      containers: computed(() => app.value.all.filter((c) => !hidden.value.has(c.id))),
+      // A group holds on to a container picked by hand after it is gone, and one that is fails the whole read.
+      containers: computed(() => app.value.all.filter((c) => c.state !== "deleted" && !hidden.value.has(c.id))),
       hidden,
       past: async () => {
         await load();
@@ -76,45 +77,6 @@ export function useAppStream(app: Ref<App>, hidden: Ref<ReadonlySet<string>>): L
       },
     },
   );
-}
-
-export function useHostStream(host: Ref<Host>): LogStreamSource {
-  return useLogStream(computed(() => `/api/hosts/${host.value.id}/logs/stream`));
-}
-
-export function useHostGroupStream(group: Ref<{ name: string }>): LogStreamSource {
-  return useLogStream(computed(() => `/api/host-groups/${encodeURIComponent(group.value.name)}/logs/stream`));
-}
-
-// The Swarm and Kubernetes tabs follow "Show all containers", so a stopped service or a
-// finished Job stays listed. The stream has to follow the same toggle or it opens to an
-// empty view.
-function useLabelStream(labels: () => string): LogStreamSource {
-  return useLogStream(computed(() => `/api/labels/${labels()}/logs/stream${showAllContainers.value ? "?all=1" : ""}`));
-}
-
-export function useStackStream(stack: Ref<Stack>): LogStreamSource {
-  return useLabelStream(() => `com.docker.stack.namespace:${stack.value.name}`);
-}
-
-export function useGroupedStream(group: Ref<GroupedContainers>): LogStreamSource {
-  return useLogStream(computed(() => `/api/groups/${encodeURIComponent(group.value.name)}/logs/stream`));
-}
-
-export function useMergedStream(containers: Ref<Container[]>): LogStreamSource {
-  return useLogStream(computed(() => containersStreamUrl(containers.value)));
-}
-
-export function useServiceStream(service: Ref<Service>): LogStreamSource {
-  return useLabelStream(() => `com.docker.swarm.service.name:${service.value.name}`);
-}
-
-export function useNamespaceStream(namespace: Ref<{ name: string }>): LogStreamSource {
-  return useLabelStream(() => `@k8s.namespace:${namespace.value.name}`);
-}
-
-export function useOwnerStream(owner: Ref<{ label: string }>): LogStreamSource {
-  return useLabelStream(() => `${owner.value.label}:true`);
 }
 
 export type SearchStatus = {

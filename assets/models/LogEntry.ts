@@ -430,6 +430,9 @@ export class LoadMoreLogEntry extends LogEntry<string> {
   /** Set by the row on screen, and called right before older lines go in above the reader. */
   declare public beforeInsert?: () => void;
 
+  /** The id of the line every container's log is whole from. Above it, older lines still go in between. */
+  declare public wholeFrom?: () => number | undefined;
+
   constructor(
     date: Date,
     // Resolves true when the load brought lines, or "start" when it only reached a

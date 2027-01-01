@@ -1,6 +1,13 @@
-import type { Service } from "@/models/Stack";
+import type { Container } from "@/models/Container";
+import { Service } from "@/models/Stack";
 
 const TASK_NAME = "com.docker.swarm.task.name";
+
+/** The Swarm service these are tasks of. */
+export function swarmService(tasks: Container[]) {
+  const name = tasks[0]?.labels["com.docker.swarm.service.name"];
+  return name ? new Service(name, tasks) : undefined;
+}
 
 // A replicated service's tasks are named service.slot.id, a global service's
 // service.nodeid.id. Only the first kind has a replica count to change, but a

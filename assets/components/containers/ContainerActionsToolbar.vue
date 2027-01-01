@@ -116,6 +116,12 @@
             {{ $t("toolbar.rollout-restart", { kind: workload.kind }) }}
           </button>
         </li>
+        <li v-if="scalable">
+          <button @click="scaleDialog?.open()" data-testid="scale-service">
+            <carbon:arrows-vertical />
+            {{ $t("toolbar.scale-service") }}
+          </button>
+        </li>
         <li v-if="imageUpdatable">
           <button @click="update({ self: isSelfContainer })" :disabled="actionStates.update">
             <carbon:upgrade />
@@ -171,6 +177,9 @@
         </li>
       </template>
     </ul>
+    <Teleport to="body">
+      <ScaleServiceDialog v-if="scalable" ref="scaleDialog" :service="scalable.service" :global="scalable.global" />
+    </Teleport>
     <ContainerActionConfirm v-model:plan="pending" skip-hint @confirm="confirm" />
     <UpdateToTagDialog ref="tagDialog" @confirm="(tag, target) => update({ tag, target, self: isSelf(target) })" />
   </Popover>
@@ -180,6 +189,7 @@
 import { momentOf } from "@/composable/logs/timeRange";
 import type { Shortcut } from "@/composable/ui/keys";
 import { Container, canRestart, powerAction } from "@/models/Container";
+import { appKey } from "@/models/appKey";
 import { canUpdateToTag, isSelf } from "@/composable/containers/imageUpdate";
 import UpdateToTagDialog from "./UpdateToTagDialog.vue";
 // Drawer-only, and it drags in apache-arrow; loading it eagerly put both on every log view.
@@ -218,6 +228,13 @@ const shift = useKeyModifier("Shift");
 const actionsAllowed = computed(() => actionsAllowedFor(container));
 const shellAllowed = computed(() => shellAllowedOn(container.host));
 const workload = computed(() => containerWorkload(container));
+// A service with one task has this menu, not the one of several containers, and still scales.
+const containerStore = useContainerStore();
+const scalable = computed(() => {
+  const copies = containerStore.appByKey(appKey(container))?.copies;
+  return copies?.length === 1 ? scalableService(swarmService(copies)) : undefined;
+});
+const scaleDialog = useTemplateRef("scaleDialog");
 const { restarting: rollingOut, rolloutRestart } = useRolloutRestart();
 const {
   showAlert: showImageUpdateAlert,

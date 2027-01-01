@@ -1,3 +1,4 @@
+import type { Component } from "vue";
 import type { Container } from "@/models/Container";
 import { nameBeforeUpdate } from "@/composable/containers/baseContainerName";
 
@@ -50,6 +51,20 @@ export interface App {
   copies: Container[];
   /** Every container of the app that still exists, so the log can go back past an update. */
   all: Container[];
+  /** Set when this is several apps read as one log: a stack, a host, containers picked by hand. */
+  group?: {
+    /** The apps in it, each with only its containers that are. */
+    apps: App[];
+    /** Where its live lines come from. */
+    stream: string;
+    /** Its own address. */
+    href: string;
+    icon: Component;
+    /** The only hosts it is about. Unset when the host plays no part. */
+    hosts?: ReadonlySet<string>;
+    /** It is one service or workload, which can be scaled or restarted as a whole. */
+    whole?: boolean;
+  };
 }
 
 const isSwapping = (c: Container) => c.state === "created" || nameBeforeUpdate(c.name) !== c.name;

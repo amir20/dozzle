@@ -3,9 +3,10 @@
  */
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { nextTick } from "vue";
+import { nextTick, reactive } from "vue";
 import LoadMoreLogItem from "./LoadMoreLogItem.vue";
 import { LoadMoreLogEntry } from "@/models/LogEntry";
+import { scrollContextKey } from "@/composable/logs/scrollContext";
 
 // jsdom has no IntersectionObserver and no layout: the observer's callback is
 // fired by hand, and positions come from the stubs below.
@@ -45,10 +46,14 @@ function setup(loader: (entry: LoadMoreLogEntry) => Promise<boolean | "start" | 
   const wrapper = mount(LoadMoreLogItem, {
     props: { logEntry: entry },
     attachTo: loaderRow,
-    global: { stubs: { RouterLink: { template: "<a><slot /></a>" } }, mocks: { $t: (key: string) => key } },
+    global: {
+      stubs: { RouterLink: { template: "<a><slot /></a>" } },
+      mocks: { $t: (key: string) => key },
+      provide: { [scrollContextKey as symbol]: reactive({ paused: true }) },
+    },
   });
   wrapper.element.getBoundingClientRect = () => rect(layout.loaderTop, 1);
-  return { layout, wrapper, scroller, anchor };
+  return { layout, wrapper, scroller, anchor, entry };
 }
 
 async function fire() {
@@ -63,6 +68,25 @@ afterEach(() => {
 });
 
 describe("LoadMoreLogItem scroll position", () => {
+  test("loads before the reader gets to where a container is still missing, once per line", async () => {
+    const loads = vi.fn(async () => false);
+    const { layout, scroller, anchor, entry } = setup(loads);
+    layout.loaderTop = -5000; // other containers go back further
+    anchor.id = "7";
+    entry.wholeFrom = () => 7;
+    const scrolled = async () => {
+      scroller.dispatchEvent(new Event("scroll"));
+      await new Promise((r) => setTimeout(r, 120));
+    };
+    layout.anchorTop = -1500; // three screens up
+    await scrolled();
+    expect(loads).not.toHaveBeenCalled();
+    layout.anchorTop = -700;
+    await scrolled();
+    await scrolled();
+    expect(loads).toHaveBeenCalledTimes(1);
+  });
+
   test("does not take back what the reader scrolled while the lines were on their way", async () => {
     const { layout } = setup(async (entry) => {
       layout.anchorTop += 120; // the reader went on up meanwhile

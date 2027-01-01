@@ -68,6 +68,8 @@ export function useLogHistogram(
   containers: Ref<Container | Container[]>,
   window: Ref<HistogramWindow | undefined>,
   buckets: MaybeRefOrGetter<number> = 60,
+  /** A count that takes longer has failed. */
+  timeout?: number,
 ) {
   const data = shallowRef<LogHistogram>();
   const loading = ref(false);
@@ -82,7 +84,8 @@ export function useLogHistogram(
     const w = window.value;
     if (!w || unsupported.value) return;
     controller = new AbortController();
-    const signal = controller.signal;
+    const { signal } = controller;
+    const limited = timeout ? AbortSignal.any([signal, AbortSignal.timeout(timeout)]) : signal;
     const params = new URLSearchParams({
       from: w.from.toISOString(),
       to: w.to.toISOString(),
@@ -93,7 +96,7 @@ export function useLogHistogram(
     try {
       const responses = await Promise.all(
         list.map(({ host, id }) =>
-          fetch(withBase(`/api/hosts/${host}/containers/${id}/logs/histogram?${params}`), { signal }),
+          fetch(withBase(`/api/hosts/${host}/containers/${id}/logs/histogram?${params}`), { signal: limited }),
         ),
       );
       if (responses.some((r) => r.status === 501)) {
