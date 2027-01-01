@@ -127,6 +127,14 @@ describe("<SetupWizard />", () => {
     expect(wrapper.find("input[type=password]").classes()).toContain("input-error");
   });
 
+  test("the password can be shown, to see a typo", async () => {
+    const wrapper = await mountSetup();
+    await fillIn(wrapper);
+    await wrapper.find("[data-testid=show-password]").trigger("click");
+    expect(wrapper.find("input[autocomplete=new-password]").attributes("type")).toBe("text");
+    expect(posts()).toEqual([]);
+  });
+
   test("a login that was saved but whose answer was lost still gets its restart on retry", async () => {
     const wrapper = await mountSetup();
     await fillIn(wrapper);
