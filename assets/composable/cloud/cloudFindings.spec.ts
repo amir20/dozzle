@@ -10,9 +10,7 @@ vi.mock("@/stores/config", () => ({ __esModule: true, default: {}, withBase: (p:
 const known = ref<{ host: string; id: string; name: string; state: string }[]>([]);
 vi.mock("@/stores/container", () => ({ useContainerStore: () => ({ containers: known.value }) }));
 const scope = ref([{ host: "h1", id: "a1", name: "api" }]);
-vi.mock("./cloudScope", () => ({
-  useCloudScope: () => ({ containers: computed(() => scope.value), inView: computed(() => scope.value) }),
-}));
+vi.mock("./cloudScope", () => ({ useCloudScope: () => ({ containers: computed(() => scope.value) }) }));
 const route = vi.hoisted(() => ({ name: "/" }));
 vi.mock("vue-router", () => ({ useRoute: () => route }));
 const toast = vi.hoisted(() => vi.fn());
@@ -349,19 +347,19 @@ describe("the findings dot", () => {
     expect(dot.value).toBe(false);
   });
 
-  test("a log page that has not named its containers yet asks nothing", async () => {
-    const fetchMock = vi.fn(async () => json({ findings: [] }));
+  test("a log page that names its containers right after it opens asks once, about them", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(async (_url: string) => json({ findings: [] }));
     vi.stubGlobal("fetch", fetchMock);
     known.value = [{ ...onApi, state: "running" }];
     route.name = "/container/[id]";
     scope.value = [];
     mountUnseen();
-    await flushPromises();
-    expect(fetchMock).not.toHaveBeenCalled();
-
+    await vi.advanceTimersByTimeAsync(50);
     scope.value = [onWorker];
-    await flushPromises();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([findingsUrl([onWorker], "new")]);
     route.name = "/";
+    vi.useRealTimers();
   });
 });

@@ -509,7 +509,8 @@ func entryAssets(manifest map[string]any, entry string) (string, []string, []str
 	return file, styles, preloads
 }
 
-// viteManifest is read once: it is part of the binary, and parsing it took most of the time of a page.
+// viteManifest is read once, since parsing it took most of the time of a page. It is part of the binary;
+// with LIVE_FS, a new build needs a restart.
 func (h *handler) viteManifest() map[string]any {
 	h.manifestOnce.Do(func() { h.parsedManifest = h.readManifest() })
 	return h.parsedManifest
