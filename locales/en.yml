@@ -1302,6 +1302,10 @@ update-marker:
   decision:
     rolled_back: "Rolled back"
     kept: "Kept"
+last-visit:
+  marker: "New since your last visit · {time}"
+  count: "{count} new since {time}"
+  since: "New since {time}"
 auto-update:
   which-label: "Which containers"
   mode-off: "Dozzle only"

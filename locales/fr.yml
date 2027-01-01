@@ -1295,6 +1295,10 @@ update-marker:
   decision:
     rolled_back: "Annulée"
     kept: "Conservée"
+last-visit:
+  marker: "Nouveau depuis votre dernière visite · {time}"
+  count: "{count} nouvelle depuis {time} | {count} nouvelles depuis {time}"
+  since: "Nouveau depuis {time}"
 auto-update:
   which-label: "Quels conteneurs"
   mode-off: "Dozzle seulement"

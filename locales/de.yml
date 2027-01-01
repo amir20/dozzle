@@ -1295,6 +1295,10 @@ update-marker:
   decision:
     rolled_back: "Zurückgesetzt"
     kept: "Behalten"
+last-visit:
+  marker: "Neu seit Ihrem letzten Besuch · {time}"
+  count: "{count} neu seit {time}"
+  since: "Neu seit {time}"
 auto-update:
   which-label: "Welche Container"
   mode-off: "Nur Dozzle"

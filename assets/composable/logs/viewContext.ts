@@ -3,6 +3,7 @@ import { htmlToText } from "@/utils/format";
 import { allLevels } from "./logContext";
 import {
   GroupedLogEntry,
+  LastVisitLogEntry,
   LoadMoreLogEntry,
   RangeEdgeLogEntry,
   SkippedLogsEntry,
@@ -93,7 +94,12 @@ export function toViewLogLines(entries: LogEntry<LogMessage>[], withContainer: b
     const entry = entries[i];
     // Placeholders are chrome, not log: the assistant reading "load more" as a
     // line is worse than the gap it stands for.
-    if (entry instanceof SkippedLogsEntry || entry instanceof LoadMoreLogEntry || entry instanceof RangeEdgeLogEntry)
+    if (
+      entry instanceof SkippedLogsEntry ||
+      entry instanceof LoadMoreLogEntry ||
+      entry instanceof RangeEdgeLogEntry ||
+      entry instanceof LastVisitLogEntry
+    )
       continue;
     const line = toViewLogLine(entry, withContainer);
     budget -= line.message.length;

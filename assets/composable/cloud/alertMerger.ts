@@ -9,6 +9,7 @@ import {
   DeployLogEntry,
   SkippedLogsEntry,
   RangeEdgeLogEntry,
+  LastVisitLogEntry,
 } from "@/models/LogEntry";
 import { Container } from "@/models/Container";
 import { useCloudAlerts, mergeAlerts, attachEvents, mergeCloudEvents, mergeDeploys, forgetPlaced } from "./cloudAlerts";
@@ -40,7 +41,8 @@ export function isStreamLog(entry: LogEntry<LogMessage>): boolean {
     entry instanceof ContainerEventLogEntry ||
     entry instanceof DeployLogEntry ||
     entry instanceof SkippedLogsEntry ||
-    entry instanceof RangeEdgeLogEntry
+    entry instanceof RangeEdgeLogEntry ||
+    entry instanceof LastVisitLogEntry
   );
 }
 

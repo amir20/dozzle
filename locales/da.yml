@@ -1295,6 +1295,10 @@ update-marker:
   decision:
     rolled_back: "Rullet tilbage"
     kept: "Beholdt"
+last-visit:
+  marker: "Nyt siden dit sidste besøg · {time}"
+  count: "{count} ny siden {time} | {count} nye siden {time}"
+  since: "Nyt siden {time}"
 auto-update:
   which-label: "Hvilke containere"
   mode-off: "Kun Dozzle"

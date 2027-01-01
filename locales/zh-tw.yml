@@ -1296,6 +1296,10 @@ update-marker:
   decision:
     rolled_back: "已回復"
     kept: "已保留"
+last-visit:
+  marker: "自上次造訪以來的新日誌 · {time}"
+  count: "自 {time} 以來新增 {count} 筆"
+  since: "自 {time} 以來的新日誌"
 auto-update:
   which-label: "哪些容器"
   mode-off: "僅 Dozzle"

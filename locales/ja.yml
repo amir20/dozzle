@@ -1296,6 +1296,10 @@ update-marker:
   decision:
     rolled_back: "ロールバック済み"
     kept: "維持"
+last-visit:
+  marker: "前回の表示以降の新しいログ · {time}"
+  count: "{time} 以降の新着 {count} 件"
+  since: "{time} 以降の新着"
 auto-update:
   which-label: "対象のコンテナ"
   mode-off: "Dozzle のみ"

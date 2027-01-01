@@ -1296,6 +1296,10 @@ update-marker:
   decision:
     rolled_back: "롤백됨"
     kept: "유지됨"
+last-visit:
+  marker: "마지막 방문 이후 새 로그 · {time}"
+  count: "{time} 이후 새 로그 {count}개"
+  since: "{time} 이후 새 로그"
 auto-update:
   which-label: "대상 컨테이너"
   mode-off: "Dozzle만"

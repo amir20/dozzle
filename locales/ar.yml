@@ -1298,6 +1298,10 @@ update-marker:
   decision:
     rolled_back: "تم التراجع"
     kept: "تم الإبقاء"
+last-visit:
+  marker: "جديد منذ زيارتك الأخيرة · {time}"
+  count: "الجديد منذ {time}: {count}"
+  since: "جديد منذ {time}"
 auto-update:
   which-label: "أي الحاويات"
   mode-off: "Dozzle فقط"

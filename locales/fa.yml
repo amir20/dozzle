@@ -1302,6 +1302,10 @@ update-marker:
   decision:
     rolled_back: "بازگردانده شد"
     kept: "نگه داشته شد"
+last-visit:
+  marker: "جدید از آخرین بازدید شما · {time}"
+  count: "{count} مورد جدید از {time}"
+  since: "جدید از {time}"
 auto-update:
   which-label: "کدام کانتینرها"
   mode-off: "فقط Dozzle"

@@ -73,6 +73,7 @@
           <span class="text-xs max-sm:hidden">{{ $t("toolbar.copies-hidden", { count: hiddenCount }) }}</span>
           <mdi:close class="size-3.5 opacity-60" />
         </button>
+        <LastVisitJump />
         <!-- On a phone the name, and what is wrong, need the room more. -->
         <MultiContainerStat
           class="ms-auto"

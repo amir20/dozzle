@@ -127,6 +127,8 @@ declare module 'vue' {
     K8sMenu: typeof import('./components/nav/K8sMenu.vue')['default']
     KeyShortcut: typeof import('./components/ui/KeyShortcut.vue')['default']
     LabeledInput: typeof import('./components/ui/LabeledInput.vue')['default']
+    LastVisitJump: typeof import('./components/logs/LastVisitJump.vue')['default']
+    LastVisitLogItem: typeof import('./components/logs/entries/LastVisitLogItem.vue')['default']
     Links: typeof import('./components/shell/Links.vue')['default']
     LoadMoreLogItem: typeof import('./components/logs/entries/LoadMoreLogItem.vue')['default']
     LogActions: typeof import('./components/logs/entries/LogActions.vue')['default']
