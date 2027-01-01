@@ -4,6 +4,7 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, expect, test, vi } from "vitest";
 import { nextTick, ref } from "vue";
+import { showLogVolume } from "@/stores/settings";
 import LogScrollbar from "./LogScrollbar.vue";
 
 const goTo = vi.fn();
@@ -12,6 +13,8 @@ vi.mock("@/composable/logs/logJump", async (original) => ({
   ...(await original<object>()),
   useGoToMoment: () => goTo,
 }));
+
+vi.mock("@/composable/ui/media", async (original) => ({ ...(await original<object>()), fitsVolumeStrip: ref(true) }));
 
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 30, 12, 0) + minutes * 60_000);
 // 100 lines a minute for ten minutes.
@@ -42,7 +45,10 @@ function render(from: number, to: number, paused = true, shown = {}) {
   return { visible, pointer, thumb, marks };
 }
 
-beforeEach(() => goTo.mockClear());
+beforeEach(() => {
+  goTo.mockClear();
+  showLogVolume.value = true;
+});
 
 test("sits where the lines on screen are in the whole log", async () => {
   const { thumb, visible } = render(4, 5);
@@ -82,10 +88,13 @@ test("a press that moves nothing leaves the log where it is", () => {
   expect(goTo).not.toHaveBeenCalled();
 });
 
-test("marks a burst of errors and the updates, once each however many came together", () => {
+test("marks a burst of errors, and the updates only without the volume strip, once each", () => {
   const errors = [1, 1, 1, 1, 90, 1, 1, 1, 1, 1];
   const deploys = [at(-5), at(1.98), at(2)].map((date) => ({ at: +date }));
-  expect(render(4, 5, true, { volume: { ...volume, errors }, deploys }).marks()).toEqual([
+  const marks = () => render(4, 5, true, { volume: { ...volume, errors }, deploys }).marks();
+  expect(marks()).toEqual([["bg-error", 448]]);
+  showLogVolume.value = false;
+  expect(marks()).toEqual([
     ["bg-error", 448],
     ["bg-info", 196],
   ]);

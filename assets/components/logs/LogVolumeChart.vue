@@ -35,14 +35,17 @@
         :class="{ 'min-w-2': thin }"
         :style="overlay"
       ></div>
+      <!-- A dot above the bars, so many of them hide none. Its title shows over the full height. -->
       <span
         v-for="mark in placedMarks"
         :key="mark.at"
-        class="bg-info absolute -top-1 -bottom-0.5 w-0.5 rounded-full"
+        class="absolute -top-1.5 bottom-0 w-1 -translate-x-1/2"
         :style="{ left: mark.left }"
         :title="mark.title"
         data-testid="volume-mark"
-      ></span>
+      >
+        <span class="bg-info block size-1 rounded-full"></span>
+      </span>
       <span
         v-if="data && isEmptyHistogram(data) && (nothingKnown || !bars.some((bar) => bar.unknown))"
         class="text-base-content/40 pointer-events-none absolute inset-0 flex items-center justify-center text-xs"
