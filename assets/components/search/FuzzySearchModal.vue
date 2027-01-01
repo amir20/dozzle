@@ -987,8 +987,10 @@ function defaultIndex() {
   if (flatEntries.value[0]?.kind !== "find") return 0;
   const words = trimmedQuery.value.toLowerCase().split(/\s+/);
   const named = flatEntries.value.findIndex((e) => {
-    if (e.kind !== "container" || e.item.removed) return false;
-    const names = [e.item.name, e.item.host, ...(e.item.aliases ?? [])].join(" ").toLowerCase();
+    if (e.kind !== "container" || e.item.removed || e.item.type === "host") return false;
+    // Not by its host, which would name every app that runs there.
+    const { name, project, copies = [] } = e.item;
+    const names = [name, project, ...copies.map((c) => c.name)].join(" ").toLowerCase();
     return words.every((word: string) => names.includes(word));
   });
   return Math.max(named, 0);

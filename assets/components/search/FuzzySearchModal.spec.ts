@@ -230,15 +230,15 @@ describe("<FuzzySearchModal />", () => {
     afterAll(() => scope.stop());
 
     const search = async (text: string) => {
-      const wrapper = createFuzzySearchModal();
+      const wrapper = createFuzzySearchModal([containerFixture({ id: "789", name: "qux", host: "localhost" })]);
       await wrapper.find("input").setValue(text);
       return wrapper;
     };
 
     test("enter finds text that names no app in this log", async () => {
       find.inverseFilter.value = true;
-      // "teat" is a fuzzy match for the app "test", which is not what was typed.
-      for (const text of ["timeout", "teat"]) {
+      // "teat" is a fuzzy match for the app "test", and "localhost" is where an app runs: neither names one.
+      for (const text of ["timeout", "teat", "localhost"]) {
         find.searchQueryFilter.value = "";
         const wrapper = await search(text);
         await wrapper.find("input").trigger("keydown.enter");
