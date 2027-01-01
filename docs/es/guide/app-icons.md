@@ -1,12 +1,12 @@
 ---
 title: Iconos de aplicaciones
 description: Cómo muestra Dozzle el logo del proyecto junto a los contenedores Docker, cómo se reconocen los nombres de imagen y cómo cambiar el icono o usar el tuyo con una etiqueta.
-sourceHash: d3beb5256ec1
+sourceHash: bb9189942520
 ---
 
 # Iconos de aplicaciones
 
-Dozzle reconoce las imágenes de contenedor más conocidas, las asocia al logo de su proyecto y lo muestra junto al nombre del contenedor en la barra lateral, la tabla de contenedores y la paleta de comandos. Si tienes un stack \*arr, Plex o Home Assistant, la lista se lee mucho más rápido.
+Dozzle reconoce las imágenes de contenedor más conocidas, las asocia al logo de su proyecto y lo muestra junto al nombre del contenedor en la barra lateral, la lista de aplicaciones de la página de inicio y la paleta de comandos. Si tienes un stack \*arr, Plex o Home Assistant, la lista se lee mucho más rápido.
 
 Los iconos van incluidos en Dozzle. Nunca se descargan de una CDN, así que nada sobre tus contenedores sale de tu red y todo funciona sin conexión a internet.
 
