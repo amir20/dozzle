@@ -79,6 +79,44 @@ describe("<AppMenu /> on an app's page", () => {
     expect(mountMenu([{}]).eyes()).toHaveLength(0);
   });
 
+  test("lists the newest tasks an update replaced, and folds the older ones", async () => {
+    const labels = (slot: number, id: string) => ({
+      ...swarm(slot),
+      "com.docker.swarm.task.id": id,
+      "com.docker.swarm.task.name": `web.${slot}.${id}`,
+    });
+    const running = [1, 2].map((slot) => containerFixture({ id: `now${slot}`, labels: labels(slot, `now${slot}`) }));
+    const replaced = [1, 2, 3, 4].flatMap((age) =>
+      [1, 2].map((slot) => {
+        const id = `${age}old${slot}`;
+        const finishedAt = new Date(Date.UTC(2026, 11, 31) - (age * 10 + slot) * 60_000);
+        return containerFixture({ id, labels: labels(slot, id), state: "exited", image: `shop:v${age}`, finishedAt });
+      }),
+    );
+    const app = { key: "swarm/web", path: "swarm/web", name: "web", copies: running, all: [...replaced, ...running] };
+    const wrapper = mount(AppMenu, {
+      props: { app: app as App },
+      global: {
+        plugins: [i18n],
+        stubs: { RouterLink: { template: "<a><slot /></a>" }, RelativeTime: true, ContainerIcon: true },
+      },
+    });
+    const rows = () =>
+      wrapper
+        .findAll("ul ul li")
+        .map((li) =>
+          li
+            .text()
+            .match(/web\.\d|v\d/g)
+            ?.join(" "),
+        )
+        .filter(Boolean);
+    const shown = ["web.1", "web.2", "web.1 v1", "web.2 v1", "web.1 v2", "web.2 v2", "web.1 v3"];
+    expect(rows()).toEqual(shown);
+    await wrapper.find("[data-testid=removed-older]").trigger("click");
+    expect(rows()).toEqual([...shown, "web.2 v3", "web.1 v4", "web.2 v4"]);
+  });
+
   test("offers what the state of a copy takes", async () => {
     expect(await mountMenu([{}, {}]).actions(0)).toEqual(["restart", "stop"]);
     expect(await mountMenu([{}, { state: "exited" }]).actions(1)).toEqual(["start"]);
