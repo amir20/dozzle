@@ -62,6 +62,7 @@ declare global {
   const allLevels: typeof import('./composable/logs/logContext').allLevels
   const analyticsLogsParams: typeof import('./composable/logs/analyticsTable').analyticsLogsParams
   const appPageKey: typeof import('./composable/logs/appPage').appPageKey
+  const appRows: typeof import('./composable/nav/sidebarApps').appRows
   const appendBatch: typeof import('./composable/logs/logWindow').appendBatch
   const appendContainerRefs: typeof import('./composable/logs/containerRefs').appendContainerRefs
   const appendRangeParams: typeof import('./composable/logs/timeRange').appendRangeParams
@@ -227,8 +228,8 @@ declare global {
   const injectLocal: typeof import('@vueuse/core').injectLocal
   const insertMarker: typeof import('./composable/logs/updateMarkers').insertMarker
   const ioChart: typeof import('./composable/cloud/metricCharts').ioChart
+  const isAppPinned: typeof import('./composable/containers/pinnedContainer').isAppPinned
   const isBareKeyFree: typeof import('./composable/ui/letterShortcut').isBareKeyFree
-  const isContainerPinned: typeof import('./composable/containers/pinnedContainer').isContainerPinned
   const isDataIcon: typeof import('./utils/index').isDataIcon
   const isDefined: typeof import('@vueuse/core').isDefined
   const isEmptyHistogram: typeof import('./composable/logs/logHistogram').isEmptyHistogram
@@ -436,6 +437,7 @@ declare global {
   const size: typeof import('./stores/settings').size
   const smallerScrollbars: typeof import('./stores/settings').smallerScrollbars
   const softWrap: typeof import('./stores/settings').softWrap
+  const soleApp: typeof import('./composable/nav/sidebarApps').soleApp
   const spanMiddle: typeof import('./composable/cloud/metricsTime').spanMiddle
   const splitImageTag: typeof import('./utils/index').splitImageTag
   const startCloudLink: typeof import('./composable/cloud/cloudLink').startCloudLink
@@ -938,6 +940,9 @@ declare global {
   export type { VisibleKeysSource } from './composable/logs/visible'
   import('./composable/logs/visible')
   // @ts-ignore
+  export type { AppRow } from './composable/nav/sidebarApps'
+  import('./composable/nav/sidebarApps')
+  // @ts-ignore
   export type { AlertType, AlertPrefill, AlertFormOptions, ContainerResult, SaveBlocker } from './composable/notifications/alertForm'
   import('./composable/notifications/alertForm')
   // @ts-ignore
@@ -1025,6 +1030,7 @@ declare module 'vue' {
     readonly allLevels: UnwrapRef<typeof import('./composable/logs/logContext')['allLevels']>
     readonly analyticsLogsParams: UnwrapRef<typeof import('./composable/logs/analyticsTable')['analyticsLogsParams']>
     readonly appPageKey: UnwrapRef<typeof import('./composable/logs/appPage')['appPageKey']>
+    readonly appRows: UnwrapRef<typeof import('./composable/nav/sidebarApps')['appRows']>
     readonly appendBatch: UnwrapRef<typeof import('./composable/logs/logWindow')['appendBatch']>
     readonly appendContainerRefs: UnwrapRef<typeof import('./composable/logs/containerRefs')['appendContainerRefs']>
     readonly appendRangeParams: UnwrapRef<typeof import('./composable/logs/timeRange')['appendRangeParams']>
@@ -1182,8 +1188,8 @@ declare module 'vue' {
     readonly injectLocal: UnwrapRef<typeof import('@vueuse/core')['injectLocal']>
     readonly insertMarker: UnwrapRef<typeof import('./composable/logs/updateMarkers')['insertMarker']>
     readonly ioChart: UnwrapRef<typeof import('./composable/cloud/metricCharts')['ioChart']>
+    readonly isAppPinned: UnwrapRef<typeof import('./composable/containers/pinnedContainer')['isAppPinned']>
     readonly isBareKeyFree: UnwrapRef<typeof import('./composable/ui/letterShortcut')['isBareKeyFree']>
-    readonly isContainerPinned: UnwrapRef<typeof import('./composable/containers/pinnedContainer')['isContainerPinned']>
     readonly isDataIcon: UnwrapRef<typeof import('./utils/index')['isDataIcon']>
     readonly isDefined: UnwrapRef<typeof import('@vueuse/core')['isDefined']>
     readonly isEmptyHistogram: UnwrapRef<typeof import('./composable/logs/logHistogram')['isEmptyHistogram']>
@@ -1380,6 +1386,7 @@ declare module 'vue' {
     readonly size: UnwrapRef<typeof import('./stores/settings')['size']>
     readonly smallerScrollbars: UnwrapRef<typeof import('./stores/settings')['smallerScrollbars']>
     readonly softWrap: UnwrapRef<typeof import('./stores/settings')['softWrap']>
+    readonly soleApp: UnwrapRef<typeof import('./composable/nav/sidebarApps')['soleApp']>
     readonly spanMiddle: UnwrapRef<typeof import('./composable/cloud/metricsTime')['spanMiddle']>
     readonly splitImageTag: UnwrapRef<typeof import('./utils/index')['splitImageTag']>
     readonly startCloudLink: UnwrapRef<typeof import('./composable/cloud/cloudLink')['startCloudLink']>

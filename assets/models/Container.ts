@@ -9,6 +9,7 @@ import type {
   VolumeUsage,
 } from "@/types/Container";
 import { Ref, ShallowRef } from "vue";
+import { appKey, spansHosts } from "@/models/appKey";
 
 export type Stat = Omit<ContainerStat, "id">;
 
@@ -345,17 +346,10 @@ export class Container {
     );
   }
 
-  /**
-   * What the sidebar pin is stored under. Compose project + service survives a
-   * redeploy that renames the container (`app-web-1` becomes `app-web-2`); anything
-   * without those labels falls back to the name. Docker names can't contain `/`, so
-   * on Docker the two forms never collide. Every replica of a scaled service shares
-   * the key, so pinning one pins them all, as same-named k8s replicas already do.
-   */
+  /** What the sidebar pin is stored under: the app, on whichever host it runs, so a pin survives an update. */
   get pinKey() {
-    const project = this.labels["com.docker.compose.project"];
-    const service = this.labels["com.docker.compose.service"];
-    return project && service ? `${project}/${service}` : this.name;
+    const key = appKey(this);
+    return spansHosts(key) ? key : key.slice(this.host.length + 1);
   }
 
   get customGroup() {

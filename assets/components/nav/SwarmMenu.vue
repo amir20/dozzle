@@ -32,7 +32,7 @@
       <NavItem
         v-for="service in services"
         :key="service.name"
-        :to="{ name: '/service/[name]', params: { name: service.name } }"
+        :to="containerStore.appRoute(service.containers[0])"
         :label="service.name"
         :title="service.name"
       >
@@ -51,7 +51,7 @@
       <NavItem
         v-for="service in visibleUngrouped"
         :key="service.name"
-        :to="{ name: '/service/[name]', params: { name: service.name } }"
+        :to="containerStore.appRoute(service.containers[0])"
         :label="service.name"
         :title="service.name"
       >
@@ -70,6 +70,7 @@ import CirclesFour from "~icons/ph/circles-four";
 import { showAllContainers } from "@/stores/settings";
 
 const store = useSwarmStore();
+const containerStore = useContainerStore();
 
 const { stacks, services } = storeToRefs(store);
 

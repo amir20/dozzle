@@ -63,7 +63,12 @@ const selectedCard = ref<"host" | "swarm" | "group" | "k8s">(defaultCard);
 watch(
   route,
   () => {
-    if (route.meta.menu && ["host", "swarm", "group", "k8s"].includes(route.meta.menu as string)) {
+    if (route.name === "/app/[...path]") {
+      const path = String(route.params.path);
+      const own = path.startsWith("k8s/") ? "k8s" : path.startsWith("swarm/") ? "swarm" : "host";
+      // The hosts list every app, so one opened from there leaves them showing.
+      if (selectedCard.value !== "host") selectedCard.value = own;
+    } else if (route.meta.menu && ["host", "swarm", "group", "k8s"].includes(route.meta.menu as string)) {
       selectedCard.value = route.meta.menu as "host" | "swarm" | "group" | "k8s";
     }
   },

@@ -69,7 +69,7 @@
           <NavItem
             v-for="owner in owners"
             :key="owner.key"
-            :to="{ name: '/owner/[name]', params: { name: owner.key } }"
+            :to="ownerRoute(owner)"
             :label="`${owner.kind}/${owner.name}`"
             :title="`${owner.kind}/${owner.name}`"
           >
@@ -88,7 +88,7 @@
           <NavItem
             v-for="owner in visibleUngrouped"
             :key="owner.key"
-            :to="{ name: '/owner/[name]', params: { name: owner.key } }"
+            :to="ownerRoute(owner)"
             :label="`${owner.kind}/${owner.name}`"
             :title="`${owner.kind}/${owner.name}`"
           >
@@ -106,9 +106,19 @@
 <script lang="ts" setup>
 import Stack from "~icons/ph/stack";
 import CirclesFour from "~icons/ph/circles-four";
+import type { RouteLocationRaw } from "vue-router";
+import type { K8sOwner } from "@/stores/k8s";
+import { appHref, appKey } from "@/models/appKey";
+import { soleApp } from "@/composable/nav/sidebarApps";
 import { showAllContainers } from "@/stores/settings";
 
 const store = useK8sStore();
+const containerStore = useContainerStore();
+
+function ownerRoute({ key, containers }: K8sOwner): RouteLocationRaw {
+  const app = soleApp(containers, (c) => containerStore.appByKey(appKey(c)));
+  return app ? appHref(app.path) : { name: "/owner/[name]", params: { name: key } };
+}
 
 const { namespaces, owners } = storeToRefs(store);
 
