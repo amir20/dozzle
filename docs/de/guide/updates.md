@@ -1,7 +1,7 @@
 ---
 title: Container-Updates
 description: Wie Dozzle Docker-Container auf neuere Images prüft und sie von Hand oder nach Zeitplan aktualisiert, mit automatischem Zurückrollen und Aufräumen alter Images.
-sourceHash: 94d179063b27
+sourceHash: 49e134b9b675
 ---
 
 # Container-Updates
@@ -214,7 +214,7 @@ Mit `DOZZLE_IMAGE_CHECK_MODE=manual` lautet der Button **Nach Updates suchen**, 
 
 ## Container automatisch aktualisieren {#auto-updating-containers}
 
-Dozzle kann Container nach Zeitplan aktualisieren. Eingerichtet wird das unter **Einstellungen → Aktualisierungen** oder im [Einrichtungsassistenten](/de/guide/setup-wizard#auto-update):
+Dozzle kann Container nach Zeitplan aktualisieren. Eingerichtet wird das unter **Einstellungen → Aktualisierungen**:
 
 - **Wann:** aus, täglich oder wöchentlich am Sonntag, zu einer Uhrzeit. Entspricht `DOZZLE_AUTO_UPDATE` und `DOZZLE_AUTO_UPDATE_TIME`.
 - **Welche Container:** **Nur Dozzle**, **Container mit Label** (Standard) oder **Alles**. Dozzle selbst folgt dem Zeitplan in allen drei Fällen. Entspricht `DOZZLE_UPDATE_CONTAINERS` (`off`, `labelled` oder `all`).

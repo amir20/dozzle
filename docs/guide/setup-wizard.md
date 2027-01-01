@@ -1,25 +1,33 @@
 ---
 title: Setup Wizard
-description: How the Dozzle setup wizard turns on login, container actions, shell access, remote hosts, Dozzle Cloud, and auto-update on a fresh Docker install.
+description: How the Dozzle setup wizard turns on login and container actions and connects Dozzle Cloud on a fresh Docker install.
 ---
 
 # Setup Wizard
 
 <Badge type="warning" text="Docker Only" />
 
-A fresh Dozzle install opens with a short setup wizard. It walks you through the few things most people change right after installing: turning on login, allowing container actions and shell access, adding other hosts, and connecting Dozzle Cloud. Everything it saves can also be set with flags or environment variables, so the wizard is optional. Everything it does is also in Settings: **Security** for login, actions and shell, **Hosts**, **Updates** and **Dozzle Cloud**. The wizard is a guided pass over the same pages.
+A fresh Dozzle install opens with a short setup wizard: one screen with the few things most people change right after installing. It can require a login, allow container actions and connect Dozzle Cloud. Everything it saves can also be set with flags or environment variables, so the wizard is optional. Everything it does is also in Settings: **Security** for login and actions, and **Dozzle Cloud**.
 
 The wizard only appears on a fresh install running in server mode. Swarm and Kubernetes deployments never show it. Their Settings show login, actions, shell and hosts read-only. You can run the wizard again any time from **Settings → About**.
 
 For throwaway environments that are created and torn down often, set `DOZZLE_DISABLE_SETUP_WIZARD=true` so the wizard never opens by itself. It can still be run from **Settings → About**.
 
-## <Icon icon="mdi:format-list-numbered" inline /> Steps
+## <Icon icon="mdi:format-list-checks" inline /> What it asks
 
-### 1. Login
+- **Require a login** creates a single user with a username and a password. Dozzle writes `/data/users.yml` and sets `authProvider: simple`. See [Simple authentication](/guide/authentication/simple) to add more users or roles later. To use a proxy such as Authelia or Cloudflare Access, or OpenID Connect, follow the [authentication guide](/guide/authentication) instead.
+- **Start, stop and restart containers** turns on [container actions](/guide/actions) (`enableActions`).
+- **Dozzle Cloud** links this instance to [Dozzle Cloud](/guide/dozzle-cloud). **Connect** saves what you chose first, and the wizard is there again when you come back. You only see it when you are allowed to link this instance.
 
-Login comes first, so nothing else can be changed on an instance anyone can reach.
+**Save and open my logs** saves your choices. If they need a restart, Dozzle restarts once, waits until it is back and signs you in with the account you just made. With nothing chosen it only closes the wizard. Closing the wizard saves nothing, and it does not open by itself again.
 
-The wizard first checks that `/data` is mounted on a volume. Settings and users are written there, and without a volume they would disappear the next time the container is recreated. If `/data` is not persisted, the wizard shows how to mount it and waits for you to click **Check again**.
+If a setting is already fixed by a flag or environment variable, it is read-only and says so.
+
+If Dozzle cannot restart itself (for example when it cannot find its own container), the wizard shows the environment variables to add to your compose file instead. Settings shows the same on every page while changes are waiting: a banner that counts them, with **Restart Dozzle** or those lines.
+
+### Keep `/data` on a volume
+
+Settings and users are written to `/data`, and without a volume they would disappear the next time the container is recreated. Until `/data` is on a volume, the wizard is read-only and shows how to mount it.
 
 ```yaml [docker-compose.yml]
 services:
@@ -34,50 +42,13 @@ volumes:
   dozzle_data:
 ```
 
-Once `/data` is persisted, pick one of three options:
+### Everything else
 
-- **Dozzle account** creates a single user with a username, an optional email and a password. Dozzle writes `/data/users.yml` and sets `authProvider: simple`. See [Simple authentication](/guide/authentication/simple) to add more users or roles later.
-- **My proxy** is for Authelia, Authentik, Cloudflare Access and similar. Dozzle trusts the `Remote-User` header, so publish only the proxy and never Dozzle's own port. This sets `authProvider: forward-proxy`. See [Forward Proxy](/guide/authentication/forward-proxy).
-- **OIDC** shows a link to the [OpenID Connect](/guide/authentication/oidc) guide and the environment variables to add. OIDC needs a client secret, so nothing is written here and you configure it yourself.
+These are in Settings:
 
-If Dozzle is only reachable on your own network, **Continue without login** skips this step.
-
-After an account or proxy is saved, Dozzle restarts right away so login is on before anything else is changed. You land on the login page, and the wizard continues with the next step once you sign in. **Settings → Security** offers the same choice while no login is configured, and shows the provider once there is one.
-
-### 2. Actions and shell
-
-Two toggles control what Dozzle is allowed to do to your containers:
-
-- **Start, stop and restart** turns on [container actions](/guide/actions) (`enableActions`).
-- **Shell** turns on [attaching and running commands](/guide/shell) inside containers (`enableShell`). It is off by default. Shell access to a container is often as good as access to the host, so only turn it on if you need it.
-
-If a setting is already fixed by a flag or environment variable, its toggle is read-only and says so. Like login, these toggles need `/data` on a volume, so they stay read-only until it is. The same toggles are under **Settings → Security**, where a change is saved as you make it.
-
-### 3. Hosts
-
-Dozzle can show containers from other machines through [agents](/guide/agent). This step shows the compose file to run on the other machine, then asks for the agent's address, such as `10.0.0.5:7007`, and an optional name. **Add host** connects to the agent before saving anything, so a wrong address or a certificate mismatch shows up right away. Once connected, the host appears in the sidebar without a restart.
-
-Agents set with `DOZZLE_REMOTE_AGENT` are listed as locked and can only be removed from your compose file. Agents added here can be removed from the same list. **Not now** skips the step, and the same panel is available later under **Settings → Hosts** and from **Add host** at the bottom of the host list.
-
-### 4. Dozzle Cloud
-
-[Dozzle Cloud](/guide/dozzle-cloud) sends alerts the moment something breaks, a morning summary of what to fix, and keeps history that survives restarts. **Connect Dozzle Cloud** links this instance, and **Not now** moves on. This step is skipped when the instance is already linked or when you are not allowed to link it.
-
-### 5. Auto-update {#auto-update}
-
-Dozzle can keep itself and your containers up to date. Pick **Off**, **Daily** or **Weekly** (weekly runs on Sunday) and a time of day. The time is in the server's local time and defaults to `03:00`. At that time Dozzle checks for newer images and updates only what changed, [itself](#self-update) last.
-
-**Which containers** decides what else the schedule updates: **Dozzle only**, **Labelled containers** (the default, the ones labelled `dev.dozzle.update=auto`) or **Everything**. See [Auto-updating containers](/guide/updates#auto-updating-containers).
-
-These settings apply right away and do not need a restart. They are also under **Settings → Updates**, next to **Update now** and the list of containers the schedule will update, where a change is saved as you make it.
-
-Updating is an action, so while actions are off this step stays in the list but is greyed out with **Needs actions**. Turning actions on in step 2 makes it available right away. If this instance cannot update itself for another reason (for example it runs a pinned version tag), the step says why. The schedule can still be set, and other containers follow it.
-
-### 6. Restart
-
-The last step lists the changes that are saved but not running yet. **Restart Dozzle** restarts the container, waits until it is back and reloads the page. If nothing is pending, the step just says you are done.
-
-If Dozzle cannot restart itself (for example when it cannot find its own container), the wizard shows the environment variables to add to your compose file instead. Settings shows the same on every page while changes are waiting: a banner that counts them, with **Restart Dozzle** or those lines.
+- **Settings → Security** has [shell access](/guide/shell), and the login choices for a proxy and OpenID Connect.
+- **Settings → Hosts** adds other machines through [agents](/guide/agent).
+- **Settings → Updates** keeps Dozzle and your containers [up to date on a schedule](/guide/updates#auto-updating-containers).
 
 ## <Icon icon="mdi:file-cog-outline" inline /> Where settings are saved {#dozzle-yml}
 
@@ -131,7 +102,7 @@ Some setups cannot update this way:
 
 ## <Icon icon="mdi:shield-lock-outline" inline /> Security
 
-- **Login is the first step.** A restart after saving an account or proxy turns login on before any other setting can be changed.
+- **Login is saved first and applied by the same restart.** If another choice can't be saved, login still is.
 - **Only a signed in user can change actions, shell, auto-update, add or remove hosts, or restart Dozzle.** The user needs all roles. Settings follows the same rules and says why a value is read-only.
 - **Without login, only a new install gets a 15 minute window.** When `authProvider` is `none`, these settings can only be changed within 15 minutes of the first start of a new install, one whose `/data` was empty. An install that already has data from earlier runs never gets the window, so a reboot or an image update can't open it. Outside the window, use environment variables or turn on login.
 - **Routes are still decided at startup.** The wizard only writes to `dozzle.yml`. The endpoints for actions and shell are registered when Dozzle starts, exactly as with environment variables, so nothing is enabled until Dozzle restarts.

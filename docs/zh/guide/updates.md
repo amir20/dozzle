@@ -1,7 +1,7 @@
 ---
 title: 容器更新
 description: Dozzle 如何检查 Docker 容器是否有更新的镜像，并手动或按计划更新它们，失败时自动回滚，并清理旧镜像。
-sourceHash: 94d179063b27
+sourceHash: 49e134b9b675
 ---
 
 # 容器更新
@@ -214,7 +214,7 @@ volumes:
 
 ## 自动更新容器 {#auto-updating-containers}
 
-Dozzle 可以按计划更新容器。在 **设置 → 更新** 或 [设置向导](/zh/guide/setup-wizard#auto-update) 中设置：
+Dozzle 可以按计划更新容器。在 **设置 → 更新** 中设置：
 
 - **时间：** 关闭、每天或每周（周日），以及一天中的时间。等同于 `DOZZLE_AUTO_UPDATE` 和 `DOZZLE_AUTO_UPDATE_TIME`。
 - **哪些容器：** **仅 Dozzle**、**有标签的容器**（默认）或 **全部**。无论选哪一项，Dozzle 自身都会按计划更新。等同于 `DOZZLE_UPDATE_CONTAINERS`（`off`、`labelled` 或 `all`）。

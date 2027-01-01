@@ -1,26 +1,34 @@
 ---
 title: Einrichtungsassistent
-description: Wie der Dozzle-Einrichtungsassistent auf einer frischen Docker-Installation Login, Container-Aktionen, Shell-Zugriff, weitere Hosts, Dozzle Cloud und Auto-Update einrichtet.
-sourceHash: ca87df47f5a4
+description: Wie der Dozzle-Einrichtungsassistent auf einer frischen Docker-Installation Login und Container-Aktionen einschaltet und Dozzle Cloud verbindet.
+sourceHash: bd90f1a9b66d
 ---
 
 # Einrichtungsassistent
 
 <Badge type="warning" text="Docker Only" />
 
-Eine frische Dozzle-Installation startet mit einem kurzen Einrichtungsassistenten. Er führt dich durch die wenigen Dinge, die die meisten direkt nach der Installation ändern: Login einschalten, Container-Aktionen und Shell-Zugriff erlauben, weitere Hosts hinzufügen und Dozzle Cloud verbinden. Alles, was er speichert, lässt sich auch über Flags oder Umgebungsvariablen setzen, der Assistent ist also optional. Alles davon gibt es auch in den Einstellungen: **Sicherheit** für Login, Aktionen und Shell, **Hosts**, **Aktualisierungen** und **Dozzle Cloud**. Der Assistent führt nur der Reihe nach durch dieselben Seiten.
+Eine frische Dozzle-Installation startet mit einem kurzen Einrichtungsassistenten: eine Seite mit den wenigen Dingen, die die meisten direkt nach der Installation ändern. Er kann einen Login verlangen, Container-Aktionen erlauben und Dozzle Cloud verbinden. Alles, was er speichert, lässt sich auch über Flags oder Umgebungsvariablen setzen, der Assistent ist also optional. Alles davon gibt es auch in den Einstellungen: **Sicherheit** für Login und Aktionen sowie **Dozzle Cloud**.
 
 Der Assistent erscheint nur bei einer frischen Installation im Server-Modus. Swarm- und Kubernetes-Deployments zeigen ihn nie. Dort zeigen die Einstellungen Login, Aktionen, Shell und Hosts schreibgeschützt an. Du kannst den Assistenten jederzeit unter **Einstellungen → Über** erneut starten.
 
 Für kurzlebige Umgebungen, die oft neu erstellt und wieder abgebaut werden, setze `DOZZLE_DISABLE_SETUP_WIZARD=true`, damit sich der Assistent nie von selbst öffnet. Unter **Einstellungen → Über** lässt er sich weiterhin starten.
 
-## <Icon icon="mdi:format-list-numbered" inline /> Schritte
+## <Icon icon="mdi:format-list-checks" inline /> Was er fragt
 
-### 1. Login
+- **Anmeldung verlangen** legt einen einzelnen Benutzer mit Benutzername und Passwort an. Dozzle schreibt `/data/users.yml` und setzt `authProvider: simple`. Unter [Einfache Authentifizierung](/de/guide/authentication/simple) erfährst du, wie du später weitere Benutzer oder Rollen hinzufügst. Für einen Proxy wie Authelia oder Cloudflare Access oder für OpenID Connect folge stattdessen der [Anleitung zur Authentifizierung](/de/guide/authentication).
+- **Container starten, stoppen und neu starten** schaltet [Container-Aktionen](/de/guide/actions) ein (`enableActions`).
+- **Dozzle Cloud** verknüpft diese Instanz mit [Dozzle Cloud](/de/guide/dozzle-cloud). **Verbinden** speichert zuerst deine Auswahl, und der Assistent ist wieder da, wenn du zurückkommst. Du siehst das nur, wenn du diese Instanz verknüpfen darfst.
 
-Der Login kommt zuerst, damit auf einer Instanz, die jeder erreichen kann, sonst nichts geändert werden kann.
+**Speichern und meine Logs öffnen** speichert deine Auswahl. Braucht sie einen Neustart, startet Dozzle einmal neu, wartet, bis es wieder da ist, und meldet dich mit dem gerade angelegten Konto an. Ist nichts ausgewählt, schließt es nur den Assistenten. Wenn du den Assistenten schließt, wird nichts gespeichert, und er öffnet sich nicht noch einmal von selbst.
 
-Zuerst prüft der Assistent, ob `/data` auf einem Volume liegt. Einstellungen und Benutzer werden dort gespeichert, und ohne Volume wären sie beim nächsten Neuerstellen des Containers weg. Ist `/data` nicht persistent, zeigt der Assistent, wie du es einbindest, und wartet, bis du auf **Erneut prüfen** klickst.
+Ist eine Einstellung bereits über ein Flag oder eine Umgebungsvariable festgelegt, ist sie schreibgeschützt und weist darauf hin.
+
+Kann sich Dozzle nicht selbst neu starten (zum Beispiel, wenn es seinen eigenen Container nicht findet), zeigt der Assistent stattdessen die Umgebungsvariablen, die du in deine Compose-Datei eintragen kannst. Die Einstellungen zeigen dasselbe auf jeder Seite, solange Änderungen warten: ein Hinweis, der sie zählt, mit **Dozzle neu starten** oder diesen Zeilen.
+
+### `/data` auf einem Volume behalten
+
+Einstellungen und Benutzer werden in `/data` gespeichert, und ohne Volume wären sie beim nächsten Neuerstellen des Containers weg. Solange `/data` nicht auf einem Volume liegt, ist der Assistent schreibgeschützt und zeigt, wie du es einbindest.
 
 ```yaml [docker-compose.yml]
 services:
@@ -35,50 +43,13 @@ volumes:
   dozzle_data:
 ```
 
-Sobald `/data` persistent ist, wählst du eine von drei Optionen:
+### Alles Weitere
 
-- **Dozzle-Konto** legt einen einzelnen Benutzer mit Benutzername, optionaler E-Mail und Passwort an. Dozzle schreibt `/data/users.yml` und setzt `authProvider: simple`. Unter [Einfache Authentifizierung](/de/guide/authentication/simple) erfährst du, wie du später weitere Benutzer oder Rollen hinzufügst.
-- **Mein Proxy** ist für Authelia, Authentik, Cloudflare Access und Ähnliches. Dozzle vertraut dem Header `Remote-User`, veröffentliche also nur den Proxy und nie den Port von Dozzle selbst. Das setzt `authProvider: forward-proxy`. Siehe [Forward Proxy](/de/guide/authentication/forward-proxy).
-- **OIDC** zeigt einen Link zur Anleitung für [OpenID Connect](/de/guide/authentication/oidc) und die Umgebungsvariablen, die du ergänzen musst. OIDC braucht ein Client-Secret, deshalb wird hier nichts geschrieben und du richtest es selbst ein.
+Das findest du in den Einstellungen:
 
-Ist Dozzle nur in deinem eigenen Netzwerk erreichbar, überspringt **Ohne Anmeldung fortfahren** diesen Schritt.
-
-Nachdem ein Konto oder Proxy gespeichert wurde, startet Dozzle sofort neu, damit der Login aktiv ist, bevor irgendetwas anderes geändert wird. Du landest auf der Login-Seite, und nach der Anmeldung macht der Assistent mit dem nächsten Schritt weiter. **Einstellungen → Sicherheit** bietet dieselbe Auswahl, solange kein Login eingerichtet ist, und zeigt danach den Anbieter.
-
-### 2. Aktionen und Shell
-
-Zwei Schalter legen fest, was Dozzle mit deinen Containern tun darf:
-
-- **Starten, Stoppen und Neustarten** schaltet [Container-Aktionen](/de/guide/actions) ein (`enableActions`).
-- **Shell** schaltet das [Anhängen und Ausführen von Befehlen](/de/guide/shell) in Containern ein (`enableShell`). Standardmäßig ist es aus. Shell-Zugriff auf einen Container ist oft so viel wert wie Zugriff auf den Host, schalte ihn also nur ein, wenn du ihn brauchst.
-
-Ist eine Einstellung bereits über ein Flag oder eine Umgebungsvariable festgelegt, ist ihr Schalter schreibgeschützt und weist darauf hin. Wie der Login brauchen diese Schalter `/data` auf einem Volume und bleiben schreibgeschützt, bis es eingebunden ist. Dieselben Schalter findest du unter **Einstellungen → Sicherheit**, wo eine Änderung sofort gespeichert wird.
-
-### 3. Hosts
-
-Dozzle kann über [Agents](/de/guide/agent) auch Container anderer Rechner anzeigen. Dieser Schritt zeigt die Compose-Datei, die du auf dem anderen Rechner startest, und fragt dann nach der Adresse des Agents, etwa `10.0.0.5:7007`, und einem optionalen Namen. **Host hinzufügen** verbindet sich mit dem Agent, bevor etwas gespeichert wird, sodass eine falsche Adresse oder ein nicht passendes Zertifikat sofort auffällt. Sobald die Verbindung steht, erscheint der Host ohne Neustart in der Seitenleiste.
-
-Agents aus `DOZZLE_REMOTE_AGENT` werden als gesperrt angezeigt und lassen sich nur in deiner Compose-Datei entfernen. Hier hinzugefügte Agents kannst du in derselben Liste wieder entfernen. **Nicht jetzt** überspringt den Schritt. Dieselbe Ansicht erreichst du später unter **Einstellungen → Hosts** und über **Host hinzufügen** am Ende der Host-Liste.
-
-### 4. Dozzle Cloud
-
-[Dozzle Cloud](/de/guide/dozzle-cloud) schickt Alerts, sobald etwas kaputtgeht, eine morgendliche Zusammenfassung dessen, was zu beheben ist, und bewahrt einen Verlauf, der Neustarts übersteht. **Dozzle Cloud verbinden** verknüpft diese Instanz, **Nicht jetzt** geht weiter. Dieser Schritt entfällt, wenn die Instanz bereits verknüpft ist oder du sie nicht verknüpfen darfst.
-
-### 5. Automatische Updates {#auto-update}
-
-Dozzle kann sich selbst und deine Container aktuell halten. Wähle **Aus**, **Täglich** oder **Wöchentlich** (wöchentlich läuft am Sonntag) und eine Uhrzeit. Die Uhrzeit gilt in der lokalen Zeit des Servers, Standard ist `03:00`. Zu dieser Zeit sucht Dozzle nach neueren Images und aktualisiert nur, was sich geändert hat, [sich selbst](#self-update) zuletzt.
-
-**Welche Container** legt fest, was der Zeitplan sonst noch aktualisiert: **Nur Dozzle**, **Container mit Label** (Standard, also die mit dem Label `dev.dozzle.update=auto`) oder **Alles**. Siehe [Container automatisch aktualisieren](/de/guide/updates#auto-updating-containers).
-
-Diese Einstellungen gelten sofort und brauchen keinen Neustart. Sie stehen auch unter **Einstellungen → Aktualisierungen**, neben **Jetzt aktualisieren** und der Liste der Container, die der Zeitplan aktualisiert. Dort wird eine Änderung sofort gespeichert.
-
-Aktualisieren ist eine Aktion. Solange Aktionen aus sind, bleibt dieser Schritt deshalb in der Liste, ist aber ausgegraut und mit **Benötigt Aktionen** markiert. Schaltest du Aktionen in Schritt 2 ein, ist er sofort verfügbar. Kann sich diese Instanz aus einem anderen Grund nicht selbst aktualisieren (zum Beispiel, weil ein fester Versions-Tag läuft), nennt der Schritt den Grund. Der Zeitplan lässt sich trotzdem festlegen, und andere Container folgen ihm.
-
-### 6. Neustart
-
-Der letzte Schritt listet die Änderungen auf, die gespeichert, aber noch nicht aktiv sind. **Dozzle neu starten** startet den Container neu, wartet, bis er wieder da ist, und lädt die Seite neu. Steht nichts aus, meldet der Schritt nur, dass du fertig bist.
-
-Kann sich Dozzle nicht selbst neu starten (zum Beispiel, wenn es seinen eigenen Container nicht findet), zeigt der Assistent stattdessen die Umgebungsvariablen, die du in deine Compose-Datei eintragen kannst. Die Einstellungen zeigen dasselbe auf jeder Seite, solange Änderungen warten: ein Hinweis, der sie zählt, mit **Dozzle neu starten** oder diesen Zeilen.
+- **Einstellungen → Sicherheit** enthält den [Shell-Zugriff](/de/guide/shell) und die Login-Optionen für einen Proxy und OpenID Connect.
+- **Einstellungen → Hosts** fügt weitere Rechner über [Agents](/de/guide/agent) hinzu.
+- **Einstellungen → Aktualisierungen** hält Dozzle und deine Container [nach Zeitplan aktuell](/de/guide/updates#auto-updating-containers).
 
 ## <Icon icon="mdi:file-cog-outline" inline /> Wo Einstellungen gespeichert werden {#dozzle-yml}
 
@@ -132,7 +103,7 @@ Manche Setups lassen sich so nicht aktualisieren:
 
 ## <Icon icon="mdi:shield-lock-outline" inline /> Sicherheit
 
-- **Der Login ist der erste Schritt.** Ein Neustart nach dem Speichern eines Kontos oder Proxys schaltet den Login ein, bevor irgendeine andere Einstellung geändert werden kann.
+- **Der Login wird zuerst gespeichert und mit demselben Neustart aktiv.** Lässt sich eine andere Auswahl nicht speichern, bleibt der Login trotzdem gespeichert.
 - **Nur ein angemeldeter Benutzer kann Aktionen, Shell und automatische Updates ändern, Hosts hinzufügen oder entfernen oder Dozzle neu starten.** Der Benutzer braucht alle Rollen. Die Einstellungen folgen denselben Regeln und sagen, warum ein Wert schreibgeschützt ist.
 - **Ohne Login bekommt nur eine neue Installation ein Zeitfenster von 15 Minuten.** Ist `authProvider` auf `none` gesetzt, lassen sich diese Einstellungen nur innerhalb von 15 Minuten nach dem ersten Start einer neuen Installation ändern, also einer, deren `/data` leer war. Eine Installation, die schon Daten aus früheren Starts hat, bekommt das Zeitfenster nie, ein Neustart des Hosts oder ein Image-Update kann es also nicht öffnen. Außerhalb des Zeitfensters nutzt du Umgebungsvariablen oder schaltest den Login ein.
 - **Routen werden weiterhin beim Start festgelegt.** Der Assistent schreibt nur in `dozzle.yml`. Die Endpunkte für Aktionen und Shell werden beim Start von Dozzle registriert, genau wie bei Umgebungsvariablen, also wird nichts aktiviert, bevor Dozzle neu startet.
