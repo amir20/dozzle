@@ -212,7 +212,8 @@ export const useContainerStore = defineStore("container", () => {
         removeHost(host.id, host.endpoint);
         // The sidebar would stay on a host that no longer exists, with no way back.
         if (sessionHost.value === host.id || sessionHost.value === host.endpoint) sessionHost.value = null;
-        containers.value = containers.value.filter((c) => c.host !== host.id);
+        // As a destroyed one, so that lines already on screen keep the name of their container.
+        for (const c of containers.value) if (c.host === host.id) c.state = "deleted";
         return;
       }
       updateHost(host);

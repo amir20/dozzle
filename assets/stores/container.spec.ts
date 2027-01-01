@@ -250,6 +250,23 @@ describe("events stream reconnect", () => {
   });
 });
 
+test("the containers of a host that left no longer run, and keep their name for the lines on screen", async () => {
+  const { store, es } = setup();
+  es.onopen?.(new Event("open"));
+  es.emit("containers-changed", [json("a"), json("b", "node-2")]);
+  es.emit("update-host", { id: "node-2", removed: true });
+  await nextTick();
+
+  expect(store.visibleContainers.map((c) => c.id)).toEqual(["a"]);
+  expect(store.apps).toHaveLength(1);
+  expect(store.findContainerById("b")?.name).toBe("b");
+
+  // Drained nodes come back.
+  es.emit("containers-changed", [json("b", "node-2")]);
+  await nextTick();
+  expect(store.apps).toHaveLength(2);
+});
+
 describe("host metrics", () => {
   // The 15s metrics tick used to go out as update-host, which replaces the whole
   // host. The local client's raw Host() has no `available` and no swarm `type`, so

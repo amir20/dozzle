@@ -72,12 +72,12 @@ func TestSwarmClientManager_RetryAndListDropsPeerThatLeft(t *testing.T) {
 		assert.Equal(t, 1, gone.closed)
 		assert.Equal(t, 0, staying.closed)
 
-		// An open tab keeps the host's visible set across a removal, so a node that
-		// came back later would show up empty there.
+		// Without this an open tab goes on counting the node's tasks as running.
 		select {
 		case h := <-updates:
-			assert.Failf(t, "unexpected update", "%+v", h)
+			assert.Equal(t, container.Host{ID: "node-3", Type: "swarm", Removed: true}, h)
 		case <-time.After(100 * time.Millisecond):
+			require.FailNow(t, "the node leaving was not published")
 		}
 	})
 }

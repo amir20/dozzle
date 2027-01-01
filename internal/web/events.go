@@ -340,6 +340,12 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case host := <-availableHosts:
+			// It can come back, as a drained swarm node does, and is then listed anew.
+			if host.Removed {
+				delete(visibleByHost, host.ID)
+				delete(namesByHost, host.ID)
+				delete(staleHosts, host.ID)
+			}
 			// an agent that reconnected has no visible set yet; its first traffic fills it
 			if _, ok := visibleByHost[host.ID]; host.Available && !ok {
 				staleHosts[host.ID] = time.Time{}
