@@ -932,11 +932,8 @@ notifications:
     add: "Thêm đích gửi"
     cloud-exists: "Dozzle Cloud đã được liên kết"
     link-cloud: "Liên kết tài khoản"
-    link-cloud-button: "Liên kết Dozzle Cloud"
     cloud-settings-link: "Cài đặt Dozzle Cloud"
     cloud-checking: "Đang kiểm tra trạng thái Cloud..."
-    cloud-relink: "Khóa API của bạn không hợp lệ hoặc đã hết hạn. Vui lòng xóa rồi liên kết lại tài khoản."
-    cloud-unavailable: "Dozzle Cloud tạm thời không khả dụng. Vui lòng thử lại sau."
   empty-state:
     title: "Bắt đầu với thông báo"
     description: "Chọn cách bạn muốn nhận cảnh báo khi container cần chú ý."
@@ -947,7 +944,6 @@ notifications:
     message: "Dozzle của bạn đã được kết nối thành công. Bạn có thể hủy liên kết trong cài đặt hoặc xem mức sử dụng bất cứ lúc nào."
 cloud:
   title: "Dozzle Cloud"
-  description: "Điều khiển container từ xa và dùng AI để điều tra sự cố trên toàn cụm của bạn."
   ask:
     crash-link: "Hỏi Dozzle Cloud vì sao container bị crash"
     log-link: "Hỏi Dozzle Cloud"
@@ -969,7 +965,6 @@ cloud:
     ask: "Hỏi về bất kỳ container nào, kể cả lịch sử"
     control: "Khởi động lại, cập nhật hoặc khôi phục container từ cuộc trò chuyện"
   learn-more: "Tìm hiểu thêm"
-  link-instance: "Liên kết bản Dozzle này"
   relink-instance: "Liên kết lại bản Dozzle này"
   connected: "Đã kết nối"
   pro-badge: "Dozzle Cloud Pro"
@@ -993,7 +988,6 @@ cloud:
     sends-metrics: "Mức sử dụng CPU, bộ nhớ, mạng và ổ đĩa, tính trung bình trong 30 giây"
     never-heading: "Không bao giờ gửi:"
     never-env: "Biến môi trường"
-    off-note: "Tắt mục này để giữ log và chỉ số trong bản Dozzle này. Các cảnh báo bạn đã thiết lập vẫn được gửi và việc truy cập container từ xa vẫn hoạt động."
     per-container: "Ngừng gửi log của một container bằng nhãn: dev.dozzle.cloud.min_level=disabled"
     required-for: "Cần cho việc điều tra bằng AI, tìm trong log và lịch sử tài nguyên."
   welcome:
@@ -1002,7 +996,7 @@ cloud:
     scan-paused: "Đã tạm dừng quét"
     paused-title: "Cloud có thể theo dõi log của bạn khi bật gửi log"
     paused-body: "Lần quét hằng ngày đọc các lỗi và cảnh báo mỗi sáng rồi đăng những gì đáng sửa. Khi tắt gửi log thì không có gì để đọc."
-    streaming-off: "Gửi log đang tắt nên Cloud không nhận được gì từ bản Dozzle này."
+    streaming-off: "Gửi log đang tắt nên Cloud không nhận được log hay số liệu từ bản Dozzle này."
     privacy: "Log và chỉ số của container được gửi ra khỏi bản Dozzle của bạn. Biến môi trường thì không bao giờ, và bạn có thể loại trừ bất kỳ container nào."
     privacy-link: "Những gì được gửi đi"
     beat-now: "Bây giờ"
@@ -1407,8 +1401,6 @@ removed-container:
   no-logs: "Chưa có log nào của container này được gửi lên Dozzle Cloud."
   no-logs-docs: "Chọn những gì được gửi đi"
   local-only: "{name} đã bị xóa {time}."
-  cloud-keeps: "Dozzle Cloud giữ log của các container đã xóa."
   loading-from-cloud: "Đang tải log cũ hơn từ Dozzle Cloud"
   above-from-cloud: "Các log phía trên đến từ Dozzle Cloud"
-  stats-connect: "Kết nối Dozzle Cloud để giữ số liệu"
   load-failed: "Không thể tải log từ Dozzle Cloud."

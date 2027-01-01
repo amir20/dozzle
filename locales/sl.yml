@@ -698,11 +698,8 @@ notifications:
     add: Dodaj Cilj
     cloud-exists: Dozzle Cloud je že povezan
     link-cloud: Poveži Račun
-    link-cloud-button: Poveži Dozzle Cloud
     cloud-settings-link: Nastavitve Dozzle Cloud
     cloud-checking: Preverjanje stanja oblaka...
-    cloud-relink: Vaš API ključ je neveljaven ali potekel. Prosimo, izbrišite in ponovno povežite svoj račun.
-    cloud-unavailable: Dozzle Cloud je začasno nedosegljiv. Poskusite znova pozneje.
   empty-state:
     title: Začnite z obvestili
     description: Izberite, kako želite prejemati opozorila, ko vaši zabojniki potrebujejo pozornost.
@@ -713,7 +710,6 @@ notifications:
     message: Vaša instanca je bila uspešno povezana. Povezavo lahko prekinete v nastavitvah ali kadar koli preverite svojo uporabo.
 cloud:
   title: Dozzle Cloud
-  description: Upravljajte svoje zabojnike na daljavo in uporabite UI za preiskovanje težav v vašem grozdu.
   ask:
     crash-link: "Vprašaj Dozzle Cloud, zakaj se je sesul"
     log-link: "Vprašaj Dozzle Cloud"
@@ -735,7 +731,6 @@ cloud:
     ask: Vprašajte o katerem koli vsebniku, vključno z zgodovino
     control: Ponovno zaženite, posodobite ali povrnite vsebnike iz klepeta
   learn-more: Več o tem
-  link-instance: Poveži instanco
   relink-instance: Ponovno poveži instanco
   connected: Povezano
   pro-badge: Dozzle Cloud Pro
@@ -759,7 +754,6 @@ cloud:
     sends-metrics: "Porabo CPE, pomnilnika, omrežja in diska, povprečeno v 30 sekundah"
     never-heading: "Nikoli ni poslano:"
     never-env: "Spremenljivke okolja"
-    off-note: "Izklopite, da dnevniki in meritve ostanejo na tej instanci. Nastavljena opozorila se še vedno dostavljajo, oddaljen dostop do vsebnikov pa še naprej deluje."
     per-container: "Ustavite dnevnike posameznega vsebnika z oznako: dev.dozzle.cloud.min_level=disabled"
     required-for: "Potrebno za preiskave z umetno inteligenco, iskanje po dnevnikih in zgodovino virov."
   welcome:
@@ -768,7 +762,7 @@ cloud:
     scan-paused: "Pregled zaustavljen"
     paused-title: "Cloud lahko spremlja vaše dnevnike, ko vklopite pretakanje"
     paused-body: "Dnevni pregled vsako jutro prebere vaše napake in opozorila ter objavi, kaj je vredno popraviti. Dokler je pretakanje dnevnikov izklopljeno, nima česa brati."
-    streaming-off: "Pretakanje dnevnikov je izklopljeno, zato Cloud iz tega primerka ne prejme ničesar."
+    streaming-off: "Pretakanje dnevnikov je izklopljeno, zato Cloud iz tega primerka ne prejema dnevnikov ali metrik."
     privacy: "Dnevniki in metrike vsebnikov zapustijo vaš primerek. Okoljske spremenljivke nikoli in izključite lahko katerikoli vsebnik."
     privacy-link: "Kaj se pošilja"
     beat-now: "Zdaj"
@@ -1414,8 +1408,6 @@ removed-container:
   no-logs: "Za ta vsebnik v Dozzle Cloud ni bil poslan noben dnevnik."
   no-logs-docs: "Izbira, kaj se pošilja"
   local-only: "{name} je bil odstranjen {time}."
-  cloud-keeps: "Dozzle Cloud hrani dnevnike odstranjenih vsebnikov."
   loading-from-cloud: "Nalaganje starejših dnevnikov iz Dozzle Cloud"
   above-from-cloud: "Zgornji dnevniki so iz Dozzle Cloud"
-  stats-connect: "Povežite Dozzle Cloud, da ohranite statistiko"
   load-failed: "Dnevnikov iz Dozzle Cloud ni bilo mogoče naložiti."

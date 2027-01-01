@@ -18,7 +18,10 @@
       data-testid="cloud-open"
       @click="openCloud(unseenAlerts)"
     >
-      <mdi:cloud class="icon-float text-info size-6" />
+      <mdi:cloud
+        class="icon-float size-6"
+        :class="!cloudStatusError ? 'text-info' : cloudStatusError === 'unavailable' ? 'text-warning' : 'text-error'"
+      />
       <span v-if="unseenAlerts" class="bg-warning absolute end-1 top-1 size-1.5 rounded-full"></span>
     </button>
   </div>
@@ -34,6 +37,10 @@ const { unseen: unseenAlerts, fetchRecentAlerts, refreshRecentAlerts } = useRece
 const { available: railAvailable, openCloud } = useCloudRail();
 
 onMounted(() => fetchRecentAlerts());
+
+// On a desktop the rail's mark asks.
+const { cloudStatusError, ensureCloudStatus } = useCloudConfig();
+onMounted(() => isMobile.value && ensureCloudStatus());
 
 // A minute is slow enough to be invisible and fast enough that the dot is not a
 // lie. Paused while the tab is hidden, and caught up the moment it comes back.

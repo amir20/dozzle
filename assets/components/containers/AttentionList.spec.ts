@@ -56,6 +56,14 @@ describe("<AttentionList />", () => {
   });
 
   test.each([
+    ["restarting", true],
+    ["unhealthy", false],
+  ])("an app that is %s gets the question: %s", (trouble, asked) => {
+    const item = { ...broken(1)[0], trouble } as HomeAttention;
+    expect(render(1, [item]).find("[data-testid=ask-crash]").exists()).toBe(asked);
+  });
+
+  test.each([
     ["Cloud is linked", true, true],
     ["the viewer can't link it", false, false],
   ])("offers nothing when %s", (_, isLinked, mayLink) => {

@@ -938,11 +938,8 @@ notifications:
     add: "إضافة وجهة"
     cloud-exists: "Dozzle Cloud مربوط بالفعل"
     link-cloud: "ربط الحساب"
-    link-cloud-button: "ربط Dozzle Cloud"
     cloud-settings-link: "إعدادات Dozzle Cloud"
     cloud-checking: "جارٍ التحقق من حالة Cloud..."
-    cloud-relink: "مفتاح API غير صالح أو منتهي الصلاحية. يرجى حذف الحساب وربطه من جديد."
-    cloud-unavailable: "Dozzle Cloud غير متاح مؤقتاً. يرجى المحاولة لاحقاً."
   empty-state:
     title: "ابدأ مع الإشعارات"
     description: "اختر الطريقة التي تريد أن تصلك بها التنبيهات عندما تحتاج حاوياتك إلى انتباهك."
@@ -953,7 +950,6 @@ notifications:
     message: "تم ربط نسختك بنجاح. يمكنك فك الربط من الإعدادات، أو مراجعة استخدامك في أي وقت."
 cloud:
   title: "Dozzle Cloud"
-  description: "تحكّم في حاوياتك عن بُعد، واستخدم الذكاء الاصطناعي للتحقيق في المشكلات عبر مجموعتك."
   ask:
     crash-link: "اسأل Dozzle Cloud عن سبب التعطل"
     log-link: "اسأل Dozzle Cloud"
@@ -975,7 +971,6 @@ cloud:
     ask: "اسأل عن أي حاوية، مع سجلها"
     control: "أعد التشغيل أو التحديث أو التراجع عن الحاويات من المحادثة"
   learn-more: "اعرف المزيد"
-  link-instance: "ربط النسخة"
   relink-instance: "إعادة ربط النسخة"
   connected: "متصل"
   pro-badge: "Dozzle Cloud Pro"
@@ -999,7 +994,6 @@ cloud:
     sends-metrics: "استهلاك CPU والذاكرة والشبكة والقرص، متوسطاً كل 30 ثانية"
     never-heading: "لا يُرسل أبداً:"
     never-env: "متغيرات البيئة"
-    off-note: "أوقف هذا الخيار للإبقاء على السجلات والمقاييس في هذه النسخة. تستمر التنبيهات التي ضبطتها في الوصول، ويستمر الوصول عن بُعد إلى الحاويات."
     per-container: "أوقف إرسال سجلات حاوية واحدة بالتسمية: dev.dozzle.cloud.min_level=disabled"
     required-for: "مطلوب لتحقيقات الذكاء الاصطناعي والبحث في السجلات وسجل الموارد."
   welcome:
@@ -1008,7 +1002,7 @@ cloud:
     scan-paused: "الفحص متوقف مؤقتاً"
     paused-title: "يستطيع Cloud مراقبة سجلاتك بعد تفعيل البث"
     paused-body: "يقرأ الفحص اليومي أخطاءك وتحذيراتك كل صباح وينشر ما يستحق الإصلاح. لا يوجد ما يقرؤه عندما يكون بث السجلات متوقفاً."
-    streaming-off: "بث السجلات متوقف، لذلك لا يستلم Cloud شيئاً من هذه النسخة."
+    streaming-off: "بث السجلات متوقف، لذلك لا يستلم Cloud سجلات أو مقاييس من هذه النسخة."
     privacy: "تغادر السجلات ومقاييس الحاويات نسختك. متغيرات البيئة لا تغادرها أبداً، ويمكنك استبعاد أي حاوية."
     privacy-link: "ما الذي يُرسل"
     beat-now: "الآن"
@@ -1413,8 +1407,6 @@ removed-container:
   no-logs: "لم تُرسل أي سجلات إلى Dozzle Cloud لهذه الحاوية."
   no-logs-docs: "اختيار ما يُرسل"
   local-only: "أُزيلت {name} {time}."
-  cloud-keeps: "يحتفظ Dozzle Cloud بسجلات الحاويات المحذوفة."
   loading-from-cloud: "جارٍ تحميل السجلات الأقدم من Dozzle Cloud"
   above-from-cloud: "السجلات أعلاه من Dozzle Cloud"
-  stats-connect: "اربط Dozzle Cloud للاحتفاظ بالإحصائيات"
   load-failed: "تعذّر تحميل السجلات من Dozzle Cloud."

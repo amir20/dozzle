@@ -23,13 +23,13 @@
 
         <div class="bg-base-content/10 my-1.5 h-px"></div>
 
-        <div class="flex gap-2 px-1 pb-0.5">
+        <div class="flex flex-wrap gap-2 px-1 pb-0.5 whitespace-nowrap">
           <a :href="config.cloudUrl" target="_blank" rel="noreferrer noopener" class="btn btn-sm flex-1">
             {{ $t("cloud.learn-more") }}
           </a>
-          <button class="btn btn-primary btn-sm flex-1" @click="startCloudLink('cloud')">
+          <button class="btn btn-primary btn-sm flex-1" @click="tryCloudLink('cloud')">
             <mdi:link-variant class="text-base" />
-            {{ $t("cloud.link-instance") }}
+            {{ $t("setup.cloud.connect") }}
           </button>
         </div>
       </div>

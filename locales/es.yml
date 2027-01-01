@@ -935,11 +935,8 @@ notifications:
     add: Añadir Destino
     cloud-exists: Dozzle Cloud ya está vinculado
     link-cloud: Vincular Cuenta
-    link-cloud-button: Vincular Dozzle Cloud
     cloud-settings-link: Configuración de Dozzle Cloud
     cloud-checking: Verificando estado de la nube...
-    cloud-relink: Su clave API es inválida o ha expirado. Por favor, elimine y vincule su cuenta de nuevo.
-    cloud-unavailable: Dozzle Cloud no está disponible temporalmente. Inténtalo de nuevo más tarde.
   empty-state:
     title: Comenzar con las notificaciones
     description: Elija cómo desea recibir alertas cuando sus contenedores necesiten atención.
@@ -950,7 +947,6 @@ notifications:
     message: Su instancia se ha conectado correctamente. Puede desvincularla en la configuración o consultar su uso en cualquier momento.
 cloud:
   title: Dozzle Cloud
-  description: Controle sus contenedores de forma remota y use IA para investigar problemas en su clúster.
   ask:
     crash-link: "Preguntar a Dozzle Cloud por qué falló"
     log-link: "Preguntar a Dozzle Cloud"
@@ -972,7 +968,6 @@ cloud:
     ask: Pregunte sobre cualquier contenedor, historial incluido
     control: Reinicie, actualice o revierta contenedores desde el chat
   learn-more: Más información
-  link-instance: Vincular instancia
   relink-instance: Revincular instancia
   connected: Conectado
   pro-badge: Dozzle Cloud Pro
@@ -996,7 +991,6 @@ cloud:
     sends-metrics: "Uso de CPU, memoria, red y disco, promediado en 30 segundos"
     never-heading: "Nunca se envía:"
     never-env: "Variables de entorno"
-    off-note: "Desactívelo para mantener los registros y las métricas en esta instancia. Las alertas que haya configurado se siguen entregando y el acceso remoto a los contenedores sigue funcionando."
     per-container: "Detenga los registros de un solo contenedor con la etiqueta: dev.dozzle.cloud.min_level=disabled"
     required-for: "Necesario para investigaciones con IA, búsqueda de registros e historial de recursos."
   welcome:
@@ -1005,7 +999,7 @@ cloud:
     scan-paused: "Análisis en pausa"
     paused-title: "Cloud podrá vigilar tus logs en cuanto actives el streaming"
     paused-body: "El análisis diario lee tus errores y avisos cada mañana y publica lo que merece la pena arreglar. No tiene nada que leer mientras el streaming de logs esté desactivado."
-    streaming-off: "El streaming de logs está desactivado, así que Cloud no recibe nada de esta instancia."
+    streaming-off: "El streaming de logs está desactivado, así que Cloud no recibe logs ni métricas de esta instancia."
     privacy: "Los logs y las métricas de contenedores salen de tu instancia. Las variables de entorno nunca, y puedes excluir cualquier contenedor."
     privacy-link: "Qué se envía"
     beat-now: "Ahora"
@@ -1410,8 +1404,6 @@ removed-container:
   no-logs: "No se enviaron registros a Dozzle Cloud para este contenedor."
   no-logs-docs: "Elegir qué se envía"
   local-only: "{name} se eliminó {time}."
-  cloud-keeps: "Dozzle Cloud guarda los registros de los contenedores eliminados."
   loading-from-cloud: "Cargando registros anteriores de Dozzle Cloud"
   above-from-cloud: "Los registros de arriba vienen de Dozzle Cloud"
-  stats-connect: "Conecta Dozzle Cloud para conservar las estadísticas"
   load-failed: "No se pudieron cargar los registros de Dozzle Cloud."

@@ -24,7 +24,8 @@
       {{ $t("setup.update.needs-actions") }}
     </p>
 
-    <p v-if="cloudHint && !restarting" class="text-base-content/40 mt-3 text-xs">
+    <p v-if="cloudHint && !restarting" class="text-base-content/40 mt-3 flex items-start gap-1 text-xs">
+      <mdi:cloud-outline class="text-info mt-px size-3.5 shrink-0" />
       {{ $t("setup.update.cloud-hint") }}
     </p>
   </div>

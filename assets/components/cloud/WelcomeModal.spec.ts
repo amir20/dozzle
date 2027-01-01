@@ -250,6 +250,23 @@ describe("<WelcomeModal /> starter alerts", () => {
     expect(pushSpy).toHaveBeenCalledWith({ path: "/notifications", query: { action: "create-alert" } });
   });
 
+  test("back from a link that failed, it says so and forgets the question, without a welcome", async () => {
+    stubFetch();
+    const container = { id: "c1", name: "db", host: "local" };
+    sessionStorage.setItem("DOZZLE_CLOUD_ASK", JSON.stringify({ container, question: "Why?", at: Date.now() }));
+    useToast().toasts.value = [];
+    window.location.hash = "#cloudLinkFailed";
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+    mountModal();
+    await flushPromises();
+
+    expect(useToast().toasts.value.map(({ toast }) => toast.type)).toEqual(["error"]);
+    expect(window.location.hash).toBe("");
+    expect(sessionStorage.getItem("DOZZLE_CLOUD_ASK")).toBeNull();
+    expect(showModal).not.toHaveBeenCalled();
+    expect(pushSpy).not.toHaveBeenCalled();
+  });
+
   test("back from linking to ask something, it opens the chat on that container before the welcome", async () => {
     const fetchMock = stubFetch();
     const container = { id: "c1", name: "db", host: "local" };

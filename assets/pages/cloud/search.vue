@@ -32,7 +32,7 @@
           }}</span>
         </template>
         <template v-else-if="committedQuery && hits.length === 0">
-          <span>{{ $t("cloud-search.no-results") }}</span>
+          <span v-if="cloudSearch.available.value">{{ $t("cloud-search.no-results") }}</span>
         </template>
         <template v-else-if="!committedQuery">
           <span>{{ $t("cloud-search.search-empty-prompt") }}</span>
@@ -160,7 +160,7 @@
 
       <!-- Cloud-not-available state -->
       <div
-        v-if="!cloudSearch.available.value && committedQuery"
+        v-if="!cloudSearch.available.value && committedQuery && canLink"
         class="border-base-content/15 bg-base-200/40 rounded-lg border p-8 text-center"
       >
         <mdi:cloud-off-outline class="text-base-content/40 mx-auto mb-3 size-10" />
@@ -195,6 +195,7 @@ const committedQuery = ref(readQ(route.query.q));
 const regex = computed(() => route.query.regex === "1");
 
 const { cloudConfig } = useCloudConfig();
+const { canLink } = useCloudSurface();
 const cloudSearch = useCloudLogSearch(committedQuery, regex);
 const hits = computed<CloudLogHit[]>(() => cloudSearch.results.value);
 

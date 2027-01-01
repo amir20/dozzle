@@ -94,7 +94,7 @@ type TroubledApp = Extract<HomeAttention, { kind: "app" }>;
 const askAbout = computed(() =>
   linked.value || !canLink.value || dismissedHomeAsk.value
     ? undefined
-    : shown.value.find((item): item is TroubledApp => item.kind === "app" && item.trouble === "failed"),
+    : shown.value.find((item): item is TroubledApp => item.kind === "app" && item.trouble !== "unhealthy"),
 );
 
 function hideAsk() {

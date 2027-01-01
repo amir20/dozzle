@@ -734,6 +734,11 @@ watch(
 );
 
 onMounted(() => {
+  if (window.location.hash === "#cloudLinkFailed") {
+    dropLinkedHash();
+    dropLinkAsk();
+    showCloudLinkFailed();
+  }
   // Back from linking. When the wizard started the link it has already claimed the
   // return (and dropped the hash); the pending check keeps that explicit.
   if (window.location.hash === "#cloudLinked" && !cloudWelcomePending()) {

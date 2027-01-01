@@ -932,11 +932,8 @@ notifications:
     add: "Lägg till mottagare"
     cloud-exists: "Dozzle Cloud är redan kopplat"
     link-cloud: "Koppla konto"
-    link-cloud-button: "Koppla Dozzle Cloud"
     cloud-settings-link: "Inställningar för Dozzle Cloud"
     cloud-checking: "Kontrollerar molnstatus..."
-    cloud-relink: "Din API-nyckel är ogiltig eller har gått ut. Ta bort kopplingen och koppla ditt konto igen."
-    cloud-unavailable: "Dozzle Cloud är tillfälligt otillgängligt. Försök igen senare."
   empty-state:
     title: "Kom igång med aviseringar"
     description: "Välj hur du vill få larm när dina containrar behöver uppmärksamhet."
@@ -947,7 +944,6 @@ notifications:
     message: "Din instans har anslutits. Du kan koppla bort den i inställningarna eller kontrollera din användning när som helst."
 cloud:
   title: "Dozzle Cloud"
-  description: "Fjärrstyr dina containrar och använd AI för att felsöka problem i hela ditt kluster."
   ask:
     crash-link: "Fråga Dozzle Cloud varför den kraschade"
     log-link: "Fråga Dozzle Cloud"
@@ -969,7 +965,6 @@ cloud:
     ask: "Fråga om valfri container, inklusive historik"
     control: "Starta om, uppdatera eller återställ containrar direkt från chatten"
   learn-more: "Läs mer"
-  link-instance: "Koppla instans"
   relink-instance: "Koppla instans igen"
   connected: "Ansluten"
   pro-badge: "Dozzle Cloud Pro"
@@ -993,7 +988,6 @@ cloud:
     sends-metrics: "CPU-, minnes-, nätverks- och diskanvändning, beräknat som 30-sekundersmedelvärde"
     never-heading: "Skickas aldrig:"
     never-env: "Miljövariabler"
-    off-note: "Stäng av det här för att behålla loggar och mätvärden på den här instansen. Larm du har konfigurerat levereras fortfarande, och fjärråtkomst till containrar fortsätter fungera."
     per-container: "Stoppa loggar från en enskild container med etiketten: dev.dozzle.cloud.min_level=disabled"
     required-for: "Krävs för AI-felsökning, loggsökning och resurshistorik."
   welcome:
@@ -1002,7 +996,7 @@ cloud:
     scan-paused: "Skanning pausad"
     paused-title: "Dozzle Cloud kan bevaka dina loggar så snart strömning är på"
     paused-body: "Den dagliga skanningen läser dina fel och varningar varje morgon och visar vad som är värt att åtgärda. Den har inget att läsa så länge loggströmning är avstängd."
-    streaming-off: "Loggströmning är avstängd, så Dozzle Cloud tar inte emot något från den här instansen."
+    streaming-off: "Loggströmning är avstängd, så Dozzle Cloud tar inte emot några loggar eller mätvärden från den här instansen."
     privacy: "Loggar och mätvärden för containrar lämnar din instans. Miljövariabler gör det aldrig, och du kan undanta valfri container."
     privacy-link: "Vad som skickas"
     beat-now: "Nu"
@@ -1407,8 +1401,6 @@ removed-container:
   no-logs: "Inga loggar skickades till Dozzle Cloud för den här containern."
   no-logs-docs: "Välja vad som skickas"
   local-only: "{name} togs bort {time}."
-  cloud-keeps: "Dozzle Cloud behåller loggar från borttagna containrar."
   loading-from-cloud: "Läser in äldre loggar från Dozzle Cloud"
   above-from-cloud: "Loggarna ovanför kommer från Dozzle Cloud"
-  stats-connect: "Anslut Dozzle Cloud för att spara statistik"
   load-failed: "Kunde inte läsa in loggarna från Dozzle Cloud."

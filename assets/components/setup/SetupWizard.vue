@@ -11,7 +11,7 @@
       <SetupLoginStep v-if="currentId === 'login'" ref="step" :status="status" :next-step="steps[index + 1]" />
       <SetupActionsStep v-else-if="currentId === 'actions'" ref="step" :status="status" />
       <SetupHostsStep v-else-if="currentId === 'hosts'" ref="step" :status="status" />
-      <SetupCloudStep v-else-if="currentId === 'cloud'" ref="step" :next-step="steps[index + 1]" />
+      <SetupCloudStep v-else-if="currentId === 'cloud'" ref="step" :next-step="steps[index + 1]" :link-failed />
       <SetupUpdateStep v-else-if="currentId === 'update'" ref="step" :status="status" />
       <SetupRestartStep
         v-else
@@ -161,6 +161,13 @@ if (resumeAtLoad && window.location.hash === "#cloudLinked") {
   markCloudWelcomePending();
   history.replaceState(history.state, "", window.location.pathname + window.location.search);
 }
+// A link that failed comes back to the Cloud step, which says so: the toast other links
+// get would sit behind this dialog.
+const linkFailed = ref(!!resumeAtLoad && !linked.value && window.location.hash === "#cloudLinkFailed");
+if (linkFailed.value) {
+  writeSetupResume("cloud");
+  history.replaceState(history.state, "", window.location.pathname + window.location.search);
+}
 
 // Opened by hand it shows a spinner right away. Opened by itself it waits for the
 // status first, so a server without the setup API never flashes an error at anyone.
@@ -220,6 +227,7 @@ function onCancel(e: Event) {
 function onClose() {
   setupSeen.value = true;
   clearSetupResume();
+  linkFailed.value = false;
   wizardOpen.value = false;
   // Linked Cloud along the way: the welcome opens from its first step. The wizard's
   // Cloud step only pitched Cloud; the welcome's first step says what leaves the

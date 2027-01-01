@@ -36,7 +36,7 @@
       :title="`${$t('cloud-rail.chat')} (${chatShortcut})`"
       @click="toggleRail('chat')"
     >
-      <mdi:message-outline class="text-primary size-4" />
+      <mdi:cloud-outline class="text-info size-4" />
       <span class="whitespace-nowrap">{{ $t("cloud-rail.chat") }}</span>
     </button>
   </div>

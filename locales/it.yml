@@ -694,11 +694,8 @@ notifications:
     add: Aggiungi Destinazione
     cloud-exists: Dozzle Cloud è già collegato
     link-cloud: Collega Account
-    link-cloud-button: Collega Dozzle Cloud
     cloud-settings-link: Impostazioni Dozzle Cloud
     cloud-checking: Verifica dello stato cloud...
-    cloud-relink: La tua chiave API non è valida o è scaduta. Elimina e collega nuovamente il tuo account.
-    cloud-unavailable: Dozzle Cloud non è temporaneamente disponibile. Riprova più tardi.
   empty-state:
     title: Inizia con le notifiche
     description: Scegli come vuoi ricevere avvisi quando i tuoi container richiedono attenzione.
@@ -709,7 +706,6 @@ notifications:
     message: La tua istanza è stata connessa con successo. Puoi scollegarla nelle impostazioni o controllare il tuo utilizzo in qualsiasi momento.
 cloud:
   title: Dozzle Cloud
-  description: Controlla i tuoi container da remoto e usa l'AI per investigare problemi nel tuo cluster.
   ask:
     crash-link: "Chiedi a Dozzle Cloud perché si è bloccato"
     log-link: "Chiedi a Dozzle Cloud"
@@ -731,7 +727,6 @@ cloud:
     ask: Chiedi di qualsiasi container, cronologia inclusa
     control: Riavvia, aggiorna o ripristina i container dalla chat
   learn-more: Scopri di più
-  link-instance: Collega istanza
   relink-instance: Ricollega istanza
   connected: Connesso
   pro-badge: Dozzle Cloud Pro
@@ -755,7 +750,6 @@ cloud:
     sends-metrics: "Utilizzo di CPU, memoria, rete e disco, mediato su 30 secondi"
     never-heading: "Non viene mai inviato:"
     never-env: "Le variabili d'ambiente"
-    off-note: "Disattiva per mantenere log e metriche su questa istanza. Gli avvisi che hai configurato continuano a essere recapitati e l'accesso remoto ai container funziona ancora."
     per-container: "Interrompi i log di un singolo container con l'etichetta: dev.dozzle.cloud.min_level=disabled"
     required-for: "Necessario per le indagini con IA, la ricerca nei log e lo storico delle risorse."
   welcome:
@@ -764,7 +758,7 @@ cloud:
     scan-paused: "Scansione in pausa"
     paused-title: "Cloud potrà osservare i tuoi log una volta attivato lo streaming"
     paused-body: "La scansione giornaliera legge i tuoi errori e avvisi ogni mattina e pubblica ciò che vale la pena sistemare. Non ha nulla da leggere finché lo streaming dei log è disattivato."
-    streaming-off: "Lo streaming dei log è disattivato, quindi Cloud non riceve nulla da questa istanza."
+    streaming-off: "Lo streaming dei log è disattivato, quindi Cloud non riceve log né metriche da questa istanza."
     privacy: "I log e le metriche dei container escono dalla tua istanza. Le variabili d'ambiente mai, e puoi escludere qualsiasi container."
     privacy-link: "Cosa viene inviato"
     beat-now: "Ora"
@@ -1410,8 +1404,6 @@ removed-container:
   no-logs: "Nessun log è stato inviato a Dozzle Cloud per questo container."
   no-logs-docs: "Scegliere cosa inviare"
   local-only: "{name} è stato rimosso {time}."
-  cloud-keeps: "Dozzle Cloud conserva i log dei container rimossi."
   loading-from-cloud: "Caricamento dei log precedenti da Dozzle Cloud"
   above-from-cloud: "I log qui sopra provengono da Dozzle Cloud"
-  stats-connect: "Collega Dozzle Cloud per conservare le statistiche"
   load-failed: "Impossibile caricare i log da Dozzle Cloud."

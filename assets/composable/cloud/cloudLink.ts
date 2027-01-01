@@ -1,3 +1,5 @@
+import { i18n } from "@/modules/i18n";
+
 // Linking is a round trip through Dozzle Cloud that ends on /api/cloud/callback.
 // The callback is a plain GET a cross-site page could also navigate to, so it
 // only links when it carries back the state this browser was given (the server
@@ -16,4 +18,18 @@ export async function startCloudLink(from: "cloud" | "notifications" | "setup" |
   url.searchParams.set("from", from);
   url.searchParams.set("state", state);
   window.location.assign(url.toString());
+}
+
+/** For a plain link button, which has no place of its own to say that linking failed. */
+export async function tryCloudLink(from: "cloud" | "notifications") {
+  try {
+    await startCloudLink(from);
+  } catch {
+    showCloudLinkFailed();
+  }
+}
+
+export function showCloudLinkFailed() {
+  const { t } = i18n.global;
+  useToast().showToast({ type: "error", title: t("cloud.title"), message: t("setup.error.generic") });
 }
