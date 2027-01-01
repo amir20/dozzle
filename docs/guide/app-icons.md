@@ -5,7 +5,7 @@ description: How Dozzle shows project logos next to Docker containers, how image
 
 # App Icons
 
-Dozzle matches well known container images to their project logo and shows it next to the container name in the sidebar, the container table, and the command palette. If you run an \*arr stack, Plex, or Home Assistant, the list becomes a lot faster to scan.
+Dozzle matches well known container images to their project logo and shows it next to the container name in the sidebar, the app list on the home page, and the command palette. If you run an \*arr stack, Plex, or Home Assistant, the list becomes a lot faster to scan.
 
 Icons are bundled with Dozzle. They are never fetched from a CDN, so nothing about your containers leaves your network and everything works air gapped.
 

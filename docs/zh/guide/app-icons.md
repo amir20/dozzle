@@ -1,12 +1,12 @@
 ---
 title: 应用图标
 description: Dozzle 如何在 Docker 容器旁显示项目 logo、如何匹配镜像名称，以及如何用标签覆盖图标或提供自己的图标。
-sourceHash: d3beb5256ec1
+sourceHash: bb9189942520
 ---
 
 # 应用图标
 
-Dozzle 会把常见的容器镜像匹配到对应项目的 logo，并显示在侧边栏、容器表格和命令面板中的容器名旁边。如果你跑的是 \*arr 全家桶、Plex 或 Home Assistant，列表会好认得多。
+Dozzle 会把常见的容器镜像匹配到对应项目的 logo，并显示在侧边栏、主页的应用列表和命令面板中的容器名旁边。如果你跑的是 \*arr 全家桶、Plex 或 Home Assistant，列表会好认得多。
 
 图标随 Dozzle 一起打包，不会从 CDN 获取，所以容器的任何信息都不会离开你的网络，在离线环境中也能正常工作。
 

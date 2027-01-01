@@ -1,7 +1,7 @@
 ---
 title: Compatibilidad con Kubernetes
 description: Ejecuta Dozzle en Kubernetes para ver los logs de tus pods, con la configuración de RBAC, Metrics API y kubelet para estadísticas, reinicios, namespaces y filtros.
-sourceHash: fc5eee4b43b9
+sourceHash: 0b3f45948005
 ---
 
 # Compatibilidad con Kubernetes
@@ -207,7 +207,7 @@ Borrar pods requiere un permiso que el rol de solo lectura de arriba no concede.
 
 ### Reinicio progresivo
 
-Reiniciar los pods de uno en uno no es la herramienta adecuada para un workload con varias réplicas. Un contenedor que pertenece a un Deployment, StatefulSet o DaemonSet también tiene la acción **Reiniciar Deployment** (o StatefulSet, o DaemonSet) en su menú, y la misma acción está en el menú de la vista combinada del workload en la barra lateral. Hace lo mismo que `kubectl rollout restart`: el controlador reemplaza todos los pods según la estrategia de despliegue del workload, así que se respeta `maxUnavailable`. Un pod con `imagePullPolicy: Always` vuelve a descargar su imagen en el proceso, que es como una etiqueta `:latest` obtiene una imagen nueva.
+Reiniciar los pods de uno en uno no es la herramienta adecuada para un workload con varias réplicas. Un contenedor que pertenece a un Deployment, StatefulSet o DaemonSet también tiene la acción **Reiniciar Deployment** (o StatefulSet, o DaemonSet) en su menú, y la misma acción está en el menú de la página del workload. Hace lo mismo que `kubectl rollout restart`: el controlador reemplaza todos los pods según la estrategia de despliegue del workload, así que se respeta `maxUnavailable`. Un pod con `imagePullPolicy: Always` vuelve a descargar su imagen en el proceso, que es como una etiqueta `:latest` obtiene una imagen nueva.
 
 Los Jobs, los CronJobs y los ReplicaSets sueltos no se pueden redesplegar, así que la acción no aparece para ellos. Como cualquier otra acción, solo llega a los workloads cuyos pods pasan los filtros de Dozzle.
 

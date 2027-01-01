@@ -1,12 +1,12 @@
 ---
 title: App-Icons
 description: Wie Dozzle Projektlogos neben Docker-Containern anzeigt, wie Image-Namen zugeordnet werden und wie du das Icon per Label überschreibst oder ein eigenes mitgibst.
-sourceHash: d3beb5256ec1
+sourceHash: bb9189942520
 ---
 
 # App-Icons
 
-Dozzle ordnet bekannte Container-Images ihrem Projektlogo zu und zeigt es neben dem Container-Namen in der Seitenleiste, in der Container-Tabelle und in der Befehlspalette an. Wenn du einen \*arr-Stack, Plex oder Home Assistant betreibst, lässt sich die Liste deutlich schneller erfassen.
+Dozzle ordnet bekannte Container-Images ihrem Projektlogo zu und zeigt es neben dem Container-Namen in der Seitenleiste, in der App-Liste auf der Startseite und in der Befehlspalette an. Wenn du einen \*arr-Stack, Plex oder Home Assistant betreibst, lässt sich die Liste deutlich schneller erfassen.
 
 Die Icons sind in Dozzle enthalten. Sie werden nie von einem CDN geladen, es verlässt also nichts über deine Container dein Netzwerk und alles funktioniert auch ohne Internetzugang.
 

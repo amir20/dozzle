@@ -1,7 +1,7 @@
 ---
 title: Modo Swarm
 description: Cómo desplegar Dozzle en modo Swarm de Docker como servicio global para ver los logs de cada nodo, agrupar stacks y servicios, y añadir autenticación y agentes.
-sourceHash: 65c1fdf58584
+sourceHash: 8fc7347fb4bd
 ---
 
 # Modo Swarm
@@ -49,7 +49,7 @@ El volumen `/data` se monta para conservar la configuración de Dozzle (notifica
 
 ## <Icon icon="mdi:arrow-expand-vertical" inline /> Escalar un servicio
 
-Con las [acciones](/es/guide/actions) activadas, un servicio replicado tiene la acción **Escalar servicio** en el menú de su vista combinada. Hace lo mismo que `docker service scale`: fija el número de réplicas y deja intacto el resto de la especificación del servicio. Después Swarm inicia o detiene tareas hasta llegar a ese número.
+Con las [acciones](/es/guide/actions) activadas, un servicio replicado tiene la acción **Escalar servicio** en el menú de su página. Hace lo mismo que `docker service scale`: fija el número de réplicas y deja intacto el resto de la especificación del servicio. Después Swarm inicia o detiene tareas hasta llegar a ese número.
 
 Solo un manager puede modificar un servicio. Si el nodo que sirve la página es un worker, Dozzle pasa la petición a la instancia de Dozzle de un manager, así que la acción funciona desde cualquier nodo siempre que Dozzle se ejecute en al menos un manager. Un agente independiente iniciado con `DOZZLE_ENABLE_ACTIONS=false` nunca escala nada.
 

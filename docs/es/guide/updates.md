@@ -1,12 +1,12 @@
 ---
 title: Actualizaciones de contenedores
 description: Cómo Dozzle comprueba si tus contenedores de Docker tienen imágenes más nuevas y los actualiza a mano o según una programación, con reversión automática y limpieza de imágenes antiguas.
-sourceHash: 49e134b9b675
+sourceHash: ab12e5c1e7cc
 ---
 
 # Actualizaciones de contenedores
 
-Dozzle comprueba si tus contenedores tienen imágenes más nuevas y los actualiza: uno a uno desde el menú de un contenedor, varios a la vez desde el panel o según una programación. La comprobación funciona sin configurar nada. Para actualizar hay que activar las [acciones](/es/guide/actions).
+Dozzle comprueba si tus contenedores tienen imágenes más nuevas y los actualiza: uno a uno desde la página de la aplicación, varios a la vez desde la página de inicio o según una programación. La comprobación funciona sin configurar nada. Para actualizar hay que activar las [acciones](/es/guide/actions).
 
 Cada actualización se vigila, y el contenedor antiguo vuelve si el nuevo no se mantiene en marcha. ¿Vienes de Watchtower? Consulta [Pasar de Watchtower a Dozzle](/es/guide/moving-from-watchtower).
 
@@ -33,7 +33,7 @@ services:
 
 ## Comprobación de actualizaciones {#update-checking}
 
-Dozzle comprueba si la imagen que está ejecutando un contenedor sigue siendo la que sirve su registro. Cuando no coinciden, aparece un punto en el menú del contenedor y el menú indica que hay una actualización disponible.
+Dozzle comprueba si la imagen que está ejecutando un contenedor sigue siendo la que sirve su registro. Cuando no coinciden, la página de la aplicación lo indica junto a la versión, y la página de inicio muestra la aplicación en **Actualizaciones pendientes**.
 
 La comprobación pide al registro el digest de la etiqueta con la que se creó el contenedor y lo compara con el digest que el contenedor está ejecutando de verdad. Lo hace con una petición `HEAD` al manifiesto de la imagen, así que no se descarga ninguna capa ni cuenta para los límites de descargas de Docker Hub. Las respuestas se guardan en caché seis horas, y una misma imagen se consulta una sola vez por muchos contenedores o hosts que la usen.
 
@@ -118,7 +118,7 @@ Algunos contenedores no tienen nada con lo que comparar, y Dozzle se calla en ve
 
 ### Kubernetes
 
-En el modo Kubernetes, la comprobación compara el digest que registra el estado del pod con el del registro, así que funciona en clústeres con containerd como k3s, EKS y GKE sin permisos adicionales. El aviso es solo informativo y nunca trae un botón `Update`, porque la imagen de un pod pertenece a su workload. Para una etiqueta que cambia como `:latest` con `imagePullPolicy: Always`, un [reinicio progresivo](/es/guide/k8s#rollout-restart) obtiene la imagen nueva. Cualquier otra cosa es un cambio en la spec del workload. El botón y el panel de actualizaciones del dashboard no se muestran en el modo Kubernetes.
+En el modo Kubernetes, la comprobación compara el digest que registra el estado del pod con el del registro, así que funciona en clústeres con containerd como k3s, EKS y GKE sin permisos adicionales. El aviso es solo informativo y nunca trae un botón `Update`, porque la imagen de un pod pertenece a su workload. Para una etiqueta que cambia como `:latest` con `imagePullPolicy: Always`, un [reinicio progresivo](/es/guide/k8s#rollout-restart) obtiene la imagen nueva. Cualquier otra cosa es un cambio en la spec del workload. **Actualizaciones pendientes** y el panel de actualizaciones no se muestran en el modo Kubernetes.
 
 ### Actualizar el propio Dozzle
 
@@ -204,13 +204,13 @@ volumes:
 
 ## Actualizar varios contenedores a la vez
 
-Con las acciones activadas, el panel comprueba todos los contenedores de una sola pasada. Los contenedores desactualizados muestran un pequeño anillo junto a su nombre, y aparece un botón **N actualizaciones** encima de la lista de contenedores. Ambos abren el panel de actualizaciones, que lista todos los contenedores con una imagen más reciente, todos seleccionados. Desmarca lo que quieras dejar como está y pulsa **Actualizar**.
+La página de inicio comprueba todos los contenedores de una sola pasada. Las aplicaciones con una imagen más reciente aparecen en **Actualizaciones pendientes**, con la versión que ejecutan y la nueva. También muestran un pequeño anillo junto a su nombre en la lista de aplicaciones. Con las acciones activadas, **Actualizar** junto a una aplicación actualiza todas sus copias. **Actualizar todo** y el anillo abren el panel de actualizaciones, que lista todos los contenedores con una imagen más reciente, todos seleccionados. Desmarca lo que quieras dejar como está y pulsa **Actualizar**.
 
 Los hosts se actualizan en paralelo, y cada host actualiza un contenedor cada vez, así que ningún daemon tiene que descargar una docena de imágenes a la vez. El panel muestra cómo cada contenedor pasa por descargando, recreando y actualizado, y un fallo en un contenedor no detiene al resto. La actualización se ejecuta en el servidor, así que cerrar la pestaña no la interrumpe. Si vuelves a abrir el panel, retoma el punto en el que está.
 
 Si el propio contenedor de Dozzle está en la lista, siempre va el último, porque actualizarlo reinicia Dozzle.
 
-Con `DOZZLE_IMAGE_CHECK_MODE=manual`, el botón dice **Buscar actualizaciones** hasta que lo pulsas. Con las acciones desactivadas, el panel se ve exactamente igual que hasta ahora, y el menú de cada contenedor sigue indicando cuándo hay una actualización disponible.
+Con `DOZZLE_IMAGE_CHECK_MODE=manual`, no se lista nada hasta que pulsas **Buscar actualizaciones** encima de la lista de aplicaciones. Con las acciones desactivadas, la página de inicio sigue mostrando las actualizaciones, sin los botones para instalarlas.
 
 ## Actualizar contenedores automáticamente {#auto-updating-containers}
 
@@ -276,6 +276,6 @@ La reversión funciona con contenedores independientes, también los de [agentes
 
 ## Actualizaciones en la vista de logs
 
-Cuando Dozzle actualiza un contenedor, según la programación, desde la interfaz de Dozzle o desde Dozzle Cloud, los logs del contenedor nuevo empiezan con una marca que indica la imagen de origen y de destino y qué inició la actualización. También se marca una actualización deshecha. Dozzle guarda sus actualizaciones recientes en memoria, así que la marca desaparece cuando Dozzle se reinicia.
+El log de una aplicación continúa cuando se reemplaza su contenedor, y una marca muestra dónde empieza el nuevo. Si la actualización la hizo Dozzle, según la programación, desde la interfaz de Dozzle o desde Dozzle Cloud, la marca indica la imagen de origen y de destino y qué la inició, y la franja de volumen de logs encima del log tiene una marca en ese mismo momento. También se marca una actualización deshecha. Dozzle guarda sus actualizaciones recientes en memoria, así que la marca desaparece cuando Dozzle se reinicia. Si el contenedor se reemplaza de otra forma, por ejemplo con `docker compose up`, aparece **Contenedor reemplazado** en su lugar.
 
 <CloudBadge /> Con Dozzle Cloud vinculado, la marca muestra además lo que Dozzle Cloud opina de la actualización, con un enlace a ella. También se marcan las reversiones, y las marcas de las actualizaciones programadas y de las reversiones vuelven después de un reinicio.

@@ -9,13 +9,13 @@ const IOS_URL = "https://cloud.dozzle.dev/ios?from=dozzle_docs";
 const IOS_ICON = "/ios/icon.png";
 const COPY = {
   en: [
-    { badge: "v11.6", label: "Removed containers keep their logs", href: "/guide/whats-new", icon: "/logo.svg" },
+    { badge: "v12", label: "One page and one log for every app", href: "/guide/whats-new", icon: "/logo.svg" },
     { badge: "New", label: "Dozzle Cloud for iPhone, now on the App Store", href: IOS_URL, icon: IOS_ICON },
   ],
   de: [
     {
-      badge: "v11.6",
-      label: "Entfernte Container behalten ihre Logs",
+      badge: "v12",
+      label: "Eine Seite und ein Log für jede App",
       href: "/de/guide/whats-new",
       icon: "/logo.svg",
     },
@@ -23,8 +23,8 @@ const COPY = {
   ],
   fr: [
     {
-      badge: "v11.6",
-      label: "Les conteneurs supprimés gardent leurs logs",
+      badge: "v12",
+      label: "Une page et un log pour chaque application",
       href: "/fr/guide/whats-new",
       icon: "/logo.svg",
     },
@@ -32,15 +32,15 @@ const COPY = {
   ],
   es: [
     {
-      badge: "v11.6",
-      label: "Los contenedores eliminados conservan sus logs",
+      badge: "v12",
+      label: "Una página y un log para cada aplicación",
       href: "/es/guide/whats-new",
       icon: "/logo.svg",
     },
     { badge: "Nuevo", label: "Dozzle Cloud para iPhone, ya en el App Store", href: IOS_URL, icon: IOS_ICON },
   ],
   zh: [
-    { badge: "v11.6", label: "已删除的容器保留日志", href: "/zh/guide/whats-new", icon: "/logo.svg" },
+    { badge: "v12", label: "每个应用一个页面、一份日志", href: "/zh/guide/whats-new", icon: "/logo.svg" },
     { badge: "新", label: "Dozzle Cloud iPhone 版，已上架 App Store", href: IOS_URL, icon: IOS_ICON },
   ],
 } as const;
