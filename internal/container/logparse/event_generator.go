@@ -182,7 +182,14 @@ func (g *EventGenerator) skipOrphanedLines() *container.LogEvent {
 				if timeGap {
 					g.emitAsSingles(orphanBuffer)
 				} else {
-					log.Debug().Int("count", len(orphanBuffer)).Str("container", g.containerID).Msg("skipped orphaned continuation lines")
+					// A group ends at the first stream change, even if the
+					// next line has no level and the streams switch back.
+					skipped := 1
+					for skipped < len(orphanBuffer) && orphanBuffer[skipped].Stream == orphanBuffer[0].Stream {
+						skipped++
+					}
+					log.Debug().Int("count", skipped).Str("container", g.containerID).Msg("skipped orphaned continuation lines")
+					g.emitAsSingles(orphanBuffer[skipped:])
 				}
 			}
 			return current

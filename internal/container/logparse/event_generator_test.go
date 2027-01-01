@@ -746,3 +746,16 @@ func TestEventGenerator_GroupStaysInOneStream(t *testing.T) {
 	assert.Equal(t, "unknown", events[1].Level)
 	assert.Equal(t, "stdout", events[1].Stream)
 }
+
+func TestEventGenerator_OrphanStopsAtStreamChange(t *testing.T) {
+	const at = "2026-12-25T10:00:00Z "
+	reader := &mockLogReader{
+		messages: []string{at + "  at readConfig()", at + "GET /health 200", at + "worker ready", at + "INFO listening"},
+		types:    []container.StdType{container.STDERR, container.STDOUT, container.STDERR, container.STDOUT},
+	}
+	var messages []any
+	for event := range NewEventGenerator(t.Context(), reader, container.Container{}).Events {
+		messages = append(messages, event.Message)
+	}
+	assert.Equal(t, []any{"GET /health 200", "worker ready", "INFO listening"}, messages)
+}
