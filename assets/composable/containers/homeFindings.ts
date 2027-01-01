@@ -44,6 +44,7 @@ const REVIEW_FRESH = 8 * 24 * 60 * 60 * 1000;
 /** The findings still open on this instance, kept fresh while the home page is open. */
 export function useHomeFindings() {
   const { linked } = useCloudSurface();
+  const { cloudConfig } = useCloudConfig();
   const { panel } = useCloudRail();
   const { ready } = storeToRefs(useContainerStore());
   const scope = useFindingsScope();
@@ -68,7 +69,8 @@ export function useHomeFindings() {
   /** When the logs were last reviewed, if that review covered everything and left nothing open. */
   const clearSince = computed(() => {
     const { findings, truncated, lastScanAt } = result.value ?? {};
-    if (!lastScanAt || truncated || findings?.length) return undefined;
+    // With streaming off, nothing logged since then was read.
+    if (!cloudConfig.value?.streamLogs || !lastScanAt || truncated || findings?.length) return undefined;
     const at = new Date(lastScanAt / 1e6);
     return Date.now() - +at < REVIEW_FRESH ? at : undefined;
   });
