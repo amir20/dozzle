@@ -1,6 +1,6 @@
 <template>
   <ScrollableView :scrollable="scrollable" v-if="container">
-    <template #header v-if="showTitle">
+    <template #header>
       <div class="@container mx-2 flex items-center gap-2 md:ms-4">
         <ContainerTitle :container="container" historical />
 
@@ -39,9 +39,6 @@
         </router-link>
 
         <ContainerActionsToolbar class="max-md:hidden" :container="container" historical />
-        <a class="btn btn-circle btn-xs" @click="close()" v-if="closable">
-          <mdi:close />
-        </a>
       </div>
       <!-- Where the lines in the range sit against what came before and after, and
            a drag across it is the quickest way to narrow in on an incident. -->
@@ -73,22 +70,15 @@ import { isEmptyHistogram } from "@/composable/logs/logHistogram";
 
 const {
   id,
-  showTitle = false,
   scrollable = false,
-  closable = false,
   date,
   until,
 } = defineProps<{
   id: string;
-  showTitle?: boolean;
   scrollable?: boolean;
-  closable?: boolean;
   date: Date;
   until: Date;
 }>();
-
-const emit = defineEmits<{ close: [] }>();
-const close = () => emit("close");
 
 const store = useContainerStore();
 const container = store.currentContainer(toRef(() => id));
