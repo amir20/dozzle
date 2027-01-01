@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { containerFixture } from "@/testing/containerFixture";
 import EventSource from "@/testing/eventSourceMock";
 import type { Container } from "@/models/Container";
+import type { ContainerState } from "@/types/Container";
 import { groupApps } from "@/models/appKey";
 import type { Host } from "@/stores/hosts";
 import ContainerTable from "./ContainerTable.vue";
@@ -248,6 +249,20 @@ describe("<ContainerTable /> apps", () => {
     containersRef.value = service("shop", "web", 2);
     await wrapper.vm.$nextTick();
     expect(rowNames()).toEqual(["web×2"]);
+    wrapper.unmount();
+  });
+
+  test("an app in a crash loop keeps its place and its mark while it runs for a moment", async () => {
+    const looping = (state: ContainerState) => [
+      ...service("a", "one", 1, { created: new Date(1_800_000_000_000) }),
+      ...service("b", "two", 1, { state, startedAt: new Date() }),
+    ];
+    const { wrapper, containersRef, rowNames } = mountTable(looping("restarting"));
+    expect(rowNames()).toEqual(["b-two-1", "a-one-1"]);
+    containersRef.value = looping("running");
+    await wrapper.vm.$nextTick();
+    expect(rowNames()).toEqual(["b-two-1", "a-one-1"]);
+    expect(wrapper.findAll("[data-testid=trouble]")).toHaveLength(1);
     wrapper.unmount();
   });
 
