@@ -14,7 +14,7 @@ import (
 )
 
 func TestSettingsRoundTrip(t *testing.T) {
-	in := `{"showAppIcons":false,"showImageUpdateAlert":true,"terminalFontSize":16,"hiddenColumns":[],"movingAverage":false}`
+	in := `{"showAppIcons":false,"showImageUpdateAlert":true,"terminalFontSize":16,"hiddenColumns":[],"movingAverage":false,"lineStyle":"readable","foldRepeats":false}`
 
 	var s Settings
 	require.NoError(t, json.Unmarshal([]byte(in), &s))
@@ -30,6 +30,8 @@ func TestSettingsRoundTrip(t *testing.T) {
 	// an empty list is a choice (show everything), not an absent setting
 	assert.Equal(t, []any{}, got["hiddenColumns"])
 	assert.Equal(t, false, got["movingAverage"])
+	assert.Equal(t, "readable", got["lineStyle"])
+	assert.Equal(t, false, got["foldRepeats"])
 }
 
 func TestSettingsOmitsUnsetFields(t *testing.T) {
@@ -43,6 +45,8 @@ func TestSettingsOmitsUnsetFields(t *testing.T) {
 	assert.NotContains(t, got, "terminalFontSize")
 	assert.NotContains(t, got, "hiddenColumns")
 	assert.NotContains(t, got, "movingAverage")
+	assert.NotContains(t, got, "lineStyle")
+	assert.NotContains(t, got, "foldRepeats")
 }
 
 func TestUpdateKeepsCollapsedHostGroups(t *testing.T) {
