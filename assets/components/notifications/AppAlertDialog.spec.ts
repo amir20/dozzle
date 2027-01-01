@@ -129,10 +129,11 @@ describe("<AppAlertDialog />", () => {
     expect(box("add-destination")).not.toBeNull();
   });
 
-  test("offers only the log on Kubernetes, which has no such events", async () => {
+  test("leaves out health on Kubernetes, which does not report it", async () => {
     const pod = containerFixture({ id: "shop:web-1:web", labels: { "@k8s.workload.kind": "Deployment" } });
-    const { box } = await openPanel(pod);
-    expect(box("crash")).toBeNull();
+    const { box, ticked } = await openPanel(pod);
+    expect(box("unhealthy")).toBeNull();
     expect(box("error")).not.toBeNull();
+    expect(ticked()).toEqual(["crash"]);
   });
 });

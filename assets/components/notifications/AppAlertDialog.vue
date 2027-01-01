@@ -2,8 +2,11 @@
   <!-- In body: the toolbar sits in a popover, and a dialog under a closed one is never rendered. -->
   <Teleport to="body">
     <dialog ref="dialog" class="modal max-md:modal-bottom" :aria-labelledby="titleId">
+      <!-- Focused on opening: while it loads only the backdrop's button is enabled, and a key there would close it. -->
       <form
-        class="modal-box divide-base-content/10 flex w-full max-w-md flex-col divide-y p-0"
+        tabindex="-1"
+        autofocus
+        class="modal-box divide-base-content/10 flex w-full max-w-md flex-col divide-y p-0 outline-none"
         data-testid="app-alert-panel"
         @submit.prevent="save"
       >
@@ -117,9 +120,9 @@ const dialog = useTemplateRef<HTMLDialogElement>("dialog");
 const target = shallowRef<Container>();
 const name = computed(() => target.value && alertTargetFor(target.value).name);
 const containerExpression = computed(() => (target.value ? alertTargetFor(target.value).expression : ""));
-// Kubernetes reports neither exits nor health checks as events, so there is only the log to go by.
+// Exits and out of memory are reported on Kubernetes too, health checks are not.
 const offered = computed(() =>
-  APP_ALERTS.filter((a) => !a.eventExpression || !target.value?.labels["@k8s.workload.kind"]),
+  APP_ALERTS.filter((a) => a.id !== "unhealthy" || !target.value?.labels["@k8s.workload.kind"]),
 );
 
 const rules = shallowRef<NotificationRule[]>([]);
