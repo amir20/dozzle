@@ -14,6 +14,7 @@ import type { App } from "@/models/appKey";
 import { appPageKey, type AppPage } from "@/composable/logs/appPage";
 import AppLog from "./AppLog.vue";
 import { containerFixture } from "@/testing/containerFixture";
+import config from "@/stores/config";
 
 vi.mock("@/stores/config", () => ({
   default: { base: "", mode: "swarm", hosts: [{ id: "host", name: "test host" }] },
@@ -84,6 +85,20 @@ describe("header of an app with several copies", () => {
     expect(find([a, b], "trouble").exists()).toBe(false);
     b.health = "unhealthy";
     expect(find([a, b], "trouble").text()).toBe("1/2 app-trouble.unhealthy");
+  });
+
+  test("marks an update until it is skipped", async () => {
+    Object.assign(config, { imageCheckMode: "automatic", enableActions: true, enableUpdates: true });
+    vi.stubGlobal("fetch", async () => Response.json({ status: "update-available", remoteDigest: "sha256:a" }));
+    const copies = [container("a", "app:1", ""), container("b", "app:1", "")];
+    const wrapper = header(copies);
+    const { check, dismiss } = useImageUpdates();
+    await Promise.all(copies.map((c) => check(c)));
+    expect(wrapper.find(".update-dot").exists()).toBe(true);
+    dismiss(copies[0]);
+    await nextTick();
+    expect(wrapper.find(".update-dot").exists()).toBe(false);
+    vi.unstubAllGlobals();
   });
 });
 

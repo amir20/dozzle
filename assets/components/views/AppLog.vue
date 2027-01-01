@@ -128,14 +128,14 @@ const hiddenCount = computed(() => app.copies.filter((c) => page.hiddenIds.value
 const only = computed(() => (!app.group && app.copies.length === 1 ? app.copies[0] : undefined));
 
 // What one copy's header says of it, as far as it is true of them all. A group is not one thing.
-const { hasUpdate } = useImageUpdates();
+const { hasUpdate, isDismissed } = useImageUpdates();
 const about = computed(() => {
   if (app.group) return undefined;
   const [version, ...others] = new Set(app.copies.map(runningVersion));
   return {
     ...appStatus(app),
     version: others.length ? undefined : version,
-    update: updatesVisible() ? app.copies.find(hasUpdate) : undefined,
+    update: updatesVisible() ? app.copies.find((c) => hasUpdate(c) && !isDismissed(c)) : undefined,
   };
 });
 
