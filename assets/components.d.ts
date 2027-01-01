@@ -198,7 +198,6 @@ declare module 'vue' {
     'Mdi:circleOutline': typeof import('~icons/mdi/circle-outline')['default']
     'Mdi:clipboardTextSearchOutline': typeof import('~icons/mdi/clipboard-text-search-outline')['default']
     'Mdi:clockOutline': typeof import('~icons/mdi/clock-outline')['default']
-    'Mdi:clockStart': typeof import('~icons/mdi/clock-start')['default']
     'Mdi:close': typeof import('~icons/mdi/close')['default']
     'Mdi:closeCircle': typeof import('~icons/mdi/close-circle')['default']
     'Mdi:closeCircleOutline': typeof import('~icons/mdi/close-circle-outline')['default']

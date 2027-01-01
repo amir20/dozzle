@@ -4,37 +4,31 @@
   <li v-if="page && isMobile">
     <div class="flex cursor-default items-stretch gap-1.5 p-1 hover:bg-transparent active:bg-transparent!">
       <button
-        v-for="tile in tiles"
-        :key="tile.key"
+        v-for="row in choices"
+        :key="row.key"
         type="button"
         class="bg-base-content/5 rounded-field flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-xs whitespace-normal"
-        :data-testid="tile.key"
-        @click="tile.run()"
+        :data-testid="row.key"
+        @click="row.run()"
       >
-        <component :is="tile.icon" class="size-4 opacity-70" />
-        <span class="text-center leading-tight">{{ tile.label }}</span>
-        <span v-if="tile.at" class="value flex items-center gap-1">
-          <mdi:cloud-outline v-if="tile.stored" class="text-info size-3" :title="$t('cloud.title')" />
-          {{ stamp(tile.at) }}
+        <component :is="row.icon" class="size-4 opacity-70" />
+        <span class="text-center leading-tight">{{ row.label }}</span>
+        <span v-if="row.at" class="value flex items-center gap-1">
+          <mdi:cloud-outline v-if="row.stored" class="text-info size-3" :title="$t('cloud.title')" />
+          {{ stamp(row.at) }}
         </span>
       </button>
     </div>
   </li>
   <template v-else-if="page">
-    <li v-for="row in starts" :key="row.key">
-      <button type="button" @click="goTo(new Date(row.at))" :data-testid="row.key">
+    <li v-for="row in choices" :key="row.key">
+      <button type="button" @click="row.run()" :data-testid="row.key">
         <component :is="row.icon" class="w-4" />
         {{ row.label }}
-        <span class="value flex items-center gap-1">
+        <span v-if="row.at" class="value flex items-center gap-1">
           <mdi:cloud-outline v-if="row.stored" class="text-info size-3" :title="$t('cloud.title')" />
           {{ stamp(row.at) }}
         </span>
-      </button>
-    </li>
-    <li>
-      <button type="button" @click="open = true" data-testid="go-to-time">
-        <mdi:clock-start class="w-4" />
-        {{ $t("time-range.go-to") }}…
       </button>
     </li>
   </template>
@@ -89,7 +83,7 @@ const starts = computed(() => {
   return rows;
 });
 
-const tiles = computed(() => [
+const choices = computed(() => [
   ...starts.value.map((row) => ({ ...row, run: () => goTo(new Date(row.at)) })),
   {
     key: "go-to-time",
