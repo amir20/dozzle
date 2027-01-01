@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "異常"
   restarting: "再起動中"
   failed: "終了コード {code}"
+app-alert:
+  title: "{name} についてアラートを受け取る"
+  subtitle: "すべてのコピーが対象で、更新後も引き続き機能します。"
+  crash: "クラッシュしたとき"
+  crash-hint: "自然に停止した、またはメモリが不足した"
+  crash-rule: "{name} がクラッシュしました"
+  unhealthy: "異常になったとき"
+  unhealthy-hint: "ヘルスチェックに失敗した"
+  unhealthy-rule: "{name} が異常になりました"
+  error: "エラーを記録したとき"
+  error-hint: "最大で 1 時間に 1 回"
+  error-rule: "{name} がエラーを記録しました"
+  send-to: "送信先"
 hint:
   learn-more: 詳しく見る
   dismiss: 今後は表示しない

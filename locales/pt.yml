@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "Não saudável"
   restarting: "Reiniciando"
   failed: "Código de saída {code}"
+app-alert:
+  title: "Alertar-me sobre {name}"
+  subtitle: "Abrange todas as cópias e continua a funcionar após uma atualização."
+  crash: "Se falhar"
+  crash-hint: "Para sozinho ou fica sem memória"
+  crash-rule: "{name} falhou"
+  unhealthy: "Se deixar de estar saudável"
+  unhealthy-hint: "A verificação de saúde falha"
+  unhealthy-rule: "{name} deixou de estar saudável"
+  error: "Se registar um erro"
+  error-hint: "No máximo uma vez por hora"
+  error-rule: "{name} registou um erro"
+  send-to: "Enviar para"
 hint:
   learn-more: Saiba mais
   dismiss: Não mostrar novamente

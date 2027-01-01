@@ -26,6 +26,12 @@
           <KeyShortcut char="p" />
         </a>
       </li>
+      <li v-if="pin && canAlertOn(pin)">
+        <a @click="alertDialog?.open(pin)" data-testid="app-alert">
+          <mdi:bell-outline />
+          <span class="max-w-64 truncate">{{ $t("app-alert.title", { name: alertTargetFor(pin).name }) }}</span>
+        </a>
+      </li>
       <li>
         <a @click="clear()">
           <mdi:trash-can-outline /> {{ $t("toolbar.clear") }}
@@ -97,6 +103,7 @@
   <!-- Outside the hover menu, which closes on pointer leave and would take the dialog with it. -->
   <ScaleServiceDialog v-if="scalable" ref="scaleDialog" :service="scalable.service" :global="scalable.global" />
   <ContainerActionConfirm v-model:plan="pending" skip-hint @confirm="runPending" />
+  <AppAlertDialog ref="alertDialog" />
 </template>
 
 <script lang="ts" setup>
@@ -111,6 +118,8 @@ import CarbonStopFilledAlt from "~icons/carbon/stop-filled-alt";
 import CarbonPlay from "~icons/carbon/play";
 import MdiChartBoxOutline from "~icons/mdi/chart-box-outline";
 import MdiNotificationClearAll from "~icons/mdi/notification-clear-all";
+import { alertTargetFor, canAlertOn } from "@/composable/notifications/alertForm";
+import AppAlertDialog from "@/components/notifications/AppAlertDialog.vue";
 // Drawer-only, and it drags in apache-arrow; loading it eagerly put both on every log view.
 const LogAnalytics = defineAsyncComponent(() => import("@/components/logs/LogAnalytics.vue"));
 
@@ -126,13 +135,14 @@ const { name, workload, service, pin } = defineProps<{
   name?: string;
   workload?: K8sWorkload;
   service?: Service;
-  /** A copy of the app to pin. Unset for a group, which has no row in the sidebar to pin. */
+  /** A copy of the app to pin or set alerts for. Unset for a group, which has no row in the sidebar to pin. */
   pin?: Container;
 }>();
 const pinned = usePinnedContainer(() => pin!);
 const { restarting, rolloutRestart } = useRolloutRestart();
 const scalable = computed(() => scalableService(service));
 const scaleDialog = useTemplateRef("scaleDialog");
+const alertDialog = useTemplateRef<InstanceType<typeof AppAlertDialog>>("alertDialog");
 
 const { showHostname, showContainerName, containers, hasComplexLogs } = useLoggingContext();
 

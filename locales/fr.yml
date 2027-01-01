@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "En mauvaise santé"
   restarting: "Redémarrage en cours"
   failed: "Code de sortie {code}"
+app-alert:
+  title: "M'alerter à propos de {name}"
+  subtitle: "Couvre toutes les copies et reste actif après une mise à jour."
+  crash: "En cas de plantage"
+  crash-hint: "S'arrête tout seul ou manque de mémoire"
+  crash-rule: "{name} a planté"
+  unhealthy: "En cas de mauvaise santé"
+  unhealthy-hint: "Son contrôle de santé échoue"
+  unhealthy-rule: "{name} est en mauvaise santé"
+  error: "En cas d'erreur dans les logs"
+  error-hint: "Au plus une fois par heure"
+  error-rule: "{name} a enregistré une erreur"
+  send-to: "Envoyer à"
 hint:
   learn-more: En savoir plus
   dismiss: Ne plus afficher

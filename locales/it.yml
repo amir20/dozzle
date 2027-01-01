@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "Non integro"
   restarting: "In riavvio"
   failed: "Codice di uscita {code}"
+app-alert:
+  title: "Avvisami su {name}"
+  subtitle: "Vale per ogni copia e continua a funzionare dopo un aggiornamento."
+  crash: "Se si arresta in modo anomalo"
+  crash-hint: "Si ferma da solo o esaurisce la memoria"
+  crash-rule: "{name} si è arrestato in modo anomalo"
+  unhealthy: "Se diventa non integro"
+  unhealthy-hint: "Il suo controllo di integrità fallisce"
+  unhealthy-rule: "{name} non è più integro"
+  error: "Se registra un errore"
+  error-hint: "Al massimo una volta all'ora"
+  error-rule: "{name} ha registrato un errore"
+  send-to: "Invia a"
 hint:
   learn-more: Scopri di più
   dismiss: Non mostrare più

@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "En mal estado"
   restarting: "Reiniciándose"
   failed: "Código de salida {code}"
+app-alert:
+  title: "Avisarme sobre {name}"
+  subtitle: "Incluye todas las copias y sigue funcionando tras una actualización."
+  crash: "Si falla"
+  crash-hint: "Se detiene por sí solo o se queda sin memoria"
+  crash-rule: "{name} ha fallado"
+  unhealthy: "Si pasa a estar en mal estado"
+  unhealthy-hint: "Su comprobación de estado falla"
+  unhealthy-rule: "{name} está en mal estado"
+  error: "Si registra un error"
+  error-hint: "Como máximo una vez por hora"
+  error-rule: "{name} ha registrado un error"
+  send-to: "Enviar a"
 hint:
   learn-more: Más información
   dismiss: No volver a mostrar

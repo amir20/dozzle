@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "비정상"
   restarting: "재시작 중"
   failed: "종료 코드 {code}"
+app-alert:
+  title: "{name} 알림 받기"
+  subtitle: "모든 복사본에 적용되며 업데이트 후에도 계속 작동합니다."
+  crash: "충돌할 때"
+  crash-hint: "저절로 중지되거나 메모리가 부족해짐"
+  crash-rule: "{name} 충돌 발생"
+  unhealthy: "비정상 상태가 될 때"
+  unhealthy-hint: "상태 확인에 실패함"
+  unhealthy-rule: "{name} 비정상 상태"
+  error: "오류를 기록할 때"
+  error-hint: "한 시간에 최대 한 번"
+  error-rule: "{name} 오류 기록"
+  send-to: "보낼 곳"
 hint:
   learn-more: 자세히 보기
   dismiss: 다시 표시 안 함

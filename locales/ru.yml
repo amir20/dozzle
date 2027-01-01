@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "Неисправен"
   restarting: "Перезапускается"
   failed: "Код выхода {code}"
+app-alert:
+  title: "Оповещать о {name}"
+  subtitle: "Охватывает все копии и продолжает работать после обновления."
+  crash: "При сбое"
+  crash-hint: "Останавливается сам или не хватает памяти"
+  crash-rule: "{name}: сбой"
+  unhealthy: "При неисправности"
+  unhealthy-hint: "Проверка состояния не пройдена"
+  unhealthy-rule: "{name}: неисправен"
+  error: "При ошибке в логах"
+  error-hint: "Не чаще раза в час"
+  error-rule: "{name}: ошибка в логах"
+  send-to: "Отправлять в"
 hint:
   learn-more: Подробнее
   dismiss: Больше не показывать

@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "Ongezond"
   restarting: "Herstart"
   failed: "Afsluitcode {code}"
+app-alert:
+  title: "Waarschuw me over {name}"
+  subtitle: "Geldt voor elke kopie en blijft werken na een update."
+  crash: "Bij een crash"
+  crash-hint: "Stopt vanzelf of heeft geen geheugen meer"
+  crash-rule: "{name} is gecrasht"
+  unhealthy: "Als het ongezond wordt"
+  unhealthy-hint: "De gezondheidscontrole mislukt"
+  unhealthy-rule: "{name} is ongezond geworden"
+  error: "Als het een fout logt"
+  error-hint: "Hoogstens één keer per uur"
+  error-rule: "{name} heeft een fout gelogd"
+  send-to: "Versturen naar"
 hint:
   learn-more: Meer informatie
   dismiss: Niet meer tonen
