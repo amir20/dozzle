@@ -11,7 +11,7 @@ Cómo vincular un Dozzle autoalojado a [Dozzle Cloud](/es/guide/dozzle-cloud), c
 ## Vincular una instancia
 
 1. Abre tu Dozzle autoalojado y haz clic en el icono de **nube** en la barra superior.
-2. Haz clic en **Connect Dozzle Cloud**. Se te lleva a Cloud para iniciar sesión con GitHub o Google y confirmar.
+2. Haz clic en **Conectar Dozzle Cloud**. Se te lleva a Cloud para iniciar sesión con GitHub o Google y confirmar.
 3. La instancia aparece en el panel de Cloud en unos segundos.
 
 No hay contraseña que crear ni ningún agente que instalar en el host.
