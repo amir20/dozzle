@@ -25,6 +25,8 @@ export interface AlertPrefill {
   sampleWindow?: number;
   immediate?: boolean;
   dispatcherId?: number;
+  /** Back from linking Cloud, which did not work. */
+  linkFailed?: boolean;
 }
 
 export interface AlertFormOptions {

@@ -267,6 +267,19 @@ describe("<WelcomeModal /> starter alerts", () => {
     expect(pushSpy).not.toHaveBeenCalled();
   });
 
+  test("back from a link that failed, the alert that was being written is opened again", async () => {
+    stubFetch();
+    const draft = { name: "db: boom", containerExpression: 'name == "db"' };
+    sessionStorage.setItem("DOZZLE_CLOUD_ALERT", JSON.stringify({ ...draft, at: Date.now() }));
+    window.location.hash = "#cloudLinkFailed";
+    mountModal();
+    await flushPromises();
+
+    expect(alertToFinish.value).toEqual({ ...draft, linkFailed: true });
+    expect(pushSpy).toHaveBeenCalledWith("/notifications");
+    alertToFinish.value = undefined;
+  });
+
   test("back from linking to ask something, it opens the chat on that container before the welcome", async () => {
     const fetchMock = stubFetch();
     const container = { id: "c1", name: "db", host: "local" };
