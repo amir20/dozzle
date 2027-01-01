@@ -1,14 +1,20 @@
 /**
  * @vitest-environment jsdom
  */
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { nextTick } from "vue";
 import type { ContainerJson } from "@/types/Container";
 
+const config = vi.hoisted(() => ({
+  base: "",
+  hosts: [{ name: "localhost", id: "localhost" }],
+  maxLogs: 400,
+  containers: undefined as unknown[] | undefined,
+}));
 vi.mock("@/stores/config", () => ({
   __esModule: true,
-  default: { base: "", hosts: [{ name: "localhost", id: "localhost" }], maxLogs: 400 },
+  default: config,
   withBase: (path: string) => path,
 }));
 
@@ -186,6 +192,51 @@ describe("container store list reconciliation", () => {
     es.emit("container-updated", { ...json("a"), sizeRw: 100 });
     await nextTick();
     expect(store.containers[0].diskTotal).toBe(100);
+  });
+});
+
+describe("the list that came with the page", () => {
+  beforeEach(() => void (config.containers = [json("a"), json("gone")]));
+  afterEach(() => void (config.containers = undefined));
+
+  test("shows at once, and the stream's first list takes over without replacing what stays", async () => {
+    const { store, es } = setup();
+    expect(store.containers.map((c) => c.id)).toEqual(["a", "gone"]);
+    // Something missing from it is not gone until the stream says so.
+    expect(store.ready).toBe(false);
+    const [a] = store.containers;
+
+    es.onopen?.(new Event("open"));
+    es.emit("containers-changed", [json("a"), json("b")]);
+    await nextTick();
+    expect(store.ready).toBe(true);
+    expect(store.containers.map((c) => c.id)).toEqual(["a", "b"]);
+    expect(store.containers[0]).toBe(a);
+    expect(store.containers.some((c) => c.isNew)).toBe(false);
+  });
+
+  test("gets its stats history from the stream, once", async () => {
+    const { store, es } = setup();
+    const stats = (cpu: number[]) => ({
+      cpu,
+      memory: cpu,
+      ...Object.fromEntries(
+        ["memoryUsage", "networkRxTotal", "networkTxTotal", "diskReadTotal", "diskWriteTotal"].map((k) => [k, cpu]),
+      ),
+    });
+    expect(store.containers[0].sampledStats).toBe(0);
+
+    es.emit("containers-changed", [{ ...json("a"), stats: stats([1, 2, 3]) }]);
+    await nextTick();
+    const [a] = store.containers;
+    expect(a.statsHistory).toHaveLength(300);
+    expect(a.statsHistory.slice(-3).map((s) => s.cpu)).toEqual([1, 2, 3]);
+    expect(a.sampledStats).toBe(3);
+    expect(a.movingAverage.cpu).toBe(3);
+
+    es.emit("containers-changed", [{ ...json("a"), stats: stats([9, 9, 9, 9]) }]);
+    await nextTick();
+    expect(a.sampledStats).toBe(3);
   });
 });
 

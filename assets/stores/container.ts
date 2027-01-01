@@ -45,6 +45,7 @@ type EventsStream = {
 
 export const useContainerStore = defineStore("container", () => {
   const containers: Ref<Container[]> = ref([]);
+  containers.value = (config.containers ?? []).map(Container.fromJSON);
 
   // The updates Dozzle made lately, newest first, for the megaphone. The server keeps them
   // in memory and replays the recent ones on every connect, so a reconnect sends ones
@@ -57,8 +58,9 @@ export const useContainerStore = defineStore("container", () => {
   const removedContainers = ref<RemovedContainer[]>([]);
 
   let es: EventSource | null = null;
-  // True once the first list has arrived, and never false again: views gate their
-  // mount on it, so dropping it on a reconnect tore every open one down.
+  // True once the stream has sent its first list, and never false again: views gate their
+  // mount on it, so dropping it on a reconnect tore every open one down. The list that came
+  // with the page does not count, as something missing from it may still turn up.
   const ready = ref(false);
   // Set from open until the list the server sends on connect has landed. That list
   // covers every host, so it is reconciled as the whole world, and what it carries is

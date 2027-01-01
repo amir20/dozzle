@@ -111,7 +111,8 @@ export function useAppStats(apps: () => App[]) {
       const next = new Map<string, Container>();
       for (const { key, copies } of list) {
         if (copies.length === 1) continue;
-        const id = copies.map((c) => c.id).join();
+        // Starts over when a copy's history arrives after it, as it does for one that came with the page.
+        const id = copies.map((c) => c.id + (c.sampledStats ? "" : "*")).join();
         const kept = totals.value.get(key);
         const total = kept?.id === id ? kept : combine(id, copies);
         total.state = stateOf(copies);

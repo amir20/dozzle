@@ -277,21 +277,17 @@ export class Container {
     this._health = init.health;
     this.mounts = init.mounts ?? [];
     this.mountStats = init.mountStats ?? {};
-    const stats = init.stats ?? [];
     const defaultStat = emptyStat();
-    this._stat = shallowRef(stats.at(-1) || defaultStat);
-    const recentStats = stats.slice(-300);
+    this._stat = shallowRef(defaultStat);
     // Padded to a full window on purpose: the chart keeps its width and the bars
     // stay put as samples arrive, instead of growing in from the left. The padding
     // is not a measurement, so anything that reads a value back out (averages, the
     // hover readout) has to tell the two apart -- see `sampledStats`.
-    const padding = Array(300 - recentStats.length).fill(defaultStat);
-    this._statsHistory = shallowRef(markRaw([...padding, ...recentStats]));
-    this._sampledStats = shallowRef(recentStats.length);
-    this.movingAverageStat = shallowRef(stats.at(-1) || defaultStat);
-    this.movingAverageRateRef = shallowRef(
-      recentStats.length >= 2 ? ratesBetween(recentStats.at(-2)!, recentStats.at(-1)!) : emptyRates(),
-    );
+    this._statsHistory = shallowRef(markRaw(Array(300).fill(defaultStat)));
+    this._sampledStats = shallowRef(0);
+    this.movingAverageStat = shallowRef(defaultStat);
+    this.movingAverageRateRef = shallowRef(emptyRates());
+    this.fillHistory(init.stats ?? []);
 
     this._name = init.name;
   }
@@ -542,6 +538,18 @@ export class Container {
     return Boolean(this.labels["com.docker.swarm.service.id"]);
   }
 
+  // Puts samples the server kept in the window of a container that has none yet.
+  private fillHistory(stats: Stat[]) {
+    const recent = stats.slice(-300);
+    if (!recent.length) return;
+    const self = toRaw(this);
+    self._stat.value = recent.at(-1)!;
+    self._statsHistory.value = markRaw([...self._statsHistory.value.slice(recent.length), ...recent]);
+    self._sampledStats.value = recent.length;
+    self.movingAverageStat.value = recent.at(-1)!;
+    if (recent.length >= 2) self.movingAverageRateRef.value = ratesBetween(recent.at(-2)!, recent.at(-1)!);
+  }
+
   public updateStat(stat: Stat) {
     // A Container in the store's reactive `containers` array is reached through a
     // proxy that unwraps every ref on the way out, which is why this used to branch
@@ -626,6 +634,8 @@ export class Container {
     this.finishedAt = new Date(c.finishedAt);
     // Every payload knows the ports and leaves the field out when there are none.
     this.ports = c.ports ?? [];
+    // One that came with the page has no history until the stream lists it.
+    if (this.sampledStats === 0) this.fillHistory(decodeStats(c.stats));
     if (c.sizeRw !== undefined) this.sizeRw = c.sizeRw;
     if (whole) {
       if (c.mountStats) this.updateMountStats(c.mountStats);

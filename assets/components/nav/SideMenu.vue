@@ -1,5 +1,5 @@
 <template>
-  <div v-if="ready" data-testid="side-menu" class="flex min-h-0 w-full flex-col">
+  <div v-if="ready || containers.length" data-testid="side-menu" class="flex min-h-0 w-full flex-col">
     <Carousel v-model="selectedCard" class="flex-1">
       <CarouselItem v-if="config.mode === 'k8s'" :title="$t('label.k8s-menu')" id="k8s">
         <K8sMenu />
@@ -42,7 +42,7 @@
 
 <script lang="ts" setup>
 const containerStore = useContainerStore();
-const { ready } = storeToRefs(containerStore);
+const { containers, ready } = storeToRefs(containerStore);
 const route = useRoute();
 const swarmStore = useSwarmStore();
 const { services, customGroups } = storeToRefs(swarmStore);
