@@ -330,6 +330,11 @@ func (w *WebhookDispatcher) SendTest(ctx context.Context, notification types.Not
 		if err != nil {
 			return TestResult{Success: false, Error: fmt.Sprintf("invalid header %s: %v", k, err)}
 		}
+		if http.CanonicalHeaderKey(k) == "Host" {
+			// The client ignores a Host in Header and sends the one of the URL.
+			req.Host = expanded
+			continue
+		}
 		req.Header.Set(k, expanded)
 	}
 	req.Header.Set("User-Agent", UserAgent)
