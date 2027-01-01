@@ -1,11 +1,14 @@
 package utils
 
 import (
+	"slices"
 	"sync"
 
 	"encoding/json"
 )
 
+// RingBuffer keeps the newest Size values. It takes room as they come: a list of containers has one
+// each, mostly empty.
 type RingBuffer[T any] struct {
 	Size  int
 	data  []T
@@ -16,7 +19,6 @@ type RingBuffer[T any] struct {
 func NewRingBuffer[T any](size int) *RingBuffer[T] {
 	return &RingBuffer[T]{
 		Size: size,
-		data: make([]T, 0, size),
 	}
 }
 
@@ -27,11 +29,9 @@ func RingBufferFrom[T any](size int, data []T) *RingBuffer[T] {
 	if len(data) > size {
 		data = data[len(data)-size:]
 	}
-	owned := make([]T, len(data), size)
-	copy(owned, data)
 	return &RingBuffer[T]{
 		Size:  size,
-		data:  owned,
+		data:  slices.Clone(data),
 		start: 0,
 	}
 }

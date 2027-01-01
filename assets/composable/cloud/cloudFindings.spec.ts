@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { computed, defineComponent, ref } from "vue";
 import { createI18n } from "vue-i18n";
@@ -10,7 +10,11 @@ vi.mock("@/stores/config", () => ({ __esModule: true, default: {}, withBase: (p:
 const known = ref<{ host: string; id: string; name: string; state: string }[]>([]);
 vi.mock("@/stores/container", () => ({ useContainerStore: () => ({ containers: known.value }) }));
 const scope = ref([{ host: "h1", id: "a1", name: "api" }]);
-vi.mock("./cloudScope", () => ({ useCloudScope: () => ({ containers: computed(() => scope.value) }) }));
+vi.mock("./cloudScope", () => ({
+  useCloudScope: () => ({ containers: computed(() => scope.value), inView: computed(() => scope.value) }),
+}));
+const route = vi.hoisted(() => ({ name: "/" }));
+vi.mock("vue-router", () => ({ useRoute: () => route }));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/composable/app/toast", () => ({ useToast: () => ({ showToast: toast }) }));
 
@@ -70,6 +74,8 @@ function mountUnseen() {
   return dot;
 }
 
+// one left mounted asks again whenever a later test changes the scope
+enableAutoUnmount(afterEach);
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -341,5 +347,21 @@ describe("the findings dot", () => {
     answerOld(json({ findings: [finding("k1", { containers: [onWorker], firstSeenAt: 300 })] }));
     await flushPromises();
     expect(dot.value).toBe(false);
+  });
+
+  test("a log page that has not named its containers yet asks nothing", async () => {
+    const fetchMock = vi.fn(async () => json({ findings: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    known.value = [{ ...onApi, state: "running" }];
+    route.name = "/container/[id]";
+    scope.value = [];
+    mountUnseen();
+    await flushPromises();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    scope.value = [onWorker];
+    await flushPromises();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    route.name = "/";
   });
 });

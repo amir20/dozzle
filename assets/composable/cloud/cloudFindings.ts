@@ -308,12 +308,17 @@ export function useCloudFindings(filter: MaybeRefOrGetter<FindingsFilter>) {
  *  tab's dot. */
 export function useUnseenFindings(enabled: MaybeRefOrGetter<boolean> = true) {
   const containers = useFindingsScope();
+  const { inView } = useCloudScope();
+  const route = useRoute();
+  // A log page names its containers a moment after it opens. Until then the scope is the whole
+  // instance, and that answer would be thrown away.
+  const opening = computed(() => isLogRoute(route) && !inView.value.length);
   const latest = ref<CloudFinding[]>([]);
   const names = computed(() => new Set(containers.value.map((c) => c.name)));
 
   let request = 0;
   watch(
-    () => (toValue(enabled) ? containers.value.map((c) => `${c.host}/${c.id}`).join(",") : ""),
+    () => (toValue(enabled) && !opening.value ? containers.value.map((c) => `${c.host}/${c.id}`).join(",") : ""),
     async (key) => {
       // A scope left behind must not answer for the one on screen now.
       const mine = ++request;

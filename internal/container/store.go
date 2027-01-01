@@ -3,6 +3,7 @@ package container
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"sync/atomic"
 	"time"
@@ -85,6 +86,8 @@ type Store struct {
 	// a request, the event loop adding a container, or a refresh filling in a list
 	// entry. Each of them merges the result its own way, so only the call is shared.
 	inspects singleflight.Group
+	// filterLists merges the lists that lookups made at the same time check a user's labels against.
+	filterLists singleflight.Group
 }
 
 const defaultTimeout = 10 * time.Second
@@ -239,6 +242,30 @@ func (s *Store) userFilterIDs(ctx context.Context, labels ContainerLabels) (map[
 	return byID, nil
 }
 
+// userMaySee tells whether a user's labels allow a container. A merged log looks up all of its
+// containers at once, so they share one list.
+func (s *Store) userMaySee(ctx context.Context, id string, labels ContainerLabels) (bool, error) {
+	// fmt prints maps in key order.
+	result := s.filterLists.DoChan(fmt.Sprintf("%q", labels), func() (any, error) {
+		return s.userFilterIDs(s.ctx, labels)
+	})
+	select {
+	case r := <-result:
+		if r.Err != nil {
+			return false, r.Err
+		}
+		if _, ok := r.Val.(map[string]Container)[id]; ok || !r.Shared {
+			return ok, nil
+		}
+	case <-ctx.Done():
+		return false, ctx.Err()
+	}
+	// The shared list can be from just before this container started.
+	validIDMap, err := s.userFilterIDs(ctx, labels)
+	_, ok := validIDMap[id]
+	return ok, err
+}
+
 func (s *Store) ListContainers(ctx context.Context, labels ContainerLabels) ([]Container, error) {
 	if err := s.waitReady(ctx); err != nil {
 		return nil, err
@@ -276,12 +303,12 @@ func (s *Store) FindContainer(ctx context.Context, id string, labels ContainerLa
 		return Container{}, err
 	}
 	if labels.Exists() {
-		validIDMap, err := s.userFilterIDs(ctx, labels)
+		allowed, err := s.userMaySee(ctx, id, labels)
 		if err != nil {
 			return Container{}, err
 		}
 
-		if _, ok := validIDMap[id]; !ok {
+		if !allowed {
 			log.Warn().Str("id", id).Msg("user doesn't have access to container")
 			return Container{}, ErrContainerNotFound
 		}

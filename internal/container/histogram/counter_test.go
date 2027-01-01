@@ -264,6 +264,37 @@ func TestCountStopsAtTheBudget(t *testing.T) {
 	}
 }
 
+// A log too long to read whole is the slowest to count, so it must not be read again each time.
+func TestCountKeepsWhatItReadWhenTheBudgetRanOut(t *testing.T) {
+	log := &fakeLog{}
+	now := base.Add(10 * time.Hour)
+	log.every(base, now, 100*time.Millisecond)
+	c := newTestCounter(now)
+	c.maxLines = 20_000
+	count := func(from, to time.Time) container.LogHistogram {
+		h, err := c.Count(context.Background(), "a", from, to, time.Minute, log.tail)
+		require.NoError(t, err)
+		return h
+	}
+	first := count(now.Add(-5*time.Hour), now)
+
+	later := now.Add(5 * time.Minute)
+	log.every(now, later, 100*time.Millisecond)
+	c.now = func() time.Time { return later }
+	log.reads = nil
+
+	again := count(later.Add(-5*time.Hour), later)
+	assert.Equal(t, first.ScannedFrom, again.ScannedFrom)
+	assert.Equal(t, []int{initialLines}, log.reads, "only the new lines are read")
+	for i := range again.Total {
+		want := uint32(600)
+		if again.Start.Add(time.Duration(i) * time.Minute).Before(first.ScannedFrom) {
+			want = 0
+		}
+		assert.Equal(t, want, again.Total[i], "minute %d", i)
+	}
+}
+
 func TestCountServesClosedBucketsFromCache(t *testing.T) {
 	log := &fakeLog{}
 	log.every(base, base.Add(time.Hour), time.Second)
