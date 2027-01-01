@@ -111,6 +111,8 @@ type History = {
 
 // Hosts answer a few milliseconds apart. Only lines older than this are late.
 const LATE_MS = 1000;
+// While a log opens the copies answer one after another, so any older line is late.
+const OPENING_MS = 3000;
 
 function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, history?: History) {
   const messages: ShallowRef<LogEntry<LogMessage>[]> = shallowRef([]);
@@ -138,6 +140,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
   // Read once: another moment is another view.
   const at = momentOf(timeRange.value);
   let initial = true;
+  let openedAt = 0;
   // Whether the window still holds that moment.
   let anchored = true;
   // Where the stream took over from a view that read on from the past.
@@ -263,10 +266,11 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     // too, or the next small batch lands here and replaces the window it kept.
     const wasInitial = initial;
     initial = false;
-    // A Swarm node that comes back sends what its tasks wrote while it was not known, which
-    // belongs between the lines on screen.
+    if (wasInitial) openedAt = Date.now();
+    // A Swarm node that comes back sends what its tasks wrote while it was not known, and a copy
+    // can answer after the log opened with the others. Both belong between the lines on screen.
     if (!wasInitial && history && history.containers.value.length > 1 && !scrollingPaused.value) {
-      const before = newestOnScreen(messages.value) - LATE_MS;
+      const before = newestOnScreen(messages.value) - (Date.now() - openedAt < OPENING_MS ? 0 : LATE_MS);
       const late = batch.filter((l) => l.date.getTime() < before);
       if (late.length > 0) {
         batch = batch.filter((l) => l.date.getTime() >= before);
