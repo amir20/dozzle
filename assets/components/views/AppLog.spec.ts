@@ -196,3 +196,31 @@ describe("field settings of an app with several copies", () => {
     }
   });
 });
+
+test("the copies of a service that runs on every node go by their host", () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const tags = (...copies: [name: string, host: string][]) => {
+    const all = copies.map(([name, host], i) => containerFixture({ id: `${i}`, name, host }));
+    const wrapper = mount(AppLog, {
+      props: { app: { key: "swarm/agent", name: "agent", copies: all, all } as App },
+      global: {
+        plugins: [
+          pinia,
+          createI18n({ legacy: false, locale: "en", messages: { en: {} }, missingWarn: false, fallbackWarn: false }),
+        ],
+        provide: { [appPageKey as symbol]: { past: ref([]), hiddenIds: ref(new Set()) } },
+        stubs: {
+          ScrollableView: { template: "<section><slot /></section>" },
+          ViewerWithSource: defineComponent(() => {
+            const { showContainerName, showHostname } = useLoggingContext();
+            return () => h("p", `name ${showContainerName.value}, host ${showHostname.value}`);
+          }),
+        },
+      },
+    });
+    return wrapper.text();
+  };
+  expect(tags(["agent", "h1"], ["agent", "h2"])).toBe("name false, host true");
+  expect(tags(["web.1", "h1"], ["web.2", "h2"])).toBe("name true, host false");
+});

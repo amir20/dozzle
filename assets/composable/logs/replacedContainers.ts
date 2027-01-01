@@ -74,19 +74,22 @@ function takenOver(app: App, above: Run[], next: Run, slack: number) {
   // name, unless a label gives every copy the same.
   const shared = new Set(app.copies.map((c) => c.name)).size < app.copies.length;
   const ended = (r: Run) => (r.end === undefined ? !shared && r.name === next.name : r.end <= next.start + slack);
+  // A Swarm task is followed by one in its slot, or on its node when every copy has the service's name.
+  const follows = (r: Run) => !app.key?.startsWith("swarm/") || (shared ? r.host === next.host : r.name === next.name);
   // Copies of one version that ran side by side did not replace each other.
   return above
-    .filter((r) => r.start < next.start && (r.version !== next.version || ended(r)))
+    .filter((r) => r.start < next.start && (r.version !== next.version || (follows(r) && ended(r))))
     .reduce<Run | undefined>((latest, r) => (latest && latest.start >= r.start ? latest : r), undefined);
 }
 
 /**
  * When each new container took over from one the app has replaced, once an update however many
- * copies it has. `starts` is when the removed ones began, which only Dozzle Cloud knows; without
- * it a removed one is only something the next one replaced.
+ * copies it has. `starts` is when the ones began that this Dozzle did not see go, which only Dozzle
+ * Cloud knows; without it such a one is only something the next one replaced.
  */
 export function deployMarks(app: App, past: RemovedContainer[], starts: Map<string, number> = new Map()) {
   const created = new Map(app.all.map((c) => [c.id, c.created.getTime()]));
+  for (const r of past) if (r.created) created.set(r.id, new Date(r.created).getTime());
   const began = (r: Run) => created.get(r.id) ?? starts.get(r.id);
   const runs = [...runsOf(app, past).values()]
     .map((r) => ({ ...r, known: began(r) !== undefined, start: began(r) ?? (r.end ?? Infinity) - 1 }))

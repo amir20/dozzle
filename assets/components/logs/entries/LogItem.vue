@@ -11,7 +11,7 @@
     >
       <RandomColorTag
         class="w-30 shrink-0 select-none max-md:text-xs max-md:leading-4 md:w-40"
-        :value="host?.name ?? ''"
+        :value="host?.name ?? fullName"
         v-if="showHostname"
       />
       <RandomColorTag
@@ -43,8 +43,8 @@ const { hosts } = useHosts();
 // A line can outlive its container: an update or recreate replaces it under a new
 // id while the lines it already wrote stay on screen.
 const container = currentContainer(toRef(() => logEntry.containerID));
-const host = computed(() => (container.value ? hosts.value[container.value.host] : undefined));
 const removed = removedById(toRef(() => logEntry.containerID));
+const host = computed(() => hosts.value[(container.value ?? removed.value)?.host ?? ""]);
 const fullName = computed(
   () => container.value?.name ?? (removed.value ? baseContainerName(removed.value.name) : logEntry.containerID),
 );

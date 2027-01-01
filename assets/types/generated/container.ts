@@ -186,6 +186,10 @@ export interface RemovedContainer {
    */
   exitCode?: number /* int */;
   oomKilled?: boolean;
+  /**
+   * Created is when the engine made it. Not set on a record read back from Dozzle Cloud.
+   */
+  created?: string;
   finishedAt: string;
   removedAt: string;
   /**

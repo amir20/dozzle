@@ -162,18 +162,25 @@ const workload = computed(() => (app.group && !app.group.whole ? undefined : sha
 const byContainer = useVisibleKeysByContainer();
 const visibleKeys = computed(() => (only.value ? visibleKeysForContainer(only.value) : byContainer));
 
+// The copies of a global Swarm service all go by the service's name, so the host tells them apart.
+const byHost = computed(
+  () =>
+    !app.group && new Set(app.copies.map((c) => c.host)).size > 1 && new Set(app.copies.map((c) => c.name)).size === 1,
+);
+
 const context = provideLoggingContext(
   toRef(() => app.copies),
   {
-    showContainerName: !only.value,
-    showHostname: (app.group?.hosts?.size ?? 0) > 1,
+    showContainerName: !only.value && !byHost.value,
+    showHostname: byHost.value || (app.group?.hosts?.size ?? 0) > 1,
     timeRange: toRef(() => timeRange),
   },
 );
 Object.assign(context, page.filters);
 onBeforeUnmount(() => (page.filters = { streamConfig: context.streamConfig, levels: context.levels }));
 // Names tell copies apart, so they come and go with the second copy. The menu can still flip it.
-watch(only, (now, before) => {
-  if (!now !== !before) context.showContainerName = !now;
+watch([() => !only.value, byHost], ([several, hosts], [, before]) => {
+  context.showContainerName = several && !hosts;
+  if (hosts !== before) context.showHostname = hosts;
 });
 </script>

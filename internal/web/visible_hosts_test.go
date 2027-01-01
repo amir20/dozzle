@@ -306,6 +306,23 @@ func Test_streamEvents_says_a_filtered_users_host_is_down_after_a_reconnect(t *t
 	})
 }
 
+// A drained swarm node is removed, and its tasks are not the ones it had once it is back.
+func Test_streamEvents_lists_a_host_anew_when_it_comes_back(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		hosts := &twoHosts{}
+		read := openStream(t, twoHostsHandler(hosts, Config{}), admin)
+		read()
+		hosts.updates <- container.Host{ID: "prod-host", Removed: true}
+		assert.Contains(t, read(), `"removed":true`)
+
+		hosts.started = true
+		hosts.updates <- container.Host{ID: "prod-host", Name: "prod-box", Available: true}
+		// Any sign of life from it: the store has the container already, so no start follows.
+		hosts.events <- container.ContainerEvent{Name: "health_status: healthy", Host: "prod-host", ActorID: "new789"}
+		assert.Contains(t, read(), `"name":"new"`)
+	})
+}
+
 func Test_streamEvents_remembers_a_host_that_became_visible_while_open(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		hosts := &twoHosts{}

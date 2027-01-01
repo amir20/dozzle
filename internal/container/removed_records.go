@@ -84,6 +84,7 @@ func RemovedFrom(c Container, at time.Time) RemovedContainer {
 		Image:      c.Image,
 		Group:      Namespace(c.Labels),
 		OOMKilled:  c.OOMKilled,
+		Created:    c.Created,
 		FinishedAt: c.FinishedAt,
 		RemovedAt:  at.UTC(),
 		Workload:   WorkloadOf(c),

@@ -185,6 +185,31 @@ describe("deployMarks", () => {
     ]);
   });
 
+  test("updates of a Swarm service within minutes of each other are one mark each", () => {
+    // Three slots, updated one after another every 6 seconds, by three updates 30 seconds apart.
+    const task = (update: number, slot: number) => {
+      const start = update * 30 + slot * 6;
+      const end = update < 2 ? start + 30 : undefined;
+      return { ...container(`u${update}s${slot}`, start, `shop:${update}`, end), name: `web.${slot}` } as Container;
+    };
+    const run = (update: number) => [0, 1, 2].map((slot) => task(update, slot));
+    const service = { ...app(run(2), [...run(0), ...run(1)]), key: "swarm/shop/web" };
+    const marks = [
+      { at: 30_000, from: "0", to: "1" },
+      { at: 60_000, from: "1", to: "2" },
+    ];
+    expect(deployMarks(service, [])).toEqual(marks);
+
+    // The same once Docker removed the first ones.
+    const gone = run(0).map((c) =>
+      removed(c.id, +c.finishedAt / 1000, "shop:0", {
+        name: `${c.name}.${c.id.padEnd(25, "x")}`,
+        created: c.created.toISOString(),
+      }),
+    );
+    expect(deployMarks({ ...service, all: [...run(1), ...run(2)] }, gone)).toEqual(marks);
+  });
+
   test("a copy added while nothing went away is no update", () => {
     expect(deployMarks(app([container("a", 1), container("b", minutes(60))], []), [])).toEqual([]);
   });
