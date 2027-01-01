@@ -63,16 +63,16 @@ func MatchesLabelFilter(labels map[string]string, filter ContainerLabels) bool {
 // Fall back to the list entry in that case: it is not FullyLoaded, so the next
 // FindContainer fills in the rest.
 func (s *Store) addContainer(id string, timeout time.Duration) (Container, bool) {
-	ctx, cancel := context.WithTimeout(s.ctx, timeout)
-	defer cancel()
-
 	var listed *Container
 	if s.labels.Exists() {
-		if listed = s.listedEntry(ctx, id); listed == nil {
+		if listed = s.listedEntry(id, timeout); listed == nil {
 			return Container{}, false
 		}
 	}
 
+	// Each call gets its own time: a slow inspect used to leave none for the fallback.
+	ctx, cancel := context.WithTimeout(s.ctx, timeout)
+	defer cancel()
 	found, err := s.inspect(ctx, id)
 	if err == nil {
 		return *s.storeKeepingStats(found), true
@@ -80,7 +80,7 @@ func (s *Store) addContainer(id string, timeout time.Duration) (Container, bool)
 
 	log.Warn().Err(err).Str("id", id).Msg("failed to inspect container, falling back to list entry")
 	if listed == nil {
-		if listed = s.listedEntry(ctx, id); listed == nil {
+		if listed = s.listedEntry(id, timeout); listed == nil {
 			return Container{}, false
 		}
 	}
@@ -100,11 +100,15 @@ func (s *Store) addFromEvent(event ContainerEvent) (Container, bool) {
 }
 
 // listedEntry is the store's filtered list entry for id, or nil if the list does not
-// have it.
-func (s *Store) listedEntry(ctx context.Context, id string) *Container {
+// have it. A list that fails cannot say, and no other event will bring the container, so
+// the refresher is left to find it.
+func (s *Store) listedEntry(id string, timeout time.Duration) *Container {
+	ctx, cancel := context.WithTimeout(s.ctx, timeout)
+	defer cancel()
 	list, err := s.client.ListContainers(ctx, s.labels)
 	if err != nil {
 		log.Warn().Err(err).Str("id", id).Msg("failed to list containers while adding container")
+		s.markStale()
 		return nil
 	}
 	if i := slices.IndexFunc(list, func(item Container) bool { return item.ID == id }); i >= 0 {
@@ -137,7 +141,8 @@ func (s *Store) patch(id string, change func(c *Container) bool) (patched *Conta
 // for as long as the store lives. Everything that changes a container because of an
 // event happens here, in order.
 func (s *Store) run() {
-	stats := make(chan ContainerStat)
+	// Room for what comes in while the loop waits on an inspect, or the history gets gaps.
+	stats := make(chan ContainerStat, 1024)
 	s.statsCollector.Subscribe(s.ctx, stats)
 
 	s.boot()
@@ -163,6 +168,17 @@ func (s *Store) run() {
 			}
 			s.handleEvent(event)
 			s.broadcast(event)
+
+		case id := <-s.unstarted:
+			cancel, ok := s.checks[id]
+			if !ok {
+				continue // started or removed just as it was handed over
+			}
+			cancel()
+			delete(s.checks, id)
+			if added, ok := s.addContainer(id, 3*time.Second); ok && added.State == "running" {
+				s.notifyNewContainer(added)
+			}
 
 		case stat := <-stats:
 			if container, ok := s.containers.Load(stat.ID); ok && container.Stats != nil {
@@ -211,18 +227,24 @@ func (s *Store) boot() {
 func (s *Store) handleEvent(event ContainerEvent) {
 	id := event.ActorID
 	switch event.Name {
-	case "start", "die", "stop", "destroy":
-		if cancel, ok := s.restartChecks[id]; ok {
+	case "create", "start", "die", "stop", "destroy":
+		if cancel, ok := s.checks[id]; ok {
 			cancel()
-			delete(s.restartChecks, id)
+			delete(s.checks, id)
 		}
 	}
 
 	switch event.Name {
 	case "create":
-		// docker follows a create with a start, which is what notifies. Only a
-		// container that is already running here (a k8s pod created running)
-		// would otherwise never be announced.
+		if event.Container == nil {
+			// Docker follows a create with a start, which inspects the container anyway.
+			// Doing both held this loop up twice for each container of a big compose up.
+			ctx, cancel := context.WithCancel(s.ctx)
+			s.checks[id] = cancel
+			go s.checkCreated(ctx, id)
+			return
+		}
+		// A pod created running would otherwise never be announced.
 		if added, ok := s.addFromEvent(event); ok && added.State == "running" {
 			s.notifyNewContainer(added)
 		}
@@ -262,7 +284,7 @@ func (s *Store) handleEvent(event ContainerEvent) {
 		})
 		if known && restarting {
 			ctx, cancel := context.WithCancel(s.ctx)
-			s.restartChecks[id] = cancel
+			s.checks[id] = cancel
 			go s.checkRestart(ctx, died)
 		}
 		s.sizeMonitor.died(id)
@@ -317,6 +339,17 @@ func (s *Store) handleEvent(event ContainerEvent) {
 			c.Name = event.ActorAttributes["name"]
 			return true
 		})
+	}
+}
+
+// checkCreated has the loop add a container that was created but not started soon after.
+func (s *Store) checkCreated(ctx context.Context, id string) {
+	if !SleepOrDone(ctx, s.timing.subscribeGrace) {
+		return
+	}
+	select {
+	case s.unstarted <- id:
+	case <-ctx.Done():
 	}
 }
 

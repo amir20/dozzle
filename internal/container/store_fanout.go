@@ -162,17 +162,58 @@ func sendBounded[T any](ctx context.Context, ch chan<- T, v T, budget *fanoutBud
 	}
 }
 
-// BroadcastStat delivers stat to every stats subscriber, waiting on a stalled one
-// no longer than one shared broadcastTimeout, the same bound broadcast puts on events.
-// A dropped stat is not reported: the next tick replaces it.
-func BroadcastStat(subscribers *xsync.Map[context.Context, chan<- ContainerStat], stat ContainerStat) {
-	budget := &fanoutBudget{}
-	defer budget.stop()
+// StatFanout delivers a collector's stats to its subscribers. Waiting on one that is
+// behind is limited per second, not per stat: every container sends one each second, so
+// a wait for each let one stalled tab hold up the whole host.
+type StatFanout struct {
+	subscribers *xsync.Map[context.Context, chan<- ContainerStat]
 
-	subscribers.Range(func(ctx context.Context, ch chan<- ContainerStat) bool {
-		if sendBounded(ctx, ch, stat, budget) == sendCancelled {
-			subscribers.Delete(ctx)
+	mu     sync.Mutex
+	second time.Time     // when the current second began
+	left   time.Duration // how long it may still wait
+}
+
+func NewStatFanout() *StatFanout {
+	return &StatFanout{subscribers: xsync.NewMap[context.Context, chan<- ContainerStat]()}
+}
+
+// Subscribe sends every stat to stats until ctx ends.
+func (f *StatFanout) Subscribe(ctx context.Context, stats chan<- ContainerStat) {
+	f.subscribers.Store(ctx, stats)
+	go func() {
+		<-ctx.Done()
+		f.subscribers.Delete(ctx)
+	}()
+}
+
+// Broadcast delivers stat to every subscriber. A dropped stat is not reported: the next
+// one replaces it.
+func (f *StatFanout) Broadcast(stat ContainerStat) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.subscribers.Range(func(ctx context.Context, ch chan<- ContainerStat) bool {
+		select {
+		case ch <- stat:
+			return true
+		default:
 		}
+
+		now := time.Now()
+		if now.Sub(f.second) >= time.Second {
+			f.second, f.left = now, broadcastTimeout
+		}
+		if f.left <= 0 {
+			return true
+		}
+		timer := time.NewTimer(f.left)
+		defer timer.Stop()
+		select {
+		case ch <- stat:
+		case <-ctx.Done():
+		case <-timer.C:
+		}
+		f.left -= time.Since(now)
 		return true
 	})
 }
@@ -180,6 +221,14 @@ func BroadcastStat(subscribers *xsync.Map[context.Context, chan<- ContainerStat]
 // broadcast fans an event out to every subscriber without letting any of them
 // stall the caller.
 func (s *Store) broadcast(event ContainerEvent) {
+	// Every subscriber gets the stats as they come. Their history is most of a
+	// container's size, and a busy database has an update every few seconds.
+	if event.Container != nil && event.Container.Stats != nil {
+		withoutStats := *event.Container
+		withoutStats.Stats = nil
+		event.Container = &withoutStats
+	}
+
 	budget := &fanoutBudget{}
 	defer budget.stop()
 

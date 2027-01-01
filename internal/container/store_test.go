@@ -697,8 +697,7 @@ func TestStore_startWithoutFilterSkipsList(t *testing.T) {
 func TestStore_createThenStartNotifiesOnce(t *testing.T) {
 	client := new(mockedClient)
 	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{}, nil)
-	client.On("FindContainer", mock.Anything, "5678").Return(loadedContainer("5678", "created"), nil).Once()
-	client.On("FindContainer", mock.Anything, "5678").Return(loadedContainer("5678", "running"), nil)
+	client.On("FindContainer", mock.Anything, "5678").Return(loadedContainer("5678", "running"), nil).Once()
 	client.On("Host").Return(Host{ID: "localhost"})
 	feed := feedEvents(client)
 
@@ -1993,4 +1992,124 @@ func TestStore_FindContainer_sharesTheFilterList(t *testing.T) {
 		cancel()
 		synctest.Wait()
 	})
+}
+
+// `docker create` sends no start, so the container is looked up a moment later.
+func TestStore_createWithoutStartIsAdded(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		client := new(mockedClient)
+		client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{}, nil)
+		client.On("FindContainer", mock.Anything, "5678").Return(loadedContainer("5678", "created"), nil)
+		client.On("Host").Return(Host{ID: "localhost"})
+		feed := feedEvents(client)
+
+		ctx, cancel := context.WithCancel(t.Context())
+		store := NewStore(ctx, client, &fakeStatsCollector{}, ContainerLabels{})
+		time.Sleep(5 * time.Second) // past the list that follows the first connect
+		feed <- ContainerEvent{Name: "create", ActorID: "5678"}
+		time.Sleep(5 * time.Second)
+
+		c, ok := store.containers.Load("5678")
+		require.True(t, ok)
+		assert.Equal(t, "created", c.State)
+		client.AssertNumberOfCalls(t, "FindContainer", 1)
+		cancel()
+		synctest.Wait()
+	})
+}
+
+// hungClient is a daemon that stops answering for a while, just as a container starts.
+type hungClient struct {
+	mockedClient
+	started, hung atomic.Bool
+	listsToo      bool
+}
+
+func (c *hungClient) ListContainers(ctx context.Context, _ ContainerLabels) ([]Container, error) {
+	if c.hung.Load() && c.listsToo {
+		<-ctx.Done()
+	}
+	time.Sleep(time.Millisecond)
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	if !c.started.Load() {
+		return []Container{}, nil
+	}
+	return []Container{{ID: "5678", State: "running"}}, nil
+}
+
+func (c *hungClient) FindContainer(ctx context.Context, id string) (Container, error) {
+	if c.hung.Load() {
+		<-ctx.Done()
+		return Container{}, ctx.Err()
+	}
+	return loadedContainer(id, "running"), nil
+}
+
+func TestStore_startWhileTheDaemonHangsIsNotLost(t *testing.T) {
+	for name, listsToo := range map[string]bool{"inspect hangs": false, "everything hangs": true} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				client := &hungClient{listsToo: listsToo}
+				client.On("Host").Return(Host{ID: "localhost"})
+				feed := feedEvents(&client.mockedClient)
+
+				ctx, cancel := context.WithCancel(t.Context())
+				store := NewStore(ctx, client, &fakeStatsCollector{}, ContainerLabels{})
+				time.Sleep(5 * time.Second)
+				client.started.Store(true)
+				client.hung.Store(true)
+				feed <- ContainerEvent{Name: "start", ActorID: "5678"}
+				time.Sleep(25 * time.Second)
+				client.hung.Store(false)
+				time.Sleep(time.Minute)
+
+				_, ok := store.containers.Load("5678")
+				assert.True(t, ok)
+				cancel()
+				synctest.Wait()
+			})
+		})
+	}
+}
+
+// Waiting per stat, one stalled tab held everyone to four stats a second between them.
+func TestStatFanout_stalledSubscriberDoesNotSlowOthers(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		stalled, stop := context.WithCancel(ctx)
+		defer stop()
+		fanout := NewStatFanout()
+		fanout.Subscribe(stalled, make(chan ContainerStat))
+		healthy := make(chan ContainerStat, 1000)
+		fanout.Subscribe(ctx, healthy)
+
+		start := time.Now()
+		for range 1000 {
+			fanout.Broadcast(ContainerStat{ID: "1234"})
+			time.Sleep(time.Millisecond)
+		}
+		assert.Len(t, healthy, 1000)
+		assert.Less(t, time.Since(start), 2*time.Second)
+		cancel()
+		synctest.Wait()
+	})
+}
+
+// An update names the container, not its history, which every subscriber already has.
+func TestStore_updateLeavesOutTheStatsHistory(t *testing.T) {
+	store := bareStore(t, nil)
+	c := loadedContainer("1234", "running")
+	store.containers.Store(c.ID, &c)
+	events := make(chan ContainerEvent, 1)
+	store.subscribers.Store(t.Context(), &eventSubscriber{ch: events, name: "test"})
+
+	store.applyMountStats(c.ID, map[string]MountStat{"/data": {Destination: "/data"}})
+
+	sent := (<-events).Container
+	assert.Nil(t, sent.Stats)
+	assert.Contains(t, sent.MountStats, "/data")
+	kept, _ := store.containers.Load(c.ID)
+	assert.NotNil(t, kept.Stats)
 }
