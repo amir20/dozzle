@@ -1,7 +1,7 @@
 ---
 title: Alertes
 description: Configurez des alertes Dozzle sur les logs des conteneurs Docker, les métriques CPU et mémoire et les évènements de cycle de vie, et envoyez-les vers un webhook, Slack, Discord ou ntfy.
-sourceHash: fc1835f471a8
+sourceHash: d307bae77dca
 ---
 
 # Alertes
@@ -128,6 +128,12 @@ Les instances reliées obtiennent **Dozzle Cloud** comme destination automatique
 ## <Icon icon="mdi:plus-circle-outline" inline /> Créer une alerte
 
 Allez sur la page **Notifications** et cliquez sur **Ajouter une alerte**. Chaque alerte a une **expression de conteneur** plus une expression de déclenchement de type **log**, **métrique** ou **évènement**.
+
+### Alerte pour une application {#alert-for-one-app}
+
+Le plus rapide est de partir de la page de l'application : ouvrez le menu **⋮** et choisissez **M'alerter à propos de** suivi du nom de l'application. Choisissez quand être prévenu : **En cas de plantage**, **En cas de mauvaise santé** ou **En cas d'erreur dans les logs**, puis où envoyer l'alerte.
+
+L'alerte couvre toutes les copies de l'application et reste active après une mise à jour. Elle est enregistrée sous forme de règles ordinaires sur la page **Notifications**, où vous pouvez les modifier. Sur Kubernetes, **En cas de mauvaise santé** n'est pas proposé.
 
 ### Expression de conteneur
 

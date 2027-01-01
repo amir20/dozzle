@@ -1,7 +1,7 @@
 ---
 title: Alarme
 description: Richte in Dozzle Alarme für Docker-Container-Logs, CPU- und Speichermetriken sowie Lebenszyklus-Ereignisse ein und sende sie an einen Webhook, Slack, Discord oder ntfy.
-sourceHash: fc1835f471a8
+sourceHash: d307bae77dca
 ---
 
 # Alarme
@@ -128,6 +128,12 @@ Verbundene Instanzen bekommen **Dozzle Cloud** automatisch als Ziel. Anders als 
 ## <Icon icon="mdi:plus-circle-outline" inline /> Einen Alarm anlegen
 
 Geh auf die Seite **Benachrichtigungen** und klicke auf **Alarm hinzufügen**. Jeder Alarm hat einen **Container-Ausdruck** plus einen Auslöse-Ausdruck für **Log**, **Metrik** oder **Ereignis**.
+
+### Alarm für eine App {#alert-for-one-app}
+
+Am schnellsten geht es auf der Seite der App: Öffne das **⋮**-Menü und wähle **Über … benachrichtigen** mit dem Namen der App. Wähle, wann du Bescheid bekommen willst: **Bei einem Absturz**, **Wenn der Zustand fehlerhaft wird** oder **Bei einem Fehler im Log**, und dann das Ziel.
+
+Der Alarm gilt für jede Kopie der App und funktioniert auch nach einem Update. Er wird als gewöhnliche Regeln auf der Seite **Benachrichtigungen** gespeichert, wo du sie ändern kannst. Unter Kubernetes gibt es **Wenn der Zustand fehlerhaft wird** nicht.
 
 ### Container-Ausdruck
 

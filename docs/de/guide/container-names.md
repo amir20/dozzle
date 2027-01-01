@@ -1,7 +1,7 @@
 ---
 title: Container-Namen
 description: Überschreibe mit dem Label dev.dozzle.name den Namen, den Dozzle für einen Docker-Container anzeigt, und erfahre, wie die Benennung bei Kubernetes-Pods und Coolify funktioniert.
-sourceHash: 80c2e0c7fd0a
+sourceHash: 4a92e8026a59
 ---
 
 # Container-Namen
@@ -30,7 +30,7 @@ services:
 
 :::
 
-Angeheftete Container in der Seitenleiste folgen dem Compose-Service, nicht dem Containernamen. Ein Container mit den Labels `com.docker.compose.project` und `com.docker.compose.service` bleibt angeheftet, wenn ein Redeploy ihn unter einem neuen Namen ersetzt, zum Beispiel wenn aus `app-web-1` `app-web-2` wird. Wenn du ein Replika eines skalierten Services anheftest, werden alle angeheftet. Container ohne diese Labels werden über ihren Namen angeheftet.
+Angeheftet wird in der Seitenleiste die App, nicht ein einzelner Container. Ein Compose-Service, ein Swarm-Service oder ein Kubernetes-Workload bleibt angeheftet, wenn ein Redeploy seine Container ersetzt, zum Beispiel wenn aus `app-web-1` `app-web-2` wird, und zwar mit allen Kopien. Jeder andere Container wird über seinen Namen angeheftet.
 
 ## Kubernetes
 
@@ -46,7 +46,7 @@ spec:
 
 Der Name gilt für den ganzen Pod. Init-Container behalten immer ihren eigenen Namen als Suffix, zum Beispiel `Public API/migrate`, und ebenso jeder Container in einem Pod mit mehr als einem App-Container, zum Beispiel `Public API/proxy`.
 
-Alle Replikas desselben Deployments bekommen denselben Namen, und Dozzle behandelt Container mit demselben Namen als einen. Wenn du ein Replika in der Seitenleiste anheftest, werden alle angeheftet, und das Menü im Container-Titel listet die anderen als frühere Läufe desselben Containers auf.
+Die Replikas desselben Deployments sind Kopien einer [App](/de/guide/container-groups#apps), egal wie sie heißen. Sie teilen sich eine Zeile in der Seitenleiste und eine Seite, und das Menü am Namen listet jede von ihnen auf.
 
 ## Coolify-Integration
 

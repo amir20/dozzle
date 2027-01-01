@@ -1,12 +1,25 @@
 ---
 title: Groupes de conteneurs
 description: Comment Dozzle regroupe les conteneurs Docker par stack ou service Swarm, et comment créer vos propres groupes avec le label dev.dozzle.group, y compris sur Kubernetes.
-sourceHash: f19fc5b4a5b4
+sourceHash: 37ee8e4365a3
 ---
 
 # Groupes de conteneurs
 
 Dozzle regroupe automatiquement les conteneurs selon leur nom de stack ou de service. Vous pouvez aussi créer vos propres groupes à l'aide de labels.
+
+## Applications {#apps}
+
+Les copies d'un service forment une seule application. Une application a une ligne dans la barre latérale et sur la page d'accueil, une page avec les lignes de toutes ses copies, et une adresse qui reste la même quand un conteneur est remplacé.
+
+| Application            | Adresse                           |
+| ---------------------- | --------------------------------- |
+| Service Compose        | `/app/<host>/<project>/<service>` |
+| Conteneur sans Compose | `/app/<host>/<container>`         |
+| Service Swarm          | `/app/swarm/<stack>/<service>`    |
+| Workload Kubernetes    | `/app/k8s/<namespace>/<workload>` |
+
+`<host>` est le nom de l'hôte, ou son ID quand deux hôtes portent le même nom. Un service Swarm sans stack se trouve à `/app/swarm/<service>`. Dans un pod avec plusieurs conteneurs, chacun est une application à part, et le nom du conteneur est ajouté à l'adresse.
 
 ## Groupes par défaut
 
