@@ -442,6 +442,9 @@ export class LoadMoreLogEntry extends LogEntry<string> {
     pastRef(this).value = past;
   }
 
+  /** Set by the row on screen: resolves once lines can go in above the reader without cutting a swipe short. */
+  declare public whenStill?: () => Promise<void>;
+
   /** Set by the row on screen, and called right before older lines go in above the reader. */
   declare public beforeInsert?: () => void;
 

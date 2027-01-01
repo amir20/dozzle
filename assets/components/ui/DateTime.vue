@@ -5,11 +5,8 @@
   </div>
 </template>
 
-<script lang="ts" setup>
-const props = defineProps<{
-  date: Date;
-}>();
-
+<script lang="ts">
+// Shared: there is one of these on every log line, and a formatter is slow to make.
 const dateOverride = computed(() => (dateLocale.value === "auto" ? undefined : dateLocale.value));
 const dateFormatter = computed(
   () => new Intl.DateTimeFormat(dateOverride.value, { day: "2-digit", month: "2-digit", year: "numeric" }),
@@ -33,6 +30,12 @@ const timeFormatter = computed(
       hourCycle: hourCycle.value,
     }),
 );
+</script>
+
+<script lang="ts" setup>
+const props = defineProps<{
+  date: Date;
+}>();
 
 const dateStr = computed(() => dateFormatter.value.format(props.date));
 const timeStr = computed(() => timeFormatter.value.format(props.date));

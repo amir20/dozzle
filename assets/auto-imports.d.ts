@@ -433,6 +433,7 @@ declare global {
   const shallowReactive: typeof import('vue').shallowReactive
   const shallowReadonly: typeof import('vue').shallowReadonly
   const shallowRef: typeof import('vue').shallowRef
+  const shareBefore: typeof import('./composable/logs/volumeWindow').shareBefore
   const sharedNamePrefix: typeof import('./composable/logs/logContext').sharedNamePrefix
   const sharedWorkload: typeof import('./composable/containers/rolloutRestart').sharedWorkload
   const shellAllowedOn: typeof import('./composable/containers/hostRestrictions').shellAllowedOn
@@ -475,6 +476,7 @@ declare global {
   const terminalFontSize: typeof import('./stores/settings').terminalFontSize
   const throttledRef: typeof import('@vueuse/core').throttledRef
   const throttledWatch: typeof import('@vueuse/core').throttledWatch
+  const timeAtShare: typeof import('./composable/logs/volumeWindow').timeAtShare
   const timeRangeRoute: typeof import('./composable/logs/timeRange').timeRangeRoute
   const toCloudQuery: typeof import('./composable/logs/search').toCloudQuery
   const toElapsed: typeof import('./utils/index').toElapsed
@@ -1409,6 +1411,7 @@ declare module 'vue' {
     readonly shallowReactive: UnwrapRef<typeof import('vue')['shallowReactive']>
     readonly shallowReadonly: UnwrapRef<typeof import('vue')['shallowReadonly']>
     readonly shallowRef: UnwrapRef<typeof import('vue')['shallowRef']>
+    readonly shareBefore: UnwrapRef<typeof import('./composable/logs/volumeWindow')['shareBefore']>
     readonly sharedNamePrefix: UnwrapRef<typeof import('./composable/logs/logContext')['sharedNamePrefix']>
     readonly sharedWorkload: UnwrapRef<typeof import('./composable/containers/rolloutRestart')['sharedWorkload']>
     readonly shellAllowedOn: UnwrapRef<typeof import('./composable/containers/hostRestrictions')['shellAllowedOn']>
@@ -1449,6 +1452,7 @@ declare module 'vue' {
     readonly terminalFontSize: UnwrapRef<typeof import('./stores/settings')['terminalFontSize']>
     readonly throttledRef: UnwrapRef<typeof import('@vueuse/core')['throttledRef']>
     readonly throttledWatch: UnwrapRef<typeof import('@vueuse/core')['throttledWatch']>
+    readonly timeAtShare: UnwrapRef<typeof import('./composable/logs/volumeWindow')['timeAtShare']>
     readonly timeRangeRoute: UnwrapRef<typeof import('./composable/logs/timeRange')['timeRangeRoute']>
     readonly toElapsed: UnwrapRef<typeof import('./utils/index')['toElapsed']>
     readonly toRaw: UnwrapRef<typeof import('vue')['toRaw']>

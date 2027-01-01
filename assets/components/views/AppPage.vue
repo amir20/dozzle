@@ -15,7 +15,8 @@ import { showLogVolume } from "@/stores/settings";
 // counts on the strip nor the filters picked have anything to do with it.
 const { app } = defineProps<{ app: App }>();
 
-const shown = computed(() => showLogVolume.value && fitsVolumeStrip.value);
+// A phone held upright has no room for the strip, but its scrollbar goes by the same counts.
+const shown = computed(() => showLogVolume.value);
 
 const BARS = 120;
 // Without Cloud every line on disk is read to count them, two containers at a time on each host. A

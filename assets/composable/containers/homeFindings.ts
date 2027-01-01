@@ -41,6 +41,9 @@ export function withFindings(broken: Attention[], apps: App[], findings: CloudFi
 // A review runs once a day, or once a week. One older than that says nothing about now.
 const REVIEW_FRESH = 8 * 24 * 60 * 60 * 1000;
 
+// Kept between visits, so coming back to the page does not push everything down once they are in again.
+const result = ref<CloudFindingsResult>();
+
 /** The findings still open on this instance, kept fresh while the home page is open. */
 export function useHomeFindings() {
   const { linked } = useCloudSurface();
@@ -48,7 +51,6 @@ export function useHomeFindings() {
   const { panel } = useCloudRail();
   const { ready } = storeToRefs(useContainerStore());
   const scope = useFindingsScope();
-  const result = ref<CloudFindingsResult>();
 
   let request = 0;
   async function load() {

@@ -78,10 +78,10 @@ describe("LoadMoreLogItem scroll position", () => {
       scroller.dispatchEvent(new Event("scroll"));
       await new Promise((r) => setTimeout(r, 120));
     };
-    layout.anchorTop = -1500; // three screens up
+    layout.anchorTop = -2500; // five screens up
     await scrolled();
     expect(loads).not.toHaveBeenCalled();
-    layout.anchorTop = -700;
+    layout.anchorTop = -1500;
     await scrolled();
     await scrolled();
     expect(loads).toHaveBeenCalledTimes(1);
@@ -120,7 +120,7 @@ describe("LoadMoreLogItem scroll position", () => {
   });
 
   test("leaves the place to a browser that keeps it, except at the very top", async () => {
-    vi.stubGlobal("CSS", { supports: () => true });
+    vi.stubGlobal("CSS", { supports: (rule: string) => rule === "overflow-anchor" });
     const added = (scrollTop: number) => {
       const row = setup(async (entry) => {
         entry.beforeInsert?.();
@@ -137,6 +137,30 @@ describe("LoadMoreLogItem scroll position", () => {
     await fire();
     expect(top.scrollTop).toBe(300);
     vi.unstubAllGlobals();
+  });
+
+  test("lets a swipe end before lines go in, where the view has to be moved by hand", async () => {
+    vi.useFakeTimers();
+    let inserted = false;
+    const { scroller } = setup(async (entry) => {
+      await entry.whenStill?.();
+      inserted = true;
+    });
+    const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+    const touch = (type: string, fingers: number) =>
+      scroller.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { touches: Array(fingers) }));
+    touch("touchstart", 1);
+    observed!([{ intersectionRatio: 1 }]);
+    await wait(500);
+    touch("touchend", 0);
+    for (let i = 0; i < 5; i++) {
+      scroller.dispatchEvent(new Event("scroll")); // still gliding
+      await wait(100);
+      expect(inserted).toBe(false);
+    }
+    await wait(200);
+    expect(inserted).toBe(true);
+    vi.useRealTimers();
   });
 
   test("moves by the lines added above the reader, not the ones streamed in below", async () => {

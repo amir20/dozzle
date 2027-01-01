@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { fillsTooLittle, fromFirstLine, stripStart } from "./volumeWindow";
+import { fillsTooLittle, fromFirstLine, shareBefore, stripStart, timeAtShare } from "./volumeWindow";
 
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 30, 12, 0) + minutes * 60_000);
 const counts = (total: number[]) => ({ start: at(0), width: 60_000, total, errors: total.map((n) => (n ? 1 : 0)) });
@@ -37,4 +37,29 @@ test("counts again when the lines fill under a third of it, but not once it is a
   expect(again(counts([...zeros(5), 1, 1, 1, 1, 1]))).toBe(false);
   expect(again(counts(zeros(10)))).toBe(false);
   expect(again({ ...counts([...zeros(119), 1]), width: 1000 })).toBe(false);
+});
+
+describe("the place in the log, by lines", () => {
+  // A burst, two quiet minutes, and a last minute that is half over.
+  const h = counts([60, 0, 0, 40]);
+  const now = at(3.5);
+
+  test.each([
+    [-1, 0],
+    [0.5, 0.3],
+    [2, 0.6],
+    [3.25, 0.8],
+    [3.5, 1],
+    [9, 1],
+  ])("%d minutes in has %d of the lines before it", (minutes, share) => {
+    expect(shareBefore(h, now, at(minutes))).toBeCloseTo(share);
+  });
+
+  test("goes back to the moment, past the quiet", () => {
+    expect(timeAtShare(h, now, 0)).toEqual(at(0));
+    expect(timeAtShare(h, now, 0.3)).toEqual(at(0.5));
+    expect(timeAtShare(h, now, 0.6)).toEqual(at(3));
+    expect(timeAtShare(h, now, 0.8)).toEqual(at(3.25));
+    expect(timeAtShare(h, now, 1)).toEqual(now);
+  });
 });
