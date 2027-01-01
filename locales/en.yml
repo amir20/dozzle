@@ -656,6 +656,7 @@ settings:
       middle-line: with a second line
       end-line: and finally third line.
 releases:
+  title: "What's new"
   features: one new feature | {count} features
   bugFixes: one bug fix | {count} fixes
   breaking: one breaking change | {count} breaking changes

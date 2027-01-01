@@ -646,6 +646,7 @@ settings:
       middle-line: "जिसमें दूसरी लाइन है"
       end-line: "और आखिर में तीसरी लाइन।"
 releases:
+  title: "नया क्या है"
   features: "एक नई सुविधा | {count} सुविधाएं"
   bugFixes: "एक बग फ़िक्स | {count} फ़िक्स"
   breaking: "एक ब्रेकिंग बदलाव | {count} ब्रेकिंग बदलाव"

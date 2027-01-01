@@ -14,7 +14,7 @@
                   <AppMenu :app>
                     <button
                       type="button"
-                      class="btn btn-ghost btn-xs md:btn-sm flex max-w-full min-w-0 items-center gap-1.5 px-1.5"
+                      class="btn btn-ghost btn-xs md:btn-sm relative flex max-w-full min-w-0 items-center gap-1.5 px-1.5 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-top-2 pointer-coarse:after:bottom-0"
                     >
                       <ContainerIcon
                         v-if="about"
@@ -43,17 +43,7 @@
             v-if="about"
             class="text-base-content/60 flex h-6 min-w-0 items-center gap-2 font-mono text-xs empty:hidden max-sm:ps-6.5"
           >
-            <span
-              v-if="about.trouble"
-              class="text-base-content/80 flex min-w-0 items-center gap-1 font-sans font-medium"
-              data-testid="trouble"
-            >
-              <mdi:alert-circle-outline
-                class="size-3.5 shrink-0"
-                :class="about.trouble === 'restarting' ? 'text-orange' : 'text-red'"
-              />
-              <span class="truncate">{{ troubleText($t, about, app) }}</span>
-            </span>
+            <AppTrouble :status="about" :copies="app.copies" />
             <bdi v-if="about.version" class="truncate" data-testid="version">{{ about.version }}</bdi>
             <ContainerUpdateDot v-if="about.update" :container="about.update" />
           </div>
@@ -107,7 +97,7 @@ import type { ComponentExposed } from "vue-component-type-helpers";
 import { type TimeRange } from "@/composable/logs/timeRange";
 import { showLogVolume } from "@/stores/settings";
 import type { App } from "@/models/appKey";
-import { appFileName, appStatus, troubleText } from "@/models/appStatus";
+import { appFileName, appStatus } from "@/models/appStatus";
 import { appPageKey } from "@/composable/logs/appPage";
 import { partsOf } from "@/composable/containers/pastContainers";
 import type { LogEntry, LogMessage } from "@/models/LogEntry";
@@ -128,14 +118,14 @@ const hiddenCount = computed(() => app.copies.filter((c) => page.hiddenIds.value
 const only = computed(() => (!app.group && app.copies.length === 1 ? app.copies[0] : undefined));
 
 // What one copy's header says of it, as far as it is true of them all. A group is not one thing.
-const { hasUpdate } = useImageUpdates();
+const { hasUpdate, isDismissed } = useImageUpdates();
 const about = computed(() => {
   if (app.group) return undefined;
   const [version, ...others] = new Set(app.copies.map(runningVersion));
   return {
     ...appStatus(app),
     version: others.length ? undefined : version,
-    update: updatesVisible() ? app.copies.find(hasUpdate) : undefined,
+    update: updatesVisible() ? app.copies.find((c) => hasUpdate(c) && !isDismissed(c)) : undefined,
   };
 });
 

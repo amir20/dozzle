@@ -408,6 +408,7 @@ settings:
       middle-line: met een tweede regel
       end-line: en tenslotte een derde regel.
 releases:
+  title: "Wat is er nieuw"
   features: één nieuwe functie | {count} functies
   bugFixes: één bugfix | {count} bugfixes
   breaking: één breaking change | {count} breaking changes

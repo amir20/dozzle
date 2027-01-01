@@ -151,6 +151,17 @@ describe("LoadMoreLogItem scroll position", () => {
     expect(layout.scrollTop).toBe(300);
   });
 
+  test("leaves a log that is followed live at its newest line", async () => {
+    const { layout } = setup(async (entry) => {
+      entry.beforeInsert?.();
+      layout.anchorTop += 300;
+      layout.scrollTop = 800; // the view went to the end as the lines went in
+      layout.loaderTop = -2000;
+    }, false);
+    await fire();
+    expect(layout.scrollTop).toBe(800);
+  });
+
   test("holds the first row in view, not one above it that older lines went in under", async () => {
     const { layout, anchor } = setup(async (entry) => {
       entry.beforeInsert?.();

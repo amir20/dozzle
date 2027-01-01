@@ -656,6 +656,7 @@ settings:
       middle-line: "با خط دوم"
       end-line: "و در نهایت خط سوم."
 releases:
+  title: "تازه‌ها"
   features: "یک قابلیت جدید | {count} قابلیت"
   bugFixes: "یک رفع اشکال | {count} رفع اشکال"
   breaking: "یک تغییر ناسازگار | {count} تغییر ناسازگار"

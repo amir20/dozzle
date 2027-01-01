@@ -650,6 +650,7 @@ settings:
       middle-line: 2 行目があり
       end-line: 最後に 3 行目があります。
 releases:
+  title: "新着情報"
   features: 新機能 1 件 | {count} 件の機能
   bugFixes: バグ修正 1 件 | {count} 件の修正
   breaking: 破壊的変更 1 件 | {count} 件の破壊的変更

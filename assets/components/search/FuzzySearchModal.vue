@@ -48,10 +48,14 @@
         <mdi:close-circle class="size-4" />
       </button>
       <form method="dialog" class="flex shrink-0">
-        <button v-if="isMobile || !canHover" class="icon-btn text-base-content/50 hover:text-base-content">
+        <button
+          v-if="isMobile || !canHover"
+          class="icon-btn text-base-content/50 hover:text-base-content pointer-coarse:-my-3 pointer-coarse:-me-3 pointer-coarse:size-11"
+          :aria-label="$t('toolbar.close-search')"
+        >
           <mdi:close class="size-5" />
         </button>
-        <button v-else class="cursor-pointer">
+        <button v-else class="cursor-pointer" :aria-label="$t('toolbar.close-search')">
           <KeyShortcut char="esc" />
         </button>
       </form>

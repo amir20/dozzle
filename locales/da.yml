@@ -407,6 +407,7 @@ settings:
       middle-line: med en anden linje
       end-line: og endelig tredje linje.
 releases:
+  title: "Nyheder"
   features: en ny feature | {count} features
   bugFixes: en fejlrettelse | {count} rettelser
   breaking: en ødelæggende ændring | {count} ødelæggende ændringer

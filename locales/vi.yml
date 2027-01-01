@@ -646,6 +646,7 @@ settings:
       middle-line: "có dòng thứ hai"
       end-line: "và cuối cùng là dòng thứ ba."
 releases:
+  title: "Có gì mới"
   features: "một tính năng mới | {count} tính năng"
   bugFixes: "một bản sửa lỗi | {count} bản sửa lỗi"
   breaking: "một thay đổi phá vỡ tương thích | {count} thay đổi phá vỡ tương thích"

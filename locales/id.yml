@@ -416,6 +416,7 @@ settings:
       end-line: dan akhirnya baris ketiga.
 
 releases:
+  title: "Yang baru"
   features: satu fitur baru | {count} fitur
   bugFixes: satu perbaikan bug | {count} perbaikan
   breaking: satu perubahan besar | {count} perubahan besar

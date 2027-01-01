@@ -51,6 +51,7 @@
           :class="hasMore ? 'btn-secondary animate-bounce-fast text-secondary-content' : ''"
           @click="caughtUp ? scrollToBottom() : jumpToLive()"
           v-show="scrollContext.paused"
+          :aria-label="$t('button.live-logs')"
         >
           <mdi:chevron-double-down />
         </button>
@@ -90,7 +91,7 @@ const scrollableHeader = ref<HTMLElement>();
 // where this component can set it.
 const SCROLL_HOLD = 1000;
 // This close to the newest line still counts as following it.
-const END_MARGIN = 40;
+const END_MARGIN = 4;
 // How far down the view was when it last followed the newest line.
 let followedTo = 0;
 // Which of the two scrolls depends on whether this view owns its scrolling.
@@ -121,6 +122,8 @@ provideViewContextOwner(ownsViewContext);
 if (ownsViewContext) publishViewContext(buildViewContext(scrollContext));
 
 const { isSearching, searchOverlayHeight } = useSearchFilter();
+// On a phone a search leaves the view where it is.
+const follows = () => !scrollContext.paused && !(isMobile.value && isSearching.value);
 if (!historical.value) {
   // Reading on from the past, the bottom is only the end of a page. Following starts at now.
   scrollContext.paused = !caughtUp.value;
@@ -131,13 +134,14 @@ if (!historical.value) {
       if (atEnd) followedTo = scrolledTo();
       // Lines, or a strip that shows up above them, can push the end out of view too. Only
       // scrolling up stops following.
-      const pushed = !atEnd && !scrollContext.paused && scrolledTo() >= followedTo;
-      if (pushed && !(isMobile.value && isSearching.value)) scrollToBottom();
+      if (!atEnd && follows() && scrolledTo() >= followedTo) scrollToBottom();
       else scrollContext.paused = !atEnd;
     },
     { threshold: [0, 1], rootMargin: `${END_MARGIN}px 0px`, immediate: caughtUp.value },
   );
   watch(caughtUp, resume, { flush: "post" });
+  // Lines that wrap anew on a fold or a turn, and the room the find box takes above them.
+  useResizeObserver(scrollableContent, () => follows() && scrollToBottom(), { box: "border-box" });
 
   useMutationObserver(
     scrollableContent,

@@ -3,11 +3,11 @@
   <template v-if="page && fitsVolumeStrip">
     <li v-if="heading" class="section">{{ $t("toolbar.section-display") }}</li>
     <li>
-      <a @click="showLogVolume = !showLogVolume">
+      <button type="button" @click="showLogVolume = !showLogVolume">
         <mdi:check class="w-4" v-if="showLogVolume" />
         <div v-else class="w-4"></div>
         {{ $t("time-range.volume") }}
-      </a>
+      </button>
     </li>
   </template>
 </template>

@@ -13,36 +13,36 @@
     <ul class="menu log-menu w-full p-0">
       <li class="section">{{ $t("toolbar.section-logs") }}</li>
       <li>
-        <a @click="showSearch = true">
+        <button type="button" @click="showSearch = true">
           <mdi:magnify /> {{ $t("toolbar.search") }}
           <KeyShortcut char="f" :modifiers="['mod']" />
-        </a>
+        </button>
       </li>
       <li v-if="pin">
-        <a @click="pinned = !pinned">
+        <button type="button" @click="pinned = !pinned">
           <ph:map-pin-simple-fill v-if="pinned" class="text-secondary" />
           <ph:map-pin-simple v-else />
           {{ pinned ? $t("toolbar.unpin") : $t("toolbar.pin") }}
           <KeyShortcut char="p" />
-        </a>
+        </button>
       </li>
       <li v-if="pin && canAlertOn(pin)">
-        <a @click="alertDialog?.open(pin)" data-testid="app-alert">
+        <button type="button" @click="alertDialog?.open(pin)" data-testid="app-alert">
           <mdi:bell-outline />
           <span class="max-w-64 truncate">{{ $t("app-alert.title", { name: alertTargetFor(pin).name }) }}</span>
-        </a>
+        </button>
       </li>
       <li>
-        <a @click="clear()">
+        <button type="button" @click="clear()">
           <mdi:trash-can-outline /> {{ $t("toolbar.clear") }}
           <KeyShortcut char="l" :modifiers="['shift', 'mod']" />
-        </a>
+        </button>
       </li>
       <li v-if="canAnalyze">
-        <a @click="openAnalytics()">
+        <button type="button" @click="openAnalytics()">
           <ph:file-sql /> {{ $t("analytics.title") }}
           <KeyShortcut char="s" />
-        </a>
+        </button>
       </li>
 
       <!-- The filter chip beside this menu carries these, except on a phone. -->
@@ -56,18 +56,18 @@
            two toggles have nowhere else to live. -->
       <li class="section">{{ $t("toolbar.section-display") }}</li>
       <li>
-        <a @click="showContainerName = !showContainerName">
+        <button type="button" @click="showContainerName = !showContainerName">
           <mdi:check class="w-4" v-if="showContainerName" />
           <div v-else class="w-4"></div>
           {{ $t("toolbar.show-container-name") }}
-        </a>
+        </button>
       </li>
       <li>
-        <a @click="showHostname = !showHostname">
+        <button type="button" @click="showHostname = !showHostname">
           <mdi:check class="w-4" v-if="showHostname" />
           <div v-else class="w-4"></div>
           {{ $t("toolbar.show-hostname") }}
-        </a>
+        </button>
       </li>
 
       <LogVolumeRow />

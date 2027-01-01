@@ -409,6 +409,7 @@ settings:
       middle-line: ikinci bir satırla
       end-line: ve son olarak üçüncü satır.
 releases:
+  title: "Yenilikler"
   features: bir yeni özellik | {count} özellik
   bugFixes: bir hata düzeltmesi | {count} düzeltme
   breaking: bir kırılma değişikliği | {count} kırılma değişikliği

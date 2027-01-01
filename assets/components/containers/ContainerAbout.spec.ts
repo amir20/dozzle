@@ -23,6 +23,7 @@ vi.mock("@/stores/config", () => ({
 const messages = {
   en: {
     toolbar: { "update-to": "Update to {version}", "update-available": "Update available", update: "Update" },
+    "app-trouble": { unhealthy: "Unhealthy", failed: "Exit code {code}", restarting: "Restarting" },
     "container-status": { up: "Up {duration}", exited: "Exited {time}" },
   },
 };
@@ -71,6 +72,18 @@ describe("ContainerAbout", () => {
     expect(about(wrapper)).toMatch(/^2\.8 · Up /);
     expect(chip(wrapper).exists()).toBe(false);
     expect(wrapper.find(".btn-warning").exists()).toBe(false);
+  });
+
+  test("says what is wrong first, but not in a log of the past", async () => {
+    const trouble = async (container: object, historical = false) =>
+      (await render({ status: "pinned" }, container, historical)).find("[data-testid=trouble]");
+    expect((await trouble({})).exists()).toBe(false);
+    expect((await trouble({ health: "unhealthy" })).text()).toBe("Unhealthy");
+    expect((await trouble({ state: "exited", exitCode: 1 })).text()).toBe("Exit code 1");
+    expect((await trouble({ health: "unhealthy" }, true)).exists()).toBe(false);
+
+    const restarting = { state: "restarting", finishedAt: new Date() };
+    expect(about(await render({ status: "pinned" }, restarting))).toMatch(/^Restarting\s*2\.8$/);
   });
 
   test("names the version waiting, and updates only from the card", async () => {

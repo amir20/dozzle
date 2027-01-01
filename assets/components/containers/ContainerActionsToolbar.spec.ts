@@ -133,7 +133,7 @@ test("the permalink is the app's address, unless the app has other copies", asyn
     writeText.mockClear();
     const wrapper = mountToolbar();
     await wrapper
-      .findAll("a")
+      .findAll("button")
       .find((a) => a.text() === "toolbar.copy-permalink")!
       .trigger("click");
     await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
