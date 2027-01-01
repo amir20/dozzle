@@ -40,6 +40,9 @@ class FakeEventSource extends EventTarget {
 }
 vi.stubGlobal("EventSource", FakeEventSource);
 
+const trackUsage = vi.hoisted(() => vi.fn());
+vi.mock("@/composable/app/usage", () => ({ trackUsage }));
+
 const { useContainerStore } = await import("./container");
 const { useHosts } = await import("./hosts");
 
@@ -192,6 +195,61 @@ describe("container store list reconciliation", () => {
     es.emit("container-updated", { ...json("a"), sizeRw: 100 });
     await nextTick();
     expect(store.containers[0].diskTotal).toBe(100);
+  });
+});
+
+describe("a tab out of sight", () => {
+  const show = async (state: DocumentVisibilityState) => {
+    Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await nextTick();
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    trackUsage.mockClear();
+  });
+  afterEach(async () => {
+    await show("visible");
+    vi.useRealTimers();
+  });
+
+  test("closes the stream after a minute and opens it again when it is shown", async () => {
+    const { store, es } = setup();
+    es.onopen?.(new Event("open"));
+    es.emit("containers-changed", [json("a")]);
+
+    await show("hidden");
+    vi.advanceTimersByTime(59_000);
+    expect(es.readyState).toBe(1);
+    vi.advanceTimersByTime(1_000);
+    expect(es.readyState).toBe(2);
+    expect(store.containers).toHaveLength(1);
+
+    await show("visible");
+    const again = FakeEventSource.last!;
+    expect(again).not.toBe(es);
+    again.onopen?.(new Event("open"));
+    expect(trackUsage).not.toHaveBeenCalledWith("stream.reconnect");
+    // A connection that is lost after that still counts.
+    again.onopen?.(new Event("open"));
+    expect(trackUsage).toHaveBeenCalledWith("stream.reconnect");
+  });
+
+  test("keeps the stream when it is shown again within the minute", async () => {
+    const { es } = setup();
+    await show("hidden");
+    vi.advanceTimersByTime(30_000);
+    await show("visible");
+    vi.advanceTimersByTime(120_000);
+    expect(FakeEventSource.last).toBe(es);
+    expect(es.readyState).toBe(1);
+  });
+
+  test("lets go of it when it was opened in the background", async () => {
+    await show("hidden");
+    const { es } = setup();
+    vi.advanceTimersByTime(60_000);
+    expect(es.readyState).toBe(2);
   });
 });
 

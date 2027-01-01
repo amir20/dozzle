@@ -92,6 +92,11 @@ export function useSseReconnect({ connect, source, staleAfter, onClosed }: Optio
     onActivity() {
       lastActivity = Date.now();
     },
+    /** Closes the source on purpose. Coming back to the tab opens it again. */
+    close() {
+      cancel();
+      source()?.close();
+    },
     dispose() {
       cancel();
       document.removeEventListener("visibilitychange", wake);

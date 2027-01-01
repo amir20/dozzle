@@ -23,6 +23,8 @@ const MAX_RECENT_UPDATES = 20;
 // The server gives 50 a page. shortcut: stops at 500 updates of one container name, raise it if anyone scrolls that far.
 const MAX_REMOVED_PAGES = 10;
 const REMOVED_FRESH_MS = 60_000;
+// How long a tab is out of sight before it lets go of the events stream.
+const HIDDEN_CLOSE_MS = 60_000;
 const updateKey = (u: ContainerUpdate) => `${u.host}/${u.newId}/${u.at}`;
 
 // What /api/events/stream sends, by event name.
@@ -248,6 +250,23 @@ export const useContainerStore = defineStore("container", () => {
   }
 
   connect();
+
+  // Over plain HTTP all tabs share the browser's six connections, and each holds one for
+  // this stream and one for its log, so a few left open kept the next tab from loading.
+  const visibility = useDocumentVisibility();
+  watch(
+    visibility,
+    (now, _, onCleanup) => {
+      if (now !== "hidden") return;
+      const timer = setTimeout(() => {
+        reconnect.close();
+        // Opening it again is no lost connection.
+        openedBefore = false;
+      }, HIDDEN_CLOSE_MS);
+      onCleanup(() => clearTimeout(timer));
+    },
+    { immediate: true },
+  );
 
   (async function () {
     try {
