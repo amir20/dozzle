@@ -1416,5 +1416,4 @@ removed-container:
   cloud-keeps: "Dozzle Cloud는 제거된 컨테이너의 로그를 보관합니다."
   loading-from-cloud: "Dozzle Cloud에서 이전 로그를 불러오는 중"
   above-from-cloud: "위의 로그는 Dozzle Cloud에서 가져왔습니다"
-  stats-connect: "Dozzle Cloud를 연결하면 통계를 보관합니다"
   load-failed: "Dozzle Cloud에서 로그를 불러오지 못했습니다."

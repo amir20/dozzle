@@ -1415,5 +1415,4 @@ removed-container:
   cloud-keeps: "Dozzle Cloud conserve les journaux des conteneurs supprimés."
   loading-from-cloud: "Chargement des journaux plus anciens depuis Dozzle Cloud"
   above-from-cloud: "Les journaux ci-dessus viennent de Dozzle Cloud"
-  stats-connect: "Connectez Dozzle Cloud pour garder les stats"
   load-failed: "Impossible de charger les journaux depuis Dozzle Cloud."

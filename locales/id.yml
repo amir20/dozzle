@@ -1427,5 +1427,4 @@ removed-container:
   cloud-keeps: "Dozzle Cloud menyimpan log container yang sudah dihapus."
   loading-from-cloud: "Memuat log lama dari Dozzle Cloud"
   above-from-cloud: "Log di atas berasal dari Dozzle Cloud"
-  stats-connect: "Hubungkan Dozzle Cloud untuk menyimpan statistik"
   load-failed: "Gagal memuat log dari Dozzle Cloud."

@@ -1415,5 +1415,4 @@ removed-container:
   cloud-keeps: "Dozzle Cloud bewahrt Logs entfernter Container auf."
   loading-from-cloud: "Ältere Logs werden aus Dozzle Cloud geladen"
   above-from-cloud: "Die Logs darüber kommen aus Dozzle Cloud"
-  stats-connect: "Dozzle Cloud verbinden, um Statistiken zu behalten"
   load-failed: "Die Logs konnten nicht aus Dozzle Cloud geladen werden."

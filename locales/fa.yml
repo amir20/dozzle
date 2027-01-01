@@ -1422,5 +1422,4 @@ removed-container:
   cloud-keeps: "Dozzle Cloud لاگ‌های کانتینرهای حذف‌شده را نگه می‌دارد."
   loading-from-cloud: "در حال بارگیری لاگ‌های قدیمی‌تر از Dozzle Cloud"
   above-from-cloud: "لاگ‌های بالا از Dozzle Cloud هستند"
-  stats-connect: "برای نگه داشتن آمار، Dozzle Cloud را وصل کنید"
   load-failed: "لاگ‌ها از Dozzle Cloud بارگذاری نشدند."

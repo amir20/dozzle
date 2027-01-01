@@ -1419,5 +1419,4 @@ removed-container:
   cloud-keeps: "Dozzle Cloud hrani dnevnike odstranjenih vsebnikov."
   loading-from-cloud: "Nalaganje starejših dnevnikov iz Dozzle Cloud"
   above-from-cloud: "Zgornji dnevniki so iz Dozzle Cloud"
-  stats-connect: "Povežite Dozzle Cloud, da ohranite statistiko"
   load-failed: "Dnevnikov iz Dozzle Cloud ni bilo mogoče naložiti."

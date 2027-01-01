@@ -1415,5 +1415,4 @@ removed-container:
   cloud-keeps: "Dozzle Cloud gemmer logs fra fjernede containere."
   loading-from-cloud: "Henter ældre logs fra Dozzle Cloud"
   above-from-cloud: "Logs herover kommer fra Dozzle Cloud"
-  stats-connect: "Forbind Dozzle Cloud for at beholde statistik"
   load-failed: "Kunne ikke hente logs fra Dozzle Cloud."

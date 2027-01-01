@@ -1412,5 +1412,4 @@ removed-container:
   cloud-keeps: "Dozzle Cloud giữ log của các container đã xóa."
   loading-from-cloud: "Đang tải log cũ hơn từ Dozzle Cloud"
   above-from-cloud: "Các log phía trên đến từ Dozzle Cloud"
-  stats-connect: "Kết nối Dozzle Cloud để giữ số liệu"
   load-failed: "Không thể tải log từ Dozzle Cloud."

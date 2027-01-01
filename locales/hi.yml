@@ -1412,5 +1412,4 @@ removed-container:
   cloud-keeps: "Dozzle Cloud हटाए गए कंटेनरों के लॉग रखता है।"
   loading-from-cloud: "Dozzle Cloud से पुराने लॉग लोड हो रहे हैं"
   above-from-cloud: "ऊपर के लॉग Dozzle Cloud से हैं"
-  stats-connect: "आंकड़े रखने के लिए Dozzle Cloud कनेक्ट करें"
   load-failed: "Dozzle Cloud से लॉग लोड नहीं हो सके।"

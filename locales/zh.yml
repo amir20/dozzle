@@ -1415,5 +1415,4 @@ removed-container:
   cloud-keeps: "Dozzle Cloud 会保留已移除容器的日志。"
   loading-from-cloud: "正在从 Dozzle Cloud 加载更早的日志"
   above-from-cloud: "以上日志来自 Dozzle Cloud"
-  stats-connect: "连接 Dozzle Cloud 以保留统计数据"
   load-failed: "无法从 Dozzle Cloud 加载日志。"

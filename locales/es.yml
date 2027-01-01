@@ -1415,5 +1415,4 @@ removed-container:
   cloud-keeps: "Dozzle Cloud guarda los registros de los contenedores eliminados."
   loading-from-cloud: "Cargando registros anteriores de Dozzle Cloud"
   above-from-cloud: "Los registros de arriba vienen de Dozzle Cloud"
-  stats-connect: "Conecta Dozzle Cloud para conservar las estadísticas"
   load-failed: "No se pudieron cargar los registros de Dozzle Cloud."

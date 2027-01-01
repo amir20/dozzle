@@ -1412,5 +1412,4 @@ removed-container:
   cloud-keeps: "Dozzle Cloud behåller loggar från borttagna containrar."
   loading-from-cloud: "Läser in äldre loggar från Dozzle Cloud"
   above-from-cloud: "Loggarna ovanför kommer från Dozzle Cloud"
-  stats-connect: "Anslut Dozzle Cloud för att spara statistik"
   load-failed: "Kunde inte läsa in loggarna från Dozzle Cloud."
