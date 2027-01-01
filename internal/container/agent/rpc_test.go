@@ -21,6 +21,7 @@ import (
 	"github.com/amir20/dozzle/internal/imagecheck"
 	"github.com/amir20/dozzle/internal/notification"
 	"github.com/amir20/dozzle/internal/notification/dispatcher"
+	"github.com/amir20/dozzle/internal/utils"
 	"github.com/amir20/dozzle/types"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
@@ -410,6 +411,77 @@ func TestShellDisabledOverAgent(t *testing.T) {
 
 	// Actions are a separate switch.
 	require.NoError(t, rpc.ContainerAction(ctx, "abc", container.Stop))
+}
+
+type envService struct {
+	*fakeService
+	containers []container.Container
+}
+
+func (e *envService) FindContainer(_ context.Context, id string, _ container.ContainerLabels) (container.Container, error) {
+	for _, c := range e.containers {
+		if c.ID == id {
+			return c, nil
+		}
+	}
+	return container.Container{}, errors.New("no such container")
+}
+
+func (e *envService) ListContainers(_ context.Context, _ container.ContainerLabels) ([]container.Container, error) {
+	return e.containers, nil
+}
+
+func TestShellDisabledStripsEnvValuesOverAgent(t *testing.T) {
+	origEnv := []string{"DB_PASS=hunter2", "API_KEY=a=b=c", "BARE"}
+	secret := container.Container{
+		ID:    "abc",
+		Name:  "web",
+		Host:  "edge",
+		Env:   append([]string(nil), origEnv...),
+		Stats: utils.NewRingBuffer[container.ContainerStat](1),
+	}
+	now := time.Date(2026, 10, 12, 9, 30, 0, 0, time.UTC)
+	svc := &envService{
+		fakeService: &fakeService{
+			events:  []container.ContainerEvent{{Name: "update", Host: "edge", ActorID: "abc", Time: now, Container: &secret}},
+			started: []container.Container{secret},
+		},
+		containers: []container.Container{secret},
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	restricted := newRestrictedTestAgent(t, svc, &recordingHandler{}, Restrictions{DisableShell: true})
+	wantNames := []string{"DB_PASS", "API_KEY", "BARE"}
+
+	found, err := restricted.FindContainer(ctx, "abc", nil)
+	require.NoError(t, err)
+	assert.Equal(t, wantNames, found.Env)
+
+	listed, err := restricted.ListContainers(ctx, nil)
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	assert.Equal(t, wantNames, listed[0].Env)
+
+	eventCh := make(chan container.ContainerEvent)
+	go restricted.StreamEvents(ctx, eventCh, nil)
+	gotEvents := receive(t, ctx, eventCh, 1)
+	require.NotNil(t, gotEvents[0].Container)
+	assert.Equal(t, wantNames, gotEvents[0].Container.Env)
+
+	startedCh := make(chan container.Container)
+	go restricted.StreamNewContainers(ctx, startedCh)
+	gotStarted := receive(t, ctx, startedCh, 1)
+	assert.Equal(t, wantNames, gotStarted[0].Env)
+
+	assert.Equal(t, origEnv, secret.Env, "the agent must not mutate the container's env slice in place")
+
+	// With shell enabled on the agent, env values still pass through for authorized hubs.
+	unrestricted := newTestAgent(t, svc, &recordingHandler{})
+	found, err = unrestricted.FindContainer(ctx, "abc", nil)
+	require.NoError(t, err)
+	assert.Equal(t, origEnv, found.Env)
 }
 
 func TestContainerActionAuditedOverAgent(t *testing.T) {

@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -76,6 +77,65 @@ func Test_handler_inspectContainer_hides_env_values_on_a_public_host(t *testing.
 
 	assert.Equal(t, http.StatusOK, rr.Code)
 	assert.NotContains(t, rr.Body.String(), "hunter2")
+}
+
+type hostResultClientService struct {
+	container.ClientService
+	host container.Host
+	err  error
+}
+
+func (s hostResultClientService) Host(context.Context) (container.Host, error) {
+	return s.host, s.err
+}
+
+func doInspectOnHost(t *testing.T, client container.ClientService) *httptest.ResponseRecorder {
+	t.Helper()
+
+	c := container.Container{
+		ID:          "123",
+		Host:        "edge",
+		Image:       "test:v1",
+		Env:         []string{"DB_PASS=hunter2", "EMPTY="},
+		FullyLoaded: true,
+	}
+	hosts := &fleetHosts{
+		containers: []container.Container{c},
+		client:     client,
+	}
+	h := createRouter(&handler{
+		hostService: hosts,
+		config:      &Config{Base: "/", EnableShell: true, Authorization: Authorization{Provider: NONE}},
+	})
+	req, err := http.NewRequest("GET", "/api/hosts/edge/containers/123/inspect", nil)
+	require.NoError(t, err)
+	req.Host = "localhost"
+
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, req)
+	return rr
+}
+
+// An agent started with DOZZLE_ENABLE_SHELL=false refuses shell sessions on its
+// containers, so the hub must hide their env values even when its own shell is on.
+func Test_handler_inspectContainer_hides_env_values_when_host_disables_shell(t *testing.T) {
+	rr := doInspectOnHost(t, hostResultClientService{host: container.Host{ID: "edge", ShellDisabled: true}})
+
+	assert.Equal(t, http.StatusOK, rr.Code)
+	assert.NotContains(t, rr.Body.String(), "hunter2")
+	assert.Contains(t, rr.Body.String(), `"envRevealed":false`)
+	assert.Contains(t, rr.Body.String(), `"key":"DB_PASS"`)
+}
+
+// If host restrictions cannot be confirmed, env values stay hidden rather than
+// assuming shell is allowed.
+func Test_handler_inspectContainer_hides_env_values_when_host_info_fails(t *testing.T) {
+	rr := doInspectOnHost(t, hostResultClientService{err: errors.New("agent unreachable")})
+
+	assert.Equal(t, http.StatusOK, rr.Code)
+	assert.NotContains(t, rr.Body.String(), "hunter2")
+	assert.Contains(t, rr.Body.String(), `"envRevealed":false`)
+	assert.Contains(t, rr.Body.String(), `"key":"DB_PASS"`)
 }
 
 func (m *MockedClient) InspectNetwork(ctx context.Context, name string) (container.Network, error) {

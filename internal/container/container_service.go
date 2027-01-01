@@ -28,6 +28,13 @@ func NewContainerService(clientService ClientService, container Container) *Cont
 	}
 }
 
+func (c *ContainerService) Host(ctx context.Context) (Host, error) {
+	if c.clientService == nil {
+		return Host{}, errors.ErrUnsupported
+	}
+	return c.clientService.Host(ctx)
+}
+
 func (c *ContainerService) RawLogs(ctx context.Context, from time.Time, to time.Time, stdTypes StdType) (io.ReadCloser, error) {
 	return c.clientService.RawLogs(ctx, c.Container, from, to, stdTypes)
 }
