@@ -114,6 +114,12 @@ log-details:
   memory-last-hour: "ساعت گذشته"
   memory-lines: "بدون خط | 1 خط | {count} خط"
 label:
+  needs-attention: "نیازمند توجه"
+  updates-waiting: "به‌روزرسانی‌های در انتظار"
+  memory-day: "حافظه، ۲۴ ساعت"
+  app-updated: "برنامه به‌روزرسانی شد"
+  all-good: "همه چیز خوب است"
+  logs-clear: "چیزی در لاگ‌ها نیازمند توجه نیست."
   image: "ایمیج"
   web-page: "صفحهٔ وب"
   no-matches: "موردی یافت نشد"
@@ -227,6 +233,7 @@ container-status:
   restarting: "در حال راه‌اندازی مجدد، متوقف شده {time}"
   exited: "خارج شده {time}"
 app-trouble:
+  disk: "{percent}% از دیسک پر است"
   unhealthy: "ناسالم"
   restarting: "در حال راه‌اندازی مجدد"
   failed: "کد خروج {code}"
@@ -683,6 +690,7 @@ analytics:
   distribution_of: "توزیع {column}"
   rows: "1 ردیف | {count} ردیف"
 updates:
+  update-all: "به‌روزرسانی همه"
   title: "به‌روزرسانی‌ها"
   count: "1 به‌روزرسانی | {count} به‌روزرسانی"
   available: "1 به‌روزرسانی در دسترس است | {count} به‌روزرسانی در دسترس است"

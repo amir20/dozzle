@@ -114,6 +114,12 @@ log-details:
   memory-last-hour: "Zadnja ura"
   memory-lines: "Ni vrstic | 1 vrstica | {count} vrstic"
 label:
+  needs-attention: "Potrebuje pozornost"
+  updates-waiting: "Čakajoče posodobitve"
+  memory-day: "Pomnilnik, 24 h"
+  app-updated: "Aplikacija posodobljena"
+  all-good: "Vse je v redu"
+  logs-clear: "Nič v dnevnikih ne potrebuje pozornosti."
   image: "Slika"
   web-page: "Spletna stran"
   no-matches: "Nič se ne ujema"
@@ -227,6 +233,7 @@ container-status:
   restarting: "Ponovni zagon, ustavljen {time}"
   exited: "Končan {time}"
 app-trouble:
+  disk: "Disk je {percent}% poln"
   unhealthy: "Nezdrav"
   restarting: "Se znova zaganja"
   failed: "Izhodna koda {code}"
@@ -438,6 +445,7 @@ analytics:
   distribution_of: "Porazdelitev {column}"
   rows: 1 vrstica | {count} vrstic
 updates:
+  update-all: "Posodobi vse"
   title: Posodobitve
   count: 1 posodobitev | {count} posodobitev
   available: Na voljo je 1 posodobitev | Na voljo je {count} posodobitev

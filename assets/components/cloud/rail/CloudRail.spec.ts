@@ -5,6 +5,7 @@ import { mount, RouterLinkStub } from "@vue/test-utils";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { computed, ref, toValue, type MaybeRefOrGetter } from "vue";
 import { createI18n } from "vue-i18n";
+import { useFuzzySearch } from "@/composable/app/fuzzySearch";
 import CloudRail from "./CloudRail.vue";
 
 const available = ref(false);
@@ -54,6 +55,15 @@ afterEach(() => {
   available.value = false;
   canLink.value = true;
   enableNotifications.value = true;
+});
+
+test("<CloudRail /> always leads with search", async () => {
+  const { open } = useFuzzySearch();
+  const wrapper = mountRail();
+  expect(wrapper.find("button").attributes("data-testid")).toBe("rail-search");
+  await wrapper.find("[data-testid=rail-search]").trigger("click");
+  expect(open.value).toBe(true);
+  open.value = false;
 });
 
 describe("<CloudRail /> app nav", () => {

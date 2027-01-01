@@ -114,6 +114,12 @@ log-details:
   memory-last-hour: "Seneste time"
   memory-lines: "Ingen linjer | 1 linje | {count} linjer"
 label:
+  needs-attention: "Kræver opmærksomhed"
+  updates-waiting: "Ventende opdateringer"
+  memory-day: "Hukommelse, 24 t"
+  app-updated: "App opdateret"
+  all-good: "Alt er godt"
+  logs-clear: "Intet i loggene kræver opmærksomhed."
   image: "Image"
   web-page: "Webside"
   no-matches: "Intet matcher"
@@ -227,6 +233,7 @@ container-status:
   restarting: "Genstarter, stoppet {time}"
   exited: "Afsluttet {time}"
 app-trouble:
+  disk: "Disken er {percent}% fuld"
   unhealthy: "Usund"
   restarting: "Genstarter"
   failed: "Afslutningskode {code}"
@@ -434,6 +441,7 @@ analytics:
   distribution_of: "Fordeling af {column}"
   rows: 1 række | {count} rækker
 updates:
+  update-all: "Opdater alle"
   title: Opdateringer
   count: 1 opdatering | {count} opdateringer
   available: 1 opdatering tilgængelig | {count} opdateringer tilgængelige

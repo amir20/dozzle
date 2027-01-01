@@ -127,6 +127,7 @@
 <script lang="ts" setup>
 import {
   findingMoment,
+  openFinding,
   useFindingsScope,
   type CloudFinding,
   type FindingContainer,
@@ -135,7 +136,7 @@ import {
 
 const filters: FindingsFilter[] = ["new", "all", "ignored"];
 const filter = ref<FindingsFilter>("new");
-const expanded = ref<string>();
+const expanded = openFinding;
 
 // The containers asked about: the ones on screen, or every one this instance knows.
 const containers = useFindingsScope();

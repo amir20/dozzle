@@ -114,6 +114,12 @@ log-details:
   memory-last-hour: "Ostatnia godzina"
   memory-lines: "Brak wierszy | 1 wiersz | {count} wierszy"
 label:
+  needs-attention: "Wymaga uwagi"
+  updates-waiting: "Oczekujące aktualizacje"
+  memory-day: "Pamięć, 24 h"
+  app-updated: "Aplikacja zaktualizowana"
+  all-good: "Wszystko w porządku"
+  logs-clear: "Nic w logach nie wymaga uwagi."
   image: "Obraz"
   web-page: "Strona internetowa"
   no-matches: "Nic nie pasuje"
@@ -227,6 +233,7 @@ container-status:
   restarting: "Restartowanie, zatrzymany {time}"
   exited: "Zakończony {time}"
 app-trouble:
+  disk: "Dysk zapełniony w {percent}%"
   unhealthy: "Niesprawny"
   restarting: "Ponowne uruchamianie"
   failed: "Kod wyjścia {code}"
@@ -435,6 +442,7 @@ analytics:
   distribution_of: "Rozkład {column}"
   rows: 1 wiersz | {count} wierszy
 updates:
+  update-all: "Zaktualizuj wszystko"
   title: Aktualizacje
   count: 1 aktualizacja | {count} aktualizacji
   available: 1 dostępna aktualizacja | {count} dostępnych aktualizacji

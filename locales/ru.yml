@@ -114,6 +114,12 @@ log-details:
   memory-last-hour: "Последний час"
   memory-lines: "Нет строк | 1 строка | {count} строк"
 label:
+  needs-attention: "Требует внимания"
+  updates-waiting: "Ожидающие обновления"
+  memory-day: "Память, 24 ч"
+  app-updated: "Приложение обновлено"
+  all-good: "Всё в порядке"
+  logs-clear: "В логах нет ничего, что требует внимания."
   image: "Образ"
   web-page: "Веб-страница"
   no-matches: "Ничего не найдено"
@@ -227,6 +233,7 @@ container-status:
   restarting: "Перезапускается, остановлен {time}"
   exited: "Завершён {time}"
 app-trouble:
+  disk: "Диск заполнен на {percent}%"
   unhealthy: "Неисправен"
   restarting: "Перезапускается"
   failed: "Код выхода {code}"
@@ -434,6 +441,7 @@ analytics:
   distribution_of: "Распределение {column}"
   rows: 1 строка | {count} строк
 updates:
+  update-all: "Обновить все"
   title: Обновления
   count: 1 обновление | {count} обновлений
   available: 1 обновление доступно | {count} обновлений доступно

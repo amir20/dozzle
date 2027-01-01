@@ -114,6 +114,12 @@ log-details:
   memory-last-hour: "Afgelopen uur"
   memory-lines: "Geen regels | 1 regel | {count} regels"
 label:
+  needs-attention: "Vraagt aandacht"
+  updates-waiting: "Wachtende updates"
+  memory-day: "Geheugen, 24 u"
+  app-updated: "App bijgewerkt"
+  all-good: "Alles in orde"
+  logs-clear: "Niets in de logs vraagt aandacht."
   image: "Image"
   web-page: "Webpagina"
   no-matches: "Niets gevonden"
@@ -227,6 +233,7 @@ container-status:
   restarting: "Herstarten, gestopt {time}"
   exited: "Afgesloten {time}"
 app-trouble:
+  disk: "Schijf {percent}% vol"
   unhealthy: "Ongezond"
   restarting: "Herstart"
   failed: "Afsluitcode {code}"
@@ -435,6 +442,7 @@ analytics:
   distribution_of: "Verdeling van {column}"
   rows: 1 rij | {count} rijen
 updates:
+  update-all: "Alles bijwerken"
   title: Updates
   count: 1 update | {count} updates
   available: 1 update beschikbaar | {count} updates beschikbaar

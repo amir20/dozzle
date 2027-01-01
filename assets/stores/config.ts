@@ -63,6 +63,7 @@ export interface Profile {
   cloudWelcomeShown?: boolean;
   dismissedImageUpdates?: Set<string>;
   dismissedLinkHint?: boolean;
+  dismissedHomeAsk?: boolean;
   lastSeenAlertTs?: number;
   setupSeen?: boolean;
 }

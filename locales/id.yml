@@ -115,6 +115,12 @@ log-details:
   memory-last-hour: "Satu jam terakhir"
   memory-lines: "Tidak ada baris | 1 baris | {count} baris"
 label:
+  needs-attention: "Perlu perhatian"
+  updates-waiting: "Pembaruan tertunda"
+  memory-day: "Memori, 24 jam"
+  app-updated: "Aplikasi diperbarui"
+  all-good: "Semua baik"
+  logs-clear: "Tidak ada yang perlu diperhatikan di log."
   image: "Image"
   web-page: "Halaman web"
   no-matches: "Tidak ada yang cocok"
@@ -230,6 +236,7 @@ container-status:
   restarting: "Memulai ulang, berhenti {time}"
   exited: "Keluar {time}"
 app-trouble:
+  disk: "Disk {percent}% penuh"
   unhealthy: "Tidak sehat"
   restarting: "Memulai ulang"
   failed: "Kode keluar {code}"
@@ -446,6 +453,7 @@ analytics:
   distribution_of: "Distribusi {column}"
   rows: 1 baris | {count} baris
 updates:
+  update-all: "Perbarui semua"
   title: Pembaruan
   count: 1 pembaruan | {count} pembaruan
   available: 1 pembaruan tersedia | {count} pembaruan tersedia

@@ -114,6 +114,12 @@ log-details:
   memory-last-hour: "पिछला घंटा"
   memory-lines: "कोई लाइन नहीं | 1 लाइन | {count} लाइनें"
 label:
+  needs-attention: "ध्यान देने की ज़रूरत"
+  updates-waiting: "लंबित अपडेट"
+  memory-day: "मेमोरी, 24 घंटे"
+  app-updated: "ऐप अपडेट हुआ"
+  all-good: "सब ठीक है"
+  logs-clear: "लॉग में ध्यान देने लायक कुछ नहीं है।"
   image: "इमेज"
   web-page: "वेब पेज"
   no-matches: "कुछ भी मेल नहीं खाता"
@@ -227,6 +233,7 @@ container-status:
   restarting: "रीस्टार्ट हो रहा है, {time} रुका था"
   exited: "{time} बंद हुआ"
 app-trouble:
+  disk: "डिस्क {percent}% भरी है"
   unhealthy: "अस्वस्थ"
   restarting: "पुनः आरंभ हो रहा है"
   failed: "एग्ज़िट कोड {code}"
@@ -673,6 +680,7 @@ analytics:
   distribution_of: "{column} का वितरण"
   rows: "1 पंक्ति | {count} पंक्तियां"
 updates:
+  update-all: "सभी अपडेट करें"
   title: "अपडेट"
   count: "1 अपडेट | {count} अपडेट"
   available: "1 अपडेट उपलब्ध | {count} अपडेट उपलब्ध"

@@ -1,12 +1,45 @@
 <template>
   <PageWithLinks>
-    <CollapsibleSection v-model="hostsCollapsed" :title="$t('label.hosts')" :count="Object.keys(hosts).length">
+    <AllGood v-if="allGood" :reviewed="allGood" @click="trackUsage('home.attention')" />
+    <CollapsibleSection
+      v-if="broken.length"
+      :title="$t('label.needs-attention')"
+      :count="broken.length"
+      @click="track('home.attention', $event)"
+    >
+      <AttentionList :items="broken" />
+    </CollapsibleSection>
+
+    <CollapsibleSection
+      v-if="updates.length"
+      v-model="updatesCollapsed"
+      :title="$t('label.updates-waiting')"
+      :count="updates.length"
+      @click="track('home.updates', $event)"
+    >
+      <template #actions>
+        <ContainerUpdatesButton all />
+      </template>
+      <UpdatesWaiting :updates="updates" />
+    </CollapsibleSection>
+
+    <CollapsibleSection
+      v-model="hostsCollapsed"
+      :title="$t('label.hosts')"
+      :count="Object.keys(hosts).length"
+      @click="track('home.hosts', $event)"
+    >
       <HostList />
     </CollapsibleSection>
 
-    <CollapsibleSection v-model="containersCollapsed" :title="$t('label.apps')" :count="dashboardApps.length">
+    <CollapsibleSection
+      v-model="containersCollapsed"
+      :title="$t('label.apps')"
+      :count="dashboardApps.length"
+      @click="track('home.apps', $event)"
+    >
       <template #actions>
-        <ContainerUpdatesButton v-if="showUpdates" />
+        <ContainerUpdatesButton v-if="showUpdates && !updates.length" />
         <ContainerColumnPicker
           v-if="table"
           class="max-md:hidden"
@@ -48,6 +81,9 @@
 
 <script lang="ts" setup>
 import type { App } from "@/models/appKey";
+import type { UsageKey } from "@/composable/app/usage";
+import { attention } from "@/composable/containers/attention";
+import { useHomeFindings, withFindings } from "@/composable/containers/homeFindings";
 import { hiddenColumns, movingAverage } from "@/stores/settings";
 
 const { t } = useI18n();
@@ -64,9 +100,34 @@ const dashboardApps = computed(() =>
 // Updating many containers at once is an action, so none of it exists when
 // actions are off. Kubernetes rolls out images itself.
 const showUpdates = updatesVisible();
+const { hasUpdate, isDismissed } = useImageUpdates();
+const updates = computed(() =>
+  showUpdates
+    ? apps.value
+        .map((app) => ({ app, waiting: app.copies.filter((c) => hasUpdate(c) && !isDismissed(c)) }))
+        .filter(({ waiting }) => waiting.length)
+    : [],
+);
+
+const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 10_000) });
+const looping = new Set<string>();
+const { findings, clearSince } = useHomeFindings();
+const broken = computed(() =>
+  withFindings(attention(apps.value, Object.values(hosts.value), +now.value, looping), apps.value, findings.value),
+);
+// A host that is away may have anything wrong with it.
+const allGood = computed(() =>
+  !broken.value.length && Object.values(hosts.value).every((host) => host.available) ? clearSince.value : undefined,
+);
+
+// Which parts of the page people use. Only a press on something counts, not a click beside it.
+function track(key: UsageKey, { target }: MouseEvent) {
+  if ((target as Element).closest("a, button, input, th")) trackUsage(key);
+}
 
 const statMode = useStorage<"chart" | "progress">("DOZZLE_TABLE_STAT_MODE", "chart");
 const table = useTemplateRef("table");
+const updatesCollapsed = useStorage("DOZZLE_UPDATES_COLLAPSED", false);
 const hostsCollapsed = useStorage("DOZZLE_HOSTS_COLLAPSED", false);
 const containersCollapsed = useStorage("DOZZLE_CONTAINERS_COLLAPSED", false);
 

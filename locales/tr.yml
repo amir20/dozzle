@@ -114,6 +114,12 @@ log-details:
   memory-last-hour: "Son bir saat"
   memory-lines: "Satır yok | 1 satır | {count} satır"
 label:
+  needs-attention: "İlgilenilmesi gerekenler"
+  updates-waiting: "Bekleyen güncellemeler"
+  memory-day: "Bellek, 24 sa"
+  app-updated: "Uygulama güncellendi"
+  all-good: "Her şey yolunda"
+  logs-clear: "Günlüklerde ilgilenilmesi gereken bir şey yok."
   image: "İmaj"
   web-page: "Web sayfası"
   no-matches: "Hiçbir şey eşleşmiyor"
@@ -227,6 +233,7 @@ container-status:
   restarting: "Yeniden başlatılıyor, {time} durdu"
   exited: "{time} çıktı"
 app-trouble:
+  disk: "Disk %{percent} dolu"
   unhealthy: "Sağlıksız"
   restarting: "Yeniden başlatılıyor"
   failed: "Çıkış kodu {code}"
@@ -436,6 +443,7 @@ analytics:
   distribution_of: "{column} dağılımı"
   rows: 1 satır | {count} satır
 updates:
+  update-all: "Tümünü güncelle"
   title: Güncellemeler
   count: 1 güncelleme | {count} güncelleme
   available: 1 güncelleme mevcut | {count} güncelleme mevcut

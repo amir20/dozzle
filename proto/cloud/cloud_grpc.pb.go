@@ -29,6 +29,7 @@ const (
 	CloudToolService_GetPatternContext_FullMethodName    = "/cloud.CloudToolService/GetPatternContext"
 	CloudToolService_GetContainerMetrics_FullMethodName  = "/cloud.CloudToolService/GetContainerMetrics"
 	CloudToolService_GetHostMetrics_FullMethodName       = "/cloud.CloudToolService/GetHostMetrics"
+	CloudToolService_GetMemoryHistory_FullMethodName     = "/cloud.CloudToolService/GetMemoryHistory"
 	CloudToolService_GetLogResume_FullMethodName         = "/cloud.CloudToolService/GetLogResume"
 	CloudToolService_GetLogVolume_FullMethodName         = "/cloud.CloudToolService/GetLogVolume"
 	CloudToolService_ListRecentContainers_FullMethodName = "/cloud.CloudToolService/ListRecentContainers"
@@ -104,6 +105,12 @@ type CloudToolServiceClient interface {
 	// answers Unimplemented.
 	// Scoped server-side to the (user_id, api_key_id) on the connection.
 	GetHostMetrics(ctx context.Context, in *GetHostMetricsRequest, opts ...grpc.CallOption) (*GetHostMetricsResponse, error)
+	// Dozzle-initiated unary call: one line of memory per container, for a table
+	// of every app on the instance. Asking GetContainerMetrics once per row would
+	// be a call each. Dozzle keeps only the containers its reader may see. A
+	// Cloud without this RPC answers Unimplemented.
+	// Scoped server-side to the (user_id, api_key_id) on the connection.
+	GetMemoryHistory(ctx context.Context, in *GetMemoryHistoryRequest, opts ...grpc.CallOption) (*GetMemoryHistoryResponse, error)
 	// Dozzle-initiated unary call, made once per ToolStream connection before
 	// the log streamer starts: where each container's log stream should resume,
 	// so lines written while the link was down are sent instead of lost. Cloud
@@ -251,6 +258,16 @@ func (c *cloudToolServiceClient) GetHostMetrics(ctx context.Context, in *GetHost
 	return out, nil
 }
 
+func (c *cloudToolServiceClient) GetMemoryHistory(ctx context.Context, in *GetMemoryHistoryRequest, opts ...grpc.CallOption) (*GetMemoryHistoryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetMemoryHistoryResponse)
+	err := c.cc.Invoke(ctx, CloudToolService_GetMemoryHistory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *cloudToolServiceClient) GetLogResume(ctx context.Context, in *GetLogResumeRequest, opts ...grpc.CallOption) (*GetLogResumeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetLogResumeResponse)
@@ -363,6 +380,12 @@ type CloudToolServiceServer interface {
 	// answers Unimplemented.
 	// Scoped server-side to the (user_id, api_key_id) on the connection.
 	GetHostMetrics(context.Context, *GetHostMetricsRequest) (*GetHostMetricsResponse, error)
+	// Dozzle-initiated unary call: one line of memory per container, for a table
+	// of every app on the instance. Asking GetContainerMetrics once per row would
+	// be a call each. Dozzle keeps only the containers its reader may see. A
+	// Cloud without this RPC answers Unimplemented.
+	// Scoped server-side to the (user_id, api_key_id) on the connection.
+	GetMemoryHistory(context.Context, *GetMemoryHistoryRequest) (*GetMemoryHistoryResponse, error)
 	// Dozzle-initiated unary call, made once per ToolStream connection before
 	// the log streamer starts: where each container's log stream should resume,
 	// so lines written while the link was down are sent instead of lost. Cloud
@@ -436,6 +459,9 @@ func (UnimplementedCloudToolServiceServer) GetContainerMetrics(context.Context, 
 }
 func (UnimplementedCloudToolServiceServer) GetHostMetrics(context.Context, *GetHostMetricsRequest) (*GetHostMetricsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetHostMetrics not implemented")
+}
+func (UnimplementedCloudToolServiceServer) GetMemoryHistory(context.Context, *GetMemoryHistoryRequest) (*GetMemoryHistoryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMemoryHistory not implemented")
 }
 func (UnimplementedCloudToolServiceServer) GetLogResume(context.Context, *GetLogResumeRequest) (*GetLogResumeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetLogResume not implemented")
@@ -639,6 +665,24 @@ func _CloudToolService_GetHostMetrics_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CloudToolService_GetMemoryHistory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMemoryHistoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CloudToolServiceServer).GetMemoryHistory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CloudToolService_GetMemoryHistory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CloudToolServiceServer).GetMemoryHistory(ctx, req.(*GetMemoryHistoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _CloudToolService_GetLogResume_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetLogResumeRequest)
 	if err := dec(in); err != nil {
@@ -742,6 +786,10 @@ var CloudToolService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetHostMetrics",
 			Handler:    _CloudToolService_GetHostMetrics_Handler,
+		},
+		{
+			MethodName: "GetMemoryHistory",
+			Handler:    _CloudToolService_GetMemoryHistory_Handler,
 		},
 		{
 			MethodName: "GetLogResume",

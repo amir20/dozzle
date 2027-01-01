@@ -114,6 +114,12 @@ log-details:
   memory-last-hour: "过去一小时"
   memory-lines: "无 | 1 行 | {count} 行"
 label:
+  needs-attention: "需要关注"
+  updates-waiting: "待更新"
+  memory-day: "内存，24 小时"
+  app-updated: "应用已更新"
+  all-good: "一切正常"
+  logs-clear: "日志中没有需要关注的内容。"
   image: "镜像"
   web-page: "网页"
   no-matches: "没有匹配项"
@@ -227,6 +233,7 @@ container-status:
   restarting: "正在重启，{time}停止"
   exited: "{time}退出"
 app-trouble:
+  disk: "磁盘已用 {percent}%"
   unhealthy: "不健康"
   restarting: "正在重启"
   failed: "退出码 {code}"
@@ -434,6 +441,7 @@ analytics:
   distribution_of: "{column} 的分布"
   rows: 1 行 | {count} 行
 updates:
+  update-all: "全部更新"
   title: 更新
   count: 1 个更新 | {count} 个更新
   available: 1 个可用更新 | {count} 个可用更新

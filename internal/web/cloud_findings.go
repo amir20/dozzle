@@ -59,7 +59,8 @@ func (h *handler) cloudFindings(w http.ResponseWriter, r *http.Request) {
 	// Same checks the ignore route enforces, decided here so the UI never has
 	// to guess.
 	canIgnore := h.hasCloudRole(r) && !h.restrictedUser(r)
-	truncated := false
+	// A filtered user gets no findings, which is not the same as there being none.
+	truncated := h.restrictedUser(r)
 	respond := func(result *cloud.FindingsResult) {
 		result.CanIgnore = canIgnore
 		result.Truncated = result.Truncated || truncated

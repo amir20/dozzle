@@ -155,6 +155,9 @@ type CloudHooks struct {
 	// GetHostMetrics reads back the same stats summed per host, for every host
 	// on the instance. Nil when cloud is not wired.
 	GetHostMetrics func(ctx context.Context, q cloud.HostMetricsQuery) (*cloud.HostMetricResult, error)
+	// GetMemoryHistory reads back every container's memory in one call. Nil when
+	// cloud is not wired.
+	GetMemoryHistory func(ctx context.Context, sinceNs, untilNs int64, buckets int32) (*cloud.MemoryHistory, error)
 
 	// Chat runs one assistant turn. The handler passes the principal it
 	// resolved from the request, so cloud's tool calls for that turn execute
@@ -444,6 +447,7 @@ func createRouter(h *handler) *chi.Mux {
 					r.With(requireJSON).Post("/patterns", h.cloudPatterns)
 					r.Get("/hosts/{host}/containers/{id}/metrics", h.cloudContainerMetrics)
 					r.Get("/metrics/hosts", h.cloudHostMetrics)
+					r.Get("/metrics/memory", h.cloudMemoryHistory)
 					r.With(requireJSON).Post("/chat", h.cloudChat)
 					r.Get("/config", h.cloudConfig)
 					r.With(requireJSON).Post("/feedback", h.cloudFeedback)

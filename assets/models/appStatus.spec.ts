@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, test, vi } from "vitest";
-import { appStatus, troubleOf } from "./appStatus";
+import { appLabel, appStatus, troubleOf } from "./appStatus";
 import { groupApps } from "./appKey";
 import { containerFixture } from "@/testing/containerFixture";
 import type { ContainerInit } from "./Container";
@@ -23,6 +23,11 @@ describe("troubleOf", () => {
     [{ state: "running", health: "starting" }, undefined],
     [{ state: "exited", health: "unhealthy" }, undefined],
   ])("%o -> %s", (init, expected) => expect(troubleOf(containerFixture(init))).toBe(expected));
+});
+
+test("appLabel keeps the name of a container an update is moving aside", () => {
+  const [app] = groupApps([containerFixture({ name: "redis-dozzle-old-d7d2da00c03a" })], { hostName: () => "host" });
+  expect(appLabel(app)).toBe("redis");
 });
 
 describe("appStatus", () => {

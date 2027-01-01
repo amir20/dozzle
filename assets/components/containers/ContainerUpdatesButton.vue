@@ -7,14 +7,14 @@
     v-if="count > 0 || running"
     type="button"
     class="btn btn-xs btn-ghost gap-1.5"
-    :aria-label="$t('updates.count', count)"
+    :aria-label="label"
     @click="open"
   >
     <span class="bg-info/10 text-info flex size-4 items-center justify-center rounded-full">
       <span v-if="running" class="loading loading-spinner size-2.5"></span>
       <mdi:arrow-up class="size-3" v-else />
     </span>
-    <span class="font-mono">{{ running ? $t("updates.running") : $t("updates.count", count) }}</span>
+    <span class="font-mono">{{ running ? $t("updates.running") : label }}</span>
   </button>
   <button
     v-else-if="config.imageCheckMode === 'manual'"
@@ -43,6 +43,7 @@
 
 <script lang="ts" setup>
 import { Container } from "@/models/Container";
+import { canUpdate } from "@/composable/containers/imageUpdate";
 import ContainerUpdatesDrawer from "./ContainerUpdatesDrawer.vue";
 
 // Every container, not just the rows the dashboard filter shows, so the count
@@ -51,6 +52,15 @@ const { containers } = storeToRefs(useContainerStore()) as unknown as { containe
 const { checkAll, checking, hasUpdate } = useImageUpdates();
 const { running, hold } = useBulkUpdate();
 const showDrawer = useDrawer();
+
+// `all` is for a list that already says how many there are.
+const { all = false } = defineProps<{ all?: boolean }>();
+const { t } = useI18n();
+const label = computed(() => {
+  if (!all) return t("updates.count", count.value);
+  const any = containers.value.some((c) => hasUpdate(c) && canUpdate(c));
+  return any ? t("updates.update-all") : t("toolbar.show-all");
+});
 
 const count = computed(() => containers.value.filter(hasUpdate).length);
 

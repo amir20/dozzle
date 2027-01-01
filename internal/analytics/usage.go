@@ -26,6 +26,7 @@ var UsageKeys = []string{
 	"cloud.offer.repeat.shown", "cloud.offer.repeat.alert", "cloud.offer.repeat.cause", "alert.destination.cloud", "alert.destination.webhook",
 	"memory.chip.shown", "memory.chip.hover", "memory.chip.open",
 	"megaphone.open", "megaphone.update", "megaphone.release",
+	"home.attention", "home.updates", "home.hosts", "home.apps",
 	"mcp.list_containers", "mcp.get_container_logs", "mcp.search_container_logs", "mcp.list_hosts", "mcp.get_container_stats",
 }
 
@@ -43,6 +44,7 @@ var BrowserUsageKeys = map[string]bool{
 	"alert.destination.cloud": true, "alert.destination.webhook": true,
 	"memory.chip.shown": true, "memory.chip.hover": true, "memory.chip.open": true,
 	"megaphone.open": true, "megaphone.update": true, "megaphone.release": true,
+	"home.attention": true, "home.updates": true, "home.hosts": true, "home.apps": true,
 }
 
 // maxLocales bounds the locale map, which the browser fills: a client sending a

@@ -114,6 +114,12 @@ log-details:
   memory-last-hour: "過去 1 時間"
   memory-lines: "なし | 1 行 | {count} 行"
 label:
+  needs-attention: "要確認"
+  updates-waiting: "保留中の更新"
+  memory-day: "メモリ (24時間)"
+  app-updated: "アプリを更新"
+  all-good: "すべて正常"
+  logs-clear: "ログに確認が必要なものはありません。"
   image: "イメージ"
   web-page: "ウェブページ"
   no-matches: "一致するものはありません"
@@ -227,6 +233,7 @@ container-status:
   restarting: "再起動中、{time} に停止"
   exited: "{time} に終了"
 app-trouble:
+  disk: "ディスク使用率 {percent}%"
   unhealthy: "異常"
   restarting: "再起動中"
   failed: "終了コード {code}"
@@ -677,6 +684,7 @@ analytics:
   distribution_of: "{column} の分布"
   rows: 1 行 | {count} 行
 updates:
+  update-all: "すべて更新"
   title: 更新
   count: 更新 1 件 | 更新 {count} 件
   available: 更新 1 件が利用可能 | 更新 {count} 件が利用可能
