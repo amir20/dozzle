@@ -102,8 +102,6 @@
 
 <script lang="ts" setup>
 import { type Container, uptime } from "@/models/Container";
-import { imageTag, shortDigest } from "@/models/ContainerUpdate";
-import { followedImage } from "@/composable/containers/imageUpdate";
 
 const { container, historical = false } = defineProps<{ container: Container; historical?: boolean }>();
 
@@ -116,11 +114,7 @@ const { result, showAlert, updatable, updating, isSelf, update, dismiss } = useI
 );
 
 const image = computed(() => stripImageDigest(container.image));
-const version = computed(
-  () => result.value?.currentVersion ?? container.imageVersion ?? tagOf(followedImage(container)),
-);
-// A bare image id, or a digest with no tag before it, has only its hash to go by.
-const tagOf = (ref: string) => (isImageId(ref) || /(^|\/)[^/:@]+@/.test(ref) ? shortDigest(ref) : imageTag(ref));
+const version = computed(() => runningVersion(container));
 
 const updateLabel = computed(() => {
   const latest = result.value?.latestVersion;

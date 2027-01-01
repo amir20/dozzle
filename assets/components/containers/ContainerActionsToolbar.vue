@@ -66,7 +66,7 @@
         <LogFilterRows />
       </template>
 
-      <LogVolumeRow />
+      <LogVolumeRow heading />
       <LogExportRows :containers="[container]" :name="downloadName" :shortcuts="isMainView" />
       <li>
         <a @click="copyPermalink()">
@@ -114,6 +114,12 @@
           <button @click="rolloutRestart(workload)" :disabled="rollingOut" :title="`${workload.kind}/${workload.name}`">
             <carbon:renew :class="{ 'animate-spin': rollingOut, 'text-secondary': rollingOut }" />
             {{ $t("toolbar.rollout-restart", { kind: workload.kind }) }}
+          </button>
+        </li>
+        <li v-if="scalable">
+          <button @click="scaleDialog?.open()" data-testid="scale-service">
+            <carbon:arrows-vertical />
+            {{ $t("toolbar.scale-service") }}
           </button>
         </li>
         <li v-if="imageUpdatable">
@@ -171,6 +177,9 @@
         </li>
       </template>
     </ul>
+    <Teleport to="body">
+      <ScaleServiceDialog v-if="scalable" ref="scaleDialog" :service="scalable.service" :global="scalable.global" />
+    </Teleport>
     <ContainerActionConfirm v-model:plan="pending" skip-hint @confirm="confirm" />
     <UpdateToTagDialog ref="tagDialog" @confirm="(tag, target) => update({ tag, target, self: isSelf(target) })" />
   </Popover>
@@ -220,6 +229,13 @@ const shift = useKeyModifier("Shift");
 const actionsAllowed = computed(() => actionsAllowedFor(container));
 const shellAllowed = computed(() => shellAllowedOn(container.host));
 const workload = computed(() => containerWorkload(container));
+// A service with one task has this menu, not the one of several containers, and still scales.
+const containerStore = useContainerStore();
+const scalable = computed(() => {
+  const copies = containerStore.appByKey(appKey(container))?.copies;
+  return copies?.length === 1 ? scalableService(swarmService(copies)) : undefined;
+});
+const scaleDialog = useTemplateRef("scaleDialog");
 const { restarting: rollingOut, rolloutRestart } = useRolloutRestart();
 const {
   showAlert: showImageUpdateAlert,

@@ -8,6 +8,7 @@ import type { CloudAlert } from "./cloudAlerts";
 import {
   AlertLogEntry,
   CloudEventLogEntry,
+  ContainerEventLogEntry,
   DeployLogEntry,
   LoadMoreLogEntry,
   SimpleLogEntry,
@@ -105,6 +106,8 @@ describe("isStreamLog", () => {
     expect(isStreamLog(new SkippedLogsEntry(new Date(), 1, log(1, 1) as any, log(2, 2) as any, async () => {}))).toBe(
       false,
     );
+    // Its id is a time, which the server turns away as a line to read back from.
+    expect(isStreamLog(new ContainerEventLogEntry("", "abc", new Date(1), "container-stopped"))).toBe(false);
   });
 });
 

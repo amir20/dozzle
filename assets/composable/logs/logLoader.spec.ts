@@ -50,7 +50,9 @@ describe("loadOlderLogs", () => {
       { loadedOlder },
     );
 
+    expect(loader.wholeFrom?.()).toBe(DAY);
     await loadOlderLogs(loader);
+    expect(loader.wholeFrom?.()).toBeUndefined();
 
     const [, , , to] = vi.mocked(loadBetween).mock.lastCall!;
     expect(to.getTime()).toBe(T0 + DAY);

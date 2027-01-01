@@ -1,4 +1,5 @@
 import { Container } from "@/models/Container";
+import { imageTag, shortDigest } from "@/models/ContainerUpdate";
 import { checkOnly } from "@/composable/containers/updatePolicy";
 
 export type ImageUpdateStatus =
@@ -118,6 +119,13 @@ export function canUpdate(container: Container) {
 /** The reference a container follows. A rolled back one runs from an image id and keeps its tag in a label. */
 export const followedImage = (container: Container) =>
   (isImageId(container.image) && container.labels?.["dev.dozzle.self-update.image"]) || container.image;
+
+// A bare image id, or a digest with no tag before it, has only its hash to go by.
+const tagOf = (ref: string) => (isImageId(ref) || /(^|\/)[^/:@]+@/.test(ref) ? shortDigest(ref) : imageTag(ref));
+
+/** The version a container runs, as its page names it. */
+export const runningVersion = (container: Container) =>
+  results.get(keyOf(container))?.currentVersion ?? container.imageVersion ?? tagOf(followedImage(container));
 
 /**
  * Whether Dozzle can move this container, or the service of a swarm task, to

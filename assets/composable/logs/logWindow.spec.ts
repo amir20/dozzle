@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { describe, expect, test, vi } from "vitest";
 import { SimpleLogEntry, SkippedLogsEntry } from "@/models/LogEntry";
-import { appendBatch, newerThanOnScreen, newestOnScreen, notOnScreen } from "./logWindow";
+import { appendBatch, newerThanOnScreen, newestOnScreen, notOnScreen, startsAfterGap } from "./logWindow";
 
 function lines(from: number, count: number, container = "c") {
   return Array.from(
@@ -43,6 +43,21 @@ describe("appendBatch", () => {
     const second = appendBatch(first, lines(12, 3), { maxLogs: 10, paused: true, loadSkipped });
     expect(second).toBe(first);
     expect((second.at(-1) as SkippedLogsEntry).message).toBe("Skipped 7 entries");
+  });
+});
+
+describe("startsAfterGap", () => {
+  test("only the first line of a container's replay tells, and only when it is not on screen", () => {
+    const [quiet, busy] = [lines(0, 3, "quiet"), lines(0, 3, "busy")];
+    const gap = startsAfterGap([...quiet, ...busy]);
+    expect([quiet[1], ...lines(3, 2, "quiet")].map(gap)).toEqual([false, false, false]);
+    expect(lines(50, 2, "busy").map(gap)).toEqual([true, false]);
+    expect(lines(50, 1, "new").map(gap)).toEqual([false]);
+  });
+
+  test("a replay asked to start after the last line on screen has no gap", () => {
+    expect(startsAfterGap(lines(0, 3), new Date(10))(lines(50, 1)[0])).toBe(false);
+    expect(startsAfterGap(lines(0, 13), new Date(10))(lines(50, 1)[0])).toBe(true);
   });
 });
 

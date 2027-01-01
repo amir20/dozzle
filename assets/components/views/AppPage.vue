@@ -18,6 +18,11 @@ const { app } = defineProps<{ app: App }>();
 const shown = computed(() => showLogVolume.value && fitsVolumeStrip.value);
 
 const BARS = 120;
+// Without Cloud every line on disk is read to count them, two containers at a time on each host. A
+// group of more than this, or one that takes longer, has no strip.
+const MAX_GROUP_READ = 25;
+const MAX_GROUP_WAIT_MS = 10_000;
+const tooMany = computed(() => !!app.group && app.all.length > MAX_GROUP_READ);
 // As far back as Cloud counts on any plan.
 const CLOUD_WINDOW_MS = 14 * 24 * 60 * 60_000;
 const now = ref(new Date());
@@ -29,6 +34,8 @@ const { available } = useCloudSearchHandoff();
 const { past, load } = usePastContainers(toRef(() => app));
 const stored = shallowRef<StoredVolume>();
 const asking = ref(available.value);
+// Cloud was asked once, if it can be: what it did not count is not coming.
+const asked = ref(!available.value);
 const ids = computed(() => app.all.map((c) => c.id));
 // Cloud leaves out what these keep from it, and copies over its own cap. Docker has them all.
 const countedByCloud = computed(
@@ -55,7 +62,7 @@ watch(
         answer = await (past.value.length ? fetchStoredVolume([...ids.value, ...past.value.map((r) => r.id)]) : alone);
         // Linked after these containers started, or keeping a day, it can have less than is still here.
         const enough = Math.max(created.value, now.value.getTime() - CLOUD_WINDOW_MS);
-        if (answer && answer.counts.start.getTime() > enough + answer.counts.width) {
+        if (answer && !tooMany.value && answer.counts.start.getTime() > enough + answer.counts.width) {
           answer = undefined;
           tooShort = key;
         }
@@ -68,6 +75,7 @@ watch(
     if (stale) return;
     stored.value = answer;
     asking.value = false;
+    asked.value = true;
   },
   { immediate: true },
 );
@@ -78,6 +86,9 @@ watch(
 const oldest = ref(created.value);
 watch(created, (at) => (oldest.value = at));
 
+// Once a group could not be counted it stays so, or the strip would come and go while reading.
+const gaveUp = ref(false);
+const uncounted = computed(() => gaveUp.value || tooMany.value || app.all.length === 0);
 const range = computed(() => ({ from: new Date(stripStart(oldest.value, now.value.getTime())), to: now.value }));
 const {
   data: counts,
@@ -85,9 +96,12 @@ const {
   failed,
 } = useLogHistogram(
   computed(() => app.all),
-  computed(() => (!shown.value || asking.value || stored.value ? undefined : range.value)),
+  computed(() => (!shown.value || asking.value || stored.value || uncounted.value ? undefined : range.value)),
   BARS,
+  app.group && MAX_GROUP_WAIT_MS,
 );
+
+watch(failed, (now) => now && app.group && (gaveUp.value = true));
 
 const trimmed = computed(() => counts.value && fromFirstLine(counts.value));
 const tooFew = computed(() => !!trimmed.value && fillsTooLittle(trimmed.value, counts.value!));
@@ -101,16 +115,16 @@ const REFRESH_MS = 5 * 60_000;
 useIntervalFn(() => {
   const at = new Date();
   const width = volume.value?.width ?? REFRESH_MS;
-  // Cloud is asked again only for a whole new bar. A count that stopped short starts over every time.
+  // Cloud is asked again only for a whole new bar. A count that stopped short starts over every time, and a group reads many logs.
   const due = stored.value
     ? Math.max(width, REFRESH_MS)
-    : counts.value?.scannedFrom
+    : app.group || counts.value?.scannedFrom
       ? REFRESH_MS
       : Math.min(width, REFRESH_MS);
   if (shown.value && !document.hidden && at.getTime() - now.value.getTime() >= due) now.value = at;
 }, 15_000);
 
-const hidden = computed(() => !volume.value && (unsupported.value || failed.value));
+const hidden = computed(() => !volume.value && (unsupported.value || failed.value || (uncounted.value && asked.value)));
 
 const hiddenCopies = ref<ReadonlySet<string>>(new Set());
 const hiddenIds = computed(() => hiddenContainers(app, hiddenCopies.value, past.value));

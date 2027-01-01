@@ -7,6 +7,7 @@ import type { ContainerUpdate } from "@/models/ContainerUpdate";
 import type { Container } from "@/models/Container";
 import type { App } from "@/models/appKey";
 import type { RemovedContainer } from "@/types/generated/container";
+import { partsOf } from "@/composable/containers/pastContainers";
 import { deployMarks, markReplaced } from "./replacedContainers";
 
 // Times are seconds; `end` makes it a stopped one.
@@ -117,6 +118,23 @@ describe("markReplaced", () => {
     const lines = [line("a", 2), marker, line("b", 21)];
     expect(markReplaced(lines, app([two], [one]))).toEqual(lines);
   });
+});
+
+test("in a group, a container takes over only from one of its own app", () => {
+  const web = { ...app([container("a", 20, "web:2")], [container("a0", 1, "web:1", 19)]), key: "h/web" };
+  const db = { ...app([container("b", 10, "db:1")], []), key: "h/db" };
+  const host = { ...app([...web.copies, ...db.copies], web.all), group: { apps: [web, db] } } as unknown as App;
+  const lines = [line("a0", 2), line("b", 11), line("a", 21), line("b", 22)];
+  const marked = partsOf(host, []).reduce(
+    (rows, part) => markReplaced(rows, part.app, part.past),
+    lines as LogEntry<LogMessage>[],
+  );
+  expect(show(marked)).toEqual(["a0@2", "b@11", "a0:1>2", "a@21", "b@22"]);
+  expect(
+    partsOf(host, [])
+      .flatMap((part) => deployMarks(part.app, part.past))
+      .map((m) => m.at),
+  ).toEqual([20_000]);
 });
 
 describe("deployMarks", () => {

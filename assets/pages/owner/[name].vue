@@ -1,22 +1,14 @@
 <template>
-  <Search />
-  <OwnerLog :owner="owner" :scrollable="pinnedLogs.length > 0" v-if="owner" />
-  <NotFound v-else-if="ready" :title="$t('error.nothing-running')" :hint="$t('error.nothing-running-hint')">
-    <template #icon><ph:stack-simple class="size-5" /></template>
-  </NotFound>
+  <LogPage v-if="!forwarding" :app />
 </template>
 
 <script lang="ts" setup>
+import { labelStream } from "@/composable/containers/logGroup";
+import { getK8sOwnerRefs } from "@/stores/k8s";
+import Stack from "~icons/ph/stack-simple";
+
 const route = useRoute("/owner/[name]");
-
-const containerStore = useContainerStore();
-const { ready } = storeToRefs(containerStore);
-
-const pinnedLogsStore = usePinnedLogsStore();
-const { pinnedLogs } = storeToRefs(pinnedLogsStore);
-
-const k8sStore = useK8sStore();
-const { owners } = storeToRefs(k8sStore);
+const { owners } = storeToRefs(useK8sStore());
 const ownerKey = computed(() => {
   try {
     return decodeURIComponent(String(route.params.name));
@@ -24,20 +16,15 @@ const ownerKey = computed(() => {
     return String(route.params.name);
   }
 });
-// Held while its pods are replaced (a rollout restart), so the view keeps its stream and scrollback.
-const owner = useStickyEntity(
-  () => owners.value.find((o) => o.key === ownerKey.value),
-  () => ownerKey.value,
-);
 
-watchEffect(() => {
-  if (ready.value) {
-    if (owner.value?.name) {
-      setTitle(`${owner.value.kind}/${owner.value.name}`);
-    } else {
-      setTitle("Not Found");
-    }
-  }
+// Each container of its pods is an app, so a pod with several has no one app to go to.
+const forwarding = useForwardToApp((c) => getK8sOwnerRefs(c).some((o) => o.key === ownerKey.value));
+
+const app = useLogGroup(() => {
+  const owner = owners.value.find((o) => o.key === ownerKey.value);
+  if (!owner) return undefined;
+  const { kind, name, label, containers } = owner;
+  return { name: `${kind}/${name}`, containers, icon: Stack, whole: true, stream: labelStream(label, "true") };
 });
 </script>
 <route lang="yaml">

@@ -98,6 +98,22 @@ export function useLogLoader(
   // (another view, filter or stream) opens under a new load-more row.
   const reachedStartByLoader = new WeakMap<LoadMoreLogEntry, Set<string>>();
 
+  function wholeFrom(entry: LoadMoreLogEntry) {
+    const ids = new Set(containers.value.map((c) => c.id));
+    const oldest = new Map<string, LogEntry<LogMessage>>();
+    for (const log of messages.value) {
+      if (oldest.size === ids.size) break;
+      if (ids.has(log.containerID) && !oldest.has(log.containerID) && isStreamLog(log))
+        oldest.set(log.containerID, log);
+    }
+    return olderCursor(oldest, reachedStartByLoader.get(entry) ?? new Set())?.id;
+  }
+  watch(
+    () => messages.value[0],
+    (first) => first instanceof LoadMoreLogEntry && (first.wholeFrom = () => wholeFrom(first)),
+    { immediate: true },
+  );
+
   // Loads overlap, like scrolling up while a skipped run expands, so the
   // indicator stays on until the last one finishes.
   let inFlight = 0;
@@ -174,8 +190,8 @@ export function useLogLoader(
       to = new Date();
     }
     // Split across the containers asked, so a page stays about 100 lines as
-    // containers reach their start.
-    const min = start ? undefined : Math.min(FETCH_PAGE, Math.ceil(100 / fetching.length));
+    // containers reach their start. With many, one line each would mostly be lines already on screen.
+    const min = start ? undefined : Math.max(5, Math.ceil(100 / fetching.length));
 
     try {
       started();

@@ -13,11 +13,26 @@ export function endedAt(r: RemovedContainer): number | undefined {
   return (finished.getFullYear() > 1 ? finished : new Date(r.removedAt)).getTime();
 }
 
+/** Tells the removed containers that ran `app` before. */
+function ranFor({ key, all }: Pick<App, "key" | "all">) {
+  const names = new Set(all.map((c) => c.name));
+  // A Swarm service moves between hosts. Anywhere else the same name on another host is another app.
+  const host = key.startsWith("swarm/") ? undefined : all[0]?.host;
+  return (r: RemovedContainer) => (!host || r.host === host) && names.has(baseContainerName(r.name));
+}
+
+/** The apps one log is made of, each with the removed containers that ran it. */
+export const partsOf = (app: App, past: RemovedContainer[]) =>
+  app.group ? app.group.apps.map((a) => ({ app: a, past: past.filter(ranFor(a)) })) : [{ app, past }];
+
+// More names than this are one question to Cloud, about every container removed lately, instead of one each.
+const MAX_NAMES = 10;
+
 /**
  * The removed containers that ran the app before, newest first: the ones this Dozzle saw
  * go, and with `load` the ones Dozzle Cloud remembers.
  */
-export function usePastContainers(app: Ref<Pick<App, "key" | "all">>) {
+export function usePastContainers(app: Ref<Pick<App, "key" | "all" | "group">>) {
   const store = useContainerStore();
   const { removedContainers, cloudRemoved } = storeToRefs(store);
   const { available } = useCloudSearchHandoff();
@@ -25,16 +40,17 @@ export function usePastContainers(app: Ref<Pick<App, "key" | "all">>) {
 
   const past = computed(() => {
     const present = new Set(app.value.all.filter((c) => c.state !== "deleted").map((c) => c.id));
-    // A Swarm service moves between hosts. Anywhere else the same name on another host is another app.
-    const host = app.value.key.startsWith("swarm/") ? undefined : app.value.all[0]?.host;
+    const { group } = app.value;
+    const ran = (group?.apps ?? [app.value]).map(ranFor);
     return mergeRemoved(removedContainers.value, [...cloudRemoved.value.values()]).filter(
-      (r) => !present.has(r.id) && (!host || r.host === host) && names.value.has(baseContainerName(r.name)),
+      (r) => !present.has(r.id) && (!group?.hosts || group.hosts.has(r.host)) && ran.some((by) => by(r)),
     );
   });
 
   async function load() {
     if (!available.value) return;
-    await Promise.all([...names.value].map(store.askRemoved));
+    // shortcut: that one question stops at the 500 removed last. Ask Cloud by host or stack if a log needs older ones.
+    await Promise.all((names.value.size > MAX_NAMES ? [""] : [...names.value]).map(store.askRemoved));
   }
 
   return { past, load };

@@ -9,11 +9,17 @@ import type { App } from "@/models/appKey";
 import type { RemovedContainer } from "@/types/generated/container";
 import type { CloudLogHit } from "@/composable/cloud/cloudLogSearch";
 import { cursorAt, fetchStoredLines, storedLine } from "@/composable/cloud/removedContainerLogs";
-import { pastLog, usePastContainers } from "./pastContainers";
+import { partsOf, pastLog, usePastContainers } from "./pastContainers";
 
 vi.mock("@/composable/cloud/removedContainerLogs", async (original) => ({
   ...(await original<object>()),
   fetchStoredLines: vi.fn(),
+}));
+
+const available = ref(false);
+vi.mock("@/composable/cloud/cloudLogSearch", async (original) => ({
+  ...(await original<object>()),
+  useCloudSearchHandoff: () => ({ available }),
 }));
 
 const T0 = Date.UTC(2026, 9, 2);
@@ -242,5 +248,56 @@ describe("usePastContainers", () => {
 
     store.rememberRemoved([record("5", `web.1.${"a".repeat(25)}`, 6, { host: "h2" })]);
     expect(usePastContainers(app("swarm/web", "web.1")).past.value.map((r) => r.id)).toEqual(["5"]);
+  });
+
+  describe("of a group", () => {
+    const part = (key: string, host: string, name: string) => ({
+      key,
+      name,
+      all: [{ id: `${key}-live`, name, host }],
+      copies: [],
+    });
+    const group = (apps: ReturnType<typeof part>[], hosts?: string[]) =>
+      ({
+        key: "/host/h1",
+        all: apps.flatMap((a) => a.all),
+        group: { apps, hosts: hosts && new Set(hosts) },
+      }) as unknown as App;
+
+    test("takes what ran each of its apps, on its own hosts", () => {
+      vi.stubGlobal("EventSource", EventSource);
+      const task = (n: string) => `web.1.${n.repeat(25)}`;
+      const store = useContainerStore();
+      store.rememberRemoved([
+        record("1", "db", 1),
+        record("2", "db", 2, { host: "h2" }),
+        record("3", task("a"), 3, { host: "h2" }),
+        record("4", task("b"), 4),
+        record("5", "other", 5),
+      ]);
+      const apps = [part("h1/db", "h1", "db"), part("swarm/web", "h1", "web.1")];
+      const ids = (app: App) => usePastContainers(ref(app) as Ref<App>).past.value.map((r) => r.id);
+      expect(ids(group(apps))).toEqual(["4", "3", "1"]);
+      expect(ids(group(apps, ["h1"]))).toEqual(["4", "1"]);
+
+      const host = group(apps, ["h1"]);
+      const parts = partsOf(host, usePastContainers(ref(host) as Ref<App>).past.value);
+      expect(parts.map((p) => [p.app.key, p.past.map((r) => r.id)])).toEqual([
+        ["h1/db", ["1"]],
+        ["swarm/web", ["4"]],
+      ]);
+    });
+
+    test("asks Cloud once for many names", async () => {
+      vi.stubGlobal("EventSource", EventSource);
+      available.value = true;
+      const asked = vi.spyOn(useContainerStore(), "askRemoved").mockResolvedValue();
+      const named = (n: number) => Array.from({ length: n }, (_, i) => part(`h1/${i}`, "h1", `c${i}`));
+      await usePastContainers(ref(group(named(3))) as Ref<App>).load();
+      expect(asked.mock.calls.map(([name]) => name)).toEqual(["c0", "c1", "c2"]);
+      asked.mockClear();
+      await usePastContainers(ref(group(named(40))) as Ref<App>).load();
+      expect(asked.mock.calls.map(([name]) => name)).toEqual([""]);
+    });
   });
 });

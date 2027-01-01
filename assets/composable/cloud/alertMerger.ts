@@ -5,6 +5,7 @@ import {
   LoadMoreLogEntry,
   AlertLogEntry,
   CloudEventLogEntry,
+  ContainerEventLogEntry,
   DeployLogEntry,
   SkippedLogsEntry,
   RangeEdgeLogEntry,
@@ -36,6 +37,7 @@ export function isStreamLog(entry: LogEntry<LogMessage>): boolean {
     entry instanceof LoadMoreLogEntry ||
     entry instanceof AlertLogEntry ||
     entry instanceof CloudEventLogEntry ||
+    entry instanceof ContainerEventLogEntry ||
     entry instanceof DeployLogEntry ||
     entry instanceof SkippedLogsEntry ||
     entry instanceof RangeEdgeLogEntry

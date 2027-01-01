@@ -27,6 +27,24 @@ export async function appOfRemoved(id: string) {
 }
 
 /**
+ * Takes an address from before apps, as of a Swarm service, on to the app when every
+ * container it `holds` is of one app and the app has no other. True while it does.
+ */
+export function useForwardToApp(holds: (c: Container) => boolean) {
+  const store = useContainerStore();
+  const { ready, apps } = storeToRefs(store);
+  const route = useRoute();
+  const router = useRouter();
+  const target = computed(() => {
+    if (!ready.value) return undefined;
+    const [app, ...others] = apps.value.filter((a) => a.all.some(holds));
+    return app && others.length === 0 && app.all.every(holds) ? appHref(app.path) : undefined;
+  });
+  whenever(target, (path) => router.replace({ path, query: route.query, hash: route.hash }), { immediate: true });
+  return computed(() => !!target.value);
+}
+
+/**
  * Takes a link by container id on to the app, when the container is gone or is all
  * there is of the app. `forwarding` is true while the answer is on its way, so the
  * page shows nothing rather than a view it is about to leave.
