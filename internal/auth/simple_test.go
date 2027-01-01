@@ -397,7 +397,7 @@ func TestUsersReloadRevokesSessions(t *testing.T) {
 			require.NoError(t, err)
 			require.NotNil(t, serveWithAuth(t, a, session))
 
-			// The reload compares mtime with the last read, so the edit has to look newer.
+			// Two writes this close can get the same mtime.
 			require.NoError(t, os.WriteFile(path, tt.edited, 0o600))
 			later := time.Now().Add(time.Minute)
 			require.NoError(t, os.Chtimes(path, later, later))

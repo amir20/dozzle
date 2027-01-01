@@ -135,8 +135,6 @@ users:
 	require.NoError(t, err)
 	require.NotNil(t, db.FindByGithub("amir20"))
 
-	// LastRead is compared against mtime, so the rewrite has to look newer.
-	db.LastRead = time.Now().Add(-time.Hour)
 	require.NoError(t, os.WriteFile(path, []byte(`
 users:
   amir:
@@ -145,6 +143,36 @@ users:
 
 	require.Nil(t, db.FindByGithub("amir20"), "the old link must not survive the reload")
 	require.NotNil(t, db.FindByGithub("renamed"))
+}
+
+// A file copied with its times kept (rsync -a, cp -p), or written by a server whose
+// clock runs behind, can be older than the last read and still be a new one.
+func TestReloadPicksUpAnOlderFile(t *testing.T) {
+	path := writeUsers(t, `
+users:
+  amir:
+    github: amir20
+  former:
+    github: former
+`)
+	db, err := ReadUsersFromFile(path)
+	require.NoError(t, err)
+	require.NotNil(t, db.Find("former"))
+
+	require.NoError(t, os.WriteFile(path, []byte(`
+users:
+  amir:
+    github: amir20
+`), 0o600))
+	earlier := time.Now().Add(-time.Hour)
+	require.NoError(t, os.Chtimes(path, earlier, earlier))
+
+	require.Nil(t, db.Find("former"), "a removed user must not stay signed in")
+	require.NotNil(t, db.Find("amir"))
+
+	read := db.LastRead
+	require.NotNil(t, db.Find("amir"))
+	require.Equal(t, read, db.LastRead, "an unchanged file must not be read again")
 }
 
 // A users.yml that stops parsing fails closed: every lookup resolves to nobody
@@ -161,7 +189,6 @@ users:
 	require.NoError(t, err)
 	require.NotNil(t, db.Find("amir"))
 
-	db.LastRead = time.Now().Add(-time.Hour)
 	require.NoError(t, os.WriteFile(path, []byte("users:\n  ghost:\n    name: Ghost\n"), 0o600))
 
 	require.Nil(t, db.Find("amir"))
