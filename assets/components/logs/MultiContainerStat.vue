@@ -110,10 +110,10 @@ const limits = computed(() => totalLimits(containers, hosts.value));
 const share = (stat: Stat): Stat => ({ ...stat, cpu: stat.cpu / (limits.value.cpu || 1) });
 
 // Keyed on the ids rather than the array, which the store hands over fresh on every
-// list update: reseeding then would paint a stopped container's history back in. A container
-// that came with the page gets its history a moment later, which does reseed.
+// list update: reseeding then would paint a stopped container's history back in. A history that
+// arrives after the page, or is replaced when the events stream comes back, does reseed.
 watch(
-  () => containers.map((c) => c.id + (c.sampledStats ? "" : "*")).join(","),
+  () => containers.map((c) => c.historyKey).join(","),
   () => {
     const initial = sumHistory(containers, limits.value.memory).map(share);
     totalStat.value = initial.at(-1)!;
