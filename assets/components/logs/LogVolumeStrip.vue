@@ -41,16 +41,11 @@
 </template>
 
 <script lang="ts" setup>
-import type { App } from "@/models/appKey";
 import { useMetricsClock, windowClock } from "@/composable/cloud/metricsTime";
-import { partsOf } from "@/composable/containers/pastContainers";
-import { deployMarks } from "@/composable/logs/replacedContainers";
 import { appPageKey } from "@/composable/logs/appPage";
 import { parseAt, momentOf } from "@/composable/logs/timeRange";
 
-const { app } = defineProps<{ app: App }>();
-
-const { volume, hidden, now, past, starts } = inject(appPageKey)!;
+const { volume, hidden, now, starts, deploys } = inject(appPageKey)!;
 const { visible } = useScrollContext();
 const route = useRoute();
 const goTo = useGoToMoment();
@@ -76,13 +71,7 @@ const reading = computed(() => {
 const marks = computed(() => {
   if (!volume.value) return [];
   const { start, width } = volume.value;
-  const deploys = partsOf(app, past.value)
-    // Among several apps a mark says whose it is.
-    .flatMap((part) =>
-      deployMarks(part.app, part.past, starts.value).map((mark) => ({ ...mark, name: app.group && part.app.name })),
-    )
-    .sort((a, b) => a.at - b.at);
-  const perBar = Object.groupBy(deploys, ({ at }) => Math.floor((at - start.getTime()) / width));
+  const perBar = Object.groupBy(deploys.value, ({ at }) => Math.floor((at - start.getTime()) / width));
   return Object.values(perBar).map((deploys) => ({
     at: deploys![0].at,
     title: deploys!

@@ -210,6 +210,7 @@ export function useLogLoader(
       const reachedFloor = start !== undefined && containers.value.every((c) => reachedStart.has(c.id));
       const head = reachedFloor && startEdge ? startEdge() : loader;
       const older = await withAlerts(logs.filter(notOnScreen(messages.value)), () => messages.value[0] === loader);
+      await entry.whenStill?.();
       const current = messages.value;
       if (current[0] !== loader) return false;
       if (older.length > 0 || head !== loader) {
@@ -239,6 +240,7 @@ export function useLogLoader(
       started();
       const { lines, more, stopped } = await next();
       const older = await withAlerts(lines.filter(notOnScreen(messages.value)), () => messages.value[0] === loader);
+      await loader.whenStill?.();
       const current = messages.value;
       if (current[0] !== loader) return false;
       if (older.length > 0) {

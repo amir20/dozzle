@@ -1,4 +1,5 @@
-import { defineAsyncComponent, shallowReactive, type Component } from "vue";
+import { ContainerUpdatesDrawer, Terminal } from "@/components/shell/drawers";
+import { shallowReactive, type Component } from "vue";
 import { Container, canRestart, powerAction } from "@/models/Container";
 import { canUpdate, isSelf, updatesVisible, useImageUpdates } from "@/composable/containers/imageUpdate";
 import { useDrawer } from "@/composable/app/drawer";
@@ -37,9 +38,6 @@ import carbonPlay from "~icons/carbon/play";
 import carbonUpgrade from "~icons/carbon/upgrade";
 import mdiUpdate from "~icons/mdi/update";
 import mdiPackageDown from "~icons/mdi/package-down";
-
-const ContainerUpdatesDrawer = defineAsyncComponent(() => import("@/components/containers/ContainerUpdatesDrawer.vue"));
-const Terminal = defineAsyncComponent(() => import("@/components/containers/Terminal.vue"));
 
 export type CommandSection = "container" | "updates" | "view" | "settings" | "navigation";
 

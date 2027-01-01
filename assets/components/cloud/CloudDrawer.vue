@@ -124,6 +124,11 @@ import mdiCloudOutline from "~icons/mdi/cloud-outline";
 
 // Carries markdown-it, and nobody who never asks a question should download it.
 const ChatPane = defineAsyncComponent(() => import("@/components/cloud/chat/ChatPane.vue"));
+// The others wait until they are opened too.
+const RailFindings = defineAsyncComponent(() => import("@/components/cloud/rail/RailFindings.vue"));
+const RailAlerts = defineAsyncComponent(() => import("@/components/cloud/rail/RailAlerts.vue"));
+const RailMetrics = defineAsyncComponent(() => import("@/components/cloud/rail/RailMetrics.vue"));
+const RailHostMetrics = defineAsyncComponent(() => import("@/components/cloud/rail/RailHostMetrics.vue"));
 
 const { panel, edgeOffset, openRail, closeRail } = useCloudRail();
 const { messages, reset: resetChat } = useCloudChat();

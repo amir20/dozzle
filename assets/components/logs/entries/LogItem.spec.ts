@@ -58,6 +58,14 @@ function mountItem(containerID: string, namePrefix = "") {
 }
 
 describe("<LogItem />", () => {
+  test.each(["pointerenter", "focusin"])("draws the menu of a row only from its first %s", async (event) => {
+    const item = mountItem("known");
+    const menu = () => item.findComponent({ name: "LogActions" }).props("menu");
+    expect(menu()).toBe(false);
+    await item.trigger(event);
+    expect(menu()).toBe(true);
+  });
+
   test("names the container and host a line came from", () => {
     const text = mountItem("known").text();
     expect(text).toContain("myapp-web-1");

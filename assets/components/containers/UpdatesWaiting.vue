@@ -39,7 +39,7 @@ import { appHref, type App } from "@/models/appKey";
 import { appLabel } from "@/models/appStatus";
 import { canUpdate } from "@/composable/containers/imageUpdate";
 import { isFinished } from "@/composable/containers/bulkUpdate";
-import ContainerUpdatesDrawer from "./ContainerUpdatesDrawer.vue";
+import { ContainerUpdatesDrawer } from "@/components/shell/drawers";
 
 // `waiting` are the copies of the app an update waits for, never empty.
 const { updates } = defineProps<{ updates: { app: App; waiting: Container[] }[] }>();

@@ -25,12 +25,21 @@
     >
       <ScrollProgress
         :indeterminate="loadingMore"
-        :show="scrollContext.paused && (isScrolling || loadingMore) && (scrollContext.available || loadingMore)"
+        :show="scrollContext.paused && (loadingMore || (isScrolling && scrollContext.available && !counted))"
         :available="scrollContext.available"
         :progress="scrollContext.progress"
         :date="scrollContext.currentDate"
       />
     </div>
+    <LogScrollbar
+      v-if="counted"
+      :volume="counted"
+      :now="page!.now.value"
+      :deploys="page!.deploys.value"
+      :moving="isScrolling"
+      :top="Math.max(headerBounds.bottom.value, 0)"
+      :right="mainBounds.right.value"
+    />
     <main ref="scrollableMain" :data-scrolling="scrollable ? true : undefined" class="min-h-75 snap-y overflow-auto">
       <!-- The find box floats over the top of this column, so the list starts below
            it while it is open and sitting where it opened. -->
@@ -61,6 +70,9 @@
 </template>
 
 <script lang="ts" setup>
+import { appPageKey } from "@/composable/logs/appPage";
+import { isEmptyHistogram } from "@/composable/logs/logHistogram";
+
 const { scrollable = false, ownsViewContext = true } = defineProps<{
   scrollable?: boolean;
   /** False for a pinned column, which is a second view of some other
@@ -70,6 +82,13 @@ const { scrollable = false, ownsViewContext = true } = defineProps<{
 
 // A pinned column is a second view beside the main one, never the page itself.
 const showBack = computed(() => isMobile.value && ownsViewContext);
+
+// The page scrolls, and what its app logged over everything available is known.
+const page = inject(appPageKey, undefined);
+const counted = computed(() => {
+  const volume = scrollable ? undefined : page?.volume?.value;
+  return volume && !isEmptyHistogram(volume) ? volume : undefined;
+});
 
 const hasMore = ref(false);
 const scrollObserver = ref<HTMLElement>();

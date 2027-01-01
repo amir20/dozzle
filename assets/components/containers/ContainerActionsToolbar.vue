@@ -209,7 +209,7 @@ import UpdateToTagDialog from "./UpdateToTagDialog.vue";
 const LogAnalytics = defineAsyncComponent(() => import("@/components/logs/LogAnalytics.vue"));
 import { alertTargetFor, canAlertOn } from "@/composable/notifications/alertForm";
 import AppAlertDialog from "@/components/notifications/AppAlertDialog.vue";
-import Terminal from "./Terminal.vue";
+import { Terminal } from "@/components/shell/drawers";
 import ContainerInspect from "./ContainerInspect.vue";
 import MdiChartBoxOutline from "~icons/mdi/chart-box-outline";
 import MdiNotificationClearAll from "~icons/mdi/notification-clear-all";

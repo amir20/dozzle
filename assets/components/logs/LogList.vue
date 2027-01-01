@@ -243,6 +243,16 @@ useMutationObserver(list, schedule, { childList: true });
 // touching the rows.
 watch(() => [containers.value[0]?.state, containers.value[0]?.finishedAt], schedule);
 </script>
+<style>
+/* Safari moves the view a few frames after lines went in above it, which shows as a jump.
+   LoadMoreLogItem holds the place there instead. */
+@supports (font: -apple-system-body) {
+  html:has([data-logs]),
+  [data-scrolling] {
+    overflow-anchor: none;
+  }
+}
+</style>
 <style scoped>
 @reference "@/main.css";
 /* The list carries dir="ltr": log output reads left to right whatever the UI language,
@@ -314,6 +324,21 @@ ul {
 
   &.large {
     @apply text-[1em];
+  }
+
+  /* Rows off screen are not laid out or painted, which is most of the work in a long log. Their
+     height is a guess until they are first seen, so only where the browser holds the reader's
+     place, which Safari does too late, and not for lines that do not wrap: those give the log
+     its width. */
+  @supports (overflow-anchor: auto) and (not (font: -apple-system-body)) {
+    &:not(.disable-wrap) > li {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 2em;
+      /* The actions button is taller than a compact row, which would clip it. */
+      &:hover {
+        content-visibility: visible;
+      }
+    }
   }
 
   &.compact {

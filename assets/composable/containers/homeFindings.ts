@@ -41,6 +41,10 @@ export function withFindings(broken: Attention[], apps: App[], findings: CloudFi
 // A review runs once a day, or once a week. One older than that says nothing about now.
 const REVIEW_FRESH = 8 * 24 * 60 * 60 * 1000;
 
+// Kept between visits, so coming back to the page does not push everything down once they are in again.
+const result = ref<CloudFindingsResult>();
+const answered = ref(false);
+
 /** The findings still open on this instance, kept fresh while the home page is open. */
 export function useHomeFindings() {
   const { linked } = useCloudSurface();
@@ -48,7 +52,6 @@ export function useHomeFindings() {
   const { panel } = useCloudRail();
   const { ready } = storeToRefs(useContainerStore());
   const scope = useFindingsScope();
-  const result = ref<CloudFindingsResult>();
 
   let request = 0;
   async function load() {
@@ -57,7 +60,9 @@ export function useHomeFindings() {
     if (linked.value && ready.value && scope.value.length) {
       next = await fetchFindings(scope.value, "new").catch(() => undefined);
     }
-    if (mine === request) result.value = next;
+    if (mine !== request) return;
+    result.value = next;
+    answered.value ||= ready.value;
   }
   watch(() => linked.value && ready.value && scope.value.map((c) => `${c.host}/${c.id}`).join(), load, {
     immediate: true,
@@ -75,5 +80,8 @@ export function useHomeFindings() {
     return Date.now() - +at < REVIEW_FRESH ? at : undefined;
   });
 
-  return { findings: computed(() => result.value?.findings ?? []), clearSince };
+  /** Cloud reads these logs and has not said yet what it found. */
+  const waiting = computed(() => linked.value && !!cloudConfig.value?.streamLogs && !answered.value);
+
+  return { waiting, findings: computed(() => result.value?.findings ?? []), clearSince };
 }

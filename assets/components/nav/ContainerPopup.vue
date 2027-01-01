@@ -148,7 +148,7 @@
 
 <script lang="ts" setup>
 import { Container, canRestart, powerAction, uptime } from "@/models/Container";
-import Terminal from "@/components/containers/Terminal.vue";
+import { Terminal } from "@/components/shell/drawers";
 import { useStreamedContainers } from "@/composable/containers/streamedContainers";
 
 const { container } = defineProps<{

@@ -49,7 +49,7 @@ const past = computed(() => logEntry.past);
 const root = ref<HTMLElement>();
 
 // Older lines are asked for this many screens before the reader gets to them.
-const AHEAD = logEntry.rememberScrollPosition ? 2 : 0;
+const AHEAD = logEntry.rememberScrollPosition ? 4 : 0;
 // Set where the view scrolls inside the page. The observer looks past its edges only when it is told which box.
 const pane = ref<HTMLElement>();
 onMounted(() => (pane.value = root.value?.closest<HTMLElement>("[data-scrolling]") ?? undefined));
@@ -59,6 +59,34 @@ const boxOf = (scroller: Element) =>
   scroller === document.documentElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
 
 const { paused } = useScrollContext();
+
+// Safari says it holds the reader's place too, but does so a few frames late (see LogList).
+const supports = (...rule: [string, string]) => !!globalThis.CSS?.supports?.(...rule);
+const BROWSER_KEEPS = supports("overflow-anchor", "auto") && !supports("font", "-apple-system-body");
+
+// Elsewhere the view is moved by hand, which stops a swipe that is still gliding. So lines wait
+// for it to end; they were asked for well before the reader gets to them.
+const STILL_MS = 150;
+// A finger resting on the log, or one whose lifting was never heard of.
+const RESTING_MS = 1500;
+let movedAt = 0;
+let touching = false;
+useEventListener(
+  document,
+  ["touchstart", "touchend", "touchcancel"],
+  (e: TouchEvent) => {
+    touching = e.touches.length > 0;
+    movedAt = Date.now();
+  },
+  { capture: true, passive: true },
+);
+useEventListener(document, "scroll", () => (movedAt = Date.now()), { capture: true, passive: true });
+
+async function whenStill() {
+  if (BROWSER_KEEPS) return;
+  while (paused.value && Date.now() - movedAt < (touching ? RESTING_MS : STILL_MS))
+    await new Promise((resolve) => setTimeout(resolve, 50));
+}
 
 // Containers go back a different way each. Someone reading up must not get to where one is still
 // missing, and see its lines go in around them. Undefined while that is far enough off.
@@ -94,9 +122,10 @@ async function load() {
       anchor = anchor.nextElementSibling;
     anchorTop = anchor?.getBoundingClientRect().top;
     // Away from the top the browser holds the place itself, and moving the view by hand would cut a swipe short.
-    browserKeeps = scroller.scrollTop > 0 && !!globalThis.CSS?.supports?.("overflow-anchor", "auto");
+    browserKeeps = BROWSER_KEEPS && scroller.scrollTop > 0;
   };
   logEntry.beforeInsert = takePlace;
+  logEntry.whenStill = whenStill;
   const list = root.value?.closest("ul");
   const rowsBefore = list?.childElementCount;
   isLoading.value = true;

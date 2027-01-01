@@ -1,6 +1,10 @@
 <template>
-  <div class="relative flex w-full items-start gap-x-2 group-[.compact]:items-stretch">
-    <LogActions :logEntry :container />
+  <div
+    class="relative flex w-full items-start gap-x-2 group-[.compact]:items-stretch"
+    @pointerenter.once="reached = true"
+    @focusin.once="reached = true"
+  >
+    <LogActions :logEntry :container :menu="reached" />
 
     <LogStd :std="logEntry.std" class="shrink-0 select-none" v-if="showStd" />
 
@@ -35,6 +39,9 @@ import { LogEntry } from "@/models/LogEntry";
 const { logEntry } = defineProps<{
   logEntry: LogEntry<any>;
 }>();
+// The menu is most of a row's elements, so it is drawn once the row is pointed at, touched or focused.
+const reached = ref(false);
+
 const { showHostname, showContainerName, namePrefix } = useLoggingContext();
 
 const { currentContainer, removedById } = useContainerStore();
