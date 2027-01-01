@@ -180,24 +180,31 @@ function copyOf(c: Container) {
 // Docker keeps listing the last tasks an update replaced in each slot of a Swarm service.
 const isReplaced = (c: Container) => !!app && isStopped(c) && c.state !== "created" && !app.copies.includes(c);
 
-// On another host the name stays, as the row says which host.
-const sharesName = (c: Container) =>
-  live.value.some((o) => o !== c && !isReplaced(o) && o.name === c.name && o.host === c.host);
+const sameName = (c: Container) => live.value.filter((o) => o !== c && !isReplaced(o) && o.name === c.name);
 
 // With one name in the menu its id tells a replaced one apart, as under a name in the left nav.
 const pastLabel = (name: string, id: string) => (names.value > 1 ? name : id.slice(0, 12));
 
 const rowOf = (c: Container) => {
   const replaced = isReplaced(c);
+  const twins = app?.group || replaced ? [] : sameName(c);
+  // A service that runs once on every node: a phone has no room for the host next to the name.
+  const byHost = twins.length > 0 && twins.every((o) => o.host !== c.host);
   return {
     id: c.id,
     // Among several apps an id does not say whose container it is.
-    label: app?.group ? c.name : replaced ? pastLabel(c.name, c.id) : sharesName(c) ? c.id.slice(0, 12) : c.name,
+    label: byHost
+      ? c.hostLabel
+      : twins.length
+        ? c.id.slice(0, 12)
+        : replaced && !app?.group
+          ? pastLabel(c.name, c.id)
+          : c.name,
     title: c.isSwarm ? c.swarmId : c.name,
     state: c.state,
     health: c.health,
     icon: c.icon,
-    detail: showHost.value ? `${imageTag(c.image)} · ${c.hostLabel}` : imageTag(c.image),
+    detail: showHost.value && !byHost ? `${imageTag(c.image)} · ${c.hostLabel}` : imageTag(c.image),
     since: lastTransition(c),
     copy: copyOf(c),
   };

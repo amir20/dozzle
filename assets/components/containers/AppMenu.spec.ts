@@ -14,7 +14,12 @@ import { containerFixture } from "@/testing/containerFixture";
 import { EventSourceMock } from "@/testing/eventSourceMock";
 
 const { config } = vi.hoisted(() => ({
-  config: { base: "", hosts: [], enableActions: true, mode: "server" } as Record<string, unknown>,
+  config: {
+    base: "",
+    hosts: ["node-1", "node-2"].map((id) => ({ id, name: id })),
+    enableActions: true,
+    mode: "server",
+  } as Record<string, unknown>,
 }));
 vi.mock("@/stores/config", () => ({ __esModule: true, default: config, withBase: (path: string) => path }));
 
@@ -77,6 +82,17 @@ describe("<AppMenu /> on an app's page", () => {
 
   test("offers nothing for a single copy", () => {
     expect(mountMenu([{}]).eyes()).toHaveLength(0);
+  });
+
+  test("names the copies of a service that runs on every node by their host", () => {
+    const { wrapper } = mountMenu([
+      { name: "shop_agent", host: "node-1" },
+      { name: "shop_agent", host: "node-2" },
+    ]);
+    expect(wrapper.findAll("[data-testid=copy-shown]").map((b) => b.attributes("aria-label"))).toEqual([
+      "log-details.toggle-field: node-1",
+      "log-details.toggle-field: node-2",
+    ]);
   });
 
   test("lists the newest tasks an update replaced, and folds the older ones", async () => {
