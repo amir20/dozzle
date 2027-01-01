@@ -193,9 +193,10 @@ label:
     empty-hint: "Przeszukano wszystkie logi. Spróbuj innej frazy lub wyczyść wyszukiwanie."
   show-all-containers: Pokaż wszystkie kontenery
   collapse-all: Zwiń wszystkie
-  collapse-group: Zwiń grupę
   expand-all: Rozwiń wszystkie
   more-options: Więcej opcji
+  usage-over-time: "Zużycie w czasie"
+  current-usage: "Bieżące zużycie"
   groups: Grupy
 tooltip:
   fold-repeats: "Zwiń te wiersze"
@@ -299,7 +300,6 @@ button:
   settings: Ustawienia
   cancel: Anuluj
   close: "Zamknij"
-  redirect: Przekieruj
   retry: Ponów
   refresh: Odśwież
   load-older: Wczytaj starsze logi
@@ -522,7 +522,7 @@ notifications:
     paused: Wstrzymane ({count})
   no-alerts: Brak skonfigurowanych alertów. Utwórz jeden, aby rozpocząć.
   no-alerts-in-filter: Żaden alert nie pasuje do tego filtra.
-  default-alert-created: Utworzyliśmy dla Ciebie domyślny alert. Otrzymasz powiadomienie, gdy kontener zakończy się błędem. Możesz go edytować lub wstrzymać w dowolnej chwili.
+  default-alert-created: Utworzono dla Ciebie domyślny alert. Otrzymasz powiadomienie, gdy kontener zakończy się błędem. Możesz go edytować lub wstrzymać w dowolnej chwili.
   default-alert-failed: Nie udało się automatycznie utworzyć alertu. Skorzystaj z formularza poniżej.
   alert:
     paused: Wstrzymany
@@ -992,7 +992,7 @@ cloud-search:
   across-containers: "zindeksowane we wszystkich Twoich kontenerach"
   connect-to-enable: "Połącz Dozzle Cloud, aby przeszukiwać logi"
   enable-streaming-to-search: "Włącz przesyłanie logów do Cloud"
-  open-container: "otwórz kontener"
+  open-container: "otwórz"
   search-logs-shortcut: "przeszukaj logi"
   cloud-connected: "Cloud połączony"
   cloud-error: "Błąd połączenia z Cloud"
@@ -1003,11 +1003,11 @@ cloud-search:
   searching: "Wyszukiwanie…"
   hits-count: "{n} wyników"
   window-since: "od {time}"
-  hero-title-cloud: "Szukaj kontenerów, logów lub zadaj pytanie"
-  hero-title-plain: "Szukaj kontenerów"
+  hero-title-cloud: "Szukaj aplikacji, logów lub zadaj pytanie"
+  hero-title-plain: "Szukaj aplikacji"
   hero-pill-indexed: "Indeks Cloud"
-  modal-placeholder-cloud: "Szukaj kontenerów, logów lub zapytaj…"
-  modal-placeholder-plain: "Szukaj kontenerów…"
+  modal-placeholder-cloud: "Szukaj aplikacji, logów lub zapytaj…"
+  modal-placeholder-plain: "Szukaj aplikacji…"
   container-removed: "Kontener został usunięty"
   cta-settings: "Ustawienia Cloud"
   container-removed-pill: "usunięty"

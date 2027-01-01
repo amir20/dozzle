@@ -1,7 +1,12 @@
 <template>
   <Popover hover sheet placement="bottom-end" panel-class="log-menu-panel">
     <template #trigger>
-      <button type="button" class="icon-btn btn btn-ghost btn-sm relative w-8 px-0" data-testid="log-actions">
+      <button
+        type="button"
+        class="icon-btn btn btn-ghost btn-sm relative w-8 px-0 pointer-coarse:h-11"
+        :aria-label="$t('label.more-options')"
+        data-testid="log-actions"
+      >
         <mdi:dots-vertical class="size-4" />
         <!-- On a phone the menu is the only door to the alerts panel, so the dot
              that door carries shows on the closed menu too. -->

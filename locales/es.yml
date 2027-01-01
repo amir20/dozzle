@@ -193,9 +193,10 @@ label:
     empty-hint: "Se buscó en todos los registros. Prueba otro término o borra la búsqueda."
   show-all-containers: Mostrar todos los contenedores
   collapse-all: Colapsar todo
-  collapse-group: Colapsar grupo
   expand-all: Expandir todo
   more-options: Más opciones
+  usage-over-time: "Uso a lo largo del tiempo"
+  current-usage: "Uso actual"
   groups: Grupos
 tooltip:
   fold-repeats: "Agrupar estas líneas"
@@ -298,7 +299,6 @@ button:
   settings: Configuración
   cancel: Cancelar
   close: "Cerrar"
-  redirect: Redirigir
   retry: Reintentar
   refresh: Actualizar
   load-older: Cargar registros anteriores
@@ -485,7 +485,7 @@ cloud-search:
   across-containers: "indexados en todos tus contenedores"
   connect-to-enable: "Conecta Dozzle Cloud para buscar logs"
   enable-streaming-to-search: "Activa el streaming de logs a Cloud"
-  open-container: "abrir contenedor"
+  open-container: "abrir"
   search-logs-shortcut: "buscar logs"
   cloud-connected: "Cloud conectado"
   cloud-error: "Error de conexión con Cloud"
@@ -496,11 +496,11 @@ cloud-search:
   searching: "Buscando…"
   hits-count: "{n} resultados"
   window-since: "desde {time}"
-  hero-title-cloud: "Buscar contenedores, logs o hacer una pregunta"
-  hero-title-plain: "Buscar contenedores"
+  hero-title-cloud: "Buscar aplicaciones, logs o hacer una pregunta"
+  hero-title-plain: "Buscar aplicaciones"
   hero-pill-indexed: "Índice Cloud"
-  modal-placeholder-cloud: "Buscar contenedores, logs o preguntar…"
-  modal-placeholder-plain: "Buscar contenedores…"
+  modal-placeholder-cloud: "Buscar aplicaciones, logs o preguntar…"
+  modal-placeholder-plain: "Buscar aplicaciones…"
   container-removed: "El contenedor ha sido eliminado"
   cta-settings: "Configuración de Cloud"
   container-removed-pill: "eliminado"
@@ -762,7 +762,7 @@ notifications:
     paused: Pausados ({count})
   no-alerts: Aún no hay alertas configuradas. Cree una para comenzar.
   no-alerts-in-filter: Ninguna alerta coincide con este filtro.
-  default-alert-created: Hemos creado una alerta predeterminada para ti. Recibirás una notificación cuando un contenedor termine con un error. Puedes editarla o pausarla cuando quieras.
+  default-alert-created: Se ha creado una alerta predeterminada para ti. Recibirás una notificación cuando un contenedor termine con un error. Puedes editarla o pausarla cuando quieras.
   default-alert-failed: No se pudo crear tu alerta automáticamente. Aquí tienes el formulario.
   alert:
     paused: Pausado

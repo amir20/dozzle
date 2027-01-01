@@ -193,9 +193,10 @@ label:
     empty-hint: "모든 로그를 검색했습니다. 다른 검색어를 시도하거나 검색을 지우세요."
   show-all-containers: 전체 컨테이너 보기
   collapse-all: 전체 접기
-  collapse-group: 그룹 접기
   expand-all: 전체 펼치기
   more-options: 추가 옵션
+  usage-over-time: "시간별 사용량"
+  current-usage: "현재 사용량"
   groups: 그룹
 tooltip:
   fold-repeats: "이 줄들 접기"
@@ -299,7 +300,6 @@ button:
   settings: 설정
   cancel: 취소
   close: "닫기"
-  redirect: 이동
   retry: 다시 시도
   refresh: 새로고침
   load-older: "이전 로그 불러오기"
@@ -522,7 +522,7 @@ notifications:
     paused: 일시정지됨 ({count})
   no-alerts: 아직 설정된 알림이 없습니다. 시작하려면 하나를 만드세요.
   no-alerts-in-filter: 이 필터와 일치하는 알림이 없습니다.
-  default-alert-created: 기본 알림을 만들어 두었습니다. 컨테이너가 오류로 종료되면 알려드립니다. 언제든지 수정하거나 일시중지할 수 있습니다.
+  default-alert-created: 기본 알림이 만들어졌습니다. 컨테이너가 오류로 종료되면 알림을 받게 됩니다. 언제든지 수정하거나 일시중지할 수 있습니다.
   default-alert-failed: 알림을 자동으로 만들지 못했습니다. 대신 아래 양식을 사용하세요.
   alert:
     paused: 일시정지됨
@@ -992,7 +992,7 @@ cloud-search:
   across-containers: "모든 컨테이너에서 색인됨"
   connect-to-enable: "로그를 검색하려면 Dozzle Cloud에 연결하세요"
   enable-streaming-to-search: "Cloud로 로그 스트리밍 활성화"
-  open-container: "컨테이너 열기"
+  open-container: "열기"
   search-logs-shortcut: "로그 검색"
   cloud-connected: "Cloud 연결됨"
   cloud-error: "Cloud 연결 오류"
@@ -1003,11 +1003,11 @@ cloud-search:
   searching: "검색 중…"
   hits-count: "{n}개 결과"
   window-since: "{time} 이후"
-  hero-title-cloud: "컨테이너, 로그 검색 또는 질문하기"
-  hero-title-plain: "컨테이너 검색"
+  hero-title-cloud: "앱, 로그 검색 또는 질문하기"
+  hero-title-plain: "앱 검색"
   hero-pill-indexed: "Cloud 인덱스"
-  modal-placeholder-cloud: "컨테이너, 로그 검색 또는 질문…"
-  modal-placeholder-plain: "컨테이너 검색…"
+  modal-placeholder-cloud: "앱, 로그 검색 또는 질문…"
+  modal-placeholder-plain: "앱 검색…"
   container-removed: "컨테이너가 삭제되었습니다"
   cta-settings: "Cloud 설정"
   container-removed-pill: "삭제됨"

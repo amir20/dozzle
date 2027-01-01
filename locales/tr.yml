@@ -193,9 +193,10 @@ label:
     empty-hint: "Tüm loglar arandı. Farklı bir terim deneyin veya aramayı temizleyin."
   show-all-containers: Tüm konteynerleri göster
   collapse-all: Hepsini daralt
-  collapse-group: Grubu daralt
   expand-all: Hepsini genişlet
   more-options: Diğer seçenekler
+  usage-over-time: "Zaman içindeki kullanım"
+  current-usage: "Şu anki kullanım"
   groups: Gruplar
 tooltip:
   fold-repeats: "Bu satırları katla"
@@ -300,7 +301,6 @@ button:
   settings: Ayarlar
   cancel: İptal
   close: "Kapat"
-  redirect: Yönlendir
   retry: Yeniden dene
   refresh: Yenile
   load-older: "Daha eski günlükleri yükle"
@@ -523,7 +523,7 @@ notifications:
     paused: Duraklatılmış ({count})
   no-alerts: Henüz uyarı yapılandırılmadı. Başlamak için bir tane oluşturun.
   no-alerts-in-filter: Bu filtreyle eşleşen uyarı yok.
-  default-alert-created: Sizin için varsayılan bir uyarı oluşturduk. Bir konteyner hatayla sonlandığında bildirim alacaksınız. Dilediğiniz zaman düzenleyebilir veya duraklatabilirsiniz.
+  default-alert-created: Sizin için varsayılan bir uyarı oluşturuldu. Bir konteyner hatayla sonlandığında bildirim alacaksınız. Dilediğiniz zaman düzenleyebilir veya duraklatabilirsiniz.
   default-alert-failed: Uyarınız otomatik olarak oluşturulamadı. Bunun yerine aşağıdaki formu kullanın.
   alert:
     paused: Duraklatıldı
@@ -993,7 +993,7 @@ cloud-search:
   across-containers: "tüm konteynerleriniz arasında indekslenmiş"
   connect-to-enable: "Logları aramak için Dozzle Cloud'a bağlanın"
   enable-streaming-to-search: "Log akışını Cloud'a etkinleştirin"
-  open-container: "konteyneri aç"
+  open-container: "aç"
   search-logs-shortcut: "logları ara"
   cloud-connected: "Cloud bağlı"
   cloud-error: "Cloud bağlantı hatası"
@@ -1004,11 +1004,11 @@ cloud-search:
   searching: "Aranıyor…"
   hits-count: "{n} sonuç"
   window-since: "{time} tarihinden beri"
-  hero-title-cloud: "Konteynerleri, logları ara veya bir soru sor"
-  hero-title-plain: "Konteynerleri ara"
+  hero-title-cloud: "Uygulamaları, logları ara veya bir soru sor"
+  hero-title-plain: "Uygulamaları ara"
   hero-pill-indexed: "Cloud indeksi"
-  modal-placeholder-cloud: "Konteyner, log ara veya sor…"
-  modal-placeholder-plain: "Konteynerleri ara…"
+  modal-placeholder-cloud: "Uygulama, log ara veya sor…"
+  modal-placeholder-plain: "Uygulamaları ara…"
   container-removed: "Konteyner silindi"
   cta-settings: "Cloud ayarları"
   container-removed-pill: "silindi"

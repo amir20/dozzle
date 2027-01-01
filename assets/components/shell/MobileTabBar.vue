@@ -118,7 +118,7 @@ const active = computed(() => {
 @reference "@/main.css";
 
 .tab-item {
-  @apply text-base-content/60 flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[0.625rem] font-medium transition-colors;
+  @apply text-base-content/60 flex min-h-13 min-w-0 flex-auto flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[0.625rem] font-medium transition-colors;
   corner-shape: round;
 }
 

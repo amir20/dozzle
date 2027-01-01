@@ -186,6 +186,7 @@
 
 <script lang="ts" setup>
 import { Container } from "@/models/Container";
+import { appKey } from "@/models/appKey";
 import { type BulkUpdateItem, type BulkUpdateStatus, isFinished } from "@/composable/containers/bulkUpdate";
 import { updateErrorText } from "@/composable/containers/containerActions";
 import {
@@ -195,6 +196,7 @@ import {
   checkOnly,
 } from "@/composable/containers/updatePolicy";
 
+// `focus` is a container of the app the drawer was opened for.
 const { focus } = defineProps<{ focus?: string }>();
 
 const { containers } = storeToRefs(useContainerStore()) as unknown as { containers: Ref<Container[]> };
@@ -225,6 +227,9 @@ const candidates = computed(() => containers.value.filter(hasUpdate).sort((a, b)
 // update is still shown, none can be selected. The same goes for one host whose
 // agent has actions disabled.
 const selectable = (c: Container) => updatesAllowedFor(c) && c.state === "running" && !checkOnly(c);
+const focused = containers.value.find((c) => c.id === focus);
+// Opened for one app, only that app is selected.
+const preselected = (c: Container) => selectable(c) && (!focused || appKey(c) === appKey(focused));
 const selected = ref<string[]>([]);
 const seen = new Set<string>();
 watch(
@@ -232,7 +237,7 @@ watch(
   (list) => {
     const fresh = list.filter((c) => !seen.has(c.id));
     fresh.forEach((c) => seen.add(c.id));
-    const running = fresh.filter(selectable).map((c) => c.id);
+    const running = fresh.filter(preselected).map((c) => c.id);
     if (running.length) selected.value = [...selected.value, ...running];
   },
   { immediate: true },

@@ -193,9 +193,10 @@ label:
     empty-hint: "Søgte i alle logs. Prøv et andet søgeord, eller ryd søgningen."
   show-all-containers: Vis alle containere
   collapse-all: Kollaps alle
-  collapse-group: Kollaps gruppe
   expand-all: Udvid alle
   more-options: Flere valgmuligheder
+  usage-over-time: "Forbrug over tid"
+  current-usage: "Aktuelt forbrug"
   groups: Grupper
 tooltip:
   fold-repeats: "Fold disse linjer"
@@ -298,7 +299,6 @@ button:
   settings: Indstillinger
   cancel: Annuller
   close: "Luk"
-  redirect: Omdiriger
   retry: Prøv igen
   refresh: Opdater
   load-older: Indlæs ældre logs
@@ -521,7 +521,7 @@ notifications:
     paused: Pauset ({count})
   no-alerts: Ingen alarmer konfigureret endnu. Opret en for at komme i gang.
   no-alerts-in-filter: Ingen alarmer matcher dette filter.
-  default-alert-created: Vi har oprettet en standardalarm for dig. Du får besked, når en container afsluttes med en fejl. Du kan redigere eller sætte den på pause når som helst.
+  default-alert-created: Der er oprettet en standardalarm til dig. Du får besked, når en container afsluttes med en fejl. Du kan redigere eller sætte den på pause når som helst.
   default-alert-failed: Kunne ikke oprette din alarm automatisk. Her er formularen i stedet.
   alert:
     paused: Pauset
@@ -991,7 +991,7 @@ cloud-search:
   across-containers: "indekseret på tværs af alle dine containere"
   connect-to-enable: "Tilslut Dozzle Cloud for at søge i logs"
   enable-streaming-to-search: "Aktiver log-streaming til Cloud"
-  open-container: "åbn container"
+  open-container: "åbn"
   search-logs-shortcut: "søg logs"
   cloud-connected: "Cloud tilsluttet"
   cloud-error: "Fejl i Cloud-forbindelsen"
@@ -1002,11 +1002,11 @@ cloud-search:
   searching: "Søger…"
   hits-count: "{n} resultater"
   window-since: "siden {time}"
-  hero-title-cloud: "Søg containere, logs eller stil et spørgsmål"
-  hero-title-plain: "Søg containere"
+  hero-title-cloud: "Søg apps, logs eller stil et spørgsmål"
+  hero-title-plain: "Søg apps"
   hero-pill-indexed: "Cloud-indeks"
-  modal-placeholder-cloud: "Søg containere, logs eller spørg…"
-  modal-placeholder-plain: "Søg containere…"
+  modal-placeholder-cloud: "Søg apps, logs eller spørg…"
+  modal-placeholder-plain: "Søg apps…"
   container-removed: "Containeren er slettet"
   cta-settings: "Cloud-indstillinger"
   container-removed-pill: "slettet"

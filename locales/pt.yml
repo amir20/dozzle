@@ -193,9 +193,10 @@ label:
     empty-hint: "Todos os logs foram pesquisados. Tente outro termo ou limpe a pesquisa."
   show-all-containers: Mostrar todos os containers
   collapse-all: Recolher tudo
-  collapse-group: Recolher grupo
   expand-all: Expandir tudo
   more-options: Mais opções
+  usage-over-time: "Uso ao longo do tempo"
+  current-usage: "Uso atual"
   groups: Grupos
 tooltip:
   fold-repeats: "Agrupar estas linhas"
@@ -298,7 +299,6 @@ button:
   settings: Configurações
   cancel: Cancelar
   close: "Fechar"
-  redirect: Redirecionar
   retry: Tentar novamente
   refresh: Atualizar
   load-older: Carregar logs mais antigos
@@ -521,7 +521,7 @@ notifications:
     paused: Pausados ({count})
   no-alerts: Nenhum alerta configurado ainda. Crie um para começar.
   no-alerts-in-filter: Nenhum alerta corresponde a este filtro.
-  default-alert-created: Criamos um alerta padrão para você. Você será notificado quando um container encerrar com erro. Edite ou pause quando quiser.
+  default-alert-created: Um alerta padrão foi criado para você. Você será notificado quando um container encerrar com erro. Edite ou pause quando quiser.
   default-alert-failed: Não foi possível criar seu alerta automaticamente. Use o formulário abaixo.
   alert:
     paused: Pausado
@@ -991,7 +991,7 @@ cloud-search:
   across-containers: "indexados em todos os seus containers"
   connect-to-enable: "Conectar Dozzle Cloud para buscar logs"
   enable-streaming-to-search: "Ativar streaming de logs para a Cloud"
-  open-container: "abrir container"
+  open-container: "abrir"
   search-logs-shortcut: "buscar logs"
   cloud-connected: "Cloud conectado"
   cloud-error: "Erro de conexão com o Cloud"
@@ -1002,11 +1002,11 @@ cloud-search:
   searching: "Buscando…"
   hits-count: "{n} resultados"
   window-since: "desde {time}"
-  hero-title-cloud: "Buscar containers, logs ou fazer uma pergunta"
-  hero-title-plain: "Buscar containers"
+  hero-title-cloud: "Buscar aplicações, logs ou fazer uma pergunta"
+  hero-title-plain: "Buscar aplicações"
   hero-pill-indexed: "Índice Cloud"
-  modal-placeholder-cloud: "Buscar containers, logs ou perguntar…"
-  modal-placeholder-plain: "Buscar containers…"
+  modal-placeholder-cloud: "Buscar aplicações, logs ou perguntar…"
+  modal-placeholder-plain: "Buscar aplicações…"
   container-removed: "O container foi excluído"
   cta-settings: "Configurações da Cloud"
   container-removed-pill: "removido"

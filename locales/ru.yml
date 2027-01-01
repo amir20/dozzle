@@ -193,9 +193,10 @@ label:
     empty-hint: "Просмотрены все логи. Попробуйте другой запрос или очистите поиск."
   show-all-containers: Показать все контейнеры
   collapse-all: Свернуть все
-  collapse-group: Свернуть группу
   expand-all: Развернуть все
   more-options: Дополнительные параметры
+  usage-over-time: "Использование за период"
+  current-usage: "Текущее использование"
   groups: Группы
 tooltip:
   fold-repeats: "Свернуть эти строки"
@@ -298,7 +299,6 @@ button:
   settings: Настройки
   cancel: Отмена
   close: "Закрыть"
-  redirect: Перенаправить
   retry: Повторить
   refresh: Обновить
   load-older: Загрузить более старые логи
@@ -521,7 +521,7 @@ notifications:
     paused: Приостановлены ({count})
   no-alerts: Оповещения ещё не настроены. Создайте одно для начала.
   no-alerts-in-filter: Нет оповещений, соответствующих этому фильтру.
-  default-alert-created: Мы создали для вас оповещение по умолчанию. Вы получите уведомление, когда контейнер завершится с ошибкой. Его можно изменить или приостановить в любой момент.
+  default-alert-created: Для вас создано оповещение по умолчанию. Вы получите уведомление, когда контейнер завершится с ошибкой. Его можно изменить или приостановить в любой момент.
   default-alert-failed: Не удалось создать оповещение автоматически. Воспользуйтесь формой ниже.
   alert:
     paused: Приостановлено
@@ -991,7 +991,7 @@ cloud-search:
   across-containers: "проиндексированных по всем вашим контейнерам"
   connect-to-enable: "Подключите Dozzle Cloud, чтобы искать в логах"
   enable-streaming-to-search: "Включите стриминг логов в Cloud"
-  open-container: "открыть контейнер"
+  open-container: "открыть"
   search-logs-shortcut: "поиск логов"
   cloud-connected: "Cloud подключён"
   cloud-error: "Ошибка подключения к Cloud"
@@ -1002,11 +1002,11 @@ cloud-search:
   searching: "Поиск…"
   hits-count: "{n} результатов"
   window-since: "с {time}"
-  hero-title-cloud: "Ищите контейнеры, логи или задайте вопрос"
-  hero-title-plain: "Поиск по контейнерам"
+  hero-title-cloud: "Ищите приложения, логи или задайте вопрос"
+  hero-title-plain: "Поиск по приложениям"
   hero-pill-indexed: "Индекс Cloud"
-  modal-placeholder-cloud: "Ищите контейнеры, логи или спросите…"
-  modal-placeholder-plain: "Поиск по контейнерам…"
+  modal-placeholder-cloud: "Ищите приложения, логи или спросите…"
+  modal-placeholder-plain: "Поиск по приложениям…"
   container-removed: "Контейнер был удалён"
   cta-settings: "Настройки Cloud"
   container-removed-pill: "удалён"
