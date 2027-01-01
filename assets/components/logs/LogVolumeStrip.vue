@@ -7,6 +7,7 @@
     class="text-base-content/50 mx-2 mt-1.5 flex items-end gap-2 font-mono text-[10px] leading-none tabular-nums md:mx-4"
     data-testid="volume-strip"
   >
+    <mdi:cloud-outline v-if="starts" class="text-info size-3 shrink-0" :title="$t('cloud.title')" />
     <span v-if="drawn">{{ edge(drawn.from) }}</span>
     <!-- Press for the lines of that time, or drag to see it first. Taller than the bars, for a finger. -->
     <div
