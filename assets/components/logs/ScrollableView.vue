@@ -51,6 +51,7 @@
           :class="hasMore ? 'btn-secondary animate-bounce-fast text-secondary-content' : ''"
           @click="caughtUp ? scrollToBottom() : jumpToLive()"
           v-show="scrollContext.paused"
+          :aria-label="$t('button.live-logs')"
         >
           <mdi:chevron-double-down />
         </button>

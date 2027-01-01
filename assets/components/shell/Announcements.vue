@@ -1,5 +1,11 @@
 <template>
-  <Dropdown :placement="placement" :trigger-class="triggerClass" @opened="opened" @closed="closed">
+  <Dropdown
+    :placement="placement"
+    :trigger-class="triggerClass"
+    :label="$t('releases.title')"
+    @opened="opened"
+    @closed="closed"
+  >
     <template #trigger>
       <mdi:bullhorn-outline v-if="outline" class="icon-wiggle" :class="iconClass" />
       <mdi:announcement v-else class="icon-wiggle -rotate-12" :class="iconClass" />

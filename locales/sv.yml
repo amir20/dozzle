@@ -646,6 +646,7 @@ settings:
       middle-line: "med en andra rad"
       end-line: "och slutligen en tredje rad."
 releases:
+  title: "Nyheter"
   features: "en ny funktion | {count} funktioner"
   bugFixes: "en buggfix | {count} buggfixar"
   breaking: "en bakåtinkompatibel ändring | {count} bakåtinkompatibla ändringar"

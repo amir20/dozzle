@@ -407,6 +407,7 @@ settings:
       middle-line: mit einer zweiten Zeile
       end-line: und schließlich einer dritten Zeile.
 releases:
+  title: "Neuigkeiten"
   features: Ein neues Feature | {count} Features
   bugFixes: Ein Bug Fix | {count} Fixes
   breaking: Ein Breaking Change | {count} Breaking Changes

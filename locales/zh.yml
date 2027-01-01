@@ -407,6 +407,7 @@ settings:
       middle-line: 带有第二行
       end-line: 最后是第三行
 releases:
+  title: "最新动态"
   features: 一个新功能 | {count} 个新功能
   bugFixes: 一个错误修复 | {count} 个修复
   breaking: 一个重大变更 | {count} 个重大变更

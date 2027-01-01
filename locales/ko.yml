@@ -408,6 +408,7 @@ settings:
       middle-line: 두 번째 줄과
       end-line: 마지막 세 번째 줄입니다.
 releases:
+  title: "새로운 소식"
   features: 새 기능 1개 | 새 기능 {count}개
   bugFixes: 버그 수정 1개 | 버그 수정 {count}개
   breaking: 주요 변경사항 1개 | 주요 변경사항 {count}개

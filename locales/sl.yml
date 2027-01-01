@@ -411,6 +411,7 @@ settings:
       consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et
       dolore magna aliqua.
 releases:
+  title: "Kaj je novega"
   features: ena nova funkcija | {count} funkcij
   bugFixes: en popravek napake | {count} popravkov
   breaking: ena ključna sprememba | {count} ključnih sprememb
