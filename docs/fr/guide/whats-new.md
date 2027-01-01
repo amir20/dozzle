@@ -1,7 +1,7 @@
 ---
 title: Nouveautés de la v12
 description: Dozzle v12 donne à chaque application une page et un log qui restent les mêmes après une mise à jour, et affiche d'abord les applications à surveiller.
-sourceHash: f28adf4aa1c6
+sourceHash: 72997e695a10
 ---
 
 # <Icon icon="mdi:party-popper" inline /> Nouveautés de la v12
@@ -20,7 +20,7 @@ Docker supprime le log d'un conteneur en même temps que le conteneur. Pour remo
 
 - **Volume de logs.** Une bande au-dessus du log montre combien a été enregistré et quand, avec les erreurs en rouge et un repère pour chaque mise à jour. Cliquez ou faites glisser pour aller à ce moment. Pour la masquer : **⋮ > Affichage > Volume de logs**.
 - **Aller à une heure.** Choisissez **Aller à une heure** dans le menu de période, puis indiquez le jour et l'heure.
-- **Dernier démarrage.** Dans le même menu, **Dernier démarrage** ouvre le log là où l'application a démarré pour la dernière fois, et **Démarrage précédent** remonte d'une mise à jour de plus.
+- **Démarrage du conteneur.** Dans le même menu, **Démarrage du conteneur** va à la première ligne du conteneur que vous lisez, puis à celui d'avant. Plus loin en arrière, **Dernier démarrage** revient au plus récent.
 - **Nouveau depuis votre dernière visite.** Après une heure d'absence ou plus, une ligne dans le log montre où vous vous étiez arrêté, et un bouton en haut vous y emmène.
 - **Rechercher dans ce log.** La loupe en haut du log ouvre la recherche. Dans la palette de commandes (⌘K ou Ctrl+K), tapez un mot et choisissez **Rechercher dans ce log**.
 

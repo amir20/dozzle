@@ -11,8 +11,9 @@
       </button>
     </template>
     <ul class="menu log-menu w-full p-0">
-      <li class="section">{{ $t("toolbar.section-logs") }}</li>
-      <li>
+      <li v-if="!isMobile" class="section">{{ $t("toolbar.section-logs") }}</li>
+      <!-- A phone has its button right beside this menu. -->
+      <li v-if="!isMobile">
         <button type="button" @click="showSearch = true">
           <mdi:magnify /> {{ $t("toolbar.search") }}
           <KeyShortcut char="f" :modifiers="['mod']" />
@@ -73,10 +74,11 @@
       <LogVolumeRow />
       <LogExportRows :containers :name />
 
-      <template v-if="workload || scalable || bulkRows.length">
-        <li class="section">
-          {{ workload || scalable ? $t("toolbar.section-workload") : $t("toolbar.section-containers") }}
-        </li>
+      <LogMenuSection
+        v-if="workload || scalable || bulkRows.length"
+        :title="workload || scalable ? $t('toolbar.section-workload') : $t('toolbar.section-containers')"
+      >
+        <template #icon><octicon:container-24 /></template>
         <li v-for="plan in bulkRows" :key="plan.action">
           <button @click="$event.shiftKey ? runPending(plan) : (pending = plan)" :disabled="!!running">
             <span v-if="running === plan.action" class="loading loading-spinner loading-xs"></span>
@@ -96,7 +98,7 @@
             {{ $t("toolbar.scale-service") }}
           </button>
         </li>
-      </template>
+      </LogMenuSection>
     </ul>
   </Popover>
 

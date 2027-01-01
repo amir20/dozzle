@@ -1,6 +1,7 @@
 import { Container } from "@/models/Container";
 import { Level } from "@/models/LogEntry";
 import { momentOf, type TimeRange } from "./timeRange";
+import { baseContainerName } from "@/composable/containers/baseContainerName";
 
 export type LogContext = {
   streamConfig: { stdout: boolean; stderr: boolean };
@@ -12,6 +13,8 @@ export type LogContext = {
   showHostname: boolean;
   // Prefix every container in the view shares, dropped from the name tag.
   namePrefix: string;
+  // See swappingNames.
+  swapping: ReadonlyMap<string, string>;
   historical: boolean;
   // False while a view opened on a moment in the past has not read on to now yet.
   caughtUp: boolean;
@@ -51,6 +54,7 @@ export const provideLoggingContext = (
     showContainerName,
     showHostname,
     namePrefix: computed(() => sharedNamePrefix(containers.value)),
+    swapping: computed(() => swappingNames(containers.value)),
     historical,
     caughtUp: !momentOf(toValue(timeRange)),
     timeRange,
@@ -81,6 +85,21 @@ export function sharedNamePrefix(containers: Container[]): string {
   return "";
 }
 
+/**
+ * The names two containers go by while an update swaps one version for the other, so that only the
+ * version tells their lines apart. Each with what to show before the version: nothing when every
+ * container in the view has that name.
+ */
+export function swappingNames(containers: Container[]): Map<string, string> {
+  const byName = Map.groupBy(containers, (c) => baseContainerName(c.name));
+  const prefix = sharedNamePrefix(containers);
+  return new Map(
+    [...byName]
+      .filter(([, same]) => new Set(same.map(runningVersion)).size > 1)
+      .map(([name]) => [name, byName.size > 1 ? `${name.slice(prefix.length)} ` : ""]),
+  );
+}
+
 export const useLoggingContext = () => {
   const context = inject(
     loggingContextKey,
@@ -93,6 +112,7 @@ export const useLoggingContext = () => {
       showContainerName: false,
       showHostname: false,
       namePrefix: "",
+      swapping: new Map(),
       historical: false,
       caughtUp: true,
       timeRange: { kind: "live" } as TimeRange,

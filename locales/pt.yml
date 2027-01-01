@@ -1211,6 +1211,7 @@ time-range:
   last-6h: "Últimas 6 horas"
   last-24h: "Últimas 24 horas"
   custom: "Intervalo personalizado"
+  container-start: "Início do contêiner"
   latest-start: "Último início"
   previous-start: "Início anterior"
   go-to: "Ir para um horário"

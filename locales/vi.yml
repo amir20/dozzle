@@ -1208,6 +1208,7 @@ time-range:
   last-6h: "6 giờ qua"
   last-24h: "24 giờ qua"
   custom: "Khoảng tùy chỉnh"
+  container-start: "Lúc container khởi động"
   latest-start: "Lần khởi động gần nhất"
   previous-start: "Lần khởi động trước"
   go-to: "Đi đến thời điểm"

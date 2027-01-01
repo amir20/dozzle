@@ -155,6 +155,7 @@ provide(appPageKey, {
   filters: undefined,
   hiddenCopies,
   hiddenIds,
+  landed: ref(),
   visit: app.group ? undefined : useLastVisit(toRef(() => app)),
 });
 </script>

@@ -1212,6 +1212,7 @@ time-range:
   last-6h: "過去 6 時間"
   last-24h: "過去 24 時間"
   custom: "期間を指定"
+  container-start: "コンテナの起動"
   latest-start: "最新の起動"
   previous-start: "前回の起動"
   go-to: "時刻へ移動"

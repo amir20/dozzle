@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { describe, expect, test, vi } from "vitest";
 import { containerFixture } from "@/testing/containerFixture";
-import { sharedNamePrefix } from "./logContext";
+import { sharedNamePrefix, swappingNames } from "./logContext";
 
 vi.mock("@/stores/config", () => ({ default: { base: "", hosts: [] }, withBase: (path: string) => path }));
 
@@ -35,5 +35,24 @@ describe("sharedNamePrefix", () => {
 
   test("does nothing for a single container", () => {
     expect(sharedNamePrefix([compose("myapp-web-1")])).toBe("");
+  });
+});
+
+describe("swappingNames", () => {
+  const task = (slot: number, id: string, image: string) =>
+    containerFixture({ name: `shop_api.${slot}.${id.repeat(25)}`, image });
+
+  test("has the one both containers go by during an update", () => {
+    expect([...swappingNames([task(1, "a", "api:1"), task(1, "b", "api:2")])]).toEqual([["shop_api.1", ""]]);
+  });
+
+  test("keeps the name where others are in the view", () => {
+    const copies = [task(1, "a", "api:1"), task(1, "b", "api:2"), task(2, "c", "api:1")];
+    expect([...swappingNames(copies)]).toEqual([["shop_api.1", "shop_api.1 "]]);
+  });
+
+  test("is empty when the version would not tell them apart", () => {
+    expect(swappingNames([task(1, "a", "api:1"), task(1, "b", "api:1")]).size).toBe(0);
+    expect(swappingNames([task(1, "a", "api:1"), task(2, "b", "api:2")]).size).toBe(0);
   });
 });

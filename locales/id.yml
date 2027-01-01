@@ -1223,6 +1223,7 @@ time-range:
   last-6h: "6 jam terakhir"
   last-24h: "24 jam terakhir"
   custom: "Rentang khusus"
+  container-start: "Awal kontainer"
   latest-start: "Mulai terakhir"
   previous-start: "Mulai sebelumnya"
   go-to: "Buka waktu"
