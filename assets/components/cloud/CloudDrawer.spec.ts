@@ -39,6 +39,12 @@ vi.mock("@/composable/cloud/cloudRail", () => {
 vi.mock("@/composable/cloud/cloudScope", () => ({
   useCloudScope: () => ({ inView, scoped, containers: computed(() => (scoped.value ? inView.value : [])) }),
 }));
+// The panels are stubbed below, but the drawer still loads them, which can outlast the tests.
+vi.mock("@/components/cloud/chat/ChatPane.vue", () => ({ default: {} }));
+vi.mock("@/components/cloud/rail/RailFindings.vue", () => ({ default: {} }));
+vi.mock("@/components/cloud/rail/RailAlerts.vue", () => ({ default: {} }));
+vi.mock("@/components/cloud/rail/RailMetrics.vue", () => ({ default: {} }));
+vi.mock("@/components/cloud/rail/RailHostMetrics.vue", () => ({ default: {} }));
 vi.mock("@/composable/cloud/cloudChat", () => ({ useCloudChat: () => ({ messages: ref([]), reset: vi.fn() }) }));
 
 const i18n = createI18n({
