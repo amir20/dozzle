@@ -61,7 +61,7 @@
           {{ cloudStatusError === "auth" ? $t("cloud.error") : $t("cloud.error-unavailable") }}
         </p>
         <button
-          v-if="cloudStatusError === 'auth'"
+          v-if="cloudStatusError === 'auth' && canLink"
           class="btn btn-primary btn-sm"
           @click="tryCloudLink('notifications')"
         >
@@ -151,6 +151,7 @@ const { t } = useI18n();
 const cloudUrl = config.cloudUrl;
 const cloudSettingsUrl = `${cloudUrl}/settings`;
 
+const { canLink } = useCloudSurface();
 const { cloudStatus, cloudStatusError, isLoadingCloudStatus, fetchCloudStatus } = useCloudConfig();
 
 const accent = computed(() => {

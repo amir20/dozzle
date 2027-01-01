@@ -160,16 +160,20 @@
 
       <!-- Cloud-not-available state -->
       <div
-        v-if="!cloudSearch.available.value && committedQuery && canLink"
+        v-if="!cloudSearch.available.value && committedQuery && (canLink || cloudConfig?.linked)"
         class="border-base-content/15 bg-base-200/40 rounded-lg border p-8 text-center"
       >
         <mdi:cloud-off-outline class="text-base-content/40 mx-auto mb-3 size-10" />
         <p class="text-base-content/80 text-sm">
           {{
-            cloudConfig?.linked ? $t("cloud-search.enable-streaming-to-search") : $t("cloud-search.connect-to-enable")
+            !canLink
+              ? $t("cloud.welcome.streaming-off")
+              : cloudConfig?.linked
+                ? $t("cloud-search.enable-streaming-to-search")
+                : $t("cloud-search.connect-to-enable")
           }}
         </p>
-        <RouterLink to="/settings/cloud" class="btn btn-primary btn-sm mt-4">
+        <RouterLink v-if="canLink" to="/settings/cloud" class="btn btn-primary btn-sm mt-4">
           {{ $t("cloud-search.cta-settings") }}
         </RouterLink>
       </div>
