@@ -31,6 +31,7 @@ export function useSseReconnect({ connect, source, staleAfter, onClosed }: Optio
   let attempt = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let lastActivity = Date.now();
+  let closedOnPurpose = false;
 
   const cancel = () => {
     if (timer !== null) {
@@ -54,6 +55,7 @@ export function useSseReconnect({ connect, source, staleAfter, onClosed }: Optio
     cancel();
     attempt = 0;
     lastActivity = Date.now();
+    closedOnPurpose = false;
     connect();
   };
 
@@ -63,7 +65,10 @@ export function useSseReconnect({ connect, source, staleAfter, onClosed }: Optio
    * to notice, so both are checked against the heartbeat.
    */
   const wake = () => {
-    if (document.visibilityState !== "visible" || !navigator.onLine) return;
+    if (document.visibilityState !== "visible") return;
+    // A machine without a network can still reach a Dozzle of its own, and no "online" event
+    // would come to open again what was closed while it worked.
+    if (!navigator.onLine && !closedOnPurpose) return;
     const es = source();
     const stale = staleAfter !== undefined && Date.now() - lastActivity > staleAfter;
     if (!es || es.readyState === EventSource.CLOSED || stale) {
@@ -91,6 +96,12 @@ export function useSseReconnect({ connect, source, staleAfter, onClosed }: Optio
     /** Call whenever the stream delivers anything, heartbeats included. */
     onActivity() {
       lastActivity = Date.now();
+    },
+    /** Closes the source on purpose. Coming back to the tab opens it again. */
+    close() {
+      cancel();
+      closedOnPurpose = true;
+      source()?.close();
     },
     dispose() {
       cancel();

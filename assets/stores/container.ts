@@ -23,6 +23,8 @@ const MAX_RECENT_UPDATES = 20;
 // The server gives 50 a page. shortcut: stops at 500 updates of one container name, raise it if anyone scrolls that far.
 const MAX_REMOVED_PAGES = 10;
 const REMOVED_FRESH_MS = 60_000;
+// How long a tab is out of sight before it lets go of the events stream.
+const HIDDEN_CLOSE_MS = 60_000;
 const updateKey = (u: ContainerUpdate) => `${u.host}/${u.newId}/${u.at}`;
 
 // What /api/events/stream sends, by event name.
@@ -45,6 +47,7 @@ type EventsStream = {
 
 export const useContainerStore = defineStore("container", () => {
   const containers: Ref<Container[]> = ref([]);
+  containers.value = (config.containers ?? []).map(Container.fromJSON);
 
   // The updates Dozzle made lately, newest first, for the megaphone. The server keeps them
   // in memory and replays the recent ones on every connect, so a reconnect sends ones
@@ -57,8 +60,9 @@ export const useContainerStore = defineStore("container", () => {
   const removedContainers = ref<RemovedContainer[]>([]);
 
   let es: EventSource | null = null;
-  // True once the first list has arrived, and never false again: views gate their
-  // mount on it, so dropping it on a reconnect tore every open one down.
+  // True once the stream has sent its first list, and never false again: views gate their
+  // mount on it, so dropping it on a reconnect tore every open one down. The list that came
+  // with the page does not count, as something missing from it may still turn up.
   const ready = ref(false);
   // Set from open until the list the server sends on connect has landed. That list
   // covers every host, so it is reconciled as the whole world, and what it carries is
@@ -244,6 +248,23 @@ export const useContainerStore = defineStore("container", () => {
   }
 
   connect();
+
+  // Over plain HTTP all tabs share the browser's six connections, and each holds one for
+  // this stream and one for its log, so a few left open kept the next tab from loading.
+  const visibility = useDocumentVisibility();
+  watch(
+    visibility,
+    (now, _, onCleanup) => {
+      if (now !== "hidden") return;
+      const timer = setTimeout(() => {
+        reconnect.close();
+        // Opening it again is no lost connection.
+        openedBefore = false;
+      }, HIDDEN_CLOSE_MS);
+      onCleanup(() => clearTimeout(timer));
+    },
+    { immediate: true },
+  );
 
   (async function () {
     try {

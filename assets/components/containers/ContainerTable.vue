@@ -80,7 +80,7 @@
           </tr>
         </thead>
         <tbody>
-          <template v-if="!ready">
+          <template v-if="!ready && !apps.length">
             <tr v-for="i in skeletonRows" :key="`skeleton-${i}`" role="status" class="animate-pulse">
               <td v-if="isVisible('name')" class="w-full max-w-0">
                 <div class="flex items-center gap-2">
@@ -283,7 +283,7 @@
     </div>
     <div
       class="border-base-content/10 flex flex-row flex-wrap items-center gap-3 border-t px-3 py-2"
-      v-if="ready && (isPaginated || apps.length > pageSizes[0])"
+      v-if="(ready || apps.length) && (isPaginated || apps.length > pageSizes[0])"
     >
       <div class="text-base-content/50 flex items-center gap-1 text-xs" v-show="apps.length > pageSizes[0]">
         {{ $t("label.per-page") }}

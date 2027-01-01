@@ -73,14 +73,29 @@ export function findingsUrl(containers: Scope, filter: FindingsFilter) {
   return withBase(`/api/cloud/findings?${params}`);
 }
 
+async function readFindings(url: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`findings: ${res.status}`);
+  return res.json();
+}
+
+// The home page's list and the dot on the Cloud strip ask at the same moment, so a request
+// still on its way is shared.
+const asking = new Map<string, ReturnType<typeof readFindings>>();
+
 /** A finding has no whole-instance list in Dozzle (that lives in Cloud), so an
  *  empty scope gets no findings, only the review schedule. */
 export async function fetchFindings(containers: Scope, filter: FindingsFilter): Promise<CloudFindingsResult> {
-  const res = await fetch(findingsUrl(containers, filter));
-  if (!res.ok) throw new Error(`findings: ${res.status}`);
-  const body = await res.json();
+  const url = findingsUrl(containers, filter);
+  let asked = asking.get(url);
+  if (!asked) {
+    asked = readFindings(url).finally(() => asking.delete(url));
+    asking.set(url, asked);
+  }
+  const body = await asked;
   return {
-    findings: body.findings ?? [],
+    // a copy, since the panel takes a row out of its own list
+    findings: [...(body.findings ?? [])],
     fixLocked: !!body.fixLocked,
     truncated: !!body.truncated,
     canIgnore: !!body.canIgnore,
@@ -95,6 +110,8 @@ export async function setFindingIgnored(id: string, ignored: boolean) {
     method: ignored ? "POST" : "DELETE",
     headers: { "Content-Type": "application/json" },
   });
+  // An answer still on its way may be from before this.
+  asking.clear();
   return res.ok;
 }
 

@@ -52,7 +52,7 @@ function makeContainers(host: string, prefix: string, count: number): Container[
   );
 }
 
-function mountTable(initialContainers: Container[]) {
+function mountTable(initialContainers: Container[], ready = true) {
   const containersRef = ref(initialContainers);
   const HostWrapper = defineComponent({
     components: { ContainerTable },
@@ -68,7 +68,7 @@ function mountTable(initialContainers: Container[]) {
         createTestingPinia({
           createSpy: vi.fn,
           initialState: {
-            container: { ready: true },
+            container: { ready },
           },
         }),
         createI18n({
@@ -98,6 +98,14 @@ function mountTable(initialContainers: Container[]) {
 
   return { wrapper, containersRef, rowNames };
 }
+
+test("the placeholder rows are only for when there is nothing to show yet", () => {
+  global.EventSource = EventSource;
+  expect(mountTable([], false).wrapper.findAll("tbody tr[role=status]")).toHaveLength(5);
+  const { wrapper, rowNames } = mountTable(makeContainers("host-a", "alpha", 2), false);
+  expect(wrapper.find("tbody tr[role=status]").exists()).toBe(false);
+  expect(rowNames()).toHaveLength(2);
+});
 
 describe("<ContainerTable /> pagination", () => {
   beforeEach(async () => {

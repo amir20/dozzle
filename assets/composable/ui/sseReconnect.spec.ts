@@ -176,6 +176,21 @@ describe("useSseReconnect", () => {
     reconnect.dispose();
   });
 
+  test("opens a source it closed itself without waiting for the network", () => {
+    const connect = vi.fn();
+    setOnline(false);
+    const reconnect = useSseReconnect({
+      connect,
+      source: () => ({ readyState: CLOSED, close() {} }) as unknown as EventSource,
+    });
+
+    reconnect.close();
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(connect).toHaveBeenCalledTimes(1);
+
+    reconnect.dispose();
+  });
+
   test("dispose stops a pending retry", () => {
     const connect = vi.fn();
     const reconnect = useSseReconnect({ connect, source: () => source as unknown as EventSource });

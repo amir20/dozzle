@@ -1,10 +1,21 @@
+/**
+ * @vitest-environment jsdom
+ */
 import { describe, expect, test, vi } from "vitest";
-import { groupApps } from "@/models/appKey";
+import { flushPromises } from "@vue/test-utils";
+import { effectScope, ref, shallowRef } from "vue";
+import { groupApps, type App } from "@/models/appKey";
 import type { ContainerUpdate } from "@/models/ContainerUpdate";
 import { containerFixture } from "@/testing/containerFixture";
-import { memoryDayOf } from "./memoryDay";
+import { memoryDayOf, useMemoryDays } from "./memoryDay";
 
 vi.mock("@/stores/config", () => ({ __esModule: true, default: { base: "", hosts: [] }, withBase: (p: string) => p }));
+vi.mock("@/composable/cloud/cloudSurface", () => ({ useCloudSurface: () => ({ linked: ref(true) }) }));
+vi.mock("@/stores/container", () => ({ useContainerStore: () => ({ recentUpdates: ref([]) }) }));
+vi.mock("@/composable/cloud/recentDeploys", async (original) => ({
+  ...(await original<object>()),
+  useRecentDeploys: () => ({ cloudDeploys: ref([]) }),
+}));
 
 const labels = { "com.docker.compose.project": "shop", "com.docker.compose.service": "web" };
 const [app] = groupApps(
@@ -40,4 +51,20 @@ describe("memoryDayOf", () => {
     expect(memoryDayOf(app, history({}), [], [])).toBeUndefined();
     expect(memoryDayOf(app, history({ [`${host}/w1`]: [-1, 4] }), [], [])).toBeUndefined();
   });
+});
+
+test("the day is asked for once there are apps, not before", async () => {
+  const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify(history({}))));
+  vi.stubGlobal("fetch", fetchMock);
+  const apps = shallowRef<App[]>([]);
+  const scope = effectScope();
+  scope.run(() => useMemoryDays(() => apps.value));
+  await flushPromises();
+  expect(fetchMock).not.toHaveBeenCalled();
+
+  apps.value = [app];
+  await flushPromises();
+  expect(fetchMock).toHaveBeenCalledOnce();
+  scope.stop();
+  vi.unstubAllGlobals();
 });

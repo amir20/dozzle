@@ -1,5 +1,6 @@
 import { type Settings } from "@/stores/settings";
 import { Host } from "@/stores/hosts";
+import type { ContainerJson } from "@/types/Container";
 import type { CloudConfig } from "@/types/notifications";
 
 const text = document.querySelector("script#config__json")?.textContent || "{}";
@@ -11,6 +12,9 @@ export interface Config {
   hostname: string;
   mode: "server" | "swarm" | "k8s";
   hosts: Host[];
+  // What the event stream lists first, without stats, so the page has something to
+  // show before the stream answers. Absent when it was slow, long or incomplete.
+  containers?: ContainerJson[];
   authProvider: "simple" | "none" | "forward-proxy" | "oidc";
   oauthProviders?: { name: string; loginUrl: string; icon: string }[];
   passwordLogin?: boolean;
