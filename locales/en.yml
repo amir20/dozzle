@@ -482,7 +482,6 @@ cloud-chat:
     top-memory: "Top containers by memory"
     top-restarts: "Top containers by restarts"
 cloud-search:
-  containers-section: Containers
   section-logs: Logs
   no-matches: No containers or commands match
   nav-hint: navigate

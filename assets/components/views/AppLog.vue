@@ -43,7 +43,7 @@
         <!-- On a phone the name needs the room more. -->
         <MultiContainerStat class="ms-auto" :class="{ 'max-sm:hidden': hiddenCount }" :containers="app.copies" />
         <LogFilterMenu v-if="!isMobile" />
-        <MultiContainerActionToolbar :name="app.name" @clear="viewer?.clear()" />
+        <MultiContainerActionToolbar :name="appFileName(app)" @clear="viewer?.clear()" />
       </div>
       <GoToTimeDialog />
       <LogVolumeStrip v-if="showLogVolume && fitsVolumeStrip" :app />
@@ -66,6 +66,7 @@ import type { ComponentExposed } from "vue-component-type-helpers";
 import { type TimeRange } from "@/composable/logs/timeRange";
 import { showLogVolume } from "@/stores/settings";
 import type { App } from "@/models/appKey";
+import { appFileName } from "@/models/appStatus";
 import { appPageKey } from "@/composable/logs/appPage";
 import { markReplaced } from "@/composable/logs/replacedContainers";
 import { visibleKeysForContainer } from "@/composable/app/storage";

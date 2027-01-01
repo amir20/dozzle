@@ -987,7 +987,6 @@ cloud-chat:
     top-memory: "Conteneurs les plus gourmands en mémoire"
     top-restarts: "Conteneurs qui redémarrent le plus"
 cloud-search:
-  containers-section: "Conteneurs"
   section-logs: "Logs"
   no-matches: "Aucun conteneur ou commande ne correspond"
   nav-hint: "naviguer"

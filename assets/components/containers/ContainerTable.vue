@@ -317,7 +317,7 @@
 <script setup lang="ts">
 import { Container, diskRate, networkRate, uptime } from "@/models/Container";
 import { appHref, type App } from "@/models/appKey";
-import { appLabel, appStatus, troubleText, type AppStatus } from "@/models/appStatus";
+import { appLabel, appProject, appStatus, troubleText, type AppStatus } from "@/models/appStatus";
 import { showAppIcons } from "@/stores/settings";
 import { toRefs } from "@vueuse/core";
 
@@ -488,12 +488,7 @@ const rows = computed<Row[]>(() => {
     const name = appLabel(app);
     const names = hostNames(app);
     const host = names.length > 1 ? t("label.host-count", names.length) : names[0];
-    // The key without where it runs, the name and the kind of a workload: a project, stack or namespace.
-    const project = app.key
-      .split("/")
-      .slice(1, -1)
-      .join("/")
-      .replace(/~[^/]+/, "");
+    const project = appProject(app);
     const where =
       sameName.get(app.name) === 1
         ? ""

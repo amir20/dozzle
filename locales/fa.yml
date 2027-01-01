@@ -482,7 +482,6 @@ cloud-chat:
     top-memory: "کانتینرهای برتر بر اساس حافظه"
     top-restarts: "کانتینرهای برتر بر اساس راه‌اندازی مجدد"
 cloud-search:
-  containers-section: "کانتینرها"
   section-logs: "لاگ‌ها"
   no-matches: "هیچ کانتینر یا فرمانی مطابقت ندارد"
   nav-hint: "پیمایش"

@@ -1,11 +1,14 @@
 /**
  * @vitest-environment jsdom
  */
+import EventSource from "@/testing/eventSourceMock";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
 import { createI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import WelcomeModal from "./WelcomeModal.vue";
+import { containerFixture } from "@/testing/containerFixture";
 
 vi.mock("vue-router");
 
@@ -58,6 +61,8 @@ describe("<WelcomeModal /> starter alerts", () => {
   const pushSpy = vi.fn();
 
   beforeEach(() => {
+    global.EventSource = EventSource;
+    setActivePinia(createPinia());
     // jsdom's HTMLDialogElement lacks .close()/.showModal() — stub them so WelcomeModal's close() works.
     if (!HTMLDialogElement.prototype.close) {
       HTMLDialogElement.prototype.close = function () {};
@@ -251,11 +256,12 @@ describe("<WelcomeModal /> starter alerts", () => {
     sessionStorage.setItem("DOZZLE_CLOUD_ASK", JSON.stringify({ container, question: "Why?", at: Date.now() }));
     window.location.hash = "#cloudLinked";
     const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+    useContainerStore().containers = [containerFixture(container)];
     mountModal();
     await flushPromises();
 
     const { panel } = useCloudRail();
-    expect(pushSpy).toHaveBeenCalledWith({ name: "/container/[id]", params: { id: "c1" }, hash: "#cloudLinked" });
+    expect(pushSpy).toHaveBeenCalledWith({ path: "/app/local/db", hash: "#cloudLinked" });
     expect(panel.value).toBe("chat");
     const chat = fetchMock.mock.calls.find((c) => String(c[0]).includes("/api/cloud/chat"));
     expect(JSON.parse(String(chat?.[1]?.body))).toMatchObject({ message: "Why?" });

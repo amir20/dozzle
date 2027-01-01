@@ -476,7 +476,6 @@ cloud-chat:
     top-memory: "メモリ使用量の多いコンテナ"
     top-restarts: "再起動の多いコンテナ"
 cloud-search:
-  containers-section: コンテナ
   section-logs: ログ
   no-matches: 一致するコンテナやコマンドはありません
   nav-hint: 移動

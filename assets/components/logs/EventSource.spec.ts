@@ -118,6 +118,8 @@ describe("<ContainerEventSource />", () => {
                   id: "abc",
                   image: "test:v123",
                   host: "localhost",
+                  name: "test",
+                  labels: {},
                   created: new Date(0),
                   finishedAt: new Date(0),
                   state: "running",

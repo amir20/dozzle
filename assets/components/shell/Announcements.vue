@@ -266,7 +266,8 @@ import { undecidedRegression, updateKind, updateLabels } from "@/models/Containe
 import { mergeRecentDeploys, useRecentDeploys, type RecentDeploy } from "@/composable/cloud/recentDeploys";
 
 const { announcements, mostRecent, fetchReleases } = useAnnouncements();
-const { recentUpdates, lastAutoPrune, allContainersById, containers } = storeToRefs(useContainerStore());
+const containerStore = useContainerStore();
+const { recentUpdates, lastAutoPrune, allContainersById, containers } = storeToRefs(containerStore);
 const { cloudDeploys, refresh: refreshCloudDeploys } = useRecentDeploys();
 // Asked once on load, so the badge counts updates only Cloud remembers, and again on open.
 onMounted(refreshCloudDeploys);
@@ -356,7 +357,8 @@ function rowLabel(u: RecentDeploy): string | undefined {
   return kind === "updated" ? undefined : `update-marker.${kind}`;
 }
 function rowLink(u: RecentDeploy) {
-  if (allContainersById.value[u.newId]) return { to: { name: "/container/[id]", params: { id: u.newId } } };
+  const container = containerStore.findContainerById(u.newId);
+  if (container) return { to: containerStore.appRoute(container) };
   if (u.verdict?.url) return { href: u.verdict.url, target: "_blank", rel: "noreferrer noopener" };
   return {};
 }

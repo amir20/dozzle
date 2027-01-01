@@ -472,7 +472,6 @@ cloud-chat:
     top-memory: "Toppcontainrar efter minne"
     top-restarts: "Toppcontainrar efter omstarter"
 cloud-search:
-  containers-section: "Containrar"
   section-logs: "Loggar"
   no-matches: "Inga containrar eller kommandon matchar"
   nav-hint: "navigera"

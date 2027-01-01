@@ -5,7 +5,7 @@
     </template>
     <ul class="menu w-full p-0">
       <li v-for="other in sorted">
-        <router-link :to="{ name: '/container/[id]', params: { id: other.id } }" class="text-nowrap">
+        <router-link :to="appRoute(other)" class="text-nowrap">
           <div
             class="status data-[state=exited]:status-error data-[state=running]:status-success data-[state=paused]:status-warning"
             :data-state="other.state"
@@ -25,6 +25,7 @@ import { type Container } from "@/models/Container";
 const { containers } = defineProps<{
   containers: Container[];
 }>();
+const { appRoute } = useContainerStore();
 
 // Every task of a global swarm service has the same name, one per node, so the
 // host is shown for a name that runs on more than one host (#5681).

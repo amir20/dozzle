@@ -988,7 +988,6 @@ cloud-chat:
     top-memory: "Containers met het meeste geheugen"
     top-restarts: "Containers met de meeste herstarts"
 cloud-search:
-  containers-section: "Containers"
   section-logs: "Logs"
   no-matches: "Geen containers of commando's gevonden"
   nav-hint: "navigeren"

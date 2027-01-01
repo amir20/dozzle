@@ -1,8 +1,10 @@
 /**
  * @vitest-environment jsdom
  */
+import EventSource from "@/testing/eventSourceMock";
 import { mount } from "@vue/test-utils";
-import { describe, expect, test, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import ContainerDropdown from "./ContainerDropdown.vue";
 import { containerFixture } from "@/testing/containerFixture";
 
@@ -12,18 +14,21 @@ vi.mock("@/stores/config", () => ({
   withBase: (path: string) => path,
 }));
 
-function entries(containers: ReturnType<typeof containerFixture>[]) {
-  const wrapper = mount(ContainerDropdown, {
+const render = (containers: ReturnType<typeof containerFixture>[]) =>
+  mount(ContainerDropdown, {
     props: { containers },
     global: {
       stubs: {
         Popover: { template: "<div><slot /></div>" },
-        RouterLink: { template: "<a><slot /></a>" },
+        RouterLink: { props: ["to"], template: '<a :href="to"><slot /></a>' },
         RelativeTime: true,
         "mdi:chevron-down": true,
       },
     },
   });
+
+function entries(containers: ReturnType<typeof containerFixture>[]) {
+  const wrapper = render(containers);
   // Each entry as "name" or "name @ host".
   return wrapper.findAll("li").map((li) => {
     const host = li.find("span");
@@ -34,6 +39,17 @@ function entries(containers: ReturnType<typeof containerFixture>[]) {
 }
 
 describe("ContainerDropdown", () => {
+  beforeEach(() => {
+    global.EventSource = EventSource;
+    setActivePinia(createPinia());
+  });
+
+  test("opens the app of a container", () => {
+    const labels = { "com.docker.compose.project": "shop", "com.docker.compose.service": "web" };
+    const wrapper = render([containerFixture({ id: "a", name: "shop-web-1", host: "h1", labels })]);
+    expect(wrapper.find("a").attributes("href")).toBe("/app/h1/shop/web");
+  });
+
   // A global swarm service runs one same-named task per node (#5681).
   test("shows the host for a name running on several hosts, sorted by host", () => {
     expect(

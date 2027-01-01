@@ -15,6 +15,17 @@ export function momentRoute(id: string, datetime: string, query: LocationQuery):
   return { path: appHref(app.path), query: { ...rest, at: datetime } };
 }
 
+/** The app a container that is gone belonged to, if it still exists and the user may see it. */
+export async function appOfRemoved(id: string) {
+  const store = useContainerStore();
+  try {
+    const response = await fetch(withBase(`/api/containers/${encodeURIComponent(id)}/app`));
+    if (response.ok) return store.appByKey((await response.json()).app);
+  } catch (e) {
+    console.warn("Could not look up the app of a removed container", e);
+  }
+}
+
 /**
  * Takes a link by container id on to the app, when the container is gone or is all
  * there is of the app. `forwarding` is true while the answer is on its way, so the
@@ -84,13 +95,7 @@ export function useAppForwarding(id: Ref<string>, removedMode: Ref<"cloud" | "lo
     [unknown, id],
     async ([isUnknown, asked]) => {
       if (!isUnknown || answered.value === asked) return;
-      let app;
-      try {
-        const response = await fetch(withBase(`/api/containers/${encodeURIComponent(asked)}/app`));
-        if (response.ok) app = store.appByKey((await response.json()).app);
-      } catch (e) {
-        console.warn("Could not look up the app of a removed container", e);
-      }
+      const app = await appOfRemoved(asked);
       if (id.value !== asked) return;
       if (app) go(toApp(appHref(app.path)));
       else answered.value = asked;

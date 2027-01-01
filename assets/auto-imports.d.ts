@@ -61,6 +61,7 @@ declare global {
   const alertToFinish: typeof import('./composable/cloud/askAfterLink').alertToFinish
   const allLevels: typeof import('./composable/logs/logContext').allLevels
   const analyticsLogsParams: typeof import('./composable/logs/analyticsTable').analyticsLogsParams
+  const appOfRemoved: typeof import('./composable/containers/appForwarding').appOfRemoved
   const appPageKey: typeof import('./composable/logs/appPage').appPageKey
   const appRows: typeof import('./composable/nav/sidebarApps').appRows
   const appendBatch: typeof import('./composable/logs/logWindow').appendBatch
@@ -1031,6 +1032,7 @@ declare module 'vue' {
     readonly alertToFinish: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['alertToFinish']>
     readonly allLevels: UnwrapRef<typeof import('./composable/logs/logContext')['allLevels']>
     readonly analyticsLogsParams: UnwrapRef<typeof import('./composable/logs/analyticsTable')['analyticsLogsParams']>
+    readonly appOfRemoved: UnwrapRef<typeof import('./composable/containers/appForwarding')['appOfRemoved']>
     readonly appPageKey: UnwrapRef<typeof import('./composable/logs/appPage')['appPageKey']>
     readonly appRows: UnwrapRef<typeof import('./composable/nav/sidebarApps')['appRows']>
     readonly appendBatch: UnwrapRef<typeof import('./composable/logs/logWindow')['appendBatch']>

@@ -987,7 +987,6 @@ cloud-chat:
     top-memory: "Containere med mest hukommelse"
     top-restarts: "Containere med flest genstarter"
 cloud-search:
-  containers-section: "Containere"
   section-logs: "Logs"
   no-matches: "Ingen containere eller kommandoer matcher"
   nav-hint: "naviger"

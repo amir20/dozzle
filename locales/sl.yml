@@ -991,7 +991,6 @@ cloud-chat:
     top-memory: "Vsebniki z največ pomnilnika"
     top-restarts: "Vsebniki z največ ponovnimi zagoni"
 cloud-search:
-  containers-section: "Vsebniki"
   section-logs: "Dnevniki"
   no-matches: "Ni ujemajočih se vsebnikov ali ukazov"
   nav-hint: "krmarjenje"

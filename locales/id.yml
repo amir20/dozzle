@@ -999,7 +999,6 @@ cloud-chat:
     top-memory: "Kontainer dengan memori tertinggi"
     top-restarts: "Kontainer dengan restart terbanyak"
 cloud-search:
-  containers-section: "Kontainer"
   section-logs: "Log"
   no-matches: "Tidak ada kontainer atau perintah yang cocok"
   nav-hint: "navigasi"
