@@ -479,7 +479,6 @@ cloud-chat:
     top-memory: "أعلى الحاويات استهلاكاً للذاكرة"
     top-restarts: "أعلى الحاويات من حيث إعادة التشغيل"
 cloud-search:
-  containers-section: "الحاويات"
   section-logs: "السجلات"
   no-matches: "لا توجد حاويات أو أوامر مطابقة"
   nav-hint: "تنقّل"

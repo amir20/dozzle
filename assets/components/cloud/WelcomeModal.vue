@@ -686,13 +686,18 @@ function showWelcome() {
 // Linked to get an answer: that comes first, on the container it is about. The welcome
 // waits for the panel to close, so its starter alerts are still offered.
 const { ask, askAboutLine, openPane } = useCloudChat();
+const containerStore = useContainerStore();
 const { panel } = useCloudRail();
 
 const dropLinkedHash = () => history.replaceState(history.state, "", window.location.pathname + window.location.search);
 
 async function answerFirst({ container, question, line }: LinkQuestion) {
   // The hash stays until the welcome shows, so a reload in the middle still gets it.
-  await router.push({ name: "/container/[id]", params: { id: container.id }, hash: "#cloudLinked" });
+  const live = containerStore.findContainerById(container.id);
+  const to = live
+    ? { path: containerStore.appRoute(live) }
+    : { name: "/container/[id]" as const, params: { id: container.id } };
+  await router.push({ ...to, hash: "#cloudLinked" });
   if (line) askAboutLine(line);
   else openPane();
   const stop = watch(panel, (open) => {

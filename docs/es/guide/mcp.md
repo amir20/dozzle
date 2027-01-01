@@ -54,7 +54,7 @@ Por defecto, ambas herramientas de logs leen los últimos 5 minutos. `since_minu
 Un asistente puede enlazarte a la línea exacta de la que habla. Cada entrada de log tiene un `id`, y una respuesta con entradas lleva un único patrón de enlace para todas ellas:
 
 ```
-https://dozzle.example.com/container/abc123def456/time/{timestamp}?logId={id}
+https://dozzle.example.com/app/abc123def456/shop/web?at={timestamp}&logId={id}
 ```
 
 Al rellenarlo con el `timestamp` y el `id` de la propia entrada, abre Dozzle en esa línea. `list_containers` también devuelve una `url` para cada contenedor.

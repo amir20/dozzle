@@ -109,7 +109,7 @@ http:
 
 ## Tenemos herramientas que usan Dozzle cuando se crea un contenedor. ¿Cómo consigo un enlace directo a un contenedor por nombre?
 
-Dozzle tiene una [ruta](https://github.com/amir20/dozzle/blob/main/assets/pages/show.vue) especial que sirve para buscar contenedores por nombre y redirigir a ese contenedor. Por ejemplo, si tienes un contenedor con nombre `"foo.bar"` e id `abc123`, puedes enviar a tus usuarios a `/show?name=foo.bar`, que redirigirá a `/container/abc123`.
+Dozzle tiene una [ruta](https://github.com/amir20/dozzle/blob/main/assets/pages/show.vue) especial que sirve para buscar contenedores por nombre y redirigir a ese contenedor. Por ejemplo, si tienes un contenedor con nombre `"foo.bar"`, puedes enviar a tus usuarios a `/show?name=foo.bar`, que redirigirá a la página de su aplicación, por ejemplo `/app/my-server/foo.bar`. El enlace sigue funcionando después de que una actualización reemplace el contenedor. También sirve el nombre de un servicio de Compose, siempre que ningún contenedor se llame así y solo una aplicación tenga ese nombre.
 
 Para abrir varios contenedores en una vista combinada, separa los nombres con comas: `/show?name=foo,bar` redirige a `/merged/<ids>`. Si varios contenedores tienen el mismo nombre, se usa el que se inició más recientemente. Añade `host=<host id>` para buscar solo en ese host, por ejemplo `/show?name=foo,bar&host=abc`, o `hostname=<host name>` para buscar por el [nombre que Dozzle muestra para el host](/es/guide/hostname), por ejemplo `/show?name=foo.bar&hostname=my-server`. Los nombres sin coincidencias se omiten.
 

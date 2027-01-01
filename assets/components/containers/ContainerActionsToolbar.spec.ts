@@ -19,7 +19,11 @@ vi.mock("@/stores/config", () => ({
 vi.mock("vue-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("vue-router")>()),
   useRoute: () => ({ name: "/", params: {}, query: {} }),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), resolve: () => ({ href: "/" }) }),
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    resolve: (to: unknown) => ({ href: typeof to === "string" ? to : "/show" }),
+  }),
 }));
 
 const i18n = createI18n({ legacy: false, locale: "en", missingWarn: false, fallbackWarn: false, messages: { en: {} } });
@@ -113,4 +117,27 @@ describe("ContainerActionsToolbar actions", () => {
     expect(fetchMock).toHaveBeenCalledWith(actionUrl("start"), expect.anything());
     expect(dialog().hasAttribute("open")).toBe(false);
   });
+});
+
+test("the permalink is the app's address, unless the app has other copies", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("isSecureContext", true);
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  const labels = { "com.docker.compose.project": "shop", "com.docker.compose.service": "web" };
+  const store = useContainerStore();
+  const copied = async () => {
+    writeText.mockClear();
+    const wrapper = mountToolbar();
+    await wrapper
+      .findAll("a")
+      .find((a) => a.text() === "toolbar.copy-permalink")!
+      .trigger("click");
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
+    wrapper.unmount();
+    return new URL(writeText.mock.calls[0][0]).pathname;
+  };
+  store.containers = [containerFixture({ id: "abc", name: "web", labels })];
+  expect(await copied()).toBe("/app/localhost/shop/web");
+  store.containers = [...store.containers, containerFixture({ id: "def", name: "web-2", labels })];
+  expect(await copied()).toBe("/show");
 });

@@ -473,7 +473,6 @@ cloud-chat:
     top-memory: "Container dùng nhiều bộ nhớ nhất"
     top-restarts: "Container khởi động lại nhiều nhất"
 cloud-search:
-  containers-section: "Container"
   section-logs: "Log"
   no-matches: "Không có container hoặc lệnh nào khớp"
   nav-hint: "di chuyển"

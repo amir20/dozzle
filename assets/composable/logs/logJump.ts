@@ -1,4 +1,5 @@
 import type { RouteLocationRaw } from "vue-router";
+import { momentRoute } from "@/composable/containers/appForwarding";
 
 /**
  * A moment in a container's log stream. `logId` pinpoints an exact line when
@@ -15,7 +16,7 @@ export type LogMoment = {
 
 /**
  * Build the route for "show me the lines": the moment
- * something happened in a container, which the router opens on its app's page.
+ * something happened in a container, on its app's page, or by the container's id when it is gone.
  *
  * This is the one move Dozzle can make that Cloud cannot, so alerts, findings
  * and assistant answers all end here rather than linking back out. Everything
@@ -32,11 +33,14 @@ export function logMomentRoute({ containerId, date, logId, query }: LogMoment): 
     params.q = query;
   }
 
-  return {
-    name: "/container/[id].time.[datetime]",
-    params: { id: containerId, datetime: date.toISOString() },
-    query: params,
-  };
+  const datetime = date.toISOString();
+  return (
+    momentRoute(containerId, datetime, params) ?? {
+      name: "/container/[id].time.[datetime]",
+      params: { id: containerId, datetime },
+      query: params,
+    }
+  );
 }
 
 /**

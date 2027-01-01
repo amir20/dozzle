@@ -473,7 +473,6 @@ cloud-chat:
     top-memory: "मेमोरी के हिसाब से टॉप कंटेनर"
     top-restarts: "रीस्टार्ट के हिसाब से टॉप कंटेनर"
 cloud-search:
-  containers-section: "कंटेनर"
   section-logs: "लॉग"
   no-matches: "कोई कंटेनर या कमांड मेल नहीं खाता"
   nav-hint: "नेविगेट करें"

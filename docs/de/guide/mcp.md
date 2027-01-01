@@ -54,7 +54,7 @@ Beide Log-Tools lesen standardmäßig die letzten 5 Minuten. `since_minutes` än
 Ein Assistent kann dir einen Link auf genau die Zeile geben, über die er spricht. Jeder Log-Eintrag hat eine `id`, und eine Antwort mit Einträgen enthält ein gemeinsames Link-Muster für alle:
 
 ```
-https://dozzle.example.com/container/abc123def456/time/{timestamp}?logId={id}
+https://dozzle.example.com/app/abc123def456/shop/web?at={timestamp}&logId={id}
 ```
 
 Setzt man `timestamp` und `id` des jeweiligen Eintrags ein, öffnet der Link Dozzle an dieser Zeile. `list_containers` liefert außerdem für jeden Container eine `url`.

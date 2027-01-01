@@ -189,8 +189,45 @@ describe("<FuzzySearchModal />", () => {
     const wrapper = createFuzzySearchModal();
     await wrapper.find("input").setValue("baz");
     await wrapper.find("input").trigger("keydown.enter");
-    expect(useRouter().push).toHaveBeenCalledWith({ name: "/container/[id]", params: { id: "567" } });
+    expect(useRouter().push).toHaveBeenCalledWith("/app/host/baz");
     expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
+  test("lists an app with several copies once, found by what a copy is called", async () => {
+    const labels = { "com.docker.compose.project": "shop", "com.docker.compose.service": "web" };
+    const copy = (n: number, init = {}) =>
+      containerFixture({ id: `w${n}`, name: `shop-web-${n}`, host: "host", labels, ...init });
+    const wrapper = createFuzzySearchModal([copy(1), copy(2), copy(3, { state: "exited" })]);
+    expect(wrapper.findAll("[data-testid=copies]").map((el) => el.text())).toEqual(["×3"]);
+
+    await wrapper.find("input").setValue("shop-web-2");
+    expect(wrapper.findAll("ul [data-name]").map((el) => el.text())).toEqual(["web"]);
+    expect(wrapper.find("[data-testid=project]").text()).toBe("shop");
+    // Restarting or pinning would have to pick a copy, so the app is only opened.
+    await wrapper.find("input").trigger("keydown.tab");
+    expect(wrapper.find("[data-testid=drill-crumb]").exists()).toBe(false);
+    await wrapper.find("input").trigger("keydown.enter");
+    expect(useRouter().push).toHaveBeenCalledWith("/app/host/shop/web");
+  });
+
+  test("a service is its app, and a stack shows only when it holds several", async () => {
+    const task = (stack: string, service: string) =>
+      containerFixture({
+        id: `${stack}-${service}`,
+        name: `${stack}_${service}.1.x8d0qk2`,
+        host: "host",
+        labels: {
+          "com.docker.stack.namespace": stack,
+          "com.docker.swarm.service.name": `${stack}_${service}`,
+        },
+      });
+    const wrapper = createFuzzySearchModal([task("solo", "api"), task("duo", "api"), task("duo", "db")]);
+    const found = async (q: string) => {
+      await wrapper.find("input").setValue(q);
+      return wrapper.findAll("ul [data-name]").map((el) => el.text());
+    };
+    expect(await found("solo")).toEqual(["solo_api.1.x8d0qk2"]);
+    expect((await found("duo")).sort()).toEqual(["duo", "duo_api.1.x8d0qk2", "duo_db.1.x8d0qk2"]);
   });
 
   test("offers no merge when nothing is streaming", async () => {
@@ -321,7 +358,7 @@ describe("<FuzzySearchModal />", () => {
     expect(texts(wrapper)).toContain("toolbar.inspect");
 
     await wrapper.find("input").trigger("keydown.enter");
-    expect(useRouter().push).toHaveBeenCalledWith({ name: "/container/[id]", params: { id: "567" } });
+    expect(useRouter().push).toHaveBeenCalledWith("/app/host/baz");
   });
 
   test("escape leaves the action list and restores the query", async () => {

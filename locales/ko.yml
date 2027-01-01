@@ -989,7 +989,6 @@ cloud-chat:
     top-memory: "메모리 사용량 상위 컨테이너"
     top-restarts: "재시작 횟수 상위 컨테이너"
 cloud-search:
-  containers-section: "컨테이너"
   section-logs: "로그"
   no-matches: "일치하는 컨테이너나 명령이 없습니다"
   nav-hint: "이동"

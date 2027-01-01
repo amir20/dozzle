@@ -88,11 +88,37 @@ func (s *Server) Handler(base string) http.Handler {
 
 type baseURLKey struct{}
 
-// containerURL is the page of one container, at the address the client reached
-// Dozzle on.
-func containerURL(ctx context.Context, id string) string {
+// containerURL is the page c opens on, at the address the client reached Dozzle on:
+// that of its app, which still works once an update has replaced c.
+func containerURL(ctx context.Context, c container.Container) string {
 	baseURL, _ := ctx.Value(baseURLKey{}).(string)
-	return baseURL + "/container/" + url.PathEscape(id)
+	// A stopped task or pod is the past of its app, whose page leaves it out.
+	if path, ok := appPath(c); ok && (c.State == "running" || !container.AppSpansHosts(container.AppKey(c))) {
+		return baseURL + path
+	}
+	return baseURL + "/container/" + url.PathEscape(c.ID)
+}
+
+// momentURL is the pattern of a link to one log entry of c.
+func momentURL(ctx context.Context, c container.Container) string {
+	baseURL, _ := ctx.Value(baseURLKey{}).(string)
+	if path, ok := appPath(c); ok {
+		return baseURL + path + "?at={timestamp}&logId={id}"
+	}
+	return baseURL + "/container/" + url.PathEscape(c.ID) + "/time/{timestamp}?logId={id}"
+}
+
+// appPath is the address of the app c is a copy of. It is not ok when a part of the
+// key is missing, as for a container without a name: that names no app for certain.
+func appPath(c container.Container) (string, bool) {
+	parts := strings.Split(container.AppKey(c), "/")
+	for i, part := range parts {
+		if part == "" {
+			return "", false
+		}
+		parts[i] = url.PathEscape(part)
+	}
+	return "/app/" + strings.Join(parts, "/"), true
 }
 
 // --- Tool Parameter Types ---
@@ -140,13 +166,13 @@ func (s *Server) registerTools() {
 
 	mcp.AddTool(s.mcpServer, &mcp.Tool{
 		Name:        "get_container_logs",
-		Description: "Fetch processed logs from a Docker container. Returns structured log entries with detected log levels, JSON parsing, and multi-line grouping. Each entry has an id, and a line after the entries gives the link pattern that opens Dozzle on one of them, like https://dozzle.example.com/container/abc123/time/{timestamp}?logId={id}: replace {timestamp} and {id} with that entry's values.",
+		Description: "Fetch processed logs from a Docker container. Returns structured log entries with detected log levels, JSON parsing, and multi-line grouping. Each entry has an id, and a line after the entries gives the link pattern that opens Dozzle on one of them, like https://dozzle.example.com/app/abc123/shop/web?at={timestamp}&logId={id}: replace {timestamp} and {id} with that entry's values.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, s.handleGetContainerLogs)
 
 	mcp.AddTool(s.mcpServer, &mcp.Tool{
 		Name:        "search_container_logs",
-		Description: "Search container logs for a keyword or phrase. Returns only matching log entries, making it efficient for finding specific errors or events without downloading large volumes of logs. Each entry has an id, and a line after the entries gives the link pattern that opens Dozzle on one of them, like https://dozzle.example.com/container/abc123/time/{timestamp}?logId={id}: replace {timestamp} and {id} with that entry's values.",
+		Description: "Search container logs for a keyword or phrase. Returns only matching log entries, making it efficient for finding specific errors or events without downloading large volumes of logs. Each entry has an id, and a line after the entries gives the link pattern that opens Dozzle on one of them, like https://dozzle.example.com/app/abc123/shop/web?at={timestamp}&logId={id}: replace {timestamp} and {id} with that entry's values.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, s.handleSearchContainerLogs)
 
@@ -218,7 +244,7 @@ func (s *Server) handleListContainers(ctx context.Context, _ *mcp.CallToolReques
 			Host:    c.Host,
 			Created: c.Created,
 			Group:   c.Group,
-			URL:     containerURL(ctx, c.ID),
+			URL:     containerURL(ctx, c),
 		}
 		if includeLabels {
 			info.Labels = c.Labels
@@ -378,9 +404,7 @@ func (s *Server) fetchLogs(ctx context.Context, host, ref string, stream *string
 		return nil, "", "", nil, errorResult(fmt.Sprintf("failed to read logs: %v", err))
 	}
 
-	// The route of assets/pages/container/[id].time.[datetime].vue.
-	link := containerURL(ctx, containerSvc.Container.ID) + "/time/{timestamp}?logId={id}"
-	return events, note, link, cancel, nil
+	return events, note, momentURL(ctx, containerSvc.Container), cancel, nil
 }
 
 // withNote puts the resolver's note on its own line ahead of text.

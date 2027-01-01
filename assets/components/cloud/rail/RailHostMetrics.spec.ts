@@ -21,6 +21,7 @@ vi.mock("@/stores/hosts", () => ({ useHosts: () => ({ hosts: computed(() => stat
 vi.mock("@/stores/container", () => ({
   useContainerStore: () => ({
     containers: state.containers,
+    appRoute: (c: { host: string; name: string }) => `/app/${c.host}/${c.name}`,
     allContainersById: Object.fromEntries((state.containers as { id: string }[]).map((c) => [c.id, c])),
   }),
 }));
@@ -199,7 +200,7 @@ describe("<RailHostMetrics />", () => {
     expect(names()).toEqual(["host-b"]);
   });
 
-  test("top containers merge across hosts, name their host, and link to the container", async () => {
+  test("top containers merge across hosts, name their host, and link to the app", async () => {
     state.hosts = { h1: { name: "orbstack" }, h2: { name: "nas" } };
     state.containers = [{ id: "c9", host: "h2", name: "plex" }];
     respond(200, {
@@ -215,10 +216,7 @@ describe("<RailHostMetrics />", () => {
     expect(rows.map((r) => text(r.find("span.truncate")))).toEqual(["plex · nas", "api · orbstack"]);
     expect(rows.map((r) => text(r.find("span.whitespace-nowrap")))).toEqual(["40.0% · 80.0%", "5.0% · 9.0%"]);
     // plex still exists on that host; api is not known to Dozzle, so it is not a link.
-    expect(wrapper.findComponent(RouterLinkStub).props("to")).toEqual({
-      name: "/container/[id]",
-      params: { id: "c9" },
-    });
+    expect(wrapper.findComponent(RouterLinkStub).props("to")).toBe("/app/h2/plex");
     expect(wrapper.findAllComponents(RouterLinkStub)).toHaveLength(1);
   });
 

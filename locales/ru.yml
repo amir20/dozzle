@@ -988,7 +988,6 @@ cloud-chat:
     top-memory: "Контейнеры с наибольшим использованием памяти"
     top-restarts: "Контейнеры с наибольшим числом перезапусков"
 cloud-search:
-  containers-section: "Контейнеры"
   section-logs: "Логи"
   no-matches: "Нет подходящих контейнеров или команд"
   nav-hint: "навигация"

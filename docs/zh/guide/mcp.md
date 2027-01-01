@@ -54,7 +54,7 @@ services:
 助手可以直接给你一个链接，指向它正在谈论的那一行日志。每个日志条目都有一个 `id`，包含条目的返回结果会附带一个适用于所有条目的链接模板：
 
 ```
-https://dozzle.example.com/container/abc123def456/time/{timestamp}?logId={id}
+https://dozzle.example.com/app/abc123def456/shop/web?at={timestamp}&logId={id}
 ```
 
 填入条目自身的 `timestamp` 和 `id` 后，链接会打开 Dozzle 并定位到那一行。`list_containers` 也会为每个容器返回一个 `url`。

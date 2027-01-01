@@ -990,7 +990,6 @@ cloud-chat:
     top-memory: "En çok bellek kullanan konteynerler"
     top-restarts: "En çok yeniden başlatılan konteynerler"
 cloud-search:
-  containers-section: "Konteynerler"
   section-logs: "Loglar"
   no-matches: "Eşleşen konteyner veya komut yok"
   nav-hint: "gezin"

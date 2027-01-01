@@ -631,7 +631,7 @@ func Test_mcp_linksUseBasePath(t *testing.T) {
 
 				res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "list_containers"})
 				require.NoError(t, err)
-				assert.Contains(t, res.Content[0].(*mcp.TextContent).Text, `"url":"`+root+`/container/abc123"`)
+				assert.Contains(t, res.Content[0].(*mcp.TextContent).Text, `"url":"`+root+`/app/localhost/web"`)
 			})
 		}
 	}

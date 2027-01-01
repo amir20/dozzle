@@ -67,7 +67,7 @@
       </template>
 
       <LogVolumeRow />
-      <LogExportRows :containers="[container]" :name="container.name" :shortcuts="isMainView" />
+      <LogExportRows :containers="[container]" :name="downloadName" :shortcuts="isMainView" />
       <li>
         <a @click="copyPermalink()">
           <mdi:link-variant />
@@ -180,6 +180,8 @@
 import { momentOf } from "@/composable/logs/timeRange";
 import type { Shortcut } from "@/composable/ui/keys";
 import { Container, canRestart, powerAction } from "@/models/Container";
+import { appKey } from "@/models/appKey";
+import { appFileName } from "@/models/appStatus";
 import { canUpdateToTag, isSelf } from "@/composable/containers/imageUpdate";
 import UpdateToTagDialog from "./UpdateToTagDialog.vue";
 // Drawer-only, and it drags in apache-arrow; loading it eagerly put both on every log view.
@@ -242,14 +244,23 @@ const imageCheckState = computed(() => {
   return imageUpdateResult.value?.status === "up-to-date" ? "none" : "hidden";
 });
 
+// One copy of several keeps its own name, which says which of them it is.
+const containerStore = useContainerStore();
+const downloadName = computed(() => {
+  const app = containerStore.appByKey(appKey(container));
+  return app?.copies.length === 1 && app.copies[0].id === container.id ? appFileName(app) : container.name;
+});
+
 const router = useRouter();
 const { copy } = useCopy();
 
 async function copyPermalink() {
-  const url = router.resolve({
-    name: "/show",
-    query: { name: container.name, host: container.host },
-  }).href;
+  const url = router.resolve(
+    containerStore.soleCopyRoute(container.id) ?? {
+      name: "/show",
+      query: { name: container.name, host: container.host },
+    },
+  ).href;
 
   await copy(new URL(url, window.location.origin).href);
 }

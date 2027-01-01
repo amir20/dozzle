@@ -476,7 +476,6 @@ cloud-chat:
     top-memory: "Contenedores con más memoria"
     top-restarts: "Contenedores con más reinicios"
 cloud-search:
-  containers-section: "Contenedores"
   section-logs: "Logs"
   no-matches: "Ningún contenedor o comando coincide"
   nav-hint: "navegar"

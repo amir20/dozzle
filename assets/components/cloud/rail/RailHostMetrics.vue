@@ -619,7 +619,7 @@ const topRows = computed(() => {
       share: (row.avg / first) * 100,
       avg: format[metric](row.avg),
       peak: format[metric](row.peak),
-      to: container ? { name: "/container/[id]" as const, params: { id: container.id } } : undefined,
+      to: container && store.appRoute(container),
     };
   });
 });

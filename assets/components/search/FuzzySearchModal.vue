@@ -116,10 +116,10 @@
                   </template>
                 </template>
 
-                <!-- Container, service or stack -->
+                <!-- App, stack or host -->
                 <template v-else-if="entry.kind === 'container'">
                   <ContainerIcon
-                    v-if="entry.item.type === 'container' && entry.item.icon"
+                    v-if="entry.item.icon"
                     :state="entry.item.state ?? 'running'"
                     :slug="entry.item.icon"
                     class="size-5 shrink-0"
@@ -129,11 +129,8 @@
                     class="shrink-0"
                     :class="entry.item.state === 'running' ? 'text-primary' : 'text-base-content/50'"
                   >
-                    <template v-if="entry.item.type === 'container'">
+                    <template v-if="entry.item.type === 'container' || entry.item.type === 'app'">
                       <octicon:container-24 class="size-4" />
-                    </template>
-                    <template v-else-if="entry.item.type === 'service'">
-                      <ph:stack-simple class="size-4" />
                     </template>
                     <template v-else-if="entry.item.type === 'stack'">
                       <ph:stack class="size-4" />
@@ -148,8 +145,20 @@
                         <span class="text-base-content/50 font-light">{{ entry.item.host }}</span>
                         <span class="text-base-content/30"> / </span>
                       </template>
+                      <template v-if="entry.item.project">
+                        <span class="text-base-content/50 font-light" data-testid="project">{{
+                          entry.item.project
+                        }}</span>
+                        <span class="text-base-content/30"> / </span>
+                      </template>
                       <span class="text-base-content" data-name v-html="matchedName(entry.result)"></span>
                     </div>
+                    <span
+                      v-if="entry.item.type === 'app'"
+                      class="text-base-content/50 shrink-0 text-xs tabular-nums"
+                      data-testid="copies"
+                      >×{{ entry.item.copies?.length }}</span
+                    >
                     <span
                       v-if="hasWaitingUpdate(entry.item)"
                       class="text-info size-2 shrink-0 rounded-full border-[1.5px] border-current"
@@ -157,7 +166,7 @@
                       data-testid="update-dot"
                     ></span>
                     <span
-                      v-if="entry.item.type !== 'container'"
+                      v-if="entry.item.type === 'stack' || entry.item.type === 'host'"
                       class="border-base-content/15 text-base-content/50 shrink-0 rounded border px-1.5 py-px text-[10px] uppercase"
                     >
                       {{ entry.item.type }}
@@ -312,7 +321,7 @@
             <KeyShortcut char="esc" />
             <span class="ms-0.5">{{ $t("command-palette.back-hint") }}</span>
           </span>
-          <!-- Pin and merge only apply to a container, not to a service or stack row. -->
+          <!-- Pin and merge only apply to a container, not to an app with several copies or a stack. -->
           <span v-if="selectedContainerItem" class="hidden items-center gap-1 md:flex">
             <KeyShortcut char="↵" :modifiers="['alt']" />
             <span class="ms-0.5">{{ $t("cloud-search.pin-shortcut") }}</span>
@@ -372,6 +381,8 @@ import { useCloudConfig } from "@/composable/cloud/cloudConfig";
 import { isQuestionLike } from "@/composable/cloud/questionLike";
 import { useCommands, useContainerCommands, type Command } from "@/composable/app/commands";
 import { Container } from "@/models/Container";
+import { appHref, appKey, type App } from "@/models/appKey";
+import { appLabel, appProject } from "@/models/appStatus";
 import MdiTextBoxOutline from "~icons/mdi/text-box-outline";
 import MdiInformationOutline from "~icons/mdi/information-outline";
 import PhColumns from "~icons/ph/columns";
@@ -409,10 +420,10 @@ function setItemRef(el: any, index: number) {
 
 const containerStore = useContainerStore();
 const pinnedStore = usePinnedLogsStore();
-const { visibleContainers, allContainersById } = storeToRefs(containerStore);
+const { apps, visibleContainers, allContainersById } = storeToRefs(containerStore);
 
 const swarmStore = useSwarmStore();
-const { stacks, services } = storeToRefs(swarmStore);
+const { stacks } = storeToRefs(swarmStore);
 
 const { cloudConfig, cloudStatusError, ensureCloudStatus } = useCloudConfig();
 // A log page on a phone has no cloud icon to have asked already.
@@ -461,7 +472,14 @@ type Item = {
   state?: ContainerState;
   host?: string;
   icon?: string;
-  type: "container" | "service" | "stack" | "host";
+  /** An app with one copy is that container, and takes its actions. With several it is only opened. */
+  type: "container" | "app" | "stack" | "host";
+  /** Where an app opens. */
+  path?: string;
+  project?: string;
+  copies?: Container[];
+  /** More to find an app by: what its copies are called and where they run. */
+  aliases?: string[];
   /** The published port a row stands for, as `8080 → 80/tcp`. */
   port?: string;
   /** When it was removed: a row that opens its read-only page and nothing else. */
@@ -470,32 +488,34 @@ type Item = {
 
 const { hosts } = useHosts();
 
+function appItem(app: App): Item {
+  const { copies } = app;
+  const several = copies.length > 1;
+  const newest = copies.reduce((a, b) => (b.created > a.created ? b : a));
+  const hostLabels = [...new Set(copies.map((c) => c.hostLabel ?? ""))];
+  return {
+    id: several ? app.key : newest.id,
+    created: newest.created,
+    name: appLabel(app),
+    state: copies.some((c) => c.state === "running") ? "running" : newest.state,
+    host: hostLabels.length === 1 ? hostLabels[0] : undefined,
+    icon: newest.icon,
+    type: several ? "app" : "container",
+    path: appHref(app.path),
+    // The name of one container tells it apart already; that of a service does not.
+    project: several ? appProject(app) : undefined,
+    copies,
+    aliases: several ? [appProject(app), ...copies.map((c) => c.name), ...hostLabels] : undefined,
+  };
+}
+
 const list = computed(() => {
-  const items: Item[] = [];
-
-  for (const container of visibleContainers.value) {
-    items.push({
-      id: container.id,
-      created: container.created,
-      name: container.name,
-      state: container.state,
-      host: container.hostLabel,
-      icon: container.icon,
-      type: "container",
-    });
-  }
-
-  for (const service of services.value) {
-    items.push({
-      id: service.name,
-      created: service.updatedAt,
-      name: service.name,
-      state: "running",
-      type: "service",
-    });
-  }
+  const visible = new Set(visibleContainers.value.map((c) => c.id));
+  const items = apps.value.filter((app) => app.copies.some((c) => visible.has(c.id))).map(appItem);
 
   for (const stack of stacks.value) {
+    // A stack of one service is that app over again.
+    if (stack.services.length === 1) continue;
     items.push({
       id: stack.name,
       created: stack.updatedAt,
@@ -536,6 +556,7 @@ const portResults = computed<FuseResult<Item>[]>(() => {
         host: container.hostLabel,
         icon: container.icon,
         type: "container",
+        copies: [container],
         port: `${binding.host} → ${binding.container}/${binding.protocol}`,
       },
       refIndex,
@@ -544,7 +565,7 @@ const portResults = computed<FuseResult<Item>[]>(() => {
 
 const { results: fuseResults } = useFuse(trimmedQuery, list, {
   fuseOptions: {
-    keys: ["name", "host"],
+    keys: ["name", "host", "aliases"],
     includeScore: true,
     useExtendedSearch: true,
     threshold: 0.3,
@@ -634,25 +655,18 @@ const containerResults = computed<FuseResult<Item>[]>(() => {
   });
 });
 
-// Containers with an update waiting, offered before anything is typed.
+// Apps with an update waiting, offered before anything is typed.
 const UPDATES_LIMIT = 5;
+const updatableApps = computed(() => {
+  const keys = new Set(updatable.value.map(appKey));
+  return apps.value.filter((app) => keys.has(app.key));
+});
 const updateResults = computed<FuseResult<Item>[]>(() =>
-  updatable.value.slice(0, UPDATES_LIMIT).map((container, refIndex) => ({
-    item: {
-      id: container.id,
-      created: container.created,
-      name: container.name,
-      state: container.state,
-      host: container.hostLabel,
-      icon: container.icon,
-      type: "container",
-    },
-    refIndex,
-  })),
+  updatableApps.value.slice(0, UPDATES_LIMIT).map((app, refIndex) => ({ item: appItem(app), refIndex })),
 );
 
-// Empty-query suggestions: running containers first, newest first. Shaped like
-// a Fuse result so the rows render through the same branch. A container already
+// Empty-query suggestions: running apps first, newest first. Shaped like
+// a Fuse result so the rows render through the same branch. An app already
 // listed under updates is not repeated.
 const recentResults = computed<FuseResult<Item>[]>(() => {
   if (trimmedQuery.value) return [];
@@ -668,11 +682,7 @@ const recentResults = computed<FuseResult<Item>[]>(() => {
 });
 
 const { hasUpdate, isDismissed } = useImageUpdates();
-const containerById = (id: string) => allContainersById.value?.[id];
-function hasWaitingUpdate(item: Item) {
-  const container = item.type === "container" ? containerById(item.id) : undefined;
-  return !!container && hasUpdate(container) && !isDismissed(container);
-}
+const hasWaitingUpdate = (item: Item) => !!item.copies?.some((c) => hasUpdate(c) && !isDismissed(c));
 
 // Tab or → on a container lists what can be done to it, from any page.
 const drilled = shallowRef<Item>();
@@ -857,18 +867,18 @@ const groups = computed<Group[]>(() => {
     // container name than a command. Enter on the first row opens a container.
     if (!trimmedQuery.value) {
       const review = commands.value.find((c) => c.id === "updates.review");
-      // Counts containers, not rows: the review row is not an update, and the
+      // Counts apps, not rows: the review row is not an update, and the
       // list stops at UPDATES_LIMIT.
       push(
         "updates",
         t("command-palette.section-updates"),
         [...updateResults.value.map(containerEntry), ...(review ? [commandEntry(review)] : [])],
-        updatable.value.length,
+        updatableApps.value.length,
       );
     }
     push(
       "containers",
-      trimmedQuery.value ? t("cloud-search.containers-section") : t("command-palette.section-recent"),
+      trimmedQuery.value ? t("label.apps") : t("command-palette.section-recent"),
       (trimmedQuery.value ? containerResults.value : recentResults.value).map(containerEntry),
     );
     push("removed", t("removed-container.pill"), removedResults.value.map(containerEntry));
@@ -969,11 +979,11 @@ function clearQuery() {
 }
 
 function navigate(item: Item) {
-  if (item.type === "container") {
+  if (item.path) {
+    router.push(item.path);
+  } else if (item.type === "container") {
     const live = containerStore.findContainerById(item.id);
     router.push(live ? containerStore.appRoute(live) : { name: "/container/[id]", params: { id: item.id } });
-  } else if (item.type === "service") {
-    router.push({ name: "/service/[name]", params: { name: item.id } });
   } else if (item.type === "stack") {
     router.push({ name: "/stack/[name]", params: { name: item.id } });
   } else if (item.type === "host") {
@@ -1017,7 +1027,7 @@ function onEnter(e: KeyboardEvent) {
   if (entry) activate(entry);
 }
 
-// Pin and merge are only meaningful on a container row, not a service, stack,
+// Pin and merge are only meaningful on a container row, not an app with several copies, a stack,
 // host, command or the log search row.
 const selectedContainerItem = computed(() => {
   const entry = selectedEntry.value;

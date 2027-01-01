@@ -29,6 +29,20 @@ export interface AppStatus {
 export const appLabel = ({ name, copies }: Pick<App, "name" | "copies">) =>
   copies.length > 1 ? name : nameBeforeUpdate(copies[0].name);
 
+/** The key without where it runs, the name and the kind of a workload: a project, stack or namespace. */
+export const appProject = ({ key }: Pick<App, "key">) =>
+  key
+    .split("/")
+    .slice(1, -1)
+    .join("/")
+    .replace(/~[^/]+/, "");
+
+/** What a download is named after. A task's or pod's own name says nothing once an update replaced it. */
+export const appFileName = (app: Pick<App, "key" | "name" | "copies">) =>
+  app.copies.length > 1 || spansHosts(app.key)
+    ? [appProject(app), app.name].filter(Boolean).join("/").replaceAll("/", "-")
+    : appLabel(app);
+
 export function troubleText(
   t: (key: string, values: Record<string, unknown>) => string,
   { trouble, lead, count }: AppStatus,

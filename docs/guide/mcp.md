@@ -53,7 +53,7 @@ Both log tools read the last 5 minutes by default. `since_minutes` changes that,
 An assistant can link you to the exact line it is talking about. Each log entry has an `id`, and an answer with entries carries one link pattern for all of them:
 
 ```
-https://dozzle.example.com/container/abc123def456/time/{timestamp}?logId={id}
+https://dozzle.example.com/app/abc123def456/shop/web?at={timestamp}&logId={id}
 ```
 
 With the entry's own `timestamp` and `id` filled in, it opens Dozzle on that line. `list_containers` also returns a `url` for each container.

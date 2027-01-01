@@ -988,7 +988,6 @@ cloud-chat:
     top-memory: "内存占用最高的容器"
     top-restarts: "重启最多的容器"
 cloud-search:
-  containers-section: "容器"
   section-logs: "日志"
   no-matches: "没有匹配的容器或命令"
   nav-hint: "导航"
