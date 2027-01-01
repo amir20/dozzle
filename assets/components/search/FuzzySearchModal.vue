@@ -119,8 +119,9 @@
                 <!-- App, stack or host -->
                 <template v-else-if="entry.kind === 'container'">
                   <ContainerIcon
-                    v-if="entry.item.icon"
+                    v-if="entry.item.type === 'container' || entry.item.type === 'app'"
                     :state="entry.item.state ?? 'running'"
+                    :health="entry.item.health"
                     :slug="entry.item.icon"
                     class="size-5 shrink-0"
                   />
@@ -129,10 +130,7 @@
                     class="shrink-0"
                     :class="entry.item.state === 'running' ? 'text-primary' : 'text-base-content/50'"
                   >
-                    <template v-if="entry.item.type === 'container' || entry.item.type === 'app'">
-                      <octicon:container-24 class="size-4" />
-                    </template>
-                    <template v-else-if="entry.item.type === 'stack'">
+                    <template v-if="entry.item.type === 'stack'">
                       <ph:stack class="size-4" />
                     </template>
                     <template v-else-if="entry.item.type === 'host'">
@@ -374,7 +372,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ContainerState } from "@/types/Container";
+import { ContainerHealth, ContainerState } from "@/types/Container";
 import { useFuse } from "@vueuse/integrations/useFuse";
 import { type FuseResult } from "fuse.js";
 import { useCloudConfig } from "@/composable/cloud/cloudConfig";
@@ -382,7 +380,7 @@ import { isQuestionLike } from "@/composable/cloud/questionLike";
 import { useCommands, useContainerCommands, type Command } from "@/composable/app/commands";
 import { Container } from "@/models/Container";
 import { appHref, appKey, type App } from "@/models/appKey";
-import { appLabel, appProject } from "@/models/appStatus";
+import { appLabel, appProject, appStatus } from "@/models/appStatus";
 import MdiTextBoxOutline from "~icons/mdi/text-box-outline";
 import MdiInformationOutline from "~icons/mdi/information-outline";
 import PhColumns from "~icons/ph/columns";
@@ -409,6 +407,8 @@ const RECENT_LIMIT = 6;
 const initialQuery = route?.path === "/cloud/search" && typeof route.query?.q === "string" ? route.query.q : "";
 const query = ref(initialQuery);
 const input = ref<HTMLInputElement>();
+// Tab or → on a container lists what can be done to it, from any page.
+const drilled = shallowRef<Item>();
 const listItems = ref<(Element | null)[]>([]);
 const selectedIndex = ref(0);
 
@@ -470,6 +470,7 @@ type Item = {
   created: Date;
   name: string;
   state?: ContainerState;
+  health?: ContainerHealth;
   host?: string;
   icon?: string;
   /** An app with one copy is that container, and takes its actions. With several it is only opened. */
@@ -492,14 +493,16 @@ function appItem(app: App): Item {
   const { copies } = app;
   const several = copies.length > 1;
   const newest = copies.reduce((a, b) => (b.created > a.created ? b : a));
+  const { lead } = appStatus(app);
   const hostLabels = [...new Set(copies.map((c) => c.hostLabel ?? ""))];
   return {
     id: several ? app.key : newest.id,
     created: newest.created,
     name: appLabel(app),
-    state: copies.some((c) => c.state === "running") ? "running" : newest.state,
+    state: lead.state,
+    health: lead.health,
     host: hostLabels.length === 1 ? hostLabels[0] : undefined,
-    icon: newest.icon,
+    icon: lead.icon,
     type: several ? "app" : "container",
     path: appHref(app.path),
     // The name of one container tells it apart already; that of a service does not.
@@ -509,9 +512,11 @@ function appItem(app: App): Item {
   };
 }
 
+// Typing finds stopped apps too: one that broke is often what is looked for.
+const typed = computed(() => !!trimmedQuery.value);
 const list = computed(() => {
   const visible = new Set(visibleContainers.value.map((c) => c.id));
-  const items = apps.value.filter((app) => app.copies.some((c) => visible.has(c.id))).map(appItem);
+  const items = apps.value.filter((app) => typed.value || app.copies.some((c) => visible.has(c.id))).map(appItem);
 
   for (const stack of stacks.value) {
     // A stack of one service is that app over again.
@@ -553,6 +558,7 @@ const portResults = computed<FuseResult<Item>[]>(() => {
         created: container.created,
         name: container.name,
         state: container.state,
+        health: container.health,
         host: container.hostLabel,
         icon: container.icon,
         type: "container",
@@ -684,8 +690,6 @@ const recentResults = computed<FuseResult<Item>[]>(() => {
 const { hasUpdate, isDismissed } = useImageUpdates();
 const hasWaitingUpdate = (item: Item) => !!item.copies?.some((c) => hasUpdate(c) && !isDismissed(c));
 
-// Tab or → on a container lists what can be done to it, from any page.
-const drilled = shallowRef<Item>();
 let queryBeforeDrill = "";
 const drilledContainer = computed<Container | undefined>(() =>
   drilled.value ? allContainersById.value?.[drilled.value.id] : undefined,
@@ -789,7 +793,7 @@ const removedHistory = useRemovedHistory(
 const removedResults = computed<FuseResult<Item>[]>(() => {
   const q = trimmedQuery.value.toLowerCase();
   if (!q || scope.value !== "all") return [];
-  const live = new Set(visibleContainers.value.map((c) => c.id));
+  const live = new Set(apps.value.flatMap((app) => app.all.map((c) => c.id)));
   return mergeRemoved(containerStore.removedContainers, removedHistory.items.value)
     .filter((r) => !live.has(r.id) && r.name.toLowerCase().includes(q))
     .slice(0, REMOVED_LIMIT)

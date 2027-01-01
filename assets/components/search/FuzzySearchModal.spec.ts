@@ -210,6 +210,32 @@ describe("<FuzzySearchModal />", () => {
     expect(useRouter().push).toHaveBeenCalledWith("/app/host/shop/web");
   });
 
+  test("typing finds stopped and restarting apps, which are not suggested before", async () => {
+    const wrapper = createFuzzySearchModal([
+      containerFixture({ id: "n", name: "nightly-backup", host: "host", state: "exited", exitCode: 1 }),
+      containerFixture({ id: "c", name: "crash-loop", host: "host", state: "restarting" }),
+    ]);
+    const found = () => wrapper.findAll("ul [data-name]").map((el) => el.text());
+    expect(found()).not.toContain("nightly-backup");
+    await wrapper.find("input").setValue("nightly");
+    expect(found()).toEqual(["nightly-backup"]);
+    await wrapper.find("input").setValue("crash-loop");
+    expect(found()).toEqual(["crash-loop"]);
+  });
+
+  test("an app shows the copy in trouble, and a port row its health", async () => {
+    const labels = { "com.docker.compose.project": "shop", "com.docker.compose.service": "web" };
+    const copy = (n: number, init = {}) =>
+      containerFixture({ id: `w${n}`, name: `shop-web-${n}`, host: "host", labels, ...init });
+    const broken = { health: "unhealthy", created: new Date(0), ports: ["0.0.0.0:8080->80/tcp"] };
+    const wrapper = createFuzzySearchModal([copy(1, broken), copy(2)]);
+    const status = () => wrapper.findAll("li [data-status]").map((el) => el.attributes("data-status"));
+    await wrapper.find("input").setValue("shop-web");
+    expect(status()).toEqual(["unhealthy"]);
+    await wrapper.find("input").setValue(":8080");
+    expect(status()).toEqual(["unhealthy"]);
+  });
+
   test("a service is its app, and a stack shows only when it holds several", async () => {
     const task = (stack: string, service: string) =>
       containerFixture({
