@@ -41,8 +41,6 @@
 </template>
 
 <script lang="ts" setup>
-import { spansHosts } from "@/models/appKey";
-
 const containerStore = useContainerStore();
 const { ready } = storeToRefs(containerStore);
 const route = useRoute();
@@ -65,8 +63,6 @@ const selectedCard = ref<"host" | "swarm" | "group" | "k8s">(defaultCard);
 watch(
   route,
   () => {
-    // A Swarm service or Kubernetes workload is on more than one tab, so the one it was opened from stays.
-    if (route.name === "/app/[...path]" && spansHosts(String(route.params.path))) return;
     if (route.meta.menu && ["host", "swarm", "group", "k8s"].includes(route.meta.menu as string)) {
       selectedCard.value = route.meta.menu as "host" | "swarm" | "group" | "k8s";
     }
