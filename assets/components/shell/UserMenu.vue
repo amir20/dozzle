@@ -1,5 +1,11 @@
 <template>
-  <Dropdown :placement="placement" :trigger-class="triggerClass" data-testid="user-menu" v-if="config.user">
+  <Dropdown
+    :placement="placement"
+    :trigger-class="triggerClass"
+    :label="config.user.name"
+    data-testid="user-menu"
+    v-if="config.user"
+  >
     <template #trigger>
       <template v-if="config.disableAvatars || !config.user.email">
         <mdi:account-outline v-if="outline" :class="iconClass" />

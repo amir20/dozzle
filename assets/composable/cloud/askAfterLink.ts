@@ -52,7 +52,7 @@ export function dropLinkAsk() {
   take(ALERT_KEY);
 }
 
-/** Set by the welcome when a link lands with an alert half written; the notifications page opens it. */
+/** Set by the welcome on the way back from linking, done or failed, with an alert half written; the notifications page opens it. */
 export const alertToFinish = shallowRef<AlertPrefill>();
 
 function take<T extends object>(key: string): T | undefined {

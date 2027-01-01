@@ -291,6 +291,7 @@ const {
   saveAlert,
   validatePreview,
 } = useAlertForm(props);
+if (props.prefill?.linkFailed) saveError.value = t("setup.error.generic");
 
 const alertTypes = [
   { type: "log" as const, icon: TextBoxIcon },

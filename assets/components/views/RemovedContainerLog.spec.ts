@@ -11,10 +11,11 @@ import type { CloudLogHit } from "@/composable/cloud/cloudLogSearch";
 import { hitToLogEvent, useRemovedContainerLogs } from "@/composable/cloud/removedContainerLogs";
 import { asLogEntry } from "@/models/LogEntry";
 import { loggingContextKey } from "@/composable/logs/logContext";
+import config from "@/stores/config";
 import RemovedContainerLog from "./RemovedContainerLog.vue";
 
 vi.mock("@/stores/config", () => ({
-  default: { base: "", hosts: [{ id: "host", name: "test host" }] },
+  default: { base: "", hosts: [{ id: "host", name: "test host" }], enableCloud: true, canLinkCloud: true },
   withBase: (path: string) => path,
 }));
 
@@ -103,8 +104,15 @@ describe("removed container view", () => {
     const wrapper = await render({ removed: record, cloud: false });
     expect(requested).toEqual([]);
     expect(wrapper.find("[data-testid=removed-local]").text()).toContain("removed-container.local-only");
-    expect(wrapper.text()).toContain("removed-container.cloud-keeps");
+    expect(wrapper.get("[data-testid=removed-connect]").attributes("href")).toBe("/settings/cloud");
     expect(wrapper.find("[data-testid=removed-banner]").exists()).toBe(false);
+  });
+
+  test("without Cloud, someone who can't link it is only told it was removed", async () => {
+    Object.assign(config, { canLinkCloud: false });
+    const wrapper = await render({ removed: record, cloud: false });
+    Object.assign(config, { canLinkCloud: true });
+    expect(wrapper.get("[data-testid=removed-local]").text()).toBe("removed-container.local-only");
   });
 
   test("Cloud with no lines is the muted empty state, and says nothing was found", async () => {

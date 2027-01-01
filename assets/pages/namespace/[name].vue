@@ -1,36 +1,19 @@
 <template>
-  <Search />
-  <NamespaceLog :namespace="namespace" :scrollable="pinnedLogs.length > 0" v-if="namespace" />
-  <NotFound v-else-if="ready" :title="$t('error.nothing-running')" :hint="$t('error.nothing-running-hint')">
-    <template #icon><ph:stack class="size-5" /></template>
-  </NotFound>
+  <LogPage :app />
 </template>
 
 <script lang="ts" setup>
+import { labelStream } from "@/composable/containers/logGroup";
+import Stack from "~icons/ph/stack";
+
 const route = useRoute("/namespace/[name]");
+const { namespaces } = storeToRefs(useK8sStore());
 
-const containerStore = useContainerStore();
-const { ready } = storeToRefs(containerStore);
-
-const pinnedLogsStore = usePinnedLogsStore();
-const { pinnedLogs } = storeToRefs(pinnedLogsStore);
-
-const k8sStore = useK8sStore();
-const { namespaces } = storeToRefs(k8sStore);
-// Held while its pods stop and restart, so the view keeps its stream and scrollback.
-const namespace = useStickyEntity(
-  () => namespaces.value.find((ns) => ns.name === route.params.name),
-  () => route.params.name,
-);
-
-watchEffect(() => {
-  if (ready.value) {
-    if (namespace.value?.name) {
-      setTitle(namespace.value.name);
-    } else {
-      setTitle("Not Found");
-    }
-  }
+const app = useLogGroup(() => {
+  const namespace = namespaces.value.find((ns) => ns.name === route.params.name);
+  if (!namespace) return undefined;
+  const { name, containers } = namespace;
+  return { name, containers, icon: Stack, stream: labelStream("@k8s.namespace", name) };
 });
 </script>
 <route lang="yaml">

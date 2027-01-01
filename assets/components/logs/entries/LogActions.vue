@@ -69,7 +69,7 @@
       </li>
       <li v-if="hasCloudChat">
         <a @click="askAboutLine(toViewLogLine(logEntry))">
-          <mdi:message-question-outline />
+          <mdi:cloud-outline class="text-info opacity-100!" />
           {{ $t("action.ask-about-log") }}
         </a>
       </li>

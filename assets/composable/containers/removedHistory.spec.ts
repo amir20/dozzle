@@ -1,9 +1,18 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { RemovedContainer } from "@/types/generated/container";
-import { foldRemoved, groupByName, mergeRemoved } from "./removedHistory";
+import type { AppRow } from "@/composable/nav/sidebarApps";
+import type { Container } from "@/models/Container";
+import { containerFixture } from "@/testing/containerFixture";
+import { foldRemoved, groupByName, mergeRemoved, type NameRow } from "./removedHistory";
+
+vi.mock("@/stores/config", () => ({
+  __esModule: true,
+  default: { base: "", hosts: [] },
+  withBase: (path: string) => path,
+}));
 
 const r = (id: string, minutesAgo: number, extra: Partial<RemovedContainer> = {}): RemovedContainer => ({
   id,
@@ -46,8 +55,12 @@ describe("mergeRemoved", () => {
 });
 
 describe("groupByName", () => {
-  test("folds copies under the live row of their name, one row per removed-only name", () => {
-    const live = [{ name: "api", state: "running" }];
+  const row = (names: string[], past: Container[] = []) => ({ names, past }) as unknown as AppRow;
+  const ids = (rows: NameRow[]) =>
+    rows.map(({ item, copies }) => [(item as RemovedContainer).id, copies.map((c) => c.id)]);
+
+  test("folds removed copies under the app of their name, one row per removed-only name", () => {
+    const live = [row(["api"])];
     const removed = [
       r("api-old", 3, { name: "api" }),
       r("job-1", 1, { name: "job" }),
@@ -57,39 +70,21 @@ describe("groupByName", () => {
     const { rows, shown, folded } = groupByName(live, removed, 5);
     expect(rows).toEqual([{ kind: "live", item: live[0], copies: [removed[0]] }]);
     // job's newest copy heads its row; the crashed one folds under it.
-    expect(
-      shown.map((s) => [(s.item as RemovedContainer).id, s.copies.map((c) => (c as RemovedContainer).id)]),
-    ).toEqual([
+    expect(ids(shown)).toEqual([
       ["job-1", ["job-2"]],
       ["web-1", []],
     ]);
     expect(folded).toBe(0);
   });
 
-  test("a stopped container of a running name folds under it, ahead of removed copies", () => {
-    // Running first, as the sidebar sorts them; swarm task names share their base name.
-    const live = [
-      { name: "app_api.1", state: "running" },
-      { name: "app_ui.1", state: "running" },
-      { name: "app_api.1", state: "exited" },
+  test("an app takes the removed copies of all its names, newest first and after its stopped tasks", () => {
+    const task = containerFixture({ id: "task", state: "exited" });
+    const removed = [
+      r("one-old", 9, { name: "app_api.1" }),
+      r("two-old", 3, { name: "app_api.2.k9rf95ejtxw20cizec02oqi5a" }),
     ];
-    const removed = [r("api-old", 3, { name: "app_api.1" })];
-    const { rows, shown } = groupByName(live, removed, 5);
-    expect(rows).toEqual([
-      { kind: "live", item: live[0], copies: [live[2], removed[0]] },
-      { kind: "live", item: live[1], copies: [] },
-    ]);
+    const { rows, shown } = groupByName([row(["app_api.1", "app_api.2"], [task])], removed, 5);
+    expect(rows[0].copies.map((c) => c.id)).toEqual(["task", "two-old", "one-old"]);
     expect(shown).toEqual([]);
-  });
-
-  test("running replicas of one name keep a row each", () => {
-    const live = [
-      { name: "web", state: "running" },
-      { name: "web", state: "running" },
-      { name: "web", state: "exited" },
-    ];
-    const { rows } = groupByName(live, [r("web-old", 1, { name: "web" })], 5);
-    expect(rows.map((row) => row.copies.length)).toEqual([2, 0]);
-    expect(rows.map((row) => row.item)).toEqual([live[0], live[1]]);
   });
 });

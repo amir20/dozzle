@@ -1,4 +1,6 @@
 import type { MaybeRefOrGetter } from "vue";
+import type { Container } from "@/models/Container";
+import type { AppRow } from "@/composable/nav/sidebarApps";
 import type { RemovedContainer } from "@/types/generated/container";
 import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
 import { baseContainerName } from "@/composable/containers/baseContainerName";
@@ -99,54 +101,35 @@ export function foldRemoved(removed: RemovedContainer[], limit: number) {
   return { shown: sorted.slice(0, limit), folded: Math.max(sorted.length - limit, 0), all: sorted };
 }
 
-/** A sidebar row: a live container or the newest removed copy of a name, with the
- *  other removed copies of that name folded under it. */
-export type NameRow<L> =
-  | { kind: "live"; item: L; copies: (L | RemovedContainer)[] }
+/** A sidebar row: an app, or the newest removed copy of a name, with what else went by its names folded under it. */
+export type NameRow =
+  | { kind: "live"; item: AppRow; copies: (Container | RemovedContainer)[] }
   | { kind: "removed"; item: RemovedContainer; copies: RemovedContainer[] };
 
 /**
- * One row per name. Every running container is a row of its own (replicas can share a
- * name); stopped ones and removed copies fold under the first row of their name, which
- * is a running one when any runs (callers list running first). A name that only has
- * removed copies is one row, its newest copy. Those rows past `limit` fold into a
+ * One row per app, its stopped leftovers and removed copies folded under it. A name that
+ * only has removed copies is one row, its newest copy. Those rows past `limit` fold into a
  * count (see foldRemoved), crashed ones kept first.
  */
-export function groupByName<L extends { name: string; state: string }>(
-  live: L[],
-  removed: RemovedContainer[],
-  limit: number,
-) {
+export function groupByName(live: AppRow[], removed: RemovedContainer[], limit: number) {
   const byName = new Map<string, RemovedContainer[]>();
   for (const r of mergeRemoved([], removed)) {
     const name = baseContainerName(r.name);
     byName.set(name, [...(byName.get(name) ?? []), r]);
   }
-  const rows: Extract<NameRow<L>, { kind: "live" }>[] = [];
-  const heads = new Map<string, (typeof rows)[number]>();
-  for (const item of live) {
-    const name = baseContainerName(item.name);
-    const head = heads.get(name);
-    if (head && item.state !== "running") {
-      head.copies.push(item);
-      continue;
-    }
-    const row = { kind: "live" as const, item, copies: [] };
-    rows.push(row);
-    if (!head) heads.set(name, row);
-  }
-  for (const [name, head] of heads) {
-    head.copies.push(...(byName.get(name) ?? []));
-    byName.delete(name);
-  }
+  const rows = live.map((item): NameRow => {
+    const own = item.names.flatMap((name) => byName.get(name) ?? []);
+    for (const name of item.names) byName.delete(name);
+    return { kind: "live", item, copies: [...item.past, ...mergeRemoved([], own)] };
+  });
   const { shown, folded, all } = foldRemoved(
     [...byName.values()].map((copies) => copies[0]),
     limit,
   );
-  const row = (head: RemovedContainer): NameRow<L> => ({
+  const row = (head: RemovedContainer): NameRow => ({
     kind: "removed",
     item: head,
     copies: byName.get(baseContainerName(head.name))!.slice(1),
   });
-  return { rows: rows as NameRow<L>[], shown: shown.map(row), all: all.map(row), folded };
+  return { rows, shown: shown.map(row), all: all.map(row), folded };
 }

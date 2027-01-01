@@ -4,7 +4,8 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, test, vi } from "vitest";
 import { createI18n } from "vue-i18n";
-import { defineComponent, h, nextTick, ref } from "vue";
+import { defineComponent, h, nextTick, reactive, ref } from "vue";
+import type { ContainerJson } from "@/types/Container";
 import { Container, Stat } from "@/models/Container";
 import MultiContainerStat from "./MultiContainerStat.vue";
 import { containerFixture } from "@/testing/containerFixture";
@@ -94,6 +95,30 @@ describe("<MultiContainerStat />", () => {
     await nextTick();
     await flushPromises();
 
+    expect(recalculate).toHaveBeenCalled();
+  });
+
+  test("takes the history of a container that got it after the page opened", async () => {
+    const container = reactive(containerFixture({ id: "a", host: "host1" })) as Container;
+    const wrapper = mount(MultiContainerStat as any, {
+      props: { containers: [container] },
+      global: { plugins: [i18n], stubs: { BarChart: BarChartStub, IOCard: true, Popover: PopoverStub } },
+    });
+    const cpu = () =>
+      Math.max(
+        ...wrapper
+          .findAllComponents(BarChartStub)[0]
+          .props("chartData")
+          .map((d: { value: number }) => d.value),
+      );
+    expect(cpu()).toBe(0);
+    recalculate.mockClear();
+
+    const columns = ["cpu", "memory", "memoryUsage", "networkRxTotal", "networkTxTotal", "diskReadTotal"];
+    const stats = Object.fromEntries([...columns, "diskWriteTotal"].map((k) => [k, [200, 0]]));
+    container.applyJSON({ ...container, name: "a", stats } as unknown as ContainerJson);
+    await flushPromises();
+    expect(cpu()).toBe(50);
     expect(recalculate).toHaveBeenCalled();
   });
 

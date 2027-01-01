@@ -197,6 +197,8 @@ function onResized({ panes, event, index }: { panes: { size: number }[]; event?:
 :deep(.splitpanes--vertical > .splitpanes__splitter) {
   @apply bg-base-100 relative min-w-[5px];
   transition: background-color 150ms ease-out;
+  /* It comes before the log and never moves, so a browser holding the reader's place would hold this instead. */
+  overflow-anchor: none;
 }
 
 /* Grab zone reaches a few pixels past the visible divider so the drag is

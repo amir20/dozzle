@@ -144,7 +144,6 @@ label:
   host-count: Ingen Værter | 1 Vært | {count} Værter
   service: Ingen tjenester | 1 tjeneste | {count} tjenester
   services: Tjenester
-  running-containers: Kørende Containere
   all-containers: Alle Containere
   all-namespaces: Alle Navneområder
   namespaces: Navneområder
@@ -192,11 +191,11 @@ label:
     scanned-to: "tilbage til {time}"
     empty: "Ingen matchende logs"
     empty-hint: "Søgte i alle logs. Prøv et andet søgeord, eller ryd søgningen."
-  show-all-containers: Vis alle containere
   collapse-all: Kollaps alle
-  collapse-group: Kollaps gruppe
   expand-all: Udvid alle
   more-options: Flere valgmuligheder
+  usage-over-time: "Forbrug over tid"
+  current-usage: "Aktuelt forbrug"
   groups: Grupper
 tooltip:
   fold-repeats: "Fold disse linjer"
@@ -237,6 +236,19 @@ app-trouble:
   unhealthy: "Usund"
   restarting: "Genstarter"
   failed: "Afslutningskode {code}"
+app-alert:
+  title: "Giv mig besked om {name}"
+  subtitle: "Dækker alle kopier og virker stadig efter en opdatering."
+  crash: "Den går ned"
+  crash-hint: "Stopper af sig selv eller løber tør for hukommelse"
+  crash-rule: "{name} gik ned"
+  unhealthy: "Den bliver usund"
+  unhealthy-hint: "Dens sundhedstjek fejler"
+  unhealthy-rule: "{name} blev usund"
+  error: "Den logger en fejl"
+  error-hint: "Højst én gang i timen pr. container"
+  error-rule: "{name} loggede en fejl"
+  send-to: "Send til"
 hint:
   learn-more: Læs mere
   dismiss: Vis ikke igen
@@ -299,7 +311,6 @@ button:
   settings: Indstillinger
   cancel: Annuller
   close: "Luk"
-  redirect: Omdiriger
   retry: Prøv igen
   refresh: Opdater
   load-older: Indlæs ældre logs
@@ -329,7 +340,7 @@ settings:
   after-restart: "Efter genstart"
   restart-pending: "1 ændring træder i kraft efter en genstart | {count} ændringer træder i kraft efter en genstart"
   run-setup: "Kør opsætning igen"
-  run-setup-desc: "En guidet gennemgang af login, handlinger, værter, Dozzle Cloud og opdateringer. Alt i den findes også i Indstillinger."
+  run-setup-desc: "Login, containerhandlinger og Dozzle Cloud på én skærm. Alt i den findes også i Indstillinger."
   reset: Nulstil til standard
   sponsor: Sponsorer
   new-version: "{version} tilgængelig"
@@ -395,6 +406,7 @@ settings:
       middle-line: med en anden linje
       end-line: og endelig tredje linje.
 releases:
+  title: "Nyheder"
   features: en ny feature | {count} features
   bugFixes: en fejlrettelse | {count} rettelser
   breaking: en ødelæggende ændring | {count} ødelæggende ændringer
@@ -522,7 +534,7 @@ notifications:
     paused: Pauset ({count})
   no-alerts: Ingen alarmer konfigureret endnu. Opret en for at komme i gang.
   no-alerts-in-filter: Ingen alarmer matcher dette filter.
-  default-alert-created: Vi har oprettet en standardalarm for dig. Du får besked, når en container afsluttes med en fejl. Du kan redigere eller sætte den på pause når som helst.
+  default-alert-created: Der er oprettet en standardalarm til dig. Du får besked, når en container afsluttes med en fejl. Du kan redigere eller sætte den på pause når som helst.
   default-alert-failed: Kunne ikke oprette din alarm automatisk. Her er formularen i stedet.
   alert:
     paused: Pauset
@@ -695,11 +707,8 @@ notifications:
     add: Tilføj Destination
     cloud-exists: Dozzle Cloud er allerede tilknyttet
     link-cloud: Link Konto
-    link-cloud-button: Link Dozzle Cloud
     cloud-settings-link: Dozzle Cloud Indstillinger
     cloud-checking: Kontrollerer cloud-status...
-    cloud-relink: Din API-nøgle er ugyldig eller udløbet. Slet venligst og link din konto igen.
-    cloud-unavailable: Dozzle Cloud er midlertidigt utilgængelig. Prøv igen senere.
   empty-state:
     title: Kom i gang med notifikationer
     description: Vælg hvordan du vil modtage alarmer, når dine containere kræver opmærksomhed.
@@ -710,7 +719,6 @@ notifications:
     message: Din instans er blevet tilsluttet. Du kan fjerne tilknytningen i indstillinger eller tjekke dit forbrug når som helst.
 cloud:
   title: Dozzle Cloud
-  description: Styr dine containere eksternt og brug AI til at undersøge problemer på tværs af din klynge.
   ask:
     crash-link: "Spørg Dozzle Cloud, hvorfor den gik ned"
     log-link: "Spørg Dozzle Cloud"
@@ -732,7 +740,6 @@ cloud:
     ask: Spørg om enhver container, inklusive historik
     control: Genstart, opdater eller rul containere tilbage fra chat
   learn-more: Læs mere
-  link-instance: Tilknyt instans
   relink-instance: Gentilknyt instans
   connected: Tilsluttet
   pro-badge: Dozzle Cloud Pro
@@ -756,7 +763,6 @@ cloud:
     sends-metrics: "CPU-, hukommelses-, netværks- og diskforbrug, gennemsnitligt over 30 sekunder"
     never-heading: "Sendes aldrig:"
     never-env: "Miljøvariabler"
-    off-note: "Slå dette fra for at holde logs og metrikker på denne instans. Alarmer, du har opsat, leveres stadig, og fjernadgang til containere fungerer fortsat."
     per-container: "Stop en enkelt containers logs med labelet: dev.dozzle.cloud.min_level=disabled"
     required-for: "Påkrævet for AI-undersøgelser, logsøgning og ressourcehistorik."
   welcome:
@@ -765,7 +771,7 @@ cloud:
     scan-paused: "Scanning sat på pause"
     paused-title: "Cloud kan holde øje med dine logs, når streaming er slået til"
     paused-body: "Den daglige scanning læser dine fejl og advarsler hver morgen og lægger op, hvad der er værd at rette. Den har intet at læse, mens logstreaming er slået fra."
-    streaming-off: "Logstreaming er slået fra, så Cloud modtager intet fra denne instans."
+    streaming-off: "Logstreaming er slået fra, så Cloud modtager ingen logs eller målinger fra denne instans."
     privacy: "Logs og containermetrikker forlader din instans. Miljøvariabler gør det aldrig, og du kan udelade enhver container."
     privacy-link: "Hvad der sendes"
     beat-now: "Nu"
@@ -988,18 +994,18 @@ cloud-chat:
     top-memory: "Containere med mest hukommelse"
     top-restarts: "Containere med flest genstarter"
 cloud-search:
-  containers-section: "Containere"
   section-logs: "Logs"
-  no-matches: "Ingen containere eller kommandoer matcher"
+  no-matches: "Ingen apps eller kommandoer matcher"
   nav-hint: "naviger"
   pin-shortcut: "fastgør kolonne"
   merge-shortcut: "flet ind i strømmen"
   unmerge-shortcut: "fjern fra strømmen"
-  search-logs-for: 'Søg logs efter "{query}"'
+  find-in-log: 'Find "{query}" i denne log'
+  search-logs-for: 'Søg efter "{query}" i alle logs'
   across-containers: "indekseret på tværs af alle dine containere"
   connect-to-enable: "Tilslut Dozzle Cloud for at søge i logs"
-  enable-streaming-to-search: "Aktiver log-streaming til Cloud"
-  open-container: "åbn container"
+  enable-streaming-to-search: "Stream logs til Dozzle Cloud for at søge i dem"
+  open-container: "åbn"
   search-logs-shortcut: "søg logs"
   cloud-connected: "Cloud tilsluttet"
   cloud-error: "Fejl i Cloud-forbindelsen"
@@ -1010,11 +1016,11 @@ cloud-search:
   searching: "Søger…"
   hits-count: "{n} resultater"
   window-since: "siden {time}"
-  hero-title-cloud: "Søg containere, logs eller stil et spørgsmål"
-  hero-title-plain: "Søg containere"
+  hero-title-cloud: "Søg apps, logs eller stil et spørgsmål"
+  hero-title-plain: "Søg apps"
   hero-pill-indexed: "Cloud-indeks"
-  modal-placeholder-cloud: "Søg containere, logs eller spørg…"
-  modal-placeholder-plain: "Søg containere…"
+  modal-placeholder-cloud: "Søg apps, logs eller spørg…"
+  modal-placeholder-plain: "Søg apps…"
   container-removed: "Containeren er slettet"
   cta-settings: "Cloud-indstillinger"
   container-removed-pill: "slettet"
@@ -1064,28 +1070,24 @@ command-palette:
   back-hint: "tilbage"
 setup:
   title: "Opsæt Dozzle"
-  next: "Næste"
   back: "Tilbage"
-  finish-later: "Gør færdig senere"
   close: "Luk"
   copy: "Kopiér"
+  start:
+    title: "Dozzle kører"
+    found: "Vælg det, du vil have, eller gå direkte til dine logs. | 1 container fundet. Vælg det, du vil have, eller gå direkte til dine logs. | {count} containere fundet. Vælg det, du vil have, eller gå direkte til dine logs."
+    login: "Kræv login"
+    login-desc: "Uden login kan alle, der kan nå denne side, læse dine logs."
+    login-other: "Brug min proxy eller single sign-on i stedet"
+    actions: "Start, stop og genstart containere"
+    cloud-desc: "Få besked, når noget går i stykker, og behold logs efter en opdatering."
+    more: "Andre værter, shell og auto-opdatering findes i Indstillinger."
+    save: "Gem og åbn mine logs"
   steps:
     login: "Login"
-    login-note: "Gør dette først"
     actions: "Handlinger og shell"
-    cloud: "Dozzle Cloud"
-    cloud-note: "Valgfrit"
-    hosts: "Værter"
-    hosts-note: "Valgfrit"
     update: "Auto-opdatering"
-    update-note: "Kræver handlinger"
-    restart: "Genstart"
   login:
-    title: "Slå login til"
-    subtitle: "Alle, der kan nå Dozzle, kan læse dine logs. Lås det ned før alt andet."
-    no-data-title: "/data er ikke monteret"
-    no-data-body: "Brugere og indstillinger gemmes i /data. Uden et volume forsvinder de, næste gang containeren genoprettes. Montér et, og tjek igen."
-    check-again: "Tjek igen"
     tab-account: "Dozzle-konto"
     tab-proxy: "Min proxy"
     tab-oidc: "OIDC"
@@ -1108,15 +1110,8 @@ setup:
     use-proxy: "Brug min proxy"
     oidc-body: "OIDC kræver en client secret, så intet gemmes her. Tilføj disse til din compose-fil, og genopret containeren."
     oidc-docs: "Guide til OpenID Connect"
-    skip: "Fortsæt uden login"
-    manual-restart: "Dozzle kan ikke genstarte sig selv her. Genstart containeren for at slå login til, eller sæt dette i din compose-fil."
-    restart-hint: "Du lander på login-siden. Opsætningen fortsætter, når du har logget ind."
   actions:
-    title: "Handlinger og shell"
     subtitle: "Bestem, hvad Dozzle må gøre ved dine containere."
-    example-status: "Afsluttet (1) for 2 minutter siden"
-    example-restart: "Genstart"
-    example: "Eksempel"
     actions-label: "Start, stop og genstart"
     actions-desc: "Ret en nedbrudt container fra den side, hvor du fandt fejlen."
     shell-label: "Shell"
@@ -1126,7 +1121,6 @@ setup:
     window-closed: "Uden login tager opsætningen kun imod ændringer i de første 15 minutter af en ny installation. Sæt disse med miljøvariabler, eller slå login til først."
     window-closed-env: "Uden login tager opsætningen kun imod ændringer i de første 15 minutter af en ny installation. Sæt {envs} i din compose-fil, eller slå login til først."
     no-access: "Din konto kan ikke ændre disse indstillinger."
-    restart-note: "Disse træder i kraft, når Dozzle genstarter."
   hosts:
     title: "Tilføj en anden vært"
     subtitle: "Se containere på dine andre maskiner fra denne Dozzle. Kør en agent på hver af dem, og tilføj så dens adresse her."
@@ -1145,7 +1139,6 @@ setup:
     connected: "Forbundet"
     offline: "Ikke forbundet"
     remove: "Fjern"
-    skip: "Ikke nu"
     error-exists: "Den agent er allerede tilføjet."
     error-duplicate: "Den maskine er allerede forbundet som en anden vært. Hvis agenten deler Docker-engine med den, så giv agenten sit eget DOZZLE_HOST_ID."
     error-connect: "Kunne ikke forbinde til agenten: {reason}"
@@ -1164,22 +1157,9 @@ setup:
     private-error: "Kunne ikke oprette et privat certifikat, så det delte bruges. {reason}"
     private-missing: "Denne Dozzle har endnu ikke et privat certifikat. Slå Privat certifikat til igen, og prøv så igen."
   cloud:
-    title: "Forbind Dozzle Cloud"
     subtitle: "Få besked, når noget går i stykker, uden at holde en fane åben."
-    report-title: "Det, der skal rettes, fundet for dig"
-    report-body: "Dozzle Cloud læser dine fejl og advarsler og fortæller dig, hvilke der er værd at rette, og hvordan."
-    alerts-title: "Advarsler, så snart noget går i stykker"
-    alerts-body: "Nedbrud, OOM-kills og fejlspidser, sendt til Telegram, Discord, Slack eller e-mail."
-    chat-title: "Spørg, hvad der gik galt, fra din telefon"
-    chat-body: "Skriv til Telegram- eller Discord-botten. Den læser dine logs og genstarter, med handlinger slået til, en container, når du bekræfter."
     connect: "Forbind Dozzle Cloud"
-    first-week: "Din første uge indeholder en rapport hver morgen om hvert fundet problem, med hvordan det rettes."
-    learn-more: "Læs mere"
-    skip: "Ikke nu"
   update:
-    pill-on: "Bruger handlinger · til"
-    pill-pending: "Slås til med handlinger"
-    title: "Hold containere opdateret"
     subtitle: "På et roligt tidspunkt søger Dozzle efter nyere images og opdaterer sig selv og de containere, du vælger. Indstillinger, brugere og alarmer bevares."
     auto-label: "Opdater automatisk"
     auto-desc: "Tjekker efter nyere images og opdaterer Dozzle og containerne nedenfor, når der er et."
@@ -1188,21 +1168,16 @@ setup:
     server-time: "Bruger serverens tidszone."
     daily: "Dagligt"
     weekly: "Ugentligt om søndagen"
-    version-label: "Version"
     update-now: "Opdater nu"
     pulling: "Henter det nye image"
     up-to-date: "Dozzle er allerede opdateret."
     restarting: "Dozzle erstatter sig selv med den nye version."
     restarting-hint: "Siden genindlæses, så snart den nye version svarer."
-    needs-actions: "Opdater nu virker, når handlinger er slået til efter genstarten."
     reason-pinned-tag: "Du kører et fastlåst versionstag, så der er intet nyere at hente. Brug et tag som latest for at få opdateringer."
     reason-unsupported: "Dozzle kan ikke finde sin egen container her, så den kan ikke udskifte sig selv."
     reason-swarm-worker: "Dozzle kører som en Swarm-tjeneste på en worker-node. Kun en manager kan opdatere tjenesten, så kør Dozzle på en manager, eller opdater den med docker service update."
     pull-denied: "Kunne ikke hente {image}. Det findes måske kun på denne maskine, eller registret kræver docker login."
-    cloud-hint: "Med Dozzle Cloud bliver hver opdatering sammenlignet med fejlene fra før, og du får tilbudt at rulle tilbage, hvis de blev værre."
   restart:
-    title: "Genstart Dozzle"
-    subtitle: "Disse ændringer er gemt og begynder at virke efter en genstart."
     change-auth: "Login"
     "on": "Til"
     "off": "Fra"
@@ -1213,11 +1188,6 @@ setup:
     slow-body: "Dozzle er ikke kommet tilbage endnu. Tjek containeren, og genindlæs derefter."
     reload: "Genindlæs"
     manual: "Dozzle kan ikke genstarte sig selv her. Genstart containeren, eller sæt disse i din compose-fil."
-    done-title: "Du er klar"
-    done-body: "Intet kræver en genstart. Du kan altid vende tilbage hertil fra Indstillinger."
-    nothing-title: "Intet at genstarte"
-    nothing-body: "Ingen trin blev sat op denne gang. Åbn opsætningen fra Indstillinger, når du er klar."
-    cloud-later: "Dozzle Cloud findes i Indstillinger, når du vil have det. Gratis for én server."
     done: "Færdig"
   error:
     generic: "Noget gik galt. Prøv igen."
@@ -1303,6 +1273,10 @@ update-marker:
   decision:
     rolled_back: "Rullet tilbage"
     kept: "Beholdt"
+last-visit:
+  marker: "Nyt siden dit sidste besøg · {time}"
+  count: "{count} ny siden {time} | {count} nye siden {time}"
+  since: "Nyt siden {time}"
 auto-update:
   which-label: "Hvilke containere"
   mode-off: "Kun Dozzle"
@@ -1412,8 +1386,6 @@ removed-container:
   no-logs: "Der blev ikke sendt nogen logs til Dozzle Cloud for denne container."
   no-logs-docs: "Vælg hvad der sendes"
   local-only: "{name} blev fjernet {time}."
-  cloud-keeps: "Dozzle Cloud gemmer logs fra fjernede containere."
   loading-from-cloud: "Henter ældre logs fra Dozzle Cloud"
   above-from-cloud: "Logs herover kommer fra Dozzle Cloud"
-  stats-connect: "Forbind Dozzle Cloud for at beholde statistik"
   load-failed: "Kunne ikke hente logs fra Dozzle Cloud."

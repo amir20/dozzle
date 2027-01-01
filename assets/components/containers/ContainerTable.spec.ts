@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { containerFixture } from "@/testing/containerFixture";
 import EventSource from "@/testing/eventSourceMock";
 import type { Container } from "@/models/Container";
+import type { ContainerState } from "@/types/Container";
 import { groupApps } from "@/models/appKey";
 import type { Host } from "@/stores/hosts";
 import ContainerTable from "./ContainerTable.vue";
@@ -52,7 +53,7 @@ function makeContainers(host: string, prefix: string, count: number): Container[
   );
 }
 
-function mountTable(initialContainers: Container[]) {
+function mountTable(initialContainers: Container[], ready = true) {
   const containersRef = ref(initialContainers);
   const HostWrapper = defineComponent({
     components: { ContainerTable },
@@ -68,7 +69,7 @@ function mountTable(initialContainers: Container[]) {
         createTestingPinia({
           createSpy: vi.fn,
           initialState: {
-            container: { ready: true },
+            container: { ready },
           },
         }),
         createI18n({
@@ -98,6 +99,14 @@ function mountTable(initialContainers: Container[]) {
 
   return { wrapper, containersRef, rowNames };
 }
+
+test("the placeholder rows are only for when there is nothing to show yet", () => {
+  global.EventSource = EventSource;
+  expect(mountTable([], false).wrapper.findAll("tbody tr[role=status]")).toHaveLength(5);
+  const { wrapper, rowNames } = mountTable(makeContainers("host-a", "alpha", 2), false);
+  expect(wrapper.find("tbody tr[role=status]").exists()).toBe(false);
+  expect(rowNames()).toHaveLength(2);
+});
 
 describe("<ContainerTable /> pagination", () => {
   beforeEach(async () => {
@@ -240,6 +249,20 @@ describe("<ContainerTable /> apps", () => {
     containersRef.value = service("shop", "web", 2);
     await wrapper.vm.$nextTick();
     expect(rowNames()).toEqual(["web×2"]);
+    wrapper.unmount();
+  });
+
+  test("an app in a crash loop keeps its place and its mark while it runs for a moment", async () => {
+    const looping = (state: ContainerState) => [
+      ...service("a", "one", 1, { created: new Date(1_800_000_000_000) }),
+      ...service("b", "two", 1, { state, startedAt: new Date() }),
+    ];
+    const { wrapper, containersRef, rowNames } = mountTable(looping("restarting"));
+    expect(rowNames()).toEqual(["b-two-1", "a-one-1"]);
+    containersRef.value = looping("running");
+    await wrapper.vm.$nextTick();
+    expect(rowNames()).toEqual(["b-two-1", "a-one-1"]);
+    expect(wrapper.findAll("[data-testid=trouble]")).toHaveLength(1);
     wrapper.unmount();
   });
 

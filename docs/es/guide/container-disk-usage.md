@@ -1,19 +1,19 @@
 ---
 title: Uso de disco por contenedor
 description: Cómo mide Dozzle el disco que ocupa cada contenedor Docker y sus volúmenes, qué deja fuera y cómo limpiar imágenes, volúmenes y caché de compilación sin usar.
-sourceHash: c752f7a4fa99
+sourceHash: 108315543cae
 ---
 
 # Uso de disco por contenedor
 
-La columna **Disco** de la lista de contenedores muestra cuánto disco ocupa cada contenedor, tanto si está en marcha como si está parado. Suma dos cosas que Docker puede medir: lo que el contenedor ha escrito en su propio sistema de ficheros y los volúmenes de Docker que monta. Pasa el ratón por encima del valor para ver cada parte.
+La columna **Disco** de la lista de aplicaciones de la página de inicio muestra cuánto disco ocupa cada aplicación, tanto si está en marcha como si está parada. Suma dos cosas que Docker puede medir: lo que los contenedores de la aplicación han escrito en su propio sistema de ficheros y los volúmenes de Docker que montan. Las copias de una aplicación se suman. Pasa el ratón por encima del valor para ver cada parte.
 
 Los tamaños están en unidades binarias, así que el `20.5kB` de Docker aparece aquí como `20 KB`.
 
 ## Qué cuenta
 
 - **La capa escribible**: cualquier fichero que un contenedor crea o modifica fuera de sus montajes, como ficheros temporales, cachés o paquetes instalados después de arrancar. Es el primer valor de la columna `SIZE` de `docker ps -s`.
-- **Los volúmenes**, con nombre o anónimos, que monta el contenedor. Son los tamaños que lista `docker system df -v`. Un volumen que usan varios contenedores cuenta en cada uno de ellos, y el tooltip indica que es compartido.
+- **Los volúmenes**, con nombre o anónimos, que monta el contenedor. Son los tamaños que lista `docker system df -v`. Un volumen que comparten copias de la misma aplicación cuenta una vez. Uno que comparten aplicaciones distintas cuenta en cada una de ellas, y el tooltip indica que es compartido.
 
 No cuenta:
 

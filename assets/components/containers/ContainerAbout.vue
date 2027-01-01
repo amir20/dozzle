@@ -1,27 +1,33 @@
 <template>
+  <!-- Gives way before the name does, down to the chip: at a smaller shrink the name still loses a fraction of a pixel
+       and ellipsizes. The text breaks anywhere so only the chip counts as its minimum width. -->
   <Popover
     hover
     sheet
-    class="min-w-0"
+    class="min-w-min shrink-[99999]"
     panel-class="rounded-box border-base-content/10 bg-base-200 w-88 border shadow-lg"
     :close-on-select="false"
   >
     <template #trigger>
       <button
         type="button"
-        class="text-base-content/60 hover:text-base-content flex h-6 max-w-full min-w-0 items-center gap-2 font-mono text-xs transition-colors"
+        class="text-base-content/60 hover:text-base-content relative flex h-6 max-w-full min-w-0 items-center gap-2 font-mono text-xs transition-colors pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-0 pointer-coarse:after:-bottom-3"
         data-testid="container-about"
       >
-        <span class="truncate">
-          <bdi>{{ version }}</bdi><template v-if="uptime(container)"> · <ContainerUptime :container /></template>
+        <AppTrouble v-if="!historical" class="shrink-0" :status :copies="[container]" />
+        <span class="line-clamp-1 text-start break-all">
+          <!-- "Restarting" is already said. -->
+          <bdi>{{ version }}</bdi><template v-if="uptime(container) && (historical || status.trouble !== 'restarting')">
+            · <ContainerUptime :container
+          /></template>
         </span>
         <span
           v-if="showAlert"
-          class="bg-warning/15 text-warning shrink-0 rounded-full px-2 py-0.5 font-sans font-medium"
+          class="bg-warning/15 text-base-content shrink-0 rounded-full px-2 py-0.5 font-sans font-medium whitespace-nowrap"
           data-testid="update-chip"
         >
-          <span class="max-sm:hidden">{{ updateLabel }}</span>
-          <span class="sm:hidden">{{ $t("toolbar.update") }}</span>
+          <span class="hidden @lg:inline">{{ updateLabel }}</span>
+          <span class="@lg:hidden">{{ $t("toolbar.update") }}</span>
         </span>
       </button>
     </template>
@@ -61,11 +67,11 @@
           </template>
         </dl>
 
-        <!-- The bar has no room for these on a phone. -->
+        <!-- A narrow bar has no room for these. -->
         <MultiContainerStat
           v-if="container.state === 'running'"
           inline
-          class="border-base-content/10 border-t sm:hidden"
+          class="border-base-content/10 border-t @lg:hidden"
           :containers="[container]"
         />
 
@@ -102,8 +108,7 @@
 
 <script lang="ts" setup>
 import { type Container, uptime } from "@/models/Container";
-import { imageTag, shortDigest } from "@/models/ContainerUpdate";
-import { followedImage } from "@/composable/containers/imageUpdate";
+import { appStatus } from "@/models/appStatus";
 
 const { container, historical = false } = defineProps<{ container: Container; historical?: boolean }>();
 
@@ -116,11 +121,8 @@ const { result, showAlert, updatable, updating, isSelf, update, dismiss } = useI
 );
 
 const image = computed(() => stripImageDigest(container.image));
-const version = computed(
-  () => result.value?.currentVersion ?? container.imageVersion ?? tagOf(followedImage(container)),
-);
-// A bare image id, or a digest with no tag before it, has only its hash to go by.
-const tagOf = (ref: string) => (isImageId(ref) || /(^|\/)[^/:@]+@/.test(ref) ? shortDigest(ref) : imageTag(ref));
+const status = computed(() => appStatus({ key: "", copies: [container] }));
+const version = computed(() => runningVersion(container));
 
 const updateLabel = computed(() => {
   const latest = result.value?.latestVersion;

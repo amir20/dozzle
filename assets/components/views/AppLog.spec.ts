@@ -2,7 +2,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { describe, expect, test, vi } from "vitest";
-import { defineComponent, h, nextTick, provide, shallowRef, Suspense, type Ref } from "vue";
+import { computed, defineComponent, h, nextTick, provide, ref, shallowRef, Suspense, type Ref } from "vue";
 import { createI18n } from "vue-i18n";
 import { Container } from "@/models/Container";
 import { ComplexLogEntry } from "@/models/LogEntry";
@@ -10,8 +10,11 @@ import { drawerContext } from "@/composable/app/drawer";
 import { useContainerStore } from "@/stores/container";
 import ComplexLogItem from "@/components/logs/entries/ComplexLogItem.vue";
 import LogDetails from "@/components/logs/entries/LogDetails.vue";
-import ServiceLog from "./ServiceLog.vue";
+import type { App } from "@/models/appKey";
+import { appPageKey, type AppPage } from "@/composable/logs/appPage";
+import AppLog from "./AppLog.vue";
 import { containerFixture } from "@/testing/containerFixture";
+import config from "@/stores/config";
 
 vi.mock("@/stores/config", () => ({
   default: { base: "", mode: "swarm", hosts: [{ id: "host", name: "test host" }] },
@@ -47,7 +50,59 @@ function entry(id: string, sequence: number) {
   return new ComplexLogEntry(payload, id, sequence, new Date(), "info", "stdout", JSON.stringify(payload));
 }
 
-describe("service log field settings", () => {
+describe("header of an app with several copies", () => {
+  const header = (copies: Container[]) => {
+    const app = { key: "swarm/service", name: "service", copies, all: copies } as App;
+    return mount(AppLog, {
+      props: { app },
+      global: {
+        plugins: [
+          createPinia(),
+          createI18n({ legacy: false, locale: "en", messages: { en: {} }, missingWarn: false, fallbackWarn: false }),
+        ],
+        provide: { [appPageKey as symbol]: { past: ref([]), hiddenIds: ref(new Set()) } },
+        stubs: {
+          ScrollableView: { template: "<section><slot name='header' /></section>" },
+          AppMenu: { template: "<div><slot /></div>" },
+          MultiContainerStat: true,
+          LogFilterMenu: true,
+          MultiContainerActionToolbar: true,
+          GoToTimeDialog: true,
+          LogVolumeStrip: true,
+        },
+      },
+    });
+  };
+  const find = (copies: Container[], id: string) => header(copies).find(`[data-testid="${id}"]`);
+
+  test("names the version only when every copy runs it", () => {
+    expect(find([container("a", "app:1", ""), container("b", "app:1", "")], "version").text()).toBe("1");
+    expect(find([container("a", "app:1", ""), container("b", "app:2", "")], "version").exists()).toBe(false);
+  });
+
+  test("says what is wrong, and nothing when all is well", () => {
+    const [a, b] = [container("a", "app:1", ""), container("b", "app:1", "")];
+    expect(find([a, b], "trouble").exists()).toBe(false);
+    b.health = "unhealthy";
+    expect(find([a, b], "trouble").text()).toBe("1/2 app-trouble.unhealthy");
+  });
+
+  test("marks an update until it is skipped", async () => {
+    Object.assign(config, { imageCheckMode: "automatic", enableActions: true, enableUpdates: true });
+    vi.stubGlobal("fetch", async () => Response.json({ status: "update-available", remoteDigest: "sha256:a" }));
+    const copies = [container("a", "app:1", ""), container("b", "app:1", "")];
+    const wrapper = header(copies);
+    const { check, dismiss } = useImageUpdates();
+    await Promise.all(copies.map((c) => check(c)));
+    expect(wrapper.find(".update-dot").exists()).toBe(true);
+    dismiss(copies[0]);
+    await nextTick();
+    expect(wrapper.find(".update-dot").exists()).toBe(false);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("field settings of an app with several copies", () => {
   test("applies drawer toggles per source and preserves shared replica settings", async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
@@ -59,14 +114,18 @@ describe("service log field settings", () => {
     ];
     const messages = shallowRef([entry("a", 1), entry("b", 2), entry("c", 3)]);
     const selected = shallowRef<ComplexLogEntry | null>(null);
+    const app = computed(
+      () => ({ key: "swarm/service", name: "service", copies: store.containers, all: store.containers }) as App,
+    );
     const Root = defineComponent({
       setup() {
+        provide(appPageKey, { past: ref([]), hiddenIds: ref(new Set()) } as unknown as AppPage);
         provide(drawerContext, (_component, props) => {
           selected.value = props.entry;
         });
         return () =>
           h("div", [
-            h(ServiceLog, { name: "service" }),
+            h(AppLog, { app: app.value }),
             h(Suspense, null, {
               default: () =>
                 selected.value ? h(LogDetails, { entry: selected.value, key: selected.value.id }) : h("div"),
@@ -151,4 +210,32 @@ describe("service log field settings", () => {
       wrapper.unmount();
     }
   });
+});
+
+test("the copies of a service that runs on every node go by their host", () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const tags = (...copies: [name: string, host: string][]) => {
+    const all = copies.map(([name, host], i) => containerFixture({ id: `${i}`, name, host }));
+    const wrapper = mount(AppLog, {
+      props: { app: { key: "swarm/agent", name: "agent", copies: all, all } as App },
+      global: {
+        plugins: [
+          pinia,
+          createI18n({ legacy: false, locale: "en", messages: { en: {} }, missingWarn: false, fallbackWarn: false }),
+        ],
+        provide: { [appPageKey as symbol]: { past: ref([]), hiddenIds: ref(new Set()) } },
+        stubs: {
+          ScrollableView: { template: "<section><slot /></section>" },
+          ViewerWithSource: defineComponent(() => {
+            const { showContainerName, showHostname } = useLoggingContext();
+            return () => h("p", `name ${showContainerName.value}, host ${showHostname.value}`);
+          }),
+        },
+      },
+    });
+    return wrapper.text();
+  };
+  expect(tags(["agent", "h1"], ["agent", "h2"])).toBe("name false, host true");
+  expect(tags(["web.1", "h1"], ["web.2", "h2"])).toBe("name true, host false");
 });

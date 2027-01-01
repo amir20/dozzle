@@ -1,7 +1,7 @@
 ---
 title: Liens vers les conteneurs
 description: Ajoutez un label dev.dozzle.url pour que Dozzle relie chaque conteneur Docker à son interface web, comment les labels Traefik préremplissent l'URL, et les labels de service dans Swarm.
-sourceHash: 0e83e161d063
+sourceHash: 68ee19f8f52b
 ---
 
 # Liens vers les conteneurs
@@ -24,7 +24,7 @@ services:
 
 :::
 
-Le lien apparaît à trois endroits : la barre latérale, le tableau des conteneurs et la barre de titre de la page du conteneur. Il s'ouvre toujours dans un nouvel onglet, et un clic ne vous fait jamais quitter les logs.
+Le lien apparaît à trois endroits : l'infobulle au survol de la barre latérale, la liste des applications de la page d'accueil et la barre de titre de la page de l'application. Il s'ouvre toujours dans un nouvel onglet, et un clic ne vous fait jamais quitter les logs.
 
 ## Ce que le label accepte
 
@@ -36,7 +36,7 @@ Dozzle ne vérifie pas que l'URL est résolvable, et ne la réécrit pas selon l
 
 Dozzle connaît les ports publiés par un conteneur, mais un port publié n'est pas une URL accessible. Les reverse proxies, les chemins personnalisés, TLS et les réseaux séparés font que la devinette est fausse assez souvent pour être agaçante. Le label garde les choses explicites : Dozzle n'affiche que le lien que vous avez écrit.
 
-Pour les conteneurs qui n'ont pas encore de label, Dozzle affiche une discrète icône de lien à côté du nom, sur le tableau de bord comme sur la page du conteneur. Elle ouvre un extrait à copier dans votre fichier compose, prérempli avec une suggestion. La fermer masque l'indication partout.
+Pour les conteneurs qui n'ont pas encore de label, Dozzle affiche une discrète icône de lien à côté du nom, sur la page d'accueil comme sur la page de l'application. Elle ouvre un extrait à copier dans votre fichier compose, prérempli avec une suggestion. La fermer masque l'indication partout.
 
 La suggestion vient de deux sources. Les labels de routeur Traefik sont lus en premier, car une règle de routeur nomme une adresse qui atteint réellement le conteneur depuis un navigateur :
 

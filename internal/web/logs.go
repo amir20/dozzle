@@ -277,7 +277,8 @@ func (h *handler) streamLogsForContainers(w http.ResponseWriter, r *http.Request
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
 	sseWriter.Retry(reconnectDelay)
-	sseWriter.Ping()
+	// An event rather than a comment, which the page never sees: it tells a dead connection by its silence.
+	sseWriter.Event("ping", struct{}{})
 loop:
 	for {
 		select {
@@ -345,7 +346,7 @@ loop:
 			}
 
 		case <-ticker.C:
-			sseWriter.Ping()
+			sseWriter.Event("ping", struct{}{})
 
 		case <-ctx.Done():
 			break loop

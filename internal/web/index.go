@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"encoding/json"
 
@@ -17,8 +18,10 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"slices"
 
 	"github.com/amir20/dozzle/internal/auth"
+	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/profile"
 	"github.com/andybalholm/brotli"
 	"github.com/rs/zerolog/log"
@@ -205,10 +208,19 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 
 	// Build full config when authorized (no auth or authenticated user)
 	if h.config.Authorization.Provider == NONE || user != nil {
+		listed := h.listForPage(h.resolveLabels(req))
 		hosts := h.visibleHosts(req)
 		sort.Slice(hosts, func(i, j int) bool {
 			return hosts[i].Name < hosts[j].Name
 		})
+
+		select {
+		case containers := <-listed:
+			if containers != nil {
+				config["containers"] = containers
+			}
+		case <-time.After(pageListWait):
+		}
 
 		config["version"] = h.config.Version
 		config["hostname"] = h.config.Hostname
@@ -296,6 +308,21 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 
 	manifest := h.readManifest()
 	entryJS, styles, preloads := entryAssets(manifest, entryModule)
+	if page := pageModule(req.URL.Path); page != "" {
+		// The browser would only learn about these once the entry has run. After the entry's own,
+		// which is the order they are applied in when the page's script loads them.
+		pageJS, pageStyles, pagePreloads := entryAssets(manifest, page)
+		for _, file := range append(pagePreloads, pageJS) {
+			if file != "" && file != entryJS && !slices.Contains(preloads, file) {
+				preloads = append(preloads, file)
+			}
+		}
+		for _, file := range pageStyles {
+			if !slices.Contains(styles, file) {
+				styles = append(styles, file)
+			}
+		}
+	}
 
 	data := map[string]any{
 		"Config":  config,
@@ -339,9 +366,43 @@ func (h *handler) executeTemplate(w http.ResponseWriter, req *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if _, err := buf.WriteTo(w); err != nil {
+	writer, done := compressedWriter(w, req)
+	defer done()
+	if _, err := buf.WriteTo(writer); err != nil {
 		log.Debug().Err(err).Msg("Could not write index.html")
 	}
+}
+
+const (
+	// how much longer than the hosts the page waits for the container list
+	pageListWait = 100 * time.Millisecond
+	// the most containers the page carries; 500 with full Compose labels are 67 kB gzipped
+	maxPageContainers = 500
+)
+
+// listForPage lists the containers the page can show before its event stream answers,
+// or sends nil when it has to wait for the stream: too many of them, or a host that
+// could not be listed, whose containers would read as gone.
+func (h *handler) listForPage(labels container.ContainerLabels) <-chan []container.Container {
+	// buffered, so a list that misses the page does not hold its goroutine
+	listed := make(chan []container.Container, 1)
+	// The k8s list has no timeout, so slow ones would pile up behind every page load.
+	if h.config.Mode == "k8s" {
+		listed <- nil
+		return listed
+	}
+	go func() {
+		containers, errs := h.hostService.ListAllContainers(labels)
+		if len(errs) > 0 || len(containers) > maxPageContainers {
+			containers = nil
+		}
+		// these are copies, and the stream sends the stats
+		for i := range containers {
+			containers[i].Stats = nil
+		}
+		listed <- containers
+	}()
+	return listed
 }
 
 // viteDevURL is where the dev page loads the Vite client and the entry module from.
@@ -369,6 +430,18 @@ func cacheControlFor(name string) string {
 }
 
 const entryModule = "assets/main.ts"
+
+// pageModule is the page a path opens, for the two that are opened the most. The
+// others load their files once the entry has run.
+func pageModule(path string) string {
+	switch {
+	case path == "":
+		return "assets/pages/index.vue"
+	case strings.HasPrefix(path, "app/"):
+		return "assets/pages/app/[...path].vue"
+	}
+	return ""
+}
 
 // entryAssets resolves the entry chunk's script, every stylesheet it depends on, and
 // every other chunk in its static import graph.

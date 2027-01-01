@@ -1,7 +1,7 @@
 ---
 title: Container-Links
 description: Setze das Label dev.dozzle.url, damit Dozzle jeden Docker-Container mit seiner Weboberfläche verlinkt, wie Traefik-Labels die URL vorausfüllen und wie Service-Labels in Swarm wirken.
-sourceHash: 0e83e161d063
+sourceHash: 68ee19f8f52b
 ---
 
 # Container-Links
@@ -24,7 +24,7 @@ services:
 
 :::
 
-Der Link taucht an drei Stellen auf: in der Seitenleiste, in der Container-Tabelle und in der Titelleiste der Container-Seite. Er öffnet immer einen neuen Tab, ein Klick führt dich also nie von den Logs weg.
+Der Link taucht an drei Stellen auf: im Popup, wenn du mit der Maus über die Seitenleiste fährst, in der App-Liste auf der Startseite und in der Titelleiste der App-Seite. Er öffnet immer einen neuen Tab, ein Klick führt dich also nie von den Logs weg.
 
 ## Was das Label akzeptiert
 
@@ -36,7 +36,7 @@ Dozzle prüft nicht, ob die URL auflösbar ist, und schreibt sie auch nicht pro 
 
 Dozzle weiß, welche Ports ein Container veröffentlicht, aber ein veröffentlichter Port ist noch keine erreichbare URL. Reverse Proxies, eigene Pfade, TLS und getrennte Netzwerke sorgen oft genug für eine falsche Vermutung, dass es lästig wird. Das Label macht es eindeutig: Dozzle zeigt nur den Link, den du hinterlegt hast.
 
-Bei Containern ohne Label zeigt Dozzle ein blasses Link-Symbol neben dem Namen an, sowohl im Dashboard als auch auf der Container-Seite. Darüber öffnet sich ein Snippet, das du in deine Compose-Datei kopieren kannst, vorausgefüllt mit einer Vermutung. Wenn du den Hinweis wegklickst, verschwindet er überall.
+Bei Containern ohne Label zeigt Dozzle ein blasses Link-Symbol neben dem Namen an, sowohl auf der Startseite als auch auf der Seite der App. Darüber öffnet sich ein Snippet, das du in deine Compose-Datei kopieren kannst, vorausgefüllt mit einer Vermutung. Wenn du den Hinweis wegklickst, verschwindet er überall.
 
 Die Vermutung stammt aus zwei Quellen. Zuerst werden die Router-Labels von Traefik gelesen, denn eine Router-Regel nennt eine Adresse, unter der der Container aus dem Browser tatsächlich erreichbar ist:
 

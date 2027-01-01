@@ -18,19 +18,19 @@
   <template v-else>
     <template v-for="row in rows" :key="row.key">
       <li>
-        <a @click="row.run()">
+        <button type="button" @click="row.run()">
           <mdi:check class="w-4" v-if="row.active" />
           <div v-else class="w-4"></div>
           {{ row.label }}
-        </a>
+        </button>
       </li>
       <GoToTimeRow v-if="row.key === 'live' && !isMobile" />
     </template>
     <li>
-      <a @click="custom()">
+      <button type="button" @click="custom()">
         <mdi:calendar-range class="w-4" />
         {{ $t("time-range.custom") }}…
-      </a>
+      </button>
     </li>
   </template>
 </template>

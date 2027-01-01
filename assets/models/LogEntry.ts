@@ -12,6 +12,7 @@ import RangeEdgeLogItem from "@/components/logs/entries/RangeEdgeLogItem.vue";
 import AlertLogItem from "@/components/logs/entries/AlertLogItem.vue";
 import CloudEventLogItem from "@/components/logs/entries/CloudEventLogItem.vue";
 import DeployLogItem from "@/components/logs/entries/DeployLogItem.vue";
+import LastVisitLogItem from "@/components/logs/entries/LastVisitLogItem.vue";
 import ReplacedLogItem from "@/components/logs/entries/ReplacedLogItem.vue";
 import type { ContainerUpdate, DeployVerdict } from "@/models/ContainerUpdate";
 
@@ -256,6 +257,20 @@ export class ReplacedLogEntry extends LogEntry<string> {
   }
 }
 
+/** Where the reader's last visit ended, above the first line written since. */
+export class LastVisitLogEntry extends LogEntry<string> {
+  constructor(
+    public readonly since: Date,
+    date: Date,
+  ) {
+    // There is only ever one, and log ids are unsigned.
+    super("", "", -1, date, "stderr", "");
+  }
+  getComponent(): Component {
+    return LastVisitLogItem;
+  }
+}
+
 /**
  * The update that created the container: "1.4.1 → 1.4.2", at the top of the new
  * container's lines. Dozzle sends it on the stream from the updates it made; for an
@@ -429,6 +444,9 @@ export class LoadMoreLogEntry extends LogEntry<string> {
 
   /** Set by the row on screen, and called right before older lines go in above the reader. */
   declare public beforeInsert?: () => void;
+
+  /** The id of the line every container's log is whole from. Above it, older lines still go in between. */
+  declare public wholeFrom?: () => number | undefined;
 
   constructor(
     date: Date,

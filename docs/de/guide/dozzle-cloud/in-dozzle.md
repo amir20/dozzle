@@ -1,7 +1,7 @@
 ---
 title: In deinem Dozzle
-description: Was sich in deinem eigenen Dozzle ändert, wenn du es mit Dozzle Cloud verbindest, darunter Ask Dozzle, Metrik-Verlauf und Alarme, die ein Neuladen überstehen.
-sourceHash: 6f212d9d6aeb
+description: Was sich in deinem eigenen Dozzle ändert, wenn du es mit Dozzle Cloud verbindest, darunter Fragen zu deinen Logs, Metrik-Verlauf und Alarme, die ein Neuladen überstehen.
+sourceHash: 65c13f58b9b5
 ---
 
 # In deinem Dozzle
@@ -14,27 +14,23 @@ Dozzle verliert nichts, wenn Cloud nicht eingerichtet ist. Alarme lösen weiterh
 
 Das ist die ganze Trennlinie zwischen beiden. Dozzle gehört der Container, der gerade vor dir liegt, und Dozzle kann auf ihm handeln. Cloud gehört alles, was Vergangenheit ist, was mehrere Instanzen umspannt und was zum Konto gehört.
 
-Eine Installation ohne Cloud zeigt deshalb einen leeren Verlaufsbereich mit einer Zeile, die sagt, was dort stünde, und keine gesperrte Karte:
-
-> Alarme erscheinen hier, sobald diese Instanz mit Dozzle Cloud verbunden ist. Bis dahin tauchen sie im Log-Stream auf und sind nach dem Neuladen vergessen.
-
 ## Die Dozzle-Cloud-Schublade
 
-Dozzle fragen, Metriken und Alarme sind Reiter in einer Schublade, die sich von rechts öffnet. Es gibt sie nur, wenn Cloud verbunden ist, dann aber auf jeder Seite.
+Befunde, Alarme, Fragen und Metriken sind Reiter in einer Schublade, die sich von rechts öffnet. Es gibt sie nur, wenn Cloud verbunden ist, dann aber auf jeder Seite.
 
 Gefunden wird sie über einen Streifen mit Symbolen am rechten Rand: jedes Symbol öffnet seinen Reiter in der Schublade. Ob der Streifen ausgeblendet ist, wird gemerkt, und ein kleiner Reiter am Rand holt ihn zurück, so wie sich die Seitenleiste auf der anderen Seite einklappt. Auf dem Telefon gibt es keinen Streifen, dort öffnet sich die Schublade bildschirmfüllend über die Werkzeugleiste oder die Befehlspalette.
 
 Solange die Schublade offen ist, verdeckt sie die Logs. Alles darin, was zurück auf den Stream zeigt (die Zeilen anzeigen, ein Zeitpunkt in einem Diagramm), schließt sie deshalb zuerst und scrollt dann den Stream dorthin. <kbd>Esc</kbd> schließt sie.
 
-Alarme beziehen sich auf die Container auf dem Bildschirm, deshalb erscheint dieser Reiter nur auf einer Seite, die einen zeigt. Auf der Startseite oder in den Einstellungen zeigen die Metriken stattdessen jeden Host.
+Auf einer Seite, die Container zeigt, geht es in Alarme und Metriken um genau diese. Auf der Startseite oder in den Einstellungen umfasst Alarme alle Container, und Metriken zeigt jeden Host.
 
-### <Icon icon="mdi:message-outline" inline /> Dozzle fragen
+### <Icon icon="mdi:message-outline" inline /> Fragen
 
 Eine Frage zu dem, was du gerade ansiehst. In einer Log-Ansicht wird sie anhand der Logs darin beantwortet, auf jeder anderen Seite anhand der gesamten Instanz. Über dem Eingabefeld steht, was mit der Frage mitgeht: welche Container oder welcher Host in der Ansicht sind, wie viele Zeilen, und die Log-Zeile, auf die du gezeigt hast, falls du aus dem Menü einer Zeile gekommen bist. Nichts wird still mitgeschickt.
 
 Antworten enden in Dozzle statt in einem Link nach außen. Geht es um einen Zeitpunkt, führt die Aktion deinen eigenen Stream dorthin.
 
-Öffnen über die Schaltfläche **Dozzle fragen** neben der Suchleiste, mit <kbd>⇧</kbd><kbd>⌘</kbd><kbd>K</kbd> auf jeder Seite, mit <kbd>.</kbd> in den Logs eines Containers, über das Container-Menü oder über eine Log-Zeile. In der <kbd>⌘</kbd><kbd>K</kbd>-Palette steht bei einer Eingabe, die wie eine Frage klingt, **Fragen** an erster Stelle, sodass <kbd>Enter</kbd> sie abschickt, und <kbd>⇧</kbd><kbd>⌘</kbd><kbd>↵</kbd> fragt aus jeder Zeile heraus. Unter Windows und Linux steht <kbd>Ctrl</kbd> für <kbd>⌘</kbd>.
+Öffnen über die Schaltfläche **Fragen** neben der Suchleiste, mit <kbd>⇧</kbd><kbd>⌘</kbd><kbd>K</kbd> auf jeder Seite, mit <kbd>.</kbd> in den Logs eines Containers, über das Container-Menü oder über eine Log-Zeile. In der <kbd>⌘</kbd><kbd>K</kbd>-Palette steht bei einer Eingabe, die wie eine Frage klingt, **Fragen** an erster Stelle, sodass <kbd>Enter</kbd> sie abschickt, und <kbd>⇧</kbd><kbd>⌘</kbd><kbd>↵</kbd> fragt aus jeder Zeile heraus. Unter Windows und Linux steht <kbd>Ctrl</kbd> für <kbd>⌘</kbd>.
 
 ### <Icon icon="mdi:chart-line" inline /> Metriken
 
@@ -45,6 +41,11 @@ Auf einer Seite ohne Container zeigt der Reiter stattdessen jeden Host: CPU und 
 ### <Icon icon="mdi:bell-outline" inline /> Alarme
 
 Was auf den Containern der aktuellen Ansicht ausgelöst hat. Die Seite [Benachrichtigungen](/de/guide/alerts-and-webhooks) beantwortet dieselbe Frage für die gesamte Instanz; dieser Reiter ist auf das begrenzt, was auf dem Bildschirm steht, und genau deshalb hat er seinen Platz in Dozzle verdient. Beim Öffnen verschwindet der Punkt für ungesehene Alarme an der Glocke.
+
+## Auf der Startseite und der Seite einer App
+
+- **Startseite:** Offene Befunde stehen neben den Apps, die Aufmerksamkeit brauchen, und die Liste der Apps zeigt den Speicherverbrauch jeder App über die letzten 24 Stunden.
+- **Seite einer App:** Die Logs gelöschter Container bleiben im selben Verlauf, und der Streifen mit dem Log-Volumen über dem Log reicht so weit zurück, wie Cloud gespeichert hat.
 
 ## Alarme, die ein Neuladen überstehen
 
@@ -58,15 +59,15 @@ Sobald Alarme gespeichert werden, tauchen sie an drei weiteren Stellen auf:
 
 Jede dieser Oberflächen endet in derselben Aktion, und sie ist dort immer die primäre.
 
-**Zeig mir die Zeilen** öffnet die historische Ansicht des Containers, gescrollt auf den Moment, den der Alarm oder das Ergebnis beschreibt, mit hervorgehobener Zeile und bereits ausgefülltem Suchbegriff. Alarme auf Metriken und Ereignisse tragen keine Log-Zeile, sie landen deshalb auf dem Zeitpunkt statt auf einer Zeile.
+**Zeig mir die Zeilen** öffnet die historische Ansicht des Containers, gescrollt auf den Moment, den der Alarm oder der Befund beschreibt, mit hervorgehobener Zeile und bereits ausgefülltem Suchbegriff. Alarme auf Metriken und Ereignisse tragen keine Log-Zeile, sie landen deshalb auf dem Zeitpunkt statt auf einer Zeile.
 
 Das ist der eine Schritt, den Dozzle gehen kann und Cloud nicht, und genau deshalb liegen diese Panels überhaupt in Dozzle. Links nach außen bleiben dem vorbehalten, was Cloud wirklich besser kann: Abrechnung und API-Schlüssel, das Berichtsarchiv, Auswertungen über mehrere Instanzen und vollständige Untersuchungsprotokolle.
 
-## Ergebnisse
+## Befunde
 
-Ergebnisse sind keine Alarme. Ein Alarm ist eine Regel, die du geschrieben hast; ein Ergebnis ist etwas, das Cloud bemerkt hat, ohne dass eine Regel es abdeckt. Beide werden nie nebeneinander aufgelistet, und die Ergebnis-Oberfläche existiert nur, wenn Cloud eingerichtet ist, statt als dauerhafte Werbung in der Navigation zu stehen.
+Befunde sind keine Alarme. Ein Alarm ist eine Regel, die du geschrieben hast; ein Befund ist etwas, das Cloud bemerkt hat, ohne dass eine Regel es abdeckt. Beide werden nie nebeneinander aufgelistet, und die Befund-Oberfläche existiert nur, wenn Cloud eingerichtet ist, statt als dauerhafte Werbung in der Navigation zu stehen.
 
-Was Ergebnisse in welchem Tarif abdecken, steht unter [Dozzle Cloud](/de/guide/dozzle-cloud).
+Was Befunde in welchem Tarif abdecken, steht unter [Dozzle Cloud](/de/guide/dozzle-cloud).
 
 ## Wieder abschalten
 

@@ -1,16 +1,13 @@
 <template>
-  <!-- Container actions and shell: the same two switches in the setup wizard and on
-       Settings → Security. The wizard saves on Next; Settings saves as you change them. -->
+  <!-- Settings → Security: container actions and shell, saved as you change them. -->
   <div class="flex flex-col gap-4">
-    <SetupAccessNotice v-if="notices" :status="status" />
-
     <div class="border-base-content/15 bg-base-200/40 divide-base-content/10 divide-y rounded-lg border">
       <label v-for="field in fields" :key="field.id" class="flex items-start justify-between gap-3 p-4">
         <span class="min-w-0 flex-1">
           <span class="flex flex-wrap items-center gap-2 text-sm font-medium">
             {{ $t(field.label) }}
             <!-- Saved, not running yet: the banner above offers the restart. -->
-            <span v-if="autosave && status.pending[field.id] != null" class="status-pill status-pill-warning">
+            <span v-if="status.pending[field.id] != null" class="status-pill status-pill-warning">
               {{ $t("settings.after-restart") }}
             </span>
           </span>
@@ -45,17 +42,7 @@
 <script lang="ts" setup>
 import type { SetupStatus } from "@/composable/setup/setup";
 
-const {
-  status,
-  autosave = false,
-  notices = true,
-} = defineProps<{
-  status: SetupStatus;
-  // False when the page already shows the access notice for every form on it.
-  notices?: boolean;
-  // Save every change right away, as the rest of Settings does. The wizard saves on Next.
-  autosave?: boolean;
-}>();
+const { status } = defineProps<{ status: SetupStatus }>();
 
 const { t } = useI18n();
 const { saveConfig } = useSetup();
@@ -93,39 +80,30 @@ function changes() {
   return patch;
 }
 
-const dirty = computed(() => Object.keys(changes()).length > 0);
-
-async function save(): Promise<boolean> {
+async function save() {
   const patch = changes();
-  if (Object.keys(patch).length === 0) return true;
+  if (Object.keys(patch).length === 0) return;
   error.value = "";
   saving.value = true;
   try {
     await saveConfig(patch);
-    return true;
   } catch {
     error.value = t("setup.error.generic");
     // A switch never shows a value that is not saved.
-    if (autosave) Object.assign(draft, setupToggles(status));
-    return false;
+    Object.assign(draft, setupToggles(status));
   } finally {
     saving.value = false;
   }
 }
 
-if (autosave) watch(draft, () => save());
+watch(draft, () => save());
 
 // What the server says now, unless something here is still waiting to be saved.
 watch(
   () => setupToggles(status),
   (saved) => {
-    if (saving.value || dirty.value) return;
+    if (saving.value || Object.keys(changes()).length > 0) return;
     Object.assign(draft, saved);
   },
 );
-
-// The actions switch's unsaved value, so the wizard greys Auto-update in or out right away.
-const actionsDraft = computed(() => draft.enableActions);
-
-defineExpose({ dirty, save, saving, actionsDraft });
 </script>

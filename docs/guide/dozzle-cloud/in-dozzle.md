@@ -1,6 +1,6 @@
 ---
 title: In Your Dozzle
-description: What changes in your own Dozzle after you link it to Dozzle Cloud, including Ask Dozzle, metrics history, and alerts that survive a reload.
+description: What changes in your own Dozzle after you link it to Dozzle Cloud, including asking about your logs, metrics history, and alerts that survive a reload.
 ---
 
 # In Your Dozzle
@@ -13,27 +13,23 @@ Dozzle does not lose features when Cloud is not configured. Alerts still fire, s
 
 That is the whole line between the two. Dozzle owns the container in front of you and can act on it. Cloud owns what is history, what spans instances, and what belongs to your account.
 
-So a Cloud-less install shows an empty history section with a line saying what it would hold, not a locked card:
-
-> Alerts show up here once this instance is linked to Dozzle Cloud. Until then they appear in the log stream and are forgotten on refresh.
-
 ## The Dozzle Cloud drawer
 
-Ask Dozzle, Metrics and Alerts are tabs in one drawer that opens from the right. It exists only where Cloud is linked, on every page.
+Findings, Alerts, Ask and Metrics are tabs in one drawer that opens from the right. It exists only where Cloud is linked, on every page.
 
 A strip of icons on the right edge is how you find it: each icon opens its tab in the drawer. Hiding the strip is remembered, and a small tab on the edge brings it back, the way the sidebar collapses on the other side. On a phone there is no strip, and the drawer opens full screen from the toolbar or the command palette.
 
 The drawer covers the logs while it is open, so anything in it that points back at the stream (show the lines, a moment on a chart) closes it first and then scrolls the stream there. <kbd>Esc</kbd> closes it.
 
-Alerts is about the containers on screen, so it appears only on a page that shows one. On the home page or in settings, Metrics shows every host instead.
+On a page that shows containers, Alerts and Metrics are about those. On the home page or in settings, Alerts covers every container and Metrics shows every host.
 
-### <Icon icon="mdi:message-outline" inline /> Ask Dozzle
+### <Icon icon="mdi:message-outline" inline /> Ask
 
 A question about what you are looking at. On a log view it is answered against the logs in it; on any other page, against the whole instance. Above the composer is the evidence that goes with the question: which containers or host are in view, how many lines, and the log line you pointed at if you started from a row's menu. Nothing is sent silently.
 
 Answers end in Dozzle rather than in a link out. When the answer is about a moment, the action drives your own stream to it.
 
-Open it from the **Ask Dozzle** button beside the search bar, with <kbd>⇧</kbd><kbd>⌘</kbd><kbd>K</kbd> on any page, by pressing <kbd>.</kbd> in a container's logs, from the container menu, or from a log row. In the <kbd>⌘</kbd><kbd>K</kbd> palette, a query that reads like a question puts **Ask** first so <kbd>Enter</kbd> sends it, and <kbd>⇧</kbd><kbd>⌘</kbd><kbd>↵</kbd> asks from any row. On Windows and Linux, <kbd>Ctrl</kbd> stands in for <kbd>⌘</kbd>.
+Open it from the **Ask** button beside the search bar, with <kbd>⇧</kbd><kbd>⌘</kbd><kbd>K</kbd> on any page, by pressing <kbd>.</kbd> in a container's logs, from the container menu, or from a log row. In the <kbd>⌘</kbd><kbd>K</kbd> palette, a query that reads like a question puts **Ask** first so <kbd>Enter</kbd> sends it, and <kbd>⇧</kbd><kbd>⌘</kbd><kbd>↵</kbd> asks from any row. On Windows and Linux, <kbd>Ctrl</kbd> stands in for <kbd>⌘</kbd>.
 
 ### <Icon icon="mdi:chart-line" inline /> Metrics
 
@@ -44,6 +40,11 @@ On a page with no container, the tab shows every host instead: CPU and memory wi
 ### <Icon icon="mdi:bell-outline" inline /> Alerts
 
 What fired on the containers currently in view. The [notifications](/guide/alerts-and-webhooks) page answers the same question for the whole instance; this tab is scoped to what is on screen, which is the only reason it earns a place in Dozzle. Opening it clears the unseen dot on the bell.
+
+## On the home page and an app's page
+
+- **Home page:** open findings show next to the apps that need attention, and the list of apps shows each app's memory over the last 24 hours.
+- **App page:** the logs of deleted containers stay in the same scroll, and the log volume strip above the log goes back as far as Cloud has stored.
 
 ## Alerts that survive a reload
 

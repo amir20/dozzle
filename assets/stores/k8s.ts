@@ -102,7 +102,7 @@ export const useK8sStore = defineStore("k8s", () => {
   const containerStore = useContainerStore();
   const { containers } = storeToRefs(containerStore) as unknown as { containers: Ref<Container[]> };
 
-  // Follows "Show all containers" so a finished Job stays listed while its pod exists.
+  // Follows "Show stopped containers" so a finished Job stays listed while its pod exists.
   const runningContainers = computed(() =>
     containers.value.filter((c) => (showAllContainers.value ? c.state !== "deleted" : c.state === "running")),
   );

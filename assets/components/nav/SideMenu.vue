@@ -1,5 +1,5 @@
 <template>
-  <div v-if="ready" data-testid="side-menu" class="flex min-h-0 w-full flex-col">
+  <div v-if="ready || containers.length" data-testid="side-menu" class="flex min-h-0 w-full flex-col">
     <Carousel v-model="selectedCard" class="flex-1">
       <CarouselItem v-if="config.mode === 'k8s'" :title="$t('label.k8s-menu')" id="k8s">
         <K8sMenu />
@@ -42,7 +42,7 @@
 
 <script lang="ts" setup>
 const containerStore = useContainerStore();
-const { ready } = storeToRefs(containerStore);
+const { containers, ready } = storeToRefs(containerStore);
 const route = useRoute();
 const swarmStore = useSwarmStore();
 const { services, customGroups } = storeToRefs(swarmStore);
@@ -63,7 +63,12 @@ const selectedCard = ref<"host" | "swarm" | "group" | "k8s">(defaultCard);
 watch(
   route,
   () => {
-    if (route.meta.menu && ["host", "swarm", "group", "k8s"].includes(route.meta.menu as string)) {
+    if (route.name === "/app/[...path]") {
+      const path = String(route.params.path);
+      const own = path.startsWith("k8s/") ? "k8s" : path.startsWith("swarm/") ? "swarm" : "host";
+      // The hosts list every app, so one opened from there leaves them showing.
+      if (selectedCard.value !== "host") selectedCard.value = own;
+    } else if (route.meta.menu && ["host", "swarm", "group", "k8s"].includes(route.meta.menu as string)) {
       selectedCard.value = route.meta.menu as "host" | "swarm" | "group" | "k8s";
     }
   },

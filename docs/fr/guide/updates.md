@@ -1,12 +1,12 @@
 ---
 title: Mises à jour des conteneurs
 description: Comment Dozzle détecte les images plus récentes de vos conteneurs Docker et les met à jour à la main ou selon un planning, avec restauration automatique et nettoyage des anciennes images.
-sourceHash: 94d179063b27
+sourceHash: ab12e5c1e7cc
 ---
 
 # Mises à jour des conteneurs
 
-Dozzle vérifie si vos conteneurs ont des images plus récentes et les met à jour : un par un depuis le menu d'un conteneur, plusieurs à la fois depuis le tableau de bord, ou selon un planning. La vérification fonctionne sans configuration. La mise à jour nécessite d'activer les [actions](/fr/guide/actions).
+Dozzle vérifie si vos conteneurs ont des images plus récentes et les met à jour : un par un depuis la page de l'application, plusieurs à la fois depuis la page d'accueil, ou selon un planning. La vérification fonctionne sans configuration. La mise à jour nécessite d'activer les [actions](/fr/guide/actions).
 
 Chaque mise à jour est surveillée, et l'ancien conteneur revient si le nouveau ne reste pas en marche. Vous venez de Watchtower ? Consultez [Passer de Watchtower à Dozzle](/fr/guide/moving-from-watchtower).
 
@@ -33,7 +33,7 @@ services:
 
 ## Vérification des mises à jour {#update-checking}
 
-Dozzle vérifie si l'image que fait tourner un conteneur est toujours celle que sert son registre. En cas de différence, un point apparaît sur le menu du conteneur et le menu indique qu'une mise à jour est disponible.
+Dozzle vérifie si l'image que fait tourner un conteneur est toujours celle que sert son registre. En cas de différence, la page de l'application l'indique à côté de la version, et la page d'accueil liste l'application sous **Mises à jour en attente**.
 
 La vérification demande au registre l'empreinte du tag à partir duquel le conteneur a été créé, et la compare à celle de l'image réellement en cours d'exécution. Elle le fait avec une requête `HEAD` sur le manifeste de l'image, donc aucune couche n'est téléchargée et cela ne compte pas dans les limites de téléchargement de Docker Hub. Les réponses sont mises en cache six heures, et une même image n'est interrogée qu'une seule fois, quel que soit le nombre de conteneurs ou d'hôtes qui l'utilisent.
 
@@ -118,7 +118,7 @@ Certains conteneurs n'ont rien à comparer, et Dozzle reste silencieux plutôt q
 
 ### Kubernetes
 
-En mode Kubernetes, la vérification compare le digest enregistré dans le statut du pod avec celui du registre. Elle fonctionne donc sur les clusters containerd comme k3s, EKS et GKE sans permission supplémentaire. La notification est purement informative et n'est jamais accompagnée d'un bouton `Update`, car l'image d'un pod appartient à son workload. Pour un tag mouvant comme `:latest` avec `imagePullPolicy: Always`, un [redémarrage progressif](/fr/guide/k8s#rollout-restart) récupère la nouvelle image. Tout le reste passe par une modification de la spec du workload. Le bouton et le tiroir des mises à jour du tableau de bord ne s'affichent pas en mode Kubernetes.
+En mode Kubernetes, la vérification compare le digest enregistré dans le statut du pod avec celui du registre. Elle fonctionne donc sur les clusters containerd comme k3s, EKS et GKE sans permission supplémentaire. La notification est purement informative et n'est jamais accompagnée d'un bouton `Update`, car l'image d'un pod appartient à son workload. Pour un tag mouvant comme `:latest` avec `imagePullPolicy: Always`, un [redémarrage progressif](/fr/guide/k8s#rollout-restart) récupère la nouvelle image. Tout le reste passe par une modification de la spec du workload. **Mises à jour en attente** et le panneau des mises à jour ne s'affichent pas en mode Kubernetes.
 
 ### Mettre à jour Dozzle lui-même
 
@@ -204,17 +204,17 @@ volumes:
 
 ## Mettre à jour plusieurs conteneurs à la fois
 
-Quand les actions sont activées, le tableau de bord vérifie tous les conteneurs en une seule passe. Les conteneurs obsolètes reçoivent un petit anneau à côté de leur nom, et un bouton **N mises à jour** apparaît au-dessus de la liste des conteneurs. Les deux ouvrent le panneau des mises à jour, qui liste tous les conteneurs disposant d'une image plus récente, tous sélectionnés. Décochez ceux que vous voulez laisser tels quels, puis appuyez sur **Mettre à jour**.
+La page d'accueil vérifie tous les conteneurs en une seule passe. Les applications qui ont une image plus récente figurent sous **Mises à jour en attente**, avec la version en cours et la nouvelle. Elles reçoivent aussi un petit anneau à côté de leur nom dans la liste des applications. Quand les actions sont activées, **Mettre à jour** à côté d'une application met à jour toutes ses copies. **Tout mettre à jour** et l'anneau ouvrent le panneau des mises à jour, qui liste tous les conteneurs disposant d'une image plus récente, tous sélectionnés. Décochez ceux que vous voulez laisser tels quels, puis appuyez sur **Mettre à jour**.
 
 Les hôtes se mettent à jour en parallèle, et chaque hôte met à jour un conteneur à la fois, pour qu'aucun démon n'ait à récupérer une douzaine d'images en même temps. Le panneau montre chaque conteneur passer par les étapes de récupération, de recréation puis de mise à jour terminée, et l'échec d'un conteneur n'arrête pas les autres. La mise à jour s'exécute sur le serveur, donc fermer l'onglet ne l'interrompt pas. Rouvrir le panneau reprend là où elle en est.
 
 Si le propre conteneur de Dozzle figure dans la liste, il passe toujours en dernier, car le mettre à jour redémarre Dozzle.
 
-Avec `DOZZLE_IMAGE_CHECK_MODE=manual`, le bouton affiche **Rechercher des mises à jour** tant que vous ne l'avez pas pressé. Quand les actions sont désactivées, le tableau de bord reste exactement comme aujourd'hui, et le menu de chaque conteneur indique toujours quand une mise à jour est disponible.
+Avec `DOZZLE_IMAGE_CHECK_MODE=manual`, rien n'est listé tant que vous n'avez pas appuyé sur **Rechercher des mises à jour** au-dessus de la liste des applications. Quand les actions sont désactivées, la page d'accueil liste toujours les mises à jour, sans les boutons pour les installer.
 
 ## Mise à jour automatique des conteneurs {#auto-updating-containers}
 
-Dozzle peut mettre à jour des conteneurs selon un planning. Cela se règle dans **Paramètres → Mises à jour** ou dans l'[assistant de configuration](/fr/guide/setup-wizard#auto-update) :
+Dozzle peut mettre à jour des conteneurs selon un planning. Cela se règle dans **Paramètres → Mises à jour** :
 
 - **Quand :** désactivé, tous les jours ou chaque semaine le dimanche, à une heure donnée. Équivalent à `DOZZLE_AUTO_UPDATE` et `DOZZLE_AUTO_UPDATE_TIME`.
 - **Quels conteneurs :** **Dozzle seulement**, **Conteneurs avec label** (par défaut) ou **Tout**. Dozzle lui-même suit le planning dans les trois cas. Équivalent à `DOZZLE_UPDATE_CONTAINERS` (`off`, `labelled` ou `all`).
@@ -276,6 +276,6 @@ La restauration fonctionne pour les conteneurs autonomes, y compris ceux des [ag
 
 ## Les mises à jour dans les logs
 
-Quand Dozzle met à jour un conteneur, selon le planning, depuis l'interface de Dozzle ou depuis Dozzle Cloud, les logs du nouveau conteneur commencent par un repère qui indique l'image de départ et d'arrivée et ce qui a lancé la mise à jour. Une mise à jour annulée est aussi repérée. Dozzle garde ses mises à jour récentes en mémoire, donc le repère disparaît après un redémarrage de Dozzle.
+Le log d'une application continue quand son conteneur est remplacé, et un repère montre où commence le nouveau. Si c'est Dozzle qui a fait la mise à jour, selon le planning, depuis l'interface de Dozzle ou depuis Dozzle Cloud, le repère indique l'image de départ et d'arrivée et ce qui l'a lancée, et la bande du volume de logs au-dessus du log a une marque au même moment. Une mise à jour annulée est aussi repérée. Dozzle garde ses mises à jour récentes en mémoire, donc le repère disparaît après un redémarrage de Dozzle. Un conteneur remplacé autrement, par exemple avec `docker compose up`, affiche **Conteneur remplacé** à la place.
 
 <CloudBadge /> Avec Dozzle Cloud relié, le repère montre aussi l'avis de Dozzle Cloud sur la mise à jour, avec un lien vers celle-ci. Les restaurations sont aussi repérées, et les repères des mises à jour planifiées et des restaurations reviennent après un redémarrage.

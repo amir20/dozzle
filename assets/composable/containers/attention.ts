@@ -15,27 +15,31 @@ const DISK_FULL = 90;
 // How long a container has to stay up before its crash loop counts as over.
 const STEADY_AFTER = 60 * 1000;
 
+// The containers seen restarting, by id.
+const looping = new Set<string>();
+
 /**
- * What is broken right now: apps in trouble, the latest to change first, then hosts whose disk is nearly full.
- * `looping` holds the ids of containers seen restarting, and is kept up to date here. Such a container runs for a
- * moment between two crashes, and without it its row would come and go each time.
+ * The status of an app, where one in a crash loop stays in trouble while it runs for a moment between two crashes.
+ * Without that its row would come and go each time.
  */
-export function attention(apps: App[], hosts: Host[], now = Date.now(), looping = new Set<string>()): Attention[] {
-  const statusOf = (app: App): AppStatus => {
-    const status = appStatus(app);
-    if (status.trouble === "restarting") looping.add(status.lead.id);
-    if (status.trouble) return status;
-    const between = app.copies.filter((c) => looping.has(c.id) && c.state === "running");
-    const lead = between.find((c) => now - +c.startedAt < STEADY_AFTER);
-    between.forEach((c) => c !== lead && looping.delete(c.id));
-    return lead ? { lead, trouble: "restarting", count: 1 } : status;
-  };
+export function steadyStatus(app: App, now = Date.now()): AppStatus {
+  const status = appStatus(app);
+  if (status.trouble === "restarting") looping.add(status.lead.id);
+  if (status.trouble) return status;
+  const between = app.copies.filter((c) => looping.has(c.id) && c.state === "running");
+  const lead = between.find((c) => now - +c.startedAt < STEADY_AFTER);
+  between.forEach((c) => c !== lead && looping.delete(c.id));
+  return lead ? { lead, trouble: "restarting", count: 1 } : status;
+}
+
+/** What is broken right now: apps in trouble, the latest to change first, then hosts whose disk is nearly full. */
+export function attention(apps: App[], hosts: Host[], now = Date.now()): Attention[] {
   // One in a crash loop changes all the time, so those hold their place by name.
   const changedAt = ({ trouble, lead }: { trouble?: Trouble; lead: Container }) =>
     trouble === "restarting" ? Infinity : +lastTransition(lead);
 
   const troubled = apps
-    .map((app) => ({ kind: "app" as const, key: app.key, app, ...statusOf(app) }))
+    .map((app) => ({ kind: "app" as const, key: app.key, app, ...steadyStatus(app, now) }))
     .filter(({ trouble, lead }) => trouble && (trouble !== "failed" || now - +lastTransition(lead) < FAILED_FOR))
     .sort((a, b) => {
       const [x, y] = [changedAt(a), changedAt(b)];

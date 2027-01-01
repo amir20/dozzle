@@ -487,7 +487,7 @@ const alt = "The Dozzle interface streaming container logs in real time";
         <div class="panel-inner">
           <div class="panel-head">
             <i class="i i-message panel-icon" />
-            <span class="panel-title">Ask Dozzle</span>
+            <span class="panel-title">Ask</span>
             <span class="panel-by"><i class="i i-cloud" />Dozzle Cloud</span>
             <span class="panel-close">×</span>
           </div>

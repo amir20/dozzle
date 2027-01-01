@@ -1,12 +1,12 @@
 ---
 title: Container-Updates
 description: Wie Dozzle Docker-Container auf neuere Images prüft und sie von Hand oder nach Zeitplan aktualisiert, mit automatischem Zurückrollen und Aufräumen alter Images.
-sourceHash: 94d179063b27
+sourceHash: ab12e5c1e7cc
 ---
 
 # Container-Updates
 
-Dozzle prüft deine Container auf neuere Images und aktualisiert sie: einzeln über das Menü eines Containers, mehrere auf einmal über das Dashboard oder nach Zeitplan. Die Prüfung funktioniert ohne weitere Einrichtung. Für Updates müssen [Aktionen](/de/guide/actions) eingeschaltet sein.
+Dozzle prüft deine Container auf neuere Images und aktualisiert sie: einzeln auf der Seite der App, mehrere auf einmal über die Startseite oder nach Zeitplan. Die Prüfung funktioniert ohne weitere Einrichtung. Für Updates müssen [Aktionen](/de/guide/actions) eingeschaltet sein.
 
 Jedes Update wird überwacht, und der alte Container kommt zurück, wenn der neue nicht stabil läuft. Du kommst von Watchtower? Siehe [Umstieg von Watchtower](/de/guide/moving-from-watchtower).
 
@@ -33,7 +33,7 @@ services:
 
 ## Update-Prüfung {#update-checking}
 
-Dozzle prüft, ob das Image, das ein Container ausführt, noch dasselbe ist, das seine Registry ausliefert. Weichen sie voneinander ab, erscheint ein Punkt am Container-Menü und das Menü weist auf ein verfügbares Update hin.
+Dozzle prüft, ob das Image, das ein Container ausführt, noch dasselbe ist, das seine Registry ausliefert. Weichen sie voneinander ab, zeigt die Seite der App das neben der Version an, und die Startseite listet die App unter **Ausstehende Updates**.
 
 Die Prüfung fragt bei der Registry den Digest des Tags ab, aus dem der Container erstellt wurde, und vergleicht ihn mit dem Digest, den der Container tatsächlich ausführt. Das passiert über eine `HEAD`-Anfrage auf das Image-Manifest, es werden also keine Layer heruntergeladen und es zählt nicht gegen die Pull-Limits von Docker Hub. Antworten werden sechs Stunden zwischengespeichert, und dasselbe Image wird immer nur einmal abgefragt, egal wie viele Container oder Hosts es ausführen.
 
@@ -118,7 +118,7 @@ Bei manchen Containern gibt es nichts zu vergleichen, und Dozzle bleibt still st
 
 ### Kubernetes
 
-Im Kubernetes-Modus vergleicht die Prüfung den Digest aus dem Pod-Status mit der Registry. Auf containerd-Clustern wie k3s, EKS und GKE funktioniert das ohne zusätzliche Berechtigungen. Der Hinweis dient nur zur Information und kommt nie mit einem `Update`-Button, weil das Image eines Pods zu seinem Workload gehört. Bei einem wandernden Tag wie `:latest` mit `imagePullPolicy: Always` holt ein [Rollout-Neustart](/de/guide/k8s#rollout-restart) das neue Image. Alles andere ist eine Änderung an der Spec des Workloads. Der Update-Button und die Update-Schublade im Dashboard werden im Kubernetes-Modus nicht angezeigt.
+Im Kubernetes-Modus vergleicht die Prüfung den Digest aus dem Pod-Status mit der Registry. Auf containerd-Clustern wie k3s, EKS und GKE funktioniert das ohne zusätzliche Berechtigungen. Der Hinweis dient nur zur Information und kommt nie mit einem `Update`-Button, weil das Image eines Pods zu seinem Workload gehört. Bei einem wandernden Tag wie `:latest` mit `imagePullPolicy: Always` holt ein [Rollout-Neustart](/de/guide/k8s#rollout-restart) das neue Image. Alles andere ist eine Änderung an der Spec des Workloads. **Ausstehende Updates** und die Update-Schublade werden im Kubernetes-Modus nicht angezeigt.
 
 ### Dozzle selbst aktualisieren
 
@@ -204,17 +204,17 @@ volumes:
 
 ## Mehrere Container auf einmal aktualisieren
 
-Mit eingeschalteten Aktionen prüft das Dashboard alle Container in einem Durchgang. Veraltete Container bekommen einen kleinen Ring neben ihrem Namen, und über der Containerliste erscheint ein Button **N Updates**. Beide öffnen die Update-Schublade, die jeden Container mit einem neueren Image auflistet, alle bereits ausgewählt. Entferne den Haken bei allem, was du in Ruhe lassen willst, und drücke dann **Aktualisieren**.
+Die Startseite prüft alle Container in einem Durchgang. Apps mit einem neueren Image stehen unter **Ausstehende Updates**, mit der laufenden und der neuen Version. In der App-Liste bekommen sie außerdem einen kleinen Ring neben ihrem Namen. Mit eingeschalteten Aktionen aktualisiert **Aktualisieren** neben einer App alle ihre Kopien. **Alle aktualisieren** und der Ring öffnen die Update-Schublade, die jeden Container mit einem neueren Image auflistet, alle bereits ausgewählt. Entferne den Haken bei allem, was du in Ruhe lassen willst, und drücke dann **Aktualisieren**.
 
 Hosts werden parallel aktualisiert, und jeder Host aktualisiert einen Container nach dem anderen, damit kein Daemon ein Dutzend Images gleichzeitig ziehen muss. Die Schublade zeigt, wie jeder Container die Phasen **Lädt**, **Neu erstellen** und **Aktualisiert** durchläuft, und ein Fehler bei einem Container hält die übrigen nicht auf. Das Update läuft auf dem Server, das Schließen des Tabs unterbricht es also nicht. Öffnest du die Schublade erneut, zeigt sie den aktuellen Stand.
 
 Steht der eigene Container von Dozzle in der Liste, kommt er immer zuletzt dran, weil sein Update Dozzle neu startet.
 
-Mit `DOZZLE_IMAGE_CHECK_MODE=manual` lautet der Button **Nach Updates suchen**, bis du ihn drückst. Mit ausgeschalteten Aktionen sieht das Dashboard genauso aus wie bisher, und das Menü jedes einzelnen Containers zeigt weiterhin an, wenn ein Update verfügbar ist.
+Mit `DOZZLE_IMAGE_CHECK_MODE=manual` wird nichts aufgelistet, bis du über der App-Liste auf **Nach Updates suchen** drückst. Mit ausgeschalteten Aktionen listet die Startseite die Updates weiterhin auf, nur ohne die Buttons zum Installieren.
 
 ## Container automatisch aktualisieren {#auto-updating-containers}
 
-Dozzle kann Container nach Zeitplan aktualisieren. Eingerichtet wird das unter **Einstellungen → Aktualisierungen** oder im [Einrichtungsassistenten](/de/guide/setup-wizard#auto-update):
+Dozzle kann Container nach Zeitplan aktualisieren. Eingerichtet wird das unter **Einstellungen → Aktualisierungen**:
 
 - **Wann:** aus, täglich oder wöchentlich am Sonntag, zu einer Uhrzeit. Entspricht `DOZZLE_AUTO_UPDATE` und `DOZZLE_AUTO_UPDATE_TIME`.
 - **Welche Container:** **Nur Dozzle**, **Container mit Label** (Standard) oder **Alles**. Dozzle selbst folgt dem Zeitplan in allen drei Fällen. Entspricht `DOZZLE_UPDATE_CONTAINERS` (`off`, `labelled` oder `all`).
@@ -276,6 +276,6 @@ Zurückrollen funktioniert für eigenständige Container, auch auf [Remote-Agent
 
 ## Updates in der Log-Ansicht
 
-Aktualisiert Dozzle einen Container, nach Zeitplan, aus der Dozzle-Oberfläche oder aus Dozzle Cloud, beginnen die Logs des neuen Containers mit einer Markierung. Sie nennt das Image vorher und nachher und wer das Update gestartet hat. Auch ein rückgängig gemachtes Update wird markiert. Dozzle hält seine letzten Updates im Speicher, nach einem Neustart von Dozzle ist die Markierung also weg.
+Das Log einer App läuft weiter, wenn ihr Container ersetzt wird, und eine Markierung zeigt, wo der neue Container beginnt. Hat Dozzle das Update gemacht, nach Zeitplan, aus der Dozzle-Oberfläche oder aus Dozzle Cloud, nennt die Markierung das Image vorher und nachher und wer das Update gestartet hat. Der Streifen mit dem Log-Volumen über dem Log hat zur selben Zeit eine Markierung. Auch ein rückgängig gemachtes Update wird markiert. Dozzle hält seine letzten Updates im Speicher, nach einem Neustart von Dozzle ist die Markierung also weg. Wird ein Container auf anderem Weg ersetzt, etwa mit `docker compose up`, steht dort stattdessen **Container ersetzt**.
 
 <CloudBadge /> Ist Dozzle Cloud verbunden, zeigt die Markierung außerdem, wie Dozzle Cloud das Update einschätzt, mit einem Link dorthin. Auch ein Zurückrollen wird markiert, und die Markierungen von Updates aus dem Zeitplan und von Zurückrollungen kommen nach einem Neustart wieder.

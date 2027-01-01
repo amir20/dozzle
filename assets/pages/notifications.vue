@@ -277,7 +277,7 @@ function openCreateAlertPrefilled() {
   );
 }
 
-// Back from linking Cloud for an alert that was half written.
+// Back from linking Cloud, or from trying to, for an alert that was half written.
 const { requested: welcome } = useCloudWelcome();
 watch(
   alertToFinish,
@@ -288,7 +288,7 @@ watch(
     const onCreated = () => {
       fetchAlerts();
       // After the form has slid out.
-      setTimeout(() => (welcome.value = true), 300);
+      if (cloudLinked.value) setTimeout(() => (welcome.value = true), 300);
     };
     showDrawer(AlertForm, { onCreated, prefill }, "lg");
   },

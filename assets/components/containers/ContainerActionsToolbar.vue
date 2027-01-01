@@ -1,7 +1,12 @@
 <template>
   <Popover hover sheet placement="bottom-end" panel-class="log-menu-panel">
     <template #trigger>
-      <button type="button" class="icon-btn btn btn-ghost btn-sm relative w-8 px-0" data-testid="log-actions">
+      <button
+        type="button"
+        class="icon-btn btn btn-ghost btn-sm relative w-8 px-0 pointer-coarse:h-11"
+        :aria-label="$t('label.more-options')"
+        data-testid="log-actions"
+      >
         <mdi:dots-vertical class="size-4" />
         <!-- On a phone the menu is the only door to the alerts panel, so the dot
              that door carries shows on the closed menu too. -->
@@ -14,47 +19,53 @@
     <ul class="menu log-menu w-full p-0">
       <li class="section" v-if="!historical || hasComplexLogs">{{ $t("toolbar.section-logs") }}</li>
       <li v-if="!historical">
-        <a @click="showSearch = true">
+        <button type="button" @click="showSearch = true">
           <mdi:magnify /> {{ $t("toolbar.search") }}
           <KeyShortcut char="f" :modifiers="['mod']" />
-        </a>
+        </button>
       </li>
       <!-- The title bar's pin is icon-only to keep the row short, so this is where the
            feature is actually named. Menu rows are what people scan when hunting. -->
       <li>
-        <a @click="pinned = !pinned">
+        <button type="button" @click="pinned = !pinned">
           <ph:map-pin-simple-fill v-if="pinned" class="text-secondary" />
           <ph:map-pin-simple v-else />
           {{ pinned ? $t("toolbar.unpin") : $t("toolbar.pin") }}
           <KeyShortcut v-if="isMainView" char="p" />
-        </a>
+        </button>
+      </li>
+      <li v-if="!historical && canAlertOn(container)">
+        <button type="button" @click="alertDialog?.open(container)" data-testid="app-alert">
+          <mdi:bell-outline />
+          <span class="max-w-64 truncate">{{ $t("app-alert.title", { name: alertTargetFor(container).name }) }}</span>
+        </button>
       </li>
       <li v-if="!historical">
-        <a @click="clear()">
+        <button type="button" @click="clear()">
           <mdi:trash-can-outline /> {{ $t("toolbar.clear") }}
           <KeyShortcut char="l" :modifiers="['shift', 'mod']" />
-        </a>
+        </button>
       </li>
       <li v-if="hasComplexLogs">
-        <a @click="openAnalytics()">
+        <button type="button" @click="openAnalytics()">
           <ph:file-sql /> {{ $t("analytics.title") }}
           <KeyShortcut v-if="isMainView" char="s" />
-        </a>
+        </button>
       </li>
       <!-- A phone has no rail strip, so this one row is the way into all three
            panels: named for Cloud rather than chat, carrying the alerts dot the
            strip would have shown, and opening where the reader needs to look. -->
       <li v-if="cloudLinked && isMobile">
-        <a @click="openCloud(unseenAlerts)">
+        <button type="button" @click="openCloud(unseenAlerts)">
           <mdi:cloud-outline /> {{ $t("cloud.title") }}
           <span v-if="unseenAlerts" class="bg-warning ms-auto size-1.5 rounded-full"></span>
-        </a>
+        </button>
       </li>
       <li v-else-if="cloudLinked">
-        <a @click="openRail('chat')">
-          <mdi:message-outline /> {{ $t("cloud-chat.title") }}
+        <button type="button" @click="openRail('chat')">
+          <mdi:cloud-outline class="text-info opacity-100!" /> {{ $t("cloud-chat.title") }}
           <KeyShortcut v-if="isMainView" char="." />
-        </a>
+        </button>
       </li>
       <!-- The filter chip in the title bar carries these where it fits; a phone and a
            pinned column have no room for it, so they land here instead. Time is phone
@@ -66,22 +77,22 @@
         <LogFilterRows />
       </template>
 
-      <LogVolumeRow />
-      <LogExportRows :containers="[container]" :name="container.name" :shortcuts="isMainView" />
+      <LogVolumeRow heading />
+      <LogExportRows :containers="[container]" :name="downloadName" :shortcuts="isMainView" />
       <li>
-        <a @click="copyPermalink()">
+        <button type="button" @click="copyPermalink()">
           <mdi:link-variant />
           {{ $t("toolbar.copy-permalink") }}
-        </a>
+        </button>
       </li>
 
       <!-- Container Actions (Enabled via config) -->
       <li class="section" v-if="!historical">{{ $t("toolbar.section-container") }}</li>
       <li v-if="!historical">
-        <a @click="showDrawer(ContainerInspect, { container })">
+        <button type="button" @click="showDrawer(ContainerInspect, { container })">
           <mdi:information-outline /> {{ $t("toolbar.inspect") }}
           <KeyShortcut v-if="isMainView" char="i" />
-        </a>
+        </button>
       </li>
       <template v-if="actionsAllowed && !historical">
         <!-- Kubernetes has no stop or start for one container, only restart. -->
@@ -116,6 +127,12 @@
             {{ $t("toolbar.rollout-restart", { kind: workload.kind }) }}
           </button>
         </li>
+        <li v-if="scalable">
+          <button @click="scaleDialog?.open()" data-testid="scale-service">
+            <carbon:arrows-vertical />
+            {{ $t("toolbar.scale-service") }}
+          </button>
+        </li>
         <li v-if="imageUpdatable">
           <button @click="update({ self: isSelfContainer })" :disabled="actionStates.update">
             <carbon:upgrade />
@@ -132,18 +149,18 @@
 
       <template v-if="shellAllowed && !historical">
         <li>
-          <a @click="showDrawer(Terminal, { container, action: 'attach' }, 'lg')">
+          <button type="button" @click="showDrawer(Terminal, { container, action: 'attach' }, 'lg')">
             <ri:terminal-window-fill />
             {{ $t("toolbar.attach") }}
             <KeyShortcut v-if="isMainView" char="a" />
-          </a>
+          </button>
         </li>
         <li>
-          <a @click="showDrawer(Terminal, { container, action: 'exec' }, 'lg')">
+          <button type="button" @click="showDrawer(Terminal, { container, action: 'exec' }, 'lg')">
             <material-symbols:terminal />
             {{ $t("toolbar.shell") }}
             <KeyShortcut v-if="isMainView" char="e" />
-          </a>
+          </button>
         </li>
       </template>
 
@@ -152,10 +169,10 @@
       <template v-if="imageCheckState === 'check'">
         <li class="section">{{ $t("toolbar.section-image") }}</li>
         <li>
-          <a @click.stop="checkImageUpdate(true)">
+          <button type="button" @click.stop="checkImageUpdate(true)">
             <carbon:upgrade :class="{ 'animate-spin': checkingImageUpdate }" />
             {{ checkingImageUpdate ? $t("toolbar.checking-for-updates") : $t("toolbar.check-for-updates") }}
-          </a>
+          </button>
         </li>
       </template>
 
@@ -171,8 +188,12 @@
         </li>
       </template>
     </ul>
+    <Teleport to="body">
+      <ScaleServiceDialog v-if="scalable" ref="scaleDialog" :service="scalable.service" :global="scalable.global" />
+    </Teleport>
     <ContainerActionConfirm v-model:plan="pending" skip-hint @confirm="confirm" />
     <UpdateToTagDialog ref="tagDialog" @confirm="(tag, target) => update({ tag, target, self: isSelf(target) })" />
+    <AppAlertDialog ref="alertDialog" />
   </Popover>
 </template>
 
@@ -180,10 +201,14 @@
 import { momentOf } from "@/composable/logs/timeRange";
 import type { Shortcut } from "@/composable/ui/keys";
 import { Container, canRestart, powerAction } from "@/models/Container";
+import { appKey } from "@/models/appKey";
+import { appFileName } from "@/models/appStatus";
 import { canUpdateToTag, isSelf } from "@/composable/containers/imageUpdate";
 import UpdateToTagDialog from "./UpdateToTagDialog.vue";
 // Drawer-only, and it drags in apache-arrow; loading it eagerly put both on every log view.
 const LogAnalytics = defineAsyncComponent(() => import("@/components/logs/LogAnalytics.vue"));
+import { alertTargetFor, canAlertOn } from "@/composable/notifications/alertForm";
+import AppAlertDialog from "@/components/notifications/AppAlertDialog.vue";
 import Terminal from "./Terminal.vue";
 import ContainerInspect from "./ContainerInspect.vue";
 import MdiChartBoxOutline from "~icons/mdi/chart-box-outline";
@@ -212,12 +237,20 @@ const emit = defineEmits<{ clear: [] }>();
 const clear = () => emit("clear");
 const { actionStates, pending, ask, confirm, start, update } = useContainerActions(toRef(() => container));
 const tagDialog = useTemplateRef<InstanceType<typeof UpdateToTagDialog>>("tagDialog");
+const alertDialog = useTemplateRef<InstanceType<typeof AppAlertDialog>>("alertDialog");
 const canStartStop = config.mode !== "k8s";
 // Shift+click skips the confirm, so the menu says so while shift is down.
 const shift = useKeyModifier("Shift");
 const actionsAllowed = computed(() => actionsAllowedFor(container));
 const shellAllowed = computed(() => shellAllowedOn(container.host));
 const workload = computed(() => containerWorkload(container));
+// A service with one task has this menu, not the one of several containers, and still scales.
+const containerStore = useContainerStore();
+const scalable = computed(() => {
+  const copies = containerStore.appByKey(appKey(container))?.copies;
+  return copies?.length === 1 ? scalableService(swarmService(copies)) : undefined;
+});
+const scaleDialog = useTemplateRef("scaleDialog");
 const { restarting: rollingOut, rolloutRestart } = useRolloutRestart();
 const {
   showAlert: showImageUpdateAlert,
@@ -242,14 +275,22 @@ const imageCheckState = computed(() => {
   return imageUpdateResult.value?.status === "up-to-date" ? "none" : "hidden";
 });
 
+// One copy of several keeps its own name, which says which of them it is.
+const downloadName = computed(() => {
+  const app = containerStore.appByKey(appKey(container));
+  return app?.copies.length === 1 && app.copies[0].id === container.id ? appFileName(app) : container.name;
+});
+
 const router = useRouter();
 const { copy } = useCopy();
 
 async function copyPermalink() {
-  const url = router.resolve({
-    name: "/show",
-    query: { name: container.name, host: container.host },
-  }).href;
+  const url = router.resolve(
+    containerStore.soleCopyRoute(container.id) ?? {
+      name: "/show",
+      query: { name: container.name, host: container.host },
+    },
+  ).href;
 
   await copy(new URL(url, window.location.origin).href);
 }

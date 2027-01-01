@@ -51,6 +51,7 @@
           :class="hasMore ? 'btn-secondary animate-bounce-fast text-secondary-content' : ''"
           @click="caughtUp ? scrollToBottom() : jumpToLive()"
           v-show="scrollContext.paused"
+          :aria-label="$t('button.live-logs')"
         >
           <mdi:chevron-double-down />
         </button>
@@ -89,10 +90,21 @@ const scrollableHeader = ref<HTMLElement>();
 // Watching the offset and letting the flag expire on its own keeps the timing
 // where this component can set it.
 const SCROLL_HOLD = 1000;
+// This close to the newest line still counts as following it.
+const END_MARGIN = 4;
+// How far down the view was when it last followed the newest line.
+let followedTo = 0;
+// Which of the two scrolls depends on whether this view owns its scrolling.
+const scrolledTo = () => window.scrollY + (scrollableMain.value?.scrollTop ?? 0);
+const endInView = () => (scrollObserver.value?.getBoundingClientRect().top ?? 0) <= window.innerHeight + END_MARGIN;
 const { y: yMain } = useScroll(scrollableMain);
 const { y: yWindow } = useScroll(window);
 const isScrolling = refAutoReset(false, SCROLL_HOLD);
-watch([yMain, yWindow], () => (isScrolling.value = true));
+watch([yMain, yWindow], () => {
+  isScrolling.value = true;
+  // Also when the log got shorter and the browser moved the view up to its new end.
+  if (!scrollContext.paused && endInView()) followedTo = scrolledTo();
+});
 
 const mainBounds = useElementBounding(scrollableMain);
 const headerBounds = useElementBounding(scrollableHeader);
@@ -110,15 +122,26 @@ provideViewContextOwner(ownsViewContext);
 if (ownsViewContext) publishViewContext(buildViewContext(scrollContext));
 
 const { isSearching, searchOverlayHeight } = useSearchFilter();
+// On a phone a search leaves the view where it is.
+const follows = () => !scrollContext.paused && !(isMobile.value && isSearching.value);
 if (!historical.value) {
   // Reading on from the past, the bottom is only the end of a page. Following starts at now.
   scrollContext.paused = !caughtUp.value;
   const { resume } = useIntersectionObserver(
     scrollObserver,
-    ([entry]) => (scrollContext.paused = entry.intersectionRatio == 0),
-    { threshold: [0, 1], rootMargin: "40px 0px", immediate: caughtUp.value },
+    ([entry]) => {
+      const atEnd = entry.intersectionRatio > 0;
+      if (atEnd) followedTo = scrolledTo();
+      // Lines, or a strip that shows up above them, can push the end out of view too. Only
+      // scrolling up stops following.
+      if (!atEnd && follows() && scrolledTo() >= followedTo) scrollToBottom();
+      else scrollContext.paused = !atEnd;
+    },
+    { threshold: [0, 1], rootMargin: `${END_MARGIN}px 0px`, immediate: caughtUp.value },
   );
   watch(caughtUp, resume, { flush: "post" });
+  // Lines that wrap anew on a fold or a turn, and the room the find box takes above them.
+  useResizeObserver(scrollableContent, () => follows() && scrollToBottom(), { box: "border-box" });
 
   useMutationObserver(
     scrollableContent,
@@ -148,6 +171,7 @@ function jumpToLive() {
 
 function scrollToBottom(behavior: "auto" | "smooth" = "auto") {
   scrollObserver.value?.scrollIntoView({ behavior });
+  followedTo = scrolledTo();
   hasMore.value = false;
 }
 </script>

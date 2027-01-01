@@ -48,9 +48,8 @@ describe("attention", () => {
   });
 
   test("an app in a crash loop stays while it runs between two crashes, until it has been up for a minute", () => {
-    const looping = new Set<string>();
     const at = (seconds: number, init: Partial<ContainerInit>) =>
-      attention(apps({ name: "relay", startedAt: new Date(now), ...init }), [], now + seconds * 1000, looping);
+      attention(apps({ name: "relay", startedAt: new Date(now), ...init }), [], now + seconds * 1000);
     expect(at(1, { state: "running" })).toEqual([]);
     expect(at(2, { state: "restarting" })).toMatchObject([{ trouble: "restarting" }]);
     expect(at(3, { state: "running" })).toMatchObject([{ trouble: "restarting" }]);

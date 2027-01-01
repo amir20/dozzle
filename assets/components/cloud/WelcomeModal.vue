@@ -285,6 +285,7 @@
 import MdiBellRingOutline from "~icons/mdi/bell-ring-outline";
 import MdiChartLine from "~icons/mdi/chart-line";
 import MdiTextBoxOutline from "~icons/mdi/text-box-outline";
+import { BECAME_UNHEALTHY, EXITED_WITH_ERROR } from "@/composable/notifications/alertForm";
 import type StepModal from "@/components/ui/StepModal.vue";
 import type { StepModalState } from "@/components/ui/StepModal.vue";
 
@@ -305,7 +306,6 @@ const creating = ref(false);
 const createdCount = ref(0);
 let usageReported = false;
 
-// Same rail as the setup wizard, so linking Cloud from there feels like one flow.
 const railSteps = computed(() => {
   const ids = ["watching", "alerts", "done"] as const;
   return ids.map((id, i) => {
@@ -375,7 +375,7 @@ function buildCategories(): Category[] {
           // Ignore clean/graceful shutdowns: 0 (success), 130 (SIGINT), 143 (SIGTERM), 137 (SIGKILL).
           // These commonly fire on `docker stop`, Ctrl+C, and Watchtower update cycles, which are
           // not errors. Still alerts on genuine error exits (1, 2, 125, ...) and crash-loops.
-          expression: 'name == "die" && !(attributes["exitCode"] in ["0", "130", "143", "137"])',
+          expression: EXITED_WITH_ERROR,
           enabled: true,
           cooldown: 0,
           sampleWindow: 0,
@@ -385,7 +385,7 @@ function buildCategories(): Category[] {
           kind: "event",
           label: t("cloud.welcome.signals.unhealthy"),
           ruleName: "Container became unhealthy",
-          expression: 'name == "health_status" && attributes["healthStatus"] == "unhealthy"',
+          expression: BECAME_UNHEALTHY,
           enabled: true,
           cooldown: 0,
           sampleWindow: 0,
@@ -686,13 +686,18 @@ function showWelcome() {
 // Linked to get an answer: that comes first, on the container it is about. The welcome
 // waits for the panel to close, so its starter alerts are still offered.
 const { ask, askAboutLine, openPane } = useCloudChat();
+const containerStore = useContainerStore();
 const { panel } = useCloudRail();
 
 const dropLinkedHash = () => history.replaceState(history.state, "", window.location.pathname + window.location.search);
 
 async function answerFirst({ container, question, line }: LinkQuestion) {
   // The hash stays until the welcome shows, so a reload in the middle still gets it.
-  await router.push({ name: "/container/[id]", params: { id: container.id }, hash: "#cloudLinked" });
+  const live = containerStore.findContainerById(container.id);
+  const to = live
+    ? { path: containerStore.appRoute(live) }
+    : { name: "/container/[id]" as const, params: { id: container.id } };
+  await router.push({ ...to, hash: "#cloudLinked" });
   if (line) askAboutLine(line);
   else openPane();
   const stop = watch(panel, (open) => {
@@ -716,7 +721,7 @@ async function answerFirst({ container, question, line }: LinkQuestion) {
   });
 }
 
-// Handed over by the setup wizard once it closes. Immediate, because the wizard may
+// Handed over by the setup dialog once it closes. Immediate, because that may
 // have closed before this component mounted.
 watch(
   requested,
@@ -729,7 +734,18 @@ watch(
 );
 
 onMounted(() => {
-  // Back from linking. When the wizard started the link it has already claimed the
+  if (window.location.hash === "#cloudLinkFailed") {
+    dropLinkedHash();
+    // What was typed is still worth finishing, with another try or another destination.
+    const alert = takeLinkAlert();
+    dropLinkAsk();
+    if (alert) {
+      // The form says that linking failed: its drawer would cover a toast.
+      alertToFinish.value = { ...alert, linkFailed: true };
+      router.push("/notifications");
+    } else showCloudLinkFailed();
+  }
+  // Back from linking. When the setup dialog started the link it has already claimed the
   // return (and dropped the hash); the pending check keeps that explicit.
   if (window.location.hash === "#cloudLinked" && !cloudWelcomePending()) {
     dropLinkedHash();

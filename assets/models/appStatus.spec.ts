@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, test, vi } from "vitest";
-import { appLabel, appStatus, troubleOf } from "./appStatus";
+import { appFileName, appLabel, appStatus, troubleOf } from "./appStatus";
 import { groupApps } from "./appKey";
 import { containerFixture } from "@/testing/containerFixture";
 import type { ContainerInit } from "./Container";
@@ -15,6 +15,7 @@ describe("troubleOf", () => {
     [{ state: "exited" }, undefined],
     [{ state: "exited", exitCode: 1 }, "failed"],
     [{ state: "dead", exitCode: 139 }, "failed"],
+    [{ state: "exited", exitCode: 130 }, undefined],
     [{ state: "exited", exitCode: 137 }, undefined],
     [{ state: "exited", exitCode: 143 }, undefined],
     [{ state: "running", exitCode: 1 }, undefined],
@@ -28,6 +29,24 @@ describe("troubleOf", () => {
 test("appLabel keeps the name of a container an update is moving aside", () => {
   const [app] = groupApps([containerFixture({ name: "redis-dozzle-old-d7d2da00c03a" })], { hostName: () => "host" });
   expect(appLabel(app)).toBe("redis");
+});
+
+test("appFileName leaves out what changes with every update", () => {
+  const name = (...copies: Partial<ContainerInit>[]) =>
+    appFileName(
+      groupApps(
+        copies.map((c, i) => containerFixture({ id: `c${i}`, ...c })),
+        { hostName: () => "host" },
+      )[0],
+    );
+  const labels = { "com.docker.compose.project": "shop", "com.docker.compose.service": "web" };
+  const task = { "com.docker.stack.namespace": "shop", "com.docker.swarm.service.name": "shop_web" };
+  const pod = { "@k8s.workload.kind": "Deployment", "@k8s.workload.name": "web", "@k8s.namespace": "shop" };
+  expect(name({ name: "redis" })).toBe("redis");
+  expect(name({ name: "storefront", labels })).toBe("storefront");
+  expect(name({ name: "shop-web-1", labels }, { name: "shop-web-2", labels })).toBe("shop-web");
+  expect(name({ name: "shop_web.1.x8d0qk2", labels: task })).toBe("shop-web");
+  expect(name({ id: "shop:web-7c9f:web", name: "web-7c9f", labels: pod })).toBe("shop-web");
 });
 
 describe("appStatus", () => {

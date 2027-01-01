@@ -1,29 +1,48 @@
 <template>
   <Popover v-bind="$attrs" hover sheet placement="bottom-end" panel-class="log-menu-panel">
     <template #trigger>
-      <button type="button" class="icon-btn btn btn-ghost btn-sm w-8 px-0" data-testid="log-actions">
+      <button
+        type="button"
+        class="icon-btn btn btn-ghost btn-sm w-8 px-0 pointer-coarse:h-11"
+        :aria-label="$t('label.more-options')"
+        data-testid="log-actions"
+      >
         <mdi:dots-vertical class="size-4" />
       </button>
     </template>
     <ul class="menu log-menu w-full p-0">
       <li class="section">{{ $t("toolbar.section-logs") }}</li>
       <li>
-        <a @click="showSearch = true">
+        <button type="button" @click="showSearch = true">
           <mdi:magnify /> {{ $t("toolbar.search") }}
           <KeyShortcut char="f" :modifiers="['mod']" />
-        </a>
+        </button>
+      </li>
+      <li v-if="pin">
+        <button type="button" @click="pinned = !pinned">
+          <ph:map-pin-simple-fill v-if="pinned" class="text-secondary" />
+          <ph:map-pin-simple v-else />
+          {{ pinned ? $t("toolbar.unpin") : $t("toolbar.pin") }}
+          <KeyShortcut char="p" />
+        </button>
+      </li>
+      <li v-if="pin && canAlertOn(pin)">
+        <button type="button" @click="alertDialog?.open(pin)" data-testid="app-alert">
+          <mdi:bell-outline />
+          <span class="max-w-64 truncate">{{ $t("app-alert.title", { name: alertTargetFor(pin).name }) }}</span>
+        </button>
       </li>
       <li>
-        <a @click="clear()">
+        <button type="button" @click="clear()">
           <mdi:trash-can-outline /> {{ $t("toolbar.clear") }}
           <KeyShortcut char="l" :modifiers="['shift', 'mod']" />
-        </a>
+        </button>
       </li>
       <li v-if="canAnalyze">
-        <a @click="openAnalytics()">
+        <button type="button" @click="openAnalytics()">
           <ph:file-sql /> {{ $t("analytics.title") }}
           <KeyShortcut char="s" />
-        </a>
+        </button>
       </li>
 
       <!-- The filter chip beside this menu carries these, except on a phone. -->
@@ -37,18 +56,18 @@
            two toggles have nowhere else to live. -->
       <li class="section">{{ $t("toolbar.section-display") }}</li>
       <li>
-        <a @click="showContainerName = !showContainerName">
+        <button type="button" @click="showContainerName = !showContainerName">
           <mdi:check class="w-4" v-if="showContainerName" />
           <div v-else class="w-4"></div>
           {{ $t("toolbar.show-container-name") }}
-        </a>
+        </button>
       </li>
       <li>
-        <a @click="showHostname = !showHostname">
+        <button type="button" @click="showHostname = !showHostname">
           <mdi:check class="w-4" v-if="showHostname" />
           <div v-else class="w-4"></div>
           {{ $t("toolbar.show-hostname") }}
-        </a>
+        </button>
       </li>
 
       <LogVolumeRow />
@@ -84,12 +103,14 @@
   <!-- Outside the hover menu, which closes on pointer leave and would take the dialog with it. -->
   <ScaleServiceDialog v-if="scalable" ref="scaleDialog" :service="scalable.service" :global="scalable.global" />
   <ContainerActionConfirm v-model:plan="pending" skip-hint @confirm="runPending" />
+  <AppAlertDialog ref="alertDialog" />
 </template>
 
 <script lang="ts" setup>
 import type { Shortcut } from "@/composable/ui/keys";
 import type { K8sWorkload } from "@/composable/containers/rolloutRestart";
 import type { Service } from "@/models/Stack";
+import type { Container } from "@/models/Container";
 import type { BulkAction, BulkPlan } from "@/composable/containers/bulkContainerActions";
 import type { Component } from "vue";
 import CarbonRestart from "~icons/carbon/restart";
@@ -97,6 +118,8 @@ import CarbonStopFilledAlt from "~icons/carbon/stop-filled-alt";
 import CarbonPlay from "~icons/carbon/play";
 import MdiChartBoxOutline from "~icons/mdi/chart-box-outline";
 import MdiNotificationClearAll from "~icons/mdi/notification-clear-all";
+import { alertTargetFor, canAlertOn } from "@/composable/notifications/alertForm";
+import AppAlertDialog from "@/components/notifications/AppAlertDialog.vue";
 // Drawer-only, and it drags in apache-arrow; loading it eagerly put both on every log view.
 const LogAnalytics = defineAsyncComponent(() => import("@/components/logs/LogAnalytics.vue"));
 
@@ -108,10 +131,18 @@ const clear = () => emit("clear");
 
 // A k8s workload adds a rollout restart and a replicated swarm service a scale;
 // every other merged view leaves both unset.
-const { name, workload, service } = defineProps<{ name?: string; workload?: K8sWorkload; service?: Service }>();
+const { name, workload, service, pin } = defineProps<{
+  name?: string;
+  workload?: K8sWorkload;
+  service?: Service;
+  /** A copy of the app to pin or set alerts for. Unset for a group, which has no row in the sidebar to pin. */
+  pin?: Container;
+}>();
+const pinned = usePinnedContainer(() => pin!);
 const { restarting, rolloutRestart } = useRolloutRestart();
 const scalable = computed(() => scalableService(service));
 const scaleDialog = useTemplateRef("scaleDialog");
+const alertDialog = useTemplateRef<InstanceType<typeof AppAlertDialog>>("alertDialog");
 
 const { showHostname, showContainerName, containers, hasComplexLogs } = useLoggingContext();
 
@@ -121,6 +152,11 @@ const openAnalytics = () => showDrawer(LogAnalytics, { containers: toValue(conta
 const canAnalyze = computed(() => hasComplexLogs.value && toValue(containers).length > 0);
 
 useLetterShortcut("s", openAnalytics, canAnalyze);
+useLetterShortcut(
+  "p",
+  () => (pinned.value = !pinned.value),
+  () => !!pin,
+);
 
 const { t } = useI18n();
 

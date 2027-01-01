@@ -1,6 +1,6 @@
 <template>
   <ScrollableView :scrollable="scrollable" v-if="container">
-    <template #header v-if="showTitle">
+    <template #header>
       <div class="@container mx-2 flex items-center gap-2 md:ms-4">
         <ContainerTitle :container="container" historical />
 
@@ -39,9 +39,6 @@
         </router-link>
 
         <ContainerActionsToolbar class="max-md:hidden" :container="container" historical />
-        <a class="btn btn-circle btn-xs" @click="close()" v-if="closable">
-          <mdi:close />
-        </a>
       </div>
       <!-- Where the lines in the range sit against what came before and after, and
            a drag across it is the quickest way to narrow in on an incident. -->
@@ -57,7 +54,6 @@
     </template>
     <template #default>
       <ViewerWithSource
-        ref="viewer"
         :stream-source="useHistoricalContainerLog"
         :entity="historicalContainer"
         :visible-keys="visibleKeys"
@@ -69,28 +65,20 @@
 <script lang="ts" setup>
 import ViewerWithSource from "@/components/logs/ViewerWithSource.vue";
 import { HistoricalContainer } from "@/models/Container";
-import { ComponentExposed } from "vue-component-type-helpers";
 import { timeRangeRoute, type TimeRange } from "@/composable/logs/timeRange";
 import { isEmptyHistogram } from "@/composable/logs/logHistogram";
 
 const {
   id,
-  showTitle = false,
   scrollable = false,
-  closable = false,
   date,
   until,
 } = defineProps<{
   id: string;
-  showTitle?: boolean;
   scrollable?: boolean;
-  closable?: boolean;
   date: Date;
   until: Date;
 }>();
-
-const emit = defineEmits<{ close: [] }>();
-const close = () => emit("close");
 
 const store = useContainerStore();
 const container = store.currentContainer(toRef(() => id));
@@ -121,8 +109,6 @@ const { data: volume, unsupported: volumeUnsupported } = useLogHistogram(
   90,
 );
 const visibleKeys = persistentVisibleKeysForContainer(container);
-
-useTemplateRef<ComponentExposed<typeof ViewerWithSource>>("viewer");
 
 provideLoggingContext(
   toRef(() => [container.value]),

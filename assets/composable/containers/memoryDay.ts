@@ -55,7 +55,7 @@ export function useMemoryDays(apps: () => App[]) {
   async function load() {
     const mine = ++request;
     let next: MemoryHistory | undefined;
-    if (linked.value) {
+    if (linked.value && apps().length) {
       try {
         const res = await fetch(withBase("/api/cloud/metrics/memory"));
         // On a failure the last answer is still most of the day.

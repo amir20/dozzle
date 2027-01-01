@@ -5,7 +5,7 @@
         <button type="button" class="nav-menu-item" @click="showAllContainers = !showAllContainers">
           <mdi:check class="size-4 shrink-0" v-if="showAllContainers" />
           <span class="size-4 shrink-0" v-else></span>
-          {{ $t("label.show-all-containers") }}
+          {{ $t("settings.show-stopped-containers") }}
         </button>
         <button type="button" class="nav-menu-item" v-if="!filtering" @click="toggleAll()">
           <mdi:unfold-more-horizontal class="size-4 shrink-0 opacity-60" v-if="allCollapsed" />
@@ -32,7 +32,7 @@
       <NavItem
         v-for="service in services"
         :key="service.name"
-        :to="{ name: '/service/[name]', params: { name: service.name } }"
+        :to="containerStore.appRoute(service.containers[0])"
         :label="service.name"
         :title="service.name"
       >
@@ -51,7 +51,7 @@
       <NavItem
         v-for="service in visibleUngrouped"
         :key="service.name"
-        :to="{ name: '/service/[name]', params: { name: service.name } }"
+        :to="containerStore.appRoute(service.containers[0])"
         :label="service.name"
         :title="service.name"
       >
@@ -70,6 +70,7 @@ import CirclesFour from "~icons/ph/circles-four";
 import { showAllContainers } from "@/stores/settings";
 
 const store = useSwarmStore();
+const containerStore = useContainerStore();
 
 const { stacks, services } = storeToRefs(store);
 

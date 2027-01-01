@@ -7,9 +7,9 @@
     @close="$emit('closed')"
   >
     <template #trigger>
-      <label tabindex="0" :class="triggerClass">
+      <button type="button" :class="triggerClass" :aria-label="label">
         <slot name="trigger"></slot>
-      </label>
+      </button>
     </template>
     <template #default="{ close }">
       <slot name="content" :close="close"></slot>
@@ -21,6 +21,8 @@
 const { placement = "bottom-start", triggerClass = "btn btn-circle btn-sm" } = defineProps<{
   placement?: PopoverPlacement;
   triggerClass?: string;
+  /** Names a trigger that is only an icon. */
+  label?: string;
 }>();
 
 defineEmits<{ opened: []; closed: [] }>();

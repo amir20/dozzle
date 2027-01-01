@@ -1,16 +1,31 @@
 /**
  * @vitest-environment jsdom
  */
+import EventSource from "@/testing/eventSourceMock";
 import { mount } from "@vue/test-utils";
 import { ref } from "vue";
 import { createRouter, createWebHistory } from "vue-router";
-import { describe, expect, test } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import { beforeEach, describe, expect, test } from "vitest";
+import { containerFixture } from "@/testing/containerFixture";
 import { logMomentRoute, repeatedJumps, useGoToMoment } from "./logJump";
 
 describe("logMomentRoute", () => {
   const date = new Date("2026-09-09T14:02:44.123Z");
+  beforeEach(() => {
+    global.EventSource = EventSource;
+    setActivePinia(createPinia());
+  });
 
-  test("targets the historical view of the container at that moment", () => {
+  test("opens the app's page when the container is known", () => {
+    useContainerStore().containers = [containerFixture({ id: "abc123", name: "web", host: "h1" })];
+    expect(logMomentRoute({ containerId: "abc123", date, logId: 42, query: "boom" })).toEqual({
+      path: "/app/h1/web",
+      query: { logId: "42", q: "boom", at: "2026-09-09T14:02:44.123Z" },
+    });
+  });
+
+  test("targets the container itself when its app is not known", () => {
     expect(logMomentRoute({ containerId: "abc123", date })).toEqual({
       name: "/container/[id].time.[datetime]",
       params: { id: "abc123", datetime: "2026-09-09T14:02:44.123Z" },

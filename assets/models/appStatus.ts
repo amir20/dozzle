@@ -4,9 +4,9 @@ import { spansHosts, type App } from "@/models/appKey";
 
 export type Trouble = "unhealthy" | "restarting" | "failed";
 
-// What a plain `docker stop` leaves behind: SIGKILL and SIGTERM.
+// What a container someone stopped leaves behind: Ctrl+C, SIGTERM and SIGKILL.
 // shortcut: an out-of-memory kill is 137 too and goes unmarked, tell them apart once the page gets OOMKilled.
-const STOP_CODES = [137, 143];
+export const STOP_CODES = [130, 143, 137];
 
 /** What is wrong with a container right now, going by its state, health and exit code alone. */
 export function troubleOf(c: Pick<Container, "state" | "health" | "exitCode">): Trouble | undefined {
@@ -28,6 +28,20 @@ export interface AppStatus {
 /** An app as lists name it: one copy goes by its own name, as on its page. */
 export const appLabel = ({ name, copies }: Pick<App, "name" | "copies">) =>
   copies.length > 1 ? name : nameBeforeUpdate(copies[0].name);
+
+/** The key without where it runs, the name and the kind of a workload: a project, stack or namespace. */
+export const appProject = ({ key }: Pick<App, "key">) =>
+  key
+    .split("/")
+    .slice(1, -1)
+    .join("/")
+    .replace(/~[^/]+/, "");
+
+/** What a download is named after. A task's or pod's own name says nothing once an update replaced it. */
+export const appFileName = (app: Pick<App, "key" | "name" | "copies">) =>
+  app.copies.length > 1 || spansHosts(app.key)
+    ? [appProject(app), app.name].filter(Boolean).join("/").replaceAll("/", "-")
+    : appLabel(app);
 
 export function troubleText(
   t: (key: string, values: Record<string, unknown>) => string,

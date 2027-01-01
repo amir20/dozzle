@@ -1,10 +1,9 @@
 <template>
-  <!-- When and which containers: the same two questions in the setup wizard and on
-       Settings → Updates. The wizard saves on Next; Settings saves as you change it. -->
+  <!-- Settings → Updates: when and which containers, saved as you change them. -->
   <div class="flex flex-col gap-4">
     <!-- Only why the form below can't be changed. That Dozzle can't replace itself is a
          note inside the card: the schedule still runs for the other containers. -->
-    <SetupAccessNotice v-if="notices && !editable" :status="status" :envs="unlockedEnvs" />
+    <SetupAccessNotice v-if="!editable" :status="status" :envs="unlockedEnvs" />
 
     <div class="border-base-content/15 bg-base-200/40 divide-base-content/10 divide-y rounded-lg border">
       <template v-if="canEditSchedule">
@@ -187,17 +186,7 @@ import {
   riskyContainers,
 } from "@/composable/containers/updatePolicy";
 
-const {
-  status,
-  autosave = false,
-  notices = true,
-} = defineProps<{
-  status: SetupStatus;
-  // False when the page shows a notice that outranks this form's own.
-  notices?: boolean;
-  // Save every change right away, as the rest of Settings does. The wizard saves on Next.
-  autosave?: boolean;
-}>();
+const { status } = defineProps<{ status: SetupStatus }>();
 
 const { t } = useI18n();
 const { saveConfig } = useSetup();
@@ -290,10 +279,10 @@ const dirty = computed(
     (canEditDelay.value && delayChanged()),
 );
 
-async function save(): Promise<boolean> {
+async function save() {
   // Putting a failed value back runs this again with nothing to save, and that must
   // not clear the error it is showing.
-  if (!dirty.value) return true;
+  if (!dirty.value) return;
   error.value = "";
   saving.value = true;
   try {
@@ -303,18 +292,16 @@ async function save(): Promise<boolean> {
     if (canEditContainers.value && containersChanged()) patch.updateContainers = containers.value;
     if (canEditDelay.value && delayChanged()) patch.autoUpdateDelay = delay.value;
     await saveConfig(patch);
-    return true;
   } catch (e) {
     error.value = e instanceof SetupError && e.status === 409 ? t("setup.error.conflict") : t("setup.error.generic");
     // A control never shows a value that is not saved.
-    if (autosave) reset(autoUpdate.value);
-    return false;
+    reset(autoUpdate.value);
   } finally {
     saving.value = false;
   }
 }
 
-if (autosave) watch([enabled, schedule, time, containers, delay], () => save());
+watch([enabled, schedule, time, containers, delay], () => save());
 
 // What the server says now, unless something here is still waiting to be saved.
 function reset(saved: SetupAutoUpdate) {
@@ -331,6 +318,4 @@ watch(autoUpdate, (saved) => {
 });
 
 const risky = computed(() => riskyContainers((policies.value?.containers ?? []) as ContainerUpdatePolicy[]));
-
-defineExpose({ dirty, save, saving });
 </script>

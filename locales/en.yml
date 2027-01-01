@@ -144,7 +144,6 @@ label:
   host-count: No Hosts | 1 Host | {count} Hosts
   service: No services | 1 service | {count} services
   services: Services
-  running-containers: Running Containers
   all-containers: All Containers
   all-namespaces: All
   namespaces: Namespaces
@@ -192,11 +191,11 @@ label:
     scanned-to: "back to {time}"
     empty: "No matching logs"
     empty-hint: "Searched all logs. Try a different term or clear the search."
-  show-all-containers: Show all containers
   collapse-all: Collapse all
-  collapse-group: Collapse group
   expand-all: Expand all
   more-options: More options
+  usage-over-time: "Usage over time"
+  current-usage: "Current usage"
   groups: Groups
 tooltip:
   fold-repeats: "Fold these lines"
@@ -237,6 +236,19 @@ app-trouble:
   unhealthy: "Unhealthy"
   restarting: "Restarting"
   failed: "Exit code {code}"
+app-alert:
+  title: "Alert me about {name}"
+  subtitle: "Covers every copy and keeps working after an update."
+  crash: "It crashes"
+  crash-hint: "Stops on its own or runs out of memory"
+  crash-rule: "{name} crashed"
+  unhealthy: "It becomes unhealthy"
+  unhealthy-hint: "Its health check fails"
+  unhealthy-rule: "{name} became unhealthy"
+  error: "It logs an error"
+  error-hint: "At most once an hour per container"
+  error-rule: "{name} logged an error"
+  send-to: "Send to"
 hint:
   learn-more: Learn more
   dismiss: Don't show again
@@ -306,7 +318,6 @@ button:
   settings: Settings
   cancel: Cancel
   close: "Close"
-  redirect: Redirect
   retry: Retry
   refresh: Refresh
   load-older: Load older logs
@@ -483,18 +494,18 @@ cloud-chat:
     top-memory: "Top containers by memory"
     top-restarts: "Top containers by restarts"
 cloud-search:
-  containers-section: Containers
   section-logs: Logs
-  no-matches: No containers or commands match
+  no-matches: "No apps or commands match"
   nav-hint: navigate
   pin-shortcut: pin column
   merge-shortcut: merge into stream
   unmerge-shortcut: remove from stream
-  search-logs-for: Search logs for "{query}"
+  find-in-log: "Find “{query}” in this log"
+  search-logs-for: "Search every log for “{query}”"
   across-containers: indexed across all your containers
   connect-to-enable: Connect Dozzle Cloud to search logs
-  enable-streaming-to-search: Enable Stream Logs to Cloud to search
-  open-container: open container
+  enable-streaming-to-search: "Stream logs to Dozzle Cloud to search them"
+  open-container: open
   search-logs-shortcut: search logs
   cloud-connected: Cloud connected
   cloud-error: Cloud connection error
@@ -505,11 +516,11 @@ cloud-search:
   searching: Searching…
   hits-count: "{n} hits"
   window-since: "since {time}"
-  hero-title-cloud: Search containers, logs or ask a question
-  hero-title-plain: Search containers
+  hero-title-cloud: Search apps, logs or ask a question
+  hero-title-plain: Search apps
   hero-pill-indexed: Cloud index
-  modal-placeholder-cloud: Search containers, logs or ask…
-  modal-placeholder-plain: Search containers…
+  modal-placeholder-cloud: Search apps, logs or ask…
+  modal-placeholder-plain: Search apps…
   container-removed: Container has been deleted
   cta-settings: "Cloud settings"
   container-removed-pill: removed
@@ -578,7 +589,7 @@ settings:
   after-restart: "After restart"
   restart-pending: "1 change applies after a restart | {count} changes apply after a restart"
   run-setup: "Run setup again"
-  run-setup-desc: "A guided pass over login, actions, hosts, Dozzle Cloud and updates. Everything in it is also in Settings."
+  run-setup-desc: "Login, container actions and Dozzle Cloud on one screen. Everything in it is also in Settings."
   reset: Reset to defaults
   sponsor: Sponsor
   new-version: "{version} available"
@@ -644,6 +655,7 @@ settings:
       middle-line: with a second line
       end-line: and finally third line.
 releases:
+  title: "What's new"
   features: one new feature | {count} features
   bugFixes: one bug fix | {count} fixes
   breaking: one breaking change | {count} breaking changes
@@ -765,7 +777,7 @@ notifications:
   add-alert: Add alert
   prefill-name: Error alerts
   prefill-expression: level == "error"
-  default-alert-created: "We created a default alert for you. You'll get notified when any container exits with an error. Edit or pause it anytime."
+  default-alert-created: "A default alert was created for you. You'll get notified when any container exits with an error. Edit or pause it anytime."
   default-alert-failed: "Couldn't auto-create your alert — here's the form instead."
   filter:
     all: All ({count})
@@ -944,11 +956,8 @@ notifications:
     add: Add Destination
     cloud-exists: Dozzle Cloud is already linked
     link-cloud: Link Account
-    link-cloud-button: Link Dozzle Cloud
     cloud-settings-link: Dozzle Cloud Settings
     cloud-checking: Checking cloud status...
-    cloud-relink: Your API key is invalid or expired. Please delete and link your account again.
-    cloud-unavailable: Dozzle Cloud is temporarily unavailable. Please try again later.
   empty-state:
     title: Get started with notifications
     description: Choose how you want to receive alerts when your containers need attention.
@@ -959,7 +968,6 @@ notifications:
     message: Your instance has been connected successfully. You can unlink it in settings or check your usage anytime.
 cloud:
   title: Dozzle Cloud
-  description: Control your containers remotely and use AI to investigate issues across your cluster.
   ask:
     crash-link: "Ask Dozzle Cloud why it crashed"
     log-link: "Ask Dozzle Cloud"
@@ -981,7 +989,6 @@ cloud:
     ask: Ask about any container, history included
     control: Restart, update or roll back containers from chat
   learn-more: Learn more
-  link-instance: Link instance
   relink-instance: Re-link instance
   connected: Connected
   pro-badge: Dozzle Cloud Pro
@@ -1005,7 +1012,6 @@ cloud:
     sends-metrics: CPU, memory, network and disk usage, averaged over 30 seconds
     never-heading: "Never sent:"
     never-env: Environment variables
-    off-note: Turn this off to keep logs and metrics on this instance. Alerts you have set up are still delivered, and remote container access still works.
     per-container: "Stop a single container's logs with the label: dev.dozzle.cloud.min_level=disabled"
     required-for: Required for AI investigations, log search, and resource history.
   welcome:
@@ -1014,7 +1020,7 @@ cloud:
     scan-paused: Scan paused
     paused-title: Cloud can watch your logs once streaming is on
     paused-body: The daily scan reads your errors and warnings each morning and posts what is worth fixing. It has nothing to read while log streaming is off.
-    streaming-off: Log streaming is off, so Cloud receives nothing from this instance.
+    streaming-off: Log streaming is off, so Cloud gets no logs or metrics from this instance.
     privacy: Logs and container metrics leave your instance. Environment variables never do, and you can exclude any container.
     privacy-link: What gets sent
     beat-now: Now
@@ -1071,28 +1077,24 @@ cloud:
       error: Any error line
 setup:
   title: Set up Dozzle
-  next: Next
   back: Back
-  finish-later: Finish later
   close: Close
   copy: Copy
+  start:
+    title: "Dozzle is running"
+    found: "Choose what you want, or go straight to your logs. | 1 container found. Choose what you want, or go straight to your logs. | {count} containers found. Choose what you want, or go straight to your logs."
+    login: "Require a login"
+    login-desc: "Without one, anyone who can reach this page can read your logs."
+    login-other: "Use my proxy or single sign-on instead"
+    actions: "Start, stop and restart containers"
+    cloud-desc: "Get told when something breaks, and keep logs after an update."
+    more: "Other hosts, shell and auto-update are in Settings."
+    save: "Save and open my logs"
   steps:
     login: Login
-    login-note: Do this first
     actions: Actions and shell
-    cloud: Dozzle Cloud
-    cloud-note: Optional
-    hosts: "Hosts"
-    hosts-note: "Optional"
     update: Auto-update
-    update-note: Needs actions
-    restart: Restart
   login:
-    title: Turn on login
-    subtitle: Anyone who can reach Dozzle can read your logs. Lock it down before anything else.
-    no-data-title: /data is not mounted
-    no-data-body: Users and settings are saved to /data. Without a volume they are gone the next time the container is recreated. Mount one and check again.
-    check-again: Check again
     tab-account: Dozzle account
     tab-proxy: My proxy
     tab-oidc: OIDC
@@ -1115,15 +1117,8 @@ setup:
     use-proxy: Use my proxy
     oidc-body: OIDC needs a client secret, so nothing is saved here. Add these to your compose file and recreate the container.
     oidc-docs: OpenID Connect guide
-    skip: "Continue without login"
-    manual-restart: Dozzle can't restart itself here. Restart the container to turn on login, or set this in your compose file.
-    restart-hint: You will land on the login page. Setup continues after you sign in.
   actions:
-    title: Actions and shell
     subtitle: Decide what Dozzle is allowed to do to your containers.
-    example-status: Exited (1) 2 minutes ago
-    example-restart: Restart
-    example: "Example"
     actions-label: Start, stop and restart
     actions-desc: Fix a crashed container from the page where you found the error.
     shell-label: Shell
@@ -1133,7 +1128,6 @@ setup:
     window-closed: "Without a login, setup only takes changes in the first 15 minutes of a new install. Set these with environment variables, or turn on login first."
     window-closed-env: "Without a login, setup only takes changes in the first 15 minutes of a new install. Set {envs} in your compose file, or turn on login first."
     no-access: Your account can't change these settings.
-    restart-note: These take effect after Dozzle restarts.
   hosts:
     title: "Add another host"
     subtitle: "See containers on your other machines from this Dozzle. Run an agent on each one, then add its address here."
@@ -1152,7 +1146,6 @@ setup:
     connected: "Connected"
     offline: "Not connected"
     remove: "Remove"
-    skip: "Not now"
     error-exists: "That agent is already added."
     error-duplicate: "That machine is already connected as another host. If this agent shares a Docker engine with it, give the agent its own DOZZLE_HOST_ID."
     error-connect: "Could not connect to the agent: {reason}"
@@ -1171,22 +1164,9 @@ setup:
     private-error: "Could not create a private certificate, so the shared one is used. {reason}"
     private-missing: "This Dozzle has no private certificate yet. Turn Private certificate back on, then try again."
   cloud:
-    title: Connect Dozzle Cloud
     subtitle: Know when something breaks without keeping a tab open.
-    report-title: "What needs fixing, found for you"
-    report-body: "Dozzle Cloud reads your errors and warnings and tells you which ones are worth fixing, and how."
-    alerts-title: Alerts the moment something breaks
-    alerts-body: "Crashes, OOM kills and error spikes, sent to Telegram, Discord, Slack or email."
-    chat-title: "Ask what broke, from your phone"
-    chat-body: "Message the Telegram or Discord bot. It reads your logs and, with actions on, restarts a container once you confirm."
     connect: Connect Dozzle Cloud
-    first-week: "Your first week includes a report every morning on every problem found, with how to fix it."
-    learn-more: Learn more
-    skip: "Not now"
   update:
-    pill-on: "Uses actions · on"
-    pill-pending: Turns on with actions
-    title: "Keep containers up to date"
     subtitle: "At a quiet hour, Dozzle looks for newer images and updates itself and the containers you choose. Settings, users and alerts stay."
     auto-label: Update automatically
     auto-desc: "Updates Dozzle and the containers below whenever a newer image is out."
@@ -1195,21 +1175,16 @@ setup:
     server-time: Uses the server's time zone.
     daily: Daily
     weekly: Weekly on Sunday
-    version-label: Version
     update-now: Update now
     pulling: Pulling the new image
     up-to-date: Dozzle is already up to date.
     restarting: Dozzle is replacing itself with the new version.
     restarting-hint: The page reloads as soon as the new version answers.
-    needs-actions: Update now works once actions are on, after the restart.
     reason-pinned-tag: You run a pinned version tag, so there is nothing newer to pull. Use a tag like latest to get updates.
     reason-unsupported: "Dozzle can't find its own container here, so it can't replace itself."
     reason-swarm-worker: "Dozzle runs as a Swarm service on a worker node. Only a manager can update the service, so run Dozzle on a manager or update it with docker service update."
     pull-denied: "Couldn't pull {image}. It may only exist on this machine, or the registry needs docker login."
-    cloud-hint: "With Dozzle Cloud, each update is checked against the errors from before, and you're offered a rollback if they got worse."
   restart:
-    title: Restart Dozzle
-    subtitle: These changes are saved and start working after a restart.
     change-auth: Login
     "on": "On"
     "off": "Off"
@@ -1220,11 +1195,6 @@ setup:
     slow-body: Dozzle has not come back yet. Check the container, then reload.
     reload: Reload
     manual: Dozzle can't restart itself here. Restart the container, or set these in your compose file.
-    done-title: You're all set
-    done-body: Nothing needs a restart. You can come back to this from Settings any time.
-    nothing-title: "Nothing to restart"
-    nothing-body: "No steps were set up this time. Open setup from Settings whenever you're ready."
-    cloud-later: "Dozzle Cloud is in Settings whenever you want it. Free for one server."
     done: Done
   error:
     generic: Something went wrong. Try again.
@@ -1310,6 +1280,10 @@ update-marker:
   decision:
     rolled_back: "Rolled back"
     kept: "Kept"
+last-visit:
+  marker: "New since your last visit · {time}"
+  count: "{count} new since {time}"
+  since: "New since {time}"
 auto-update:
   which-label: "Which containers"
   mode-off: "Dozzle only"
@@ -1419,8 +1393,6 @@ removed-container:
   no-logs: "No logs were sent to Dozzle Cloud for this container."
   no-logs-docs: "Choosing what is sent"
   local-only: "{name} was removed {time}."
-  cloud-keeps: "Dozzle Cloud keeps logs of removed containers."
   loading-from-cloud: "Loading older logs from Dozzle Cloud"
   above-from-cloud: "Logs above are from Dozzle Cloud"
-  stats-connect: "Connect Dozzle Cloud to keep stats"
   load-failed: "Could not load the logs from Dozzle Cloud."

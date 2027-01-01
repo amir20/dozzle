@@ -1,3 +1,4 @@
+import type { Component } from "vue";
 import type { Container } from "@/models/Container";
 import { nameBeforeUpdate } from "@/composable/containers/baseContainerName";
 
@@ -50,6 +51,27 @@ export interface App {
   copies: Container[];
   /** Every container of the app that still exists, so the log can go back past an update. */
   all: Container[];
+  /** Set when this is several apps read as one log: a stack, a host, containers picked by hand. */
+  group?: {
+    /** The apps in it, each with only its containers that are. */
+    apps: App[];
+    /** Where its live lines come from. */
+    stream: string;
+    /** Its own address. */
+    href: string;
+    icon: Component;
+    /** The only hosts it is about. Unset when the host plays no part. */
+    hosts?: ReadonlySet<string>;
+    /** It is one service or workload, which can be scaled or restarted as a whole. */
+    whole?: boolean;
+  };
+}
+
+/** The newest task of each slot, or of each node for a service that runs on every one: that is where they all have the service's name. */
+function lastOfEachSlot(tasks: Container[]): Container[] {
+  const slot = (c: Container) =>
+    c.name === c.labels["com.docker.swarm.service.name"] ? `${c.name}@${c.host}` : c.name;
+  return [...Map.groupBy(tasks, slot).values()].map((runs) => runs.reduce((a, b) => (b.created > a.created ? b : a)));
 }
 
 const isSwapping = (c: Container) => c.state === "created" || nameBeforeUpdate(c.name) !== c.name;
@@ -79,7 +101,8 @@ export function groupApps(
   return [...byKey].map(([key, all]) => {
     const short = shortPath(key, hostName);
     const running = spansHosts(key) && !stopped ? all.filter((c) => c.state === "running") : all;
-    const live = running.length ? running : all;
+    // With nothing running, as between two runs of a crash loop, what each slot ran last stands for the app.
+    const live = running.length ? running : key.startsWith("swarm/") ? lastOfEachSlot(all) : all;
     // A swarm task's name always carries its task id, so only its state says it is new.
     const settled = live.filter((c) => (spansHosts(key) ? c.state !== "created" : !isSwapping(c)));
     return {

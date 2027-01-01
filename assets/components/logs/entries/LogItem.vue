@@ -4,19 +4,19 @@
 
     <LogStd :std="logEntry.std" class="shrink-0 select-none" v-if="showStd" />
 
-    <!-- On a phone the tags stack under the timestamp, so they drop to the small
+    <!-- Without the room the tags stack under the timestamp, so they drop to the small
          size: a whole-size chip made every line two lines tall. -->
     <div
-      class="flex gap-x-2 gap-y-0.5 group-[.compact]:gap-y-0 has-[>_*:nth-of-type(2)]:flex-col-reverse md:mr-1 md:flex-row! md:gap-y-1"
+      class="flex gap-x-2 gap-y-0.5 group-[.compact]:gap-y-0 has-[>_*:nth-of-type(2)]:flex-col-reverse lg:mr-1 lg:flex-row! lg:gap-y-1"
     >
       <RandomColorTag
-        class="w-30 shrink-0 select-none max-md:text-xs max-md:leading-4 md:w-40"
-        :value="host?.name ?? ''"
+        class="w-30 shrink-0 select-none max-lg:text-xs max-lg:leading-4 lg:w-40"
+        :value="host?.name ?? fullName"
         v-if="showHostname"
       />
       <RandomColorTag
         v-if="showContainerName"
-        class="w-30 shrink-0 select-none group-[.compact]:flex-1 max-md:text-xs max-md:leading-4 md:w-40"
+        class="w-30 shrink-0 select-none group-[.compact]:flex-1 max-lg:text-xs max-lg:leading-4 lg:w-40"
         :value="logEntry.containerID"
         :title="fullName"
         truncateRight
@@ -43,8 +43,8 @@ const { hosts } = useHosts();
 // A line can outlive its container: an update or recreate replaces it under a new
 // id while the lines it already wrote stay on screen.
 const container = currentContainer(toRef(() => logEntry.containerID));
-const host = computed(() => (container.value ? hosts.value[container.value.host] : undefined));
 const removed = removedById(toRef(() => logEntry.containerID));
+const host = computed(() => hosts.value[(container.value ?? removed.value)?.host ?? ""]);
 const fullName = computed(
   () => container.value?.name ?? (removed.value ? baseContainerName(removed.value.name) : logEntry.containerID),
 );

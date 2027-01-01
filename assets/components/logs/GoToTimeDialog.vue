@@ -14,6 +14,7 @@
         <input
           v-model="time"
           autofocus
+          @focus="($event.target as HTMLInputElement).select()"
           class="input min-w-0 flex-1 font-mono"
           :class="{ 'input-error': time && !parseTime(time) }"
           :aria-label="$t('setup.update.time-label')"

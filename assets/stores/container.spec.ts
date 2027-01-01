@@ -1,14 +1,21 @@
 /**
  * @vitest-environment jsdom
  */
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
-import { nextTick } from "vue";
+import { nextTick, watch } from "vue";
+import type { Container } from "@/models/Container";
 import type { ContainerJson } from "@/types/Container";
 
+const config = vi.hoisted(() => ({
+  base: "",
+  hosts: [{ name: "localhost", id: "localhost" }],
+  maxLogs: 400,
+  containers: undefined as unknown[] | undefined,
+}));
 vi.mock("@/stores/config", () => ({
   __esModule: true,
-  default: { base: "", hosts: [{ name: "localhost", id: "localhost" }], maxLogs: 400 },
+  default: config,
   withBase: (path: string) => path,
 }));
 
@@ -34,7 +41,11 @@ class FakeEventSource extends EventTarget {
 }
 vi.stubGlobal("EventSource", FakeEventSource);
 
+const trackUsage = vi.hoisted(() => vi.fn());
+vi.mock("@/composable/app/usage", () => ({ trackUsage }));
+
 const { useContainerStore } = await import("./container");
+const { networkRate } = await import("@/models/Container");
 const { useHosts } = await import("./hosts");
 
 function json(id: string, host = "localhost", state = "running"): ContainerJson {
@@ -189,6 +200,149 @@ describe("container store list reconciliation", () => {
   });
 });
 
+describe("a tab out of sight", () => {
+  const show = async (state: DocumentVisibilityState) => {
+    Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await nextTick();
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    trackUsage.mockClear();
+  });
+  afterEach(async () => {
+    await show("visible");
+    vi.useRealTimers();
+  });
+
+  test("closes the stream after a minute and opens it again when it is shown", async () => {
+    const { store, es } = setup();
+    es.onopen?.(new Event("open"));
+    es.emit("containers-changed", [json("a")]);
+
+    await show("hidden");
+    vi.advanceTimersByTime(59_000);
+    expect(es.readyState).toBe(1);
+    vi.advanceTimersByTime(1_000);
+    expect(es.readyState).toBe(2);
+    expect(store.containers).toHaveLength(1);
+
+    await show("visible");
+    const again = FakeEventSource.last!;
+    expect(again).not.toBe(es);
+    again.onopen?.(new Event("open"));
+    expect(trackUsage).not.toHaveBeenCalledWith("stream.reconnect");
+    // A connection that is lost after that still counts.
+    again.onopen?.(new Event("open"));
+    expect(trackUsage).toHaveBeenCalledWith("stream.reconnect");
+  });
+
+  test("starts the stats over, so what was missed is no burst", async () => {
+    const { store, es } = setup();
+    const totals = ["networkRxTotal", "networkTxTotal", "diskReadTotal", "diskWriteTotal"];
+    const at = (second: number) => Object.fromEntries(totals.map((k) => [k, second * 1000]));
+    // The history goes over the wire as the steps between its points.
+    const history = (from: number) => ({
+      ...Object.fromEntries(totals.map((k) => [k, [from * 1000, 1000]])),
+      ...{ cpu: [from, from], memory: [0, 0], memoryUsage: [0, 0] },
+    });
+    es.onopen?.(new Event("open"));
+    es.emit("containers-changed", [{ ...json("a"), stats: history(1) }]);
+    const key = store.containers[0].historyKey;
+
+    es.onopen?.(new Event("open"));
+    es.emit("containers-changed", [{ ...json("a"), stats: history(3600) }]);
+    es.emit("container-stat", { id: "a", cpu: 1, memory: 0, memoryUsage: 0, ...at(3602) });
+    const [a] = store.containers;
+    expect(networkRate(a as Container, true)).toEqual({ rx: 1000, tx: 1000 });
+    expect(a.statsHistory.at(-4)?.cpu).toBe(0);
+    expect(a.sampledStats).toBe(3);
+    // Totals over several containers go by this.
+    expect(a.historyKey).not.toBe(key);
+
+    es.onopen?.(new Event("open"));
+    es.emit("containers-changed", [json("a")]);
+    es.emit("container-stat", { id: "a", cpu: 1, memory: 0, memoryUsage: 0, ...at(7200) });
+    expect(networkRate(a as Container)).toBeUndefined();
+  });
+
+  test("keeps the stream when it is shown again within the minute", async () => {
+    const { es } = setup();
+    await show("hidden");
+    vi.advanceTimersByTime(30_000);
+    await show("visible");
+    vi.advanceTimersByTime(120_000);
+    expect(FakeEventSource.last).toBe(es);
+    expect(es.readyState).toBe(1);
+  });
+
+  test("lets go of it when it was opened in the background", async () => {
+    await show("hidden");
+    const { es } = setup();
+    vi.advanceTimersByTime(60_000);
+    expect(es.readyState).toBe(2);
+  });
+});
+
+describe("the list that came with the page", () => {
+  beforeEach(() => void (config.containers = [json("a"), json("gone")]));
+  afterEach(() => void (config.containers = undefined));
+
+  test("shows at once, and the stream's first list takes over without replacing what stays", async () => {
+    const { store, es } = setup();
+    expect(store.containers.map((c) => c.id)).toEqual(["a", "gone"]);
+    // Something missing from it is not gone until the stream says so.
+    expect(store.ready).toBe(false);
+    const [a] = store.containers;
+
+    es.onopen?.(new Event("open"));
+    es.emit("containers-changed", [json("a"), json("b")]);
+    await nextTick();
+    expect(store.ready).toBe(true);
+    expect(store.containers.map((c) => c.id)).toEqual(["a", "b"]);
+    expect(store.containers[0]).toBe(a);
+    expect(store.containers.some((c) => c.isNew)).toBe(false);
+  });
+
+  test("does not group the apps again for each container that did not change", async () => {
+    const { store, es } = setup();
+    const labels = { "com.docker.compose.project": "shop" };
+    const list = ["a", "b", "c"].map((id) => ({ ...json(id), labels }));
+    es.emit("containers-changed", list);
+    const grouped = vi.fn();
+    const stop = watch(() => store.apps, grouped, { flush: "sync" });
+    es.emit("containers-changed", list);
+    expect(grouped).toHaveBeenCalledOnce();
+    es.emit("containers-changed", [{ ...list[0], name: "renamed" }, list[1], list[2]]);
+    expect(store.apps.map((app) => app.name)).toContain("renamed");
+    stop();
+  });
+
+  test("gets its stats history from the stream, once", async () => {
+    const { store, es } = setup();
+    const stats = (cpu: number[]) => ({
+      cpu,
+      memory: cpu,
+      ...Object.fromEntries(
+        ["memoryUsage", "networkRxTotal", "networkTxTotal", "diskReadTotal", "diskWriteTotal"].map((k) => [k, cpu]),
+      ),
+    });
+    expect(store.containers[0].sampledStats).toBe(0);
+
+    es.emit("containers-changed", [{ ...json("a"), stats: stats([1, 2, 3]) }]);
+    await nextTick();
+    const [a] = store.containers;
+    expect(a.statsHistory).toHaveLength(300);
+    expect(a.statsHistory.slice(-3).map((s) => s.cpu)).toEqual([1, 2, 3]);
+    expect(a.sampledStats).toBe(3);
+    expect(a.movingAverage.cpu).toBe(3);
+
+    es.emit("containers-changed", [{ ...json("a"), stats: stats([9, 9, 9, 9]) }]);
+    await nextTick();
+    expect(a.sampledStats).toBe(3);
+  });
+});
+
 describe("events stream reconnect", () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -248,6 +402,23 @@ describe("events stream reconnect", () => {
     await nextTick();
     expect(store.containers.find((c) => c.id === "c")?.isNew).toBe(true);
   });
+});
+
+test("the containers of a host that left no longer run, and keep their name for the lines on screen", async () => {
+  const { store, es } = setup();
+  es.onopen?.(new Event("open"));
+  es.emit("containers-changed", [json("a"), json("b", "node-2")]);
+  es.emit("update-host", { id: "node-2", removed: true });
+  await nextTick();
+
+  expect(store.visibleContainers.map((c) => c.id)).toEqual(["a"]);
+  expect(store.apps).toHaveLength(1);
+  expect(store.findContainerById("b")?.name).toBe("b");
+
+  // Drained nodes come back.
+  es.emit("containers-changed", [json("b", "node-2")]);
+  await nextTick();
+  expect(store.apps).toHaveLength(2);
 });
 
 describe("host metrics", () => {
@@ -357,6 +528,11 @@ test("a crash loop is restarting between its runs, until it is stopped", async (
   const event = { actorId: "a", time: new Date().toISOString() };
   es.emit("container-event", { ...event, name: "die", actorAttributes: { exitCode: "3", restarting: "true" } });
   expect(store.findContainerById("a")).toMatchObject({ state: "restarting", exitCode: 3 });
+  expect(store.visibleContainers.map((c) => c.id)).toEqual(["a"]);
+  es.emit("containers-changed", [json("a")]);
+  expect(store.findContainerById("a")).toMatchObject({ state: "running", isNew: false });
+  es.emit("container-event", { ...event, name: "die", actorAttributes: { exitCode: "3", restarting: "true" } });
   es.emit("container-event", { ...event, name: "stop" });
   expect(store.findContainerById("a")).toMatchObject({ state: "exited", exitCode: 3 });
+  expect(store.visibleContainers).toEqual([]);
 });

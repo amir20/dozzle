@@ -969,7 +969,7 @@ func TestLinks(t *testing.T) {
 	svc := &mockHostService{
 		containers: []container.Container{
 			{ID: "abc123def456", Name: "web", State: "running", Host: "local"},
-			{ID: "ns/pod", Name: "db", State: "running", Host: "local"},
+			{ID: "ns/pod", State: "running", Host: "local"},
 		},
 		logEvents: []*container.LogEvent{
 			{Id: 4294967295, Type: container.LogTypeSingle, RawMessage: "hello", Timestamp: at.UnixMilli()},
@@ -1005,7 +1005,7 @@ func TestLinks(t *testing.T) {
 			want += tt.base
 
 			text, _ := callText(t, session, "list_containers", map[string]any{})
-			assert.Contains(t, text, `"url":"`+want+`/container/abc123def456"`)
+			assert.Contains(t, text, `"url":"`+want+`/app/local/web"`)
 			assert.Contains(t, text, `"url":"`+want+`/container/ns%2Fpod"`)
 
 			for tool, args := range map[string]map[string]any{
@@ -1033,15 +1033,41 @@ func TestLinks(t *testing.T) {
 					}
 				}
 				link := strings.NewReplacer("{timestamp}", entry.Timestamp, "{id}", entry.ID.String()).Replace(pattern)
-				assert.Equal(t, want+"/container/abc123def456/time/2026-10-28T04:20:00.123Z?logId=4294967295", link, tool)
+				assert.Equal(t, want+"/app/local/web?at=2026-10-28T04:20:00.123Z&logId=4294967295", link, tool)
 			}
 
 			text, _ = callText(t, session, "search_container_logs", map[string]any{"container_id": "web", "query": "nope"})
 			assert.Contains(t, text, "no matches")
-			assert.NotContains(t, text, "/container/")
+			assert.NotContains(t, text, "/app/")
 			text, _ = callText(t, session, "get_container_logs", map[string]any{"container_id": "web", "level": "error"})
 			assert.Contains(t, text, "no logs")
-			assert.NotContains(t, text, "/container/")
+			assert.NotContains(t, text, "/app/")
+		})
+	}
+}
+
+func TestAppLinks(t *testing.T) {
+	task := map[string]string{"com.docker.swarm.service.name": "shop_web", "com.docker.stack.namespace": "shop"}
+	for _, tt := range []struct {
+		name         string
+		c            container.Container
+		live, moment string
+	}{
+		{"compose service", container.Container{ID: "c1", Name: "shop-web-1", Host: "h1", State: "exited",
+			Labels: map[string]string{"com.docker.compose.project": "shop", "com.docker.compose.service": "web"}},
+			"/app/h1/shop/web", "/app/h1/shop/web?at={timestamp}&logId={id}"},
+		{"parts are escaped", container.Container{ID: "c1", Name: "a b?c", Host: "h1", State: "running"},
+			"/app/h1/a%20b%3Fc", "/app/h1/a%20b%3Fc?at={timestamp}&logId={id}"},
+		{"running task", container.Container{ID: "c1", Name: "shop_web.1.x", Host: "h1", State: "running", Labels: task},
+			"/app/swarm/shop/web", "/app/swarm/shop/web?at={timestamp}&logId={id}"},
+		{"replaced task", container.Container{ID: "c1", Name: "shop_web.1.x", Host: "h1", State: "exited", Labels: task},
+			"/container/c1", "/app/swarm/shop/web?at={timestamp}&logId={id}"},
+		{"no name", container.Container{ID: "c1", Host: "h1", State: "running"},
+			"/container/c1", "/container/c1/time/{timestamp}?logId={id}"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.live, containerURL(t.Context(), tt.c))
+			assert.Equal(t, tt.moment, momentURL(t.Context(), tt.c))
 		})
 	}
 }

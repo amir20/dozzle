@@ -1,7 +1,7 @@
 ---
 title: 常见问题
 description: Dozzle 常见问题的解决办法，例如升级、备份 /data、在 nginx 或 Traefik 后面日志一直加载不出来，以及重复的主机 ID。
-sourceHash: 87448e515f47
+sourceHash: bdc4d90494a6
 ---
 
 # 常见问题
@@ -109,7 +109,7 @@ http:
 
 ## 我们有工具会在新容器创建时用到 Dozzle。怎么按容器名称拿到直达链接？
 
-Dozzle 有一个专门的[路由](https://github.com/amir20/dozzle/blob/main/assets/pages/show.vue)，可以按名称搜索容器并跳转过去。例如，如果有个容器名为 `"foo.bar"`、id 为 `abc123`，你可以把用户导向 `/show?name=foo.bar`，它会转到 `/container/abc123`。
+Dozzle 有一个专门的[路由](https://github.com/amir20/dozzle/blob/main/assets/pages/show.vue)，可以按名称搜索容器并跳转过去。例如，如果有个容器名为 `"foo.bar"`，你可以把用户导向 `/show?name=foo.bar`，它会转到该容器所属应用的页面，例如 `/app/my-server/foo.bar`。更新替换了容器之后，这个链接仍然有效。也可以使用 Compose 服务的名称，前提是没有容器叫这个名字，并且只有一个应用叫这个名字。
 
 要在一个合并视图中打开多个容器，用逗号分隔名称：`/show?name=foo,bar` 会转到 `/merged/<ids>`。如果多个容器同名，会选择最近启动的那个。加上 `host=<host id>` 可以只匹配该主机上的容器，例如 `/show?name=foo,bar&host=abc`；也可以用 `hostname=<host name>` 按 [Dozzle 显示的主机名称](/zh/guide/hostname)来匹配，例如 `/show?name=foo.bar&hostname=my-server`。没有匹配的名称会被跳过。
 

@@ -1,7 +1,7 @@
 ---
 title: Kubernetes 支持
 description: 在 Kubernetes 中运行 Dozzle 查看 Pod 日志，包括 RBAC、Metrics API 和 kubelet 统计数据的配置，以及 Pod 重启、命名空间和过滤器。
-sourceHash: fc5eee4b43b9
+sourceHash: 0b3f45948005
 ---
 
 # Kubernetes 支持
@@ -205,7 +205,7 @@ Dozzle 直接通过节点的内部 IP（端口 10250）访问每个 kubelet，�
 
 ### 滚动重启
 
-对于有多个副本的工作负载，逐个重启 Pod 并不合适。属于 Deployment、StatefulSet 或 DaemonSet 的容器，其菜单中还会多出一个 **重启 Deployment**（或 StatefulSet、DaemonSet）操作，侧边栏中该工作负载的合并视图菜单里也有同样的操作。它的效果与 `kubectl rollout restart` 相同：控制器按照工作负载自身的发布策略替换所有 Pod，因此会遵守 `maxUnavailable`。`imagePullPolicy: Always` 的 Pod 会在此过程中重新拉取镜像，`:latest` 标签就是这样获取新镜像的。
+对于有多个副本的工作负载，逐个重启 Pod 并不合适。属于 Deployment、StatefulSet 或 DaemonSet 的容器，其菜单中还会多出一个 **重启 Deployment**（或 StatefulSet、DaemonSet）操作，该工作负载页面的菜单里也有同样的操作。它的效果与 `kubectl rollout restart` 相同：控制器按照工作负载自身的发布策略替换所有 Pod，因此会遵守 `maxUnavailable`。`imagePullPolicy: Always` 的 Pod 会在此过程中重新拉取镜像，`:latest` 标签就是这样获取新镜像的。
 
 Job、CronJob 和独立的 ReplicaSet 无法滚动重启，因此不会显示该操作。和其他操作一样，它只作用于 Pod 通过 Dozzle 过滤条件的工作负载。
 

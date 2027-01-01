@@ -80,7 +80,7 @@ test.describe("mobile shell", () => {
     expect(box.width).toBeGreaterThanOrEqual(viewport.width - 24);
 
     // The row's text also carries its keyboard shortcut, so match the row, not the label.
-    await sheet.locator("a", { hasText: "Clear" }).click();
+    await sheet.locator("button", { hasText: "Clear" }).click();
     await expect(sheet).toBeHidden();
   });
 });

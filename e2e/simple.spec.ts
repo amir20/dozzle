@@ -48,7 +48,7 @@ test("logout clears the session", async ({ page }) => {
   await login(page);
   await expect(page.getByTestId("settings")).toBeVisible();
 
-  await page.getByTestId("user-menu").locator("label").click();
+  await page.getByTestId("user-menu").getByRole("button").first().click();
   await page.getByRole("button", { name: "Logout" }).click();
 
   await expect(page.locator('input[name="username"]')).toBeVisible();
@@ -67,5 +67,5 @@ test("container search stays available without the cloud role", async ({ page })
 
   const search = page.getByTestId("search");
   await expect(search).toBeVisible();
-  await expect(search).toContainText("Search containers");
+  await expect(search).toContainText("Search apps");
 });

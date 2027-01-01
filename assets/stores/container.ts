@@ -4,7 +4,7 @@ import type { ContainerHealth, ContainerJson, ContainerStat } from "@/types/Cont
 import type { ContainerUpdate } from "@/models/ContainerUpdate";
 import type { RemovedContainer } from "@/types/generated/container";
 import type { AutoPruneRun } from "@/composable/setup/setup";
-import { Container } from "@/models/Container";
+import { Container, isStopped } from "@/models/Container";
 import { appHref, appKey, findApp, groupApps, type App } from "@/models/appKey";
 import i18n from "@/modules/i18n";
 import { typedEvents } from "@/utils/events";
@@ -23,6 +23,8 @@ const MAX_RECENT_UPDATES = 20;
 // The server gives 50 a page. shortcut: stops at 500 updates of one container name, raise it if anyone scrolls that far.
 const MAX_REMOVED_PAGES = 10;
 const REMOVED_FRESH_MS = 60_000;
+// How long a tab is out of sight before it lets go of the events stream.
+const HIDDEN_CLOSE_MS = 60_000;
 const updateKey = (u: ContainerUpdate) => `${u.host}/${u.newId}/${u.at}`;
 
 // What /api/events/stream sends, by event name.
@@ -45,6 +47,7 @@ type EventsStream = {
 
 export const useContainerStore = defineStore("container", () => {
   const containers: Ref<Container[]> = ref([]);
+  containers.value = (config.containers ?? []).map(Container.fromJSON);
 
   // The updates Dozzle made lately, newest first, for the megaphone. The server keeps them
   // in memory and replays the recent ones on every connect, so a reconnect sends ones
@@ -57,8 +60,9 @@ export const useContainerStore = defineStore("container", () => {
   const removedContainers = ref<RemovedContainer[]>([]);
 
   let es: EventSource | null = null;
-  // True once the first list has arrived, and never false again: views gate their
-  // mount on it, so dropping it on a reconnect tore every open one down.
+  // True once the stream has sent its first list, and never false again: views gate their
+  // mount on it, so dropping it on a reconnect tore every open one down. The list that came
+  // with the page does not count, as something missing from it may still turn up.
   const ready = ref(false);
   // Set from open until the list the server sends on connect has landed. That list
   // covers every host, so it is reconciled as the whole world, and what it carries is
@@ -78,9 +82,7 @@ export const useContainerStore = defineStore("container", () => {
   const visibleContainers = computed(() => {
     // A destroyed container lingers as "deleted" until the next list covering its host
     // drops it (see updateContainers), so leave it out of what is shown and counted.
-    const filter = showAllContainers.value
-      ? (c: Container) => c.state !== "deleted"
-      : (c: Container) => c.state === "running";
+    const filter = showAllContainers.value ? (c: Container) => c.state !== "deleted" : (c: Container) => !isStopped(c);
     return containers.value.filter(filter);
   });
 
@@ -212,7 +214,8 @@ export const useContainerStore = defineStore("container", () => {
         removeHost(host.id, host.endpoint);
         // The sidebar would stay on a host that no longer exists, with no way back.
         if (sessionHost.value === host.id || sessionHost.value === host.endpoint) sessionHost.value = null;
-        containers.value = containers.value.filter((c) => c.host !== host.id);
+        // As a destroyed one, so that lines already on screen keep the name of their container.
+        for (const c of containers.value) if (c.host === host.id) c.state = "deleted";
         return;
       }
       updateHost(host);
@@ -247,6 +250,23 @@ export const useContainerStore = defineStore("container", () => {
 
   connect();
 
+  // Over plain HTTP all tabs share the browser's six connections, and each holds one for
+  // this stream and one for its log, so a few left open kept the next tab from loading.
+  const visibility = useDocumentVisibility();
+  watch(
+    visibility,
+    (now, _, onCleanup) => {
+      if (now !== "hidden") return;
+      const timer = setTimeout(() => {
+        reconnect.close();
+        // Opening it again is no lost connection.
+        openedBefore = false;
+      }, HIDDEN_CLOSE_MS);
+      onCleanup(() => clearTimeout(timer));
+    },
+    { immediate: true },
+  );
+
   (async function () {
     try {
       await until(ready).toBe(true, { timeout: 8000, throwOnTimeout: true });
@@ -270,12 +290,13 @@ export const useContainerStore = defineStore("container", () => {
 
     existingContainers.forEach((c) => {
       const existing = allContainersById.value[c.id];
-      if (flagNew && existing.state !== "running" && c.state === "running") {
+      // A crash loop starting its next run is not news.
+      if (flagNew && isStopped(existing) && c.state === "running") {
         existing.isNew = true;
       }
       // A start reaches here as a re-list, with no event of its own, so this is the
       // only place a restarted container learns when its new run began.
-      existing.applyJSON(c);
+      existing.applyJSON(c, { replay: full });
     });
 
     const mapped = newContainers.map((c) => {

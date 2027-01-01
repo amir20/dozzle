@@ -1,7 +1,7 @@
 ---
 title: 容器名称
 description: 用 dev.dozzle.name 标签覆盖 Dozzle 为 Docker 容器显示的名称，并了解 Kubernetes pod 和 Coolify 部署中的命名方式。
-sourceHash: 80c2e0c7fd0a
+sourceHash: 4a92e8026a59
 ---
 
 # 容器名称
@@ -30,7 +30,7 @@ services:
 
 :::
 
-侧边栏中的固定跟随 Compose 服务，而不是容器名称。带有 `com.docker.compose.project` 和 `com.docker.compose.service` 标签的容器，在重新部署以新名称替换它时（例如 `app-web-1` 变为 `app-web-2`）会保持固定；固定一个已扩容服务的某个副本会固定所有副本。没有这些标签的容器按名称固定。
+侧边栏中固定的是应用，而不是某个容器。重新部署替换容器时（例如 `app-web-1` 变为 `app-web-2`），Compose 服务、Swarm 服务或 Kubernetes 工作负载会保持固定，并涵盖所有副本。其他容器按名称固定。
 
 ## Kubernetes
 
@@ -46,7 +46,7 @@ spec:
 
 该名称作用于整个 Pod。init 容器始终会以自己的名称作为后缀，例如 `Public API/migrate`；在包含多个应用容器的 Pod 中，每个容器也是如此，例如 `Public API/proxy`。
 
-同一 Deployment 的所有副本会得到相同的名称，而 Dozzle 会把同名的容器视为同一个容器。在侧边栏中固定其中一个副本会固定所有副本，容器标题菜单也会把其他副本列为同一容器的历史运行记录。
+同一 Deployment 的副本无论叫什么名字，都是同一个[应用](/zh/guide/container-groups#apps)的副本。它们在侧边栏中共用一行，也共用一个页面，名称上的菜单会列出每个副本。
 
 ## Coolify 集成
 

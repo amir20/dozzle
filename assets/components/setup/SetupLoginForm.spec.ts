@@ -20,7 +20,10 @@ const i18n = createI18n({
   fallbackWarn: false,
   messages: {
     en: {
-      setup: { actions: { locked: "Set by {env}" }, login: { "create-account": "Create account" } },
+      setup: {
+        actions: { locked: "Set by {env}" },
+        login: { "create-account": "Create account", mismatch: "Passwords don't match." },
+      },
       settings: { "login-off": "No login", "login-docs": "Authentication guide" },
     },
   },
@@ -59,11 +62,10 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const mountForm = (s: SetupStatus, standalone = true) =>
-  mount(SetupLoginForm, { props: { status: s, standalone }, global: { plugins: [i18n] } });
+const mountForm = (s: SetupStatus) => mount(SetupLoginForm, { props: { status: s }, global: { plugins: [i18n] } });
 
-describe("SetupLoginForm in Settings", () => {
-  test("offers the wizard's three ways in while there is no login", () => {
+describe("SetupLoginForm", () => {
+  test("offers three ways in while there is no login", () => {
     const wrapper = mountForm(status());
     expect(wrapper.findAll("[role=tab]")).toHaveLength(3);
     expect(wrapper.findAll("input[type=password]")).toHaveLength(2);
@@ -93,9 +95,14 @@ describe("SetupLoginForm in Settings", () => {
     expect(JSON.parse(String(post?.init?.body))).toEqual({ username: "admin", password: "correct-horse" });
   });
 
-  test("the wizard drives saving from its footer, so there is no button of its own", () => {
-    const wrapper = mountForm(status(), false);
-    expect(wrapper.findAll("button").some((b) => b.text() === "Create account")).toBe(false);
+  test("a mismatch is said once the passwords differ, not while the second is being typed", async () => {
+    const wrapper = mountForm(status());
+    const [password, confirm] = wrapper.findAll("input[type=password]");
+    await password.setValue("correct-horse");
+    await confirm.setValue("correct");
+    expect(wrapper.text()).not.toContain("Passwords don't match.");
+    await confirm.setValue("correct-hoarse");
+    expect(wrapper.text()).toContain("Passwords don't match.");
   });
 
   test("once login is on it shows the provider and the guide, not a form", () => {

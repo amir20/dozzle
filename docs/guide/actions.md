@@ -11,6 +11,8 @@ Dozzle supports container actions, which allows you to `start`, `stop`, `restart
 
 The `update` action pulls the latest image for the container and recreates it with the same configuration — useful for upgrading a container in place without editing its compose file. `update` only has a meaningful effect when the image uses a moving tag (e.g. `latest`, `stable`); a pinned tag will simply re-pull the same image. To move to another tag, use [Update to version](/guide/updates#updating-to-a-version).
 
+On the page of an app with several copies, start, stop and restart in this menu act on all of them. To act on one copy, use the menu on the app's name.
+
 > [!WARNING]
 > `remove` deletes the container: data in its writable layer is lost, and its anonymous volumes are left behind, detached. `update` recreates the container and keeps every volume, anonymous ones included, and every bind mount. Only data written to the container's writable layer is lost.
 

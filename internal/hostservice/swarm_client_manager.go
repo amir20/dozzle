@@ -98,14 +98,21 @@ func NewSwarmClientManager(localClient *docker.Client, certs tls.Certificate, ti
 }
 
 func (m *SwarmClientManager) Subscribe(ctx context.Context, channel chan<- container.Host) {
-	sub := &hostSubscriber{ctx: ctx, channel: channel}
+	sub := &hostSubscriber{ctx: ctx, channel: channel, wake: make(chan struct{}, 1)}
 	m.subscribers.Store(sub, struct{}{})
 	m.agentManager.Subscribe(ctx, channel)
 
 	go func() {
-		<-ctx.Done()
+		sub.drain()
 		m.subscribers.Delete(sub)
 	}()
+}
+
+func (m *SwarmClientManager) publish(host container.Host) {
+	m.subscribers.Range(func(sub *hostSubscriber, _ struct{}) bool {
+		sub.enqueue(host)
+		return true
+	})
 }
 
 func (m *SwarmClientManager) RetryAndList() ([]container.ClientService, []error) {
@@ -126,12 +133,11 @@ func (m *SwarmClientManager) RetryAndList() ([]container.ClientService, []error)
 	log.Debug().Strs(fmt.Sprintf("tasks.%s", m.name), slices.Collect(maps.Keys(live))).Strs("localIPs", m.localIPs).Msg("found swarm service tasks")
 
 	m.mu.Lock()
-	// A node that left the swarm takes its task out of tasks.<service>, and nothing
-	// else ever tells us. Kept, it is shown as unavailable forever, and every
-	// Hosts() waits the full timeout on it. No removal is published: the events
-	// stream keeps a host's visible set across one, so a node that left and came
-	// back would show up in an open tab with none of its containers.
+	// A node that left the swarm, or was drained, takes its task out of tasks.<service>,
+	// and nothing else ever tells us. Kept, it is shown as unavailable forever, and every
+	// Hosts() waits the full timeout on it.
 	known := make(map[string]bool, len(m.peers))
+	var left []string
 	for id, peer := range m.peers {
 		if live[peer.endpoint] {
 			known[peer.endpoint] = true
@@ -140,6 +146,7 @@ func (m *SwarmClientManager) RetryAndList() ([]container.ClientService, []error)
 		delete(m.peers, id)
 		delete(m.clients, id)
 		closeQuietly(peer.closer)
+		left = append(left, id)
 		log.Info().Str("endpoint", peer.endpoint).Str("id", id).Msg("removed swarm agent that left the service")
 	}
 	m.mu.Unlock()
@@ -219,21 +226,17 @@ func (m *SwarmClientManager) RetryAndList() ([]container.ClientService, []error)
 		log.Info().Str("endpoint", endpoints[i]).Str("id", r.host.ID).Str("name", r.host.Name).Msg("added new swarm agent")
 		added = append(added, r.host)
 	}
+	// A task restarted on its node is back already, under a new address.
+	left = slices.DeleteFunc(left, func(id string) bool { return m.clients[id] != nil })
 	m.mu.Unlock()
 
+	for _, id := range left {
+		m.publish(container.Host{ID: id, Type: "swarm", Removed: true})
+	}
 	for _, host := range added {
 		host.Available = true
 		host.Type = "swarm"
-		m.subscribers.Range(func(sub *hostSubscriber, _ struct{}) bool {
-			// We don't want to block the subscribers in event.go
-			go func() {
-				select {
-				case sub.channel <- host:
-				case <-sub.ctx.Done():
-				}
-			}()
-			return true
-		})
+		m.publish(host)
 	}
 
 	return m.List(), errors

@@ -23,6 +23,7 @@ vi.mock("@/stores/config", () => ({
 const messages = {
   en: {
     toolbar: { "update-to": "Update to {version}", "update-available": "Update available", update: "Update" },
+    "app-trouble": { unhealthy: "Unhealthy", failed: "Exit code {code}", restarting: "Restarting" },
     "container-status": { up: "Up {duration}", exited: "Exited {time}" },
   },
 };
@@ -73,11 +74,35 @@ describe("ContainerAbout", () => {
     expect(wrapper.find(".btn-warning").exists()).toBe(false);
   });
 
+  test("says what is wrong first, but not in a log of the past", async () => {
+    const trouble = async (container: object, historical = false) =>
+      (await render({ status: "pinned" }, container, historical)).find("[data-testid=trouble]");
+    expect((await trouble({})).exists()).toBe(false);
+    expect((await trouble({ health: "unhealthy" })).text()).toBe("Unhealthy");
+    expect((await trouble({ state: "exited", exitCode: 1 })).text()).toBe("Exit code 1");
+    expect((await trouble({ health: "unhealthy" }, true)).exists()).toBe(false);
+
+    const restarting = { state: "restarting", finishedAt: new Date() };
+    expect(about(await render({ status: "pinned" }, restarting))).toMatch(/^Restarting\s*2\.8$/);
+  });
+
   test("names the version waiting, and updates only from the card", async () => {
     const waiting = { status: "update-available", remoteDigest: "sha256:a", currentVersion: "2.8.1" };
     const wrapper = await render({ ...waiting, latestVersion: "2.9.0" });
     expect(about(wrapper)).toContain("2.8.1");
     expect(chip(wrapper).text()).toContain("Update to 2.9.0");
+    // Orange on its own pale tint can't be read in light mode, and a narrow title gets the short label.
+    expect(chip(wrapper).classes()).not.toContain("text-warning");
+    expect(
+      chip(wrapper)
+        .findAll("span")
+        .map((s) => [s.text(), s.classes()]),
+    ).toEqual([
+      ["Update to 2.9.0", ["hidden", "@lg:inline"]],
+      ["Update", ["@lg:hidden"]],
+    ]);
+    // Never narrower than the chip, or a long app name pushes it over CPU and MEM.
+    expect(wrapper.get("[data-testid=container-about]").element.parentElement!.className).toContain("min-w-min");
     expect(wrapper.get(".btn-warning").text()).toBe("Update to 2.9.0");
     expect(wrapper.get("[data-testid=container-about]").find(".btn-warning").exists()).toBe(false);
 

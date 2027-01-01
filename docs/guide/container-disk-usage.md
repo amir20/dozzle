@@ -5,14 +5,14 @@ description: How Dozzle measures the disk used by each Docker container and its 
 
 # Container Disk Usage
 
-The **Disk** column in the container list shows how much disk each container takes up, for running and stopped containers alike. It adds up two things Docker can measure: what the container wrote to its own filesystem, and the Docker volumes it mounts. Hover the value to see each part.
+The **Disk** column in the app list on the home page shows how much disk each app takes up, for running and stopped apps alike. It adds up two things Docker can measure: what the app's containers wrote to their own filesystem, and the Docker volumes they mount. Copies of an app are added together. Hover the value to see each part.
 
 Sizes are in binary units, so Docker's `20.5kB` reads as `20 KB` here.
 
 ## What it counts
 
 - **The writable layer**: every file a container creates or changes outside its mounts, such as temp files, caches, or packages installed after it started. This is the first value in the `SIZE` column of `docker ps -s`.
-- **Volumes**, named or anonymous, that the container mounts. These are the sizes `docker system df -v` lists. A volume used by more than one container counts in each of them, and the tooltip says it is shared.
+- **Volumes**, named or anonymous, that the container mounts. These are the sizes `docker system df -v` lists. A volume that copies of the same app share counts once. One that different apps share counts in each of them, and the tooltip says it is shared.
 
 It does not count:
 

@@ -14,7 +14,12 @@ import { containerFixture } from "@/testing/containerFixture";
 import { EventSourceMock } from "@/testing/eventSourceMock";
 
 const { config } = vi.hoisted(() => ({
-  config: { base: "", hosts: [], enableActions: true, mode: "server" } as Record<string, unknown>,
+  config: {
+    base: "",
+    hosts: ["node-1", "node-2"].map((id) => ({ id, name: id })),
+    enableActions: true,
+    mode: "server",
+  } as Record<string, unknown>,
 }));
 vi.mock("@/stores/config", () => ({ __esModule: true, default: config, withBase: (path: string) => path }));
 
@@ -77,6 +82,55 @@ describe("<AppMenu /> on an app's page", () => {
 
   test("offers nothing for a single copy", () => {
     expect(mountMenu([{}]).eyes()).toHaveLength(0);
+  });
+
+  test("names the copies of a service that runs on every node by their host", () => {
+    const { wrapper } = mountMenu([
+      { name: "shop_agent", host: "node-1" },
+      { name: "shop_agent", host: "node-2" },
+    ]);
+    expect(wrapper.findAll("[data-testid=copy-shown]").map((b) => b.attributes("aria-label"))).toEqual([
+      "log-details.toggle-field: node-1",
+      "log-details.toggle-field: node-2",
+    ]);
+  });
+
+  test("lists the newest tasks an update replaced, and folds the older ones", async () => {
+    const labels = (slot: number, id: string) => ({
+      ...swarm(slot),
+      "com.docker.swarm.task.id": id,
+      "com.docker.swarm.task.name": `web.${slot}.${id}`,
+    });
+    const running = [1, 2].map((slot) => containerFixture({ id: `now${slot}`, labels: labels(slot, `now${slot}`) }));
+    const replaced = [1, 2, 3, 4].flatMap((age) =>
+      [1, 2].map((slot) => {
+        const id = `${age}old${slot}`;
+        const finishedAt = new Date(Date.UTC(2026, 11, 31) - (age * 10 + slot) * 60_000);
+        return containerFixture({ id, labels: labels(slot, id), state: "exited", image: `shop:v${age}`, finishedAt });
+      }),
+    );
+    const app = { key: "swarm/web", path: "swarm/web", name: "web", copies: running, all: [...replaced, ...running] };
+    const wrapper = mount(AppMenu, {
+      props: { app: app as App },
+      global: {
+        plugins: [i18n],
+        stubs: { RouterLink: { template: "<a><slot /></a>" }, RelativeTime: true, ContainerIcon: true },
+      },
+    });
+    const rows = () =>
+      wrapper
+        .findAll("ul ul li")
+        .map((li) =>
+          li
+            .text()
+            .match(/web\.\d|v\d/g)
+            ?.join(" "),
+        )
+        .filter(Boolean);
+    const shown = ["web.1", "web.2", "web.1 v1", "web.2 v1", "web.1 v2", "web.2 v2", "web.1 v3"];
+    expect(rows()).toEqual(shown);
+    await wrapper.find("[data-testid=removed-older]").trigger("click");
+    expect(rows()).toEqual([...shown, "web.2 v3", "web.1 v4", "web.2 v4"]);
   });
 
   test("offers what the state of a copy takes", async () => {

@@ -41,3 +41,28 @@ describe("plan entitlements", () => {
     expect(isPro.value).toBe(false);
   });
 });
+
+describe("connection status", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("a refused key stays refused while it is asked about again, and clears once it works", async () => {
+    const { cloudConfig, cloudStatusError, fetchCloudStatus } = useCloudConfig();
+    cloudConfig.value = { prefix: "x", linked: true, streamLogs: true };
+    const answer = (status: number) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response("{}", { status })),
+      );
+
+    answer(401);
+    await fetchCloudStatus();
+    const again = fetchCloudStatus();
+    expect(cloudStatusError.value).toBe("auth");
+    await again;
+
+    answer(200);
+    await fetchCloudStatus();
+    expect(cloudStatusError.value).toBe(false);
+    cloudConfig.value = null;
+  });
+});

@@ -144,7 +144,6 @@ label:
   host-count: ホストなし | ホスト 1 台 | ホスト {count} 台
   service: サービスなし | サービス 1 件 | サービス {count} 件
   services: サービス
-  running-containers: 実行中のコンテナ
   all-containers: すべてのコンテナ
   all-namespaces: すべて
   namespaces: 名前空間
@@ -192,11 +191,11 @@ label:
     scanned-to: "{time} までさかのぼりました"
     empty: "一致するログはありません"
     empty-hint: "すべてのログを検索しました。別の語句を試すか、検索をクリアしてください。"
-  show-all-containers: すべてのコンテナを表示
   collapse-all: すべて折りたたむ
-  collapse-group: グループを折りたたむ
   expand-all: すべて展開
   more-options: その他のオプション
+  usage-over-time: "使用量の推移"
+  current-usage: "現在の使用量"
   groups: グループ
 tooltip:
   fold-repeats: "これらの行をまとめる"
@@ -237,6 +236,19 @@ app-trouble:
   unhealthy: "異常"
   restarting: "再起動中"
   failed: "終了コード {code}"
+app-alert:
+  title: "{name} についてアラートを受け取る"
+  subtitle: "すべてのコピーが対象で、更新後も引き続き機能します。"
+  crash: "クラッシュしたとき"
+  crash-hint: "自然に停止した、またはメモリが不足した"
+  crash-rule: "{name} がクラッシュしました"
+  unhealthy: "異常になったとき"
+  unhealthy-hint: "ヘルスチェックに失敗した"
+  unhealthy-rule: "{name} が異常になりました"
+  error: "エラーを記録したとき"
+  error-hint: "コンテナごとに最大で 1 時間に 1 回"
+  error-rule: "{name} がエラーを記録しました"
+  send-to: "送信先"
 hint:
   learn-more: 詳しく見る
   dismiss: 今後は表示しない
@@ -300,7 +312,6 @@ button:
   settings: 設定
   cancel: キャンセル
   close: "閉じる"
-  redirect: リダイレクト
   retry: 再試行
   refresh: 再読み込み
   load-older: 古いログを読み込む
@@ -477,18 +488,18 @@ cloud-chat:
     top-memory: "メモリ使用量の多いコンテナ"
     top-restarts: "再起動の多いコンテナ"
 cloud-search:
-  containers-section: コンテナ
   section-logs: ログ
-  no-matches: 一致するコンテナやコマンドはありません
+  no-matches: "一致するアプリやコマンドはありません"
   nav-hint: 移動
   pin-shortcut: 列を固定
   merge-shortcut: ストリームに統合
   unmerge-shortcut: ストリームから外す
-  search-logs-for: '"{query}" のログを検索'
+  find-in-log: 'このログで "{query}" を検索'
+  search-logs-for: 'すべてのログで "{query}" を検索'
   across-containers: すべてのコンテナを横断してインデックス済み
   connect-to-enable: ログを検索するには Dozzle Cloud に接続してください
-  enable-streaming-to-search: 検索するには「ログを Cloud にストリーム」を有効にしてください
-  open-container: コンテナを開く
+  enable-streaming-to-search: "ログを Dozzle Cloud に送信すると検索できます"
+  open-container: 開く
   search-logs-shortcut: ログを検索
   cloud-connected: Cloud に接続済み
   cloud-error: Cloud 接続エラー
@@ -499,11 +510,11 @@ cloud-search:
   searching: 検索中…
   hits-count: "{n} 件ヒット"
   window-since: "{time} 以降"
-  hero-title-cloud: コンテナやログを検索、または質問
-  hero-title-plain: コンテナを検索
+  hero-title-cloud: アプリやログを検索、または質問
+  hero-title-plain: アプリを検索
   hero-pill-indexed: Cloud インデックス
-  modal-placeholder-cloud: コンテナやログを検索、または質問…
-  modal-placeholder-plain: コンテナを検索…
+  modal-placeholder-cloud: アプリやログを検索、または質問…
+  modal-placeholder-plain: アプリを検索…
   container-removed: コンテナは削除されました
   cta-settings: "Cloud 設定"
   container-removed-pill: 削除済み
@@ -572,7 +583,7 @@ settings:
   after-restart: "再起動後"
   restart-pending: "1 件の変更は再起動後に適用されます | {count} 件の変更は再起動後に適用されます"
   run-setup: "セットアップをもう一度実行"
-  run-setup-desc: "ログイン、アクション、ホスト、Dozzle Cloud、更新をガイド付きで確認します。すべて設定からも変更できます。"
+  run-setup-desc: "ログイン、コンテナのアクション、Dozzle Cloud を 1 つの画面で設定します。すべて設定からも変更できます。"
   reset: 初期設定に戻す
   sponsor: スポンサー
   new-version: "{version} が利用可能"
@@ -638,6 +649,7 @@ settings:
       middle-line: 2 行目があり
       end-line: 最後に 3 行目があります。
 releases:
+  title: "新着情報"
   features: 新機能 1 件 | {count} 件の機能
   bugFixes: バグ修正 1 件 | {count} 件の修正
   breaking: 破壊的変更 1 件 | {count} 件の破壊的変更
@@ -759,7 +771,7 @@ notifications:
   add-alert: アラートを追加
   prefill-name: エラーアラート
   prefill-expression: level == "error"
-  default-alert-created: "デフォルトのアラートを作成しました。コンテナがエラーで終了すると通知されます。編集や一時停止はいつでもできます。"
+  default-alert-created: "デフォルトのアラートが作成されました。コンテナがエラーで終了すると通知されます。編集や一時停止はいつでもできます。"
   default-alert-failed: "アラートを自動作成できませんでした。代わりにフォームを表示します。"
   filter:
     all: すべて ({count})
@@ -938,11 +950,8 @@ notifications:
     add: 送信先を追加
     cloud-exists: Dozzle Cloud はすでにリンクされています
     link-cloud: アカウントをリンク
-    link-cloud-button: Dozzle Cloud をリンク
     cloud-settings-link: Dozzle Cloud 設定
     cloud-checking: Cloud の状態を確認しています...
-    cloud-relink: API キーが無効または期限切れです。削除して、アカウントをもう一度リンクしてください。
-    cloud-unavailable: Dozzle Cloud は一時的に利用できません。しばらくしてからもう一度お試しください。
   empty-state:
     title: 通知を始めましょう
     description: コンテナに対応が必要なときのアラートの受け取り方を選んでください。
@@ -953,7 +962,6 @@ notifications:
     message: インスタンスを接続しました。リンクは設定でいつでも解除でき、使用状況も確認できます。
 cloud:
   title: Dozzle Cloud
-  description: コンテナをリモートで操作し、AI でクラスタ全体の問題を調査できます。
   ask:
     crash-link: "クラッシュの原因を Dozzle Cloud に聞く"
     log-link: "Dozzle Cloud に聞く"
@@ -975,7 +983,6 @@ cloud:
     ask: 履歴も含め、どのコンテナについても質問可能
     control: チャットからコンテナを再起動、更新、ロールバック
   learn-more: 詳しく見る
-  link-instance: インスタンスをリンク
   relink-instance: インスタンスを再リンク
   connected: 接続済み
   pro-badge: Dozzle Cloud Pro
@@ -999,7 +1006,6 @@ cloud:
     sends-metrics: CPU、メモリ、ネットワーク、ディスクの使用量 (30 秒ごとの平均)
     never-heading: "送信されないもの:"
     never-env: 環境変数
-    off-note: オフにすると、ログとメトリクスはこのインスタンス内にとどまります。設定済みのアラートは引き続き配信され、コンテナへのリモートアクセスも使えます。
     per-container: "特定のコンテナのログだけを止めるには、次のラベルを付けます: dev.dozzle.cloud.min_level=disabled"
     required-for: AI による調査、ログ検索、リソース履歴に必要です。
   welcome:
@@ -1008,7 +1014,7 @@ cloud:
     scan-paused: スキャン一時停止中
     paused-title: ストリームをオンにすると、Cloud がログを見守れます
     paused-body: 毎日のスキャンでは、毎朝エラーと警告を読み、直す価値のあるものを投稿します。ログのストリームがオフの間は、読む対象がありません。
-    streaming-off: ログのストリームがオフのため、Cloud はこのインスタンスから何も受け取りません。
+    streaming-off: ログのストリームがオフのため、Cloud はこのインスタンスからログやメトリクスを受け取りません。
     privacy: ログとコンテナのメトリクスはインスタンスの外に送信されます。環境変数は送信されず、任意のコンテナを除外することもできます。
     privacy-link: 送信される内容
     beat-now: 今
@@ -1065,28 +1071,24 @@ cloud:
       error: すべての error 行
 setup:
   title: Dozzle をセットアップ
-  next: 次へ
   back: 戻る
-  finish-later: 後で完了する
   close: 閉じる
   copy: コピー
+  start:
+    title: "Dozzle は動作中です"
+    found: "必要なものを選ぶか、そのままログを開いてください。 | コンテナが 1 個見つかりました。 必要なものを選ぶか、そのままログを開いてください。 | コンテナが {count} 個見つかりました。 必要なものを選ぶか、そのままログを開いてください。"
+    login: "ログインを必須にする"
+    login-desc: "ログインがないと、このページを開ける人は誰でもログを読めます。"
+    login-other: "代わりにプロキシまたはシングルサインオンを使う"
+    actions: "コンテナの開始、停止、再起動"
+    cloud-desc: "問題が起きたら通知を受け取り、更新後もログを残せます。"
+    more: "ほかのホスト、シェル、自動更新は設定にあります。"
+    save: "保存してログを開く"
   steps:
     login: ログイン
-    login-note: 最初に設定してください
     actions: アクションとシェル
-    cloud: Dozzle Cloud
-    cloud-note: 任意
-    hosts: "ホスト"
-    hosts-note: "任意"
     update: 自動更新
-    update-note: アクションが必要
-    restart: 再起動
   login:
-    title: ログインをオンにする
-    subtitle: Dozzle にアクセスできる人は誰でもログを読めます。まず最初に保護してください。
-    no-data-title: /data がマウントされていません
-    no-data-body: ユーザーと設定は /data に保存されます。ボリュームがないと、次にコンテナが再作成されたときに失われます。ボリュームをマウントして、もう一度確認してください。
-    check-again: もう一度確認
     tab-account: Dozzle アカウント
     tab-proxy: 自分のプロキシ
     tab-oidc: OIDC
@@ -1109,15 +1111,8 @@ setup:
     use-proxy: 自分のプロキシを使う
     oidc-body: OIDC にはクライアントシークレットが必要なため、ここには何も保存されません。次の内容を compose ファイルに追加して、コンテナを再作成してください。
     oidc-docs: OpenID Connect のガイド
-    skip: "ログインなしで続ける"
-    manual-restart: ここでは Dozzle 自身を再起動できません。コンテナを再起動してログインをオンにするか、compose ファイルで設定してください。
-    restart-hint: ログインページに移動します。サインイン後、セットアップが続きます。
   actions:
-    title: アクションとシェル
     subtitle: Dozzle がコンテナに対して行える操作を決めます。
-    example-status: Exited (1) 2 分前
-    example-restart: 再起動
-    example: "例"
     actions-label: 開始、停止、再起動
     actions-desc: エラーを見つけたページから、クラッシュしたコンテナを直せます。
     shell-label: シェル
@@ -1127,7 +1122,6 @@ setup:
     window-closed: "ログインがない場合、セットアップで変更できるのは新規インストールから最初の 15 分間だけです。環境変数で設定するか、先にログインをオンにしてください。"
     window-closed-env: "ログインがない場合、セットアップで変更できるのは新規インストールから最初の 15 分間だけです。compose ファイルで {envs} を設定するか、先にログインをオンにしてください。"
     no-access: お使いのアカウントではこれらの設定を変更できません。
-    restart-note: これらは Dozzle の再起動後に有効になります。
   hosts:
     title: "ホストを追加"
     subtitle: "他のマシンのコンテナを、この Dozzle から確認できます。各マシンでエージェントを実行し、そのアドレスをここに追加してください。"
@@ -1146,7 +1140,6 @@ setup:
     connected: "接続済み"
     offline: "未接続"
     remove: "削除"
-    skip: "今はしない"
     error-exists: "そのエージェントはすでに追加されています。"
     error-duplicate: "そのマシンは別のホストとしてすでに接続されています。このエージェントが Docker エンジンを共有している場合は、エージェントに専用の DOZZLE_HOST_ID を設定してください。"
     error-connect: "エージェントに接続できませんでした: {reason}"
@@ -1165,22 +1158,9 @@ setup:
     private-error: "プライベート証明書を作成できなかったため、共有の証明書を使用します。{reason}"
     private-missing: "この Dozzle にはまだプライベート証明書がありません。「プライベート証明書」をもう一度オンにして、再試行してください。"
   cloud:
-    title: Dozzle Cloud に接続
     subtitle: タブを開きっぱなしにしなくても、問題の発生に気づけます。
-    report-title: "直すべきことを見つけてお知らせ"
-    report-body: "Dozzle Cloud はエラーと警告を読み、直す価値のあるものとその方法を教えます。"
-    alerts-title: 問題が起きた瞬間にアラート
-    alerts-body: "クラッシュ、OOM キル、エラーの急増を Telegram、Discord、Slack、メールに送信します。"
-    chat-title: "何が壊れたか、スマートフォンから質問"
-    chat-body: "Telegram または Discord のボットにメッセージを送ります。ログを読み、アクションがオンなら、確認後にコンテナを再起動します。"
     connect: Dozzle Cloud に接続
-    first-week: "最初の 1 週間は、見つかったすべての問題と修正方法をまとめたレポートが毎朝届きます。"
-    learn-more: 詳しく見る
-    skip: "今はしない"
   update:
-    pill-on: "アクションを使用 · オン"
-    pill-pending: アクションと一緒にオンになります
-    title: "コンテナを最新に保つ"
     subtitle: "利用の少ない時間帯に、Dozzle が新しいイメージを探し、Dozzle 自身と選んだコンテナを更新します。設定、ユーザー、アラートはそのまま残ります。"
     auto-label: 自動的に更新
     auto-desc: "新しいイメージが公開されるたびに、Dozzle と下のコンテナを更新します。"
@@ -1189,21 +1169,16 @@ setup:
     server-time: サーバーのタイムゾーンを使用します。
     daily: 毎日
     weekly: 毎週日曜日
-    version-label: バージョン
     update-now: 今すぐ更新
     pulling: 新しいイメージを取得しています
     up-to-date: Dozzle はすでに最新です。
     restarting: Dozzle が新しいバージョンに入れ替わっています。
     restarting-hint: 新しいバージョンが応答すると、ページが再読み込みされます。
-    needs-actions: 「今すぐ更新」は、再起動後にアクションがオンになると使えます。
     reason-pinned-tag: バージョンを固定したタグを使用しているため、取得できる新しいものはありません。更新を受け取るには、latest などのタグを使ってください。
     reason-unsupported: "ここでは Dozzle が自身のコンテナを見つけられないため、自身を入れ替えられません。"
     reason-swarm-worker: "Dozzle はワーカーノード上の Swarm サービスとして実行されています。サービスを更新できるのはマネージャーだけなので、Dozzle をマネージャーで実行するか、docker service update で更新してください。"
     pull-denied: "{image} を取得できませんでした。このマシンにしか存在しないか、レジストリで docker login が必要な可能性があります。"
-    cloud-hint: "Dozzle Cloud を使うと、更新のたびに以前のエラーと照らし合わせて確認し、悪化していればロールバックを提案します。"
   restart:
-    title: Dozzle を再起動
-    subtitle: これらの変更は保存済みで、再起動後に有効になります。
     change-auth: ログイン
     "on": "オン"
     "off": "オフ"
@@ -1214,11 +1189,6 @@ setup:
     slow-body: Dozzle がまだ戻っていません。コンテナを確認してから、再読み込みしてください。
     reload: 再読み込み
     manual: ここでは Dozzle 自身を再起動できません。コンテナを再起動するか、compose ファイルで設定してください。
-    done-title: すべて完了しました
-    done-body: 再起動が必要なものはありません。設定からいつでもここに戻れます。
-    nothing-title: "再起動するものはありません"
-    nothing-body: "今回は設定したステップがありません。準備ができたら、設定からセットアップを開いてください。"
-    cloud-later: "Dozzle Cloud は、必要になったらいつでも設定から使えます。サーバー 1 台まで無料です。"
     done: 完了
   error:
     generic: 問題が発生しました。もう一度お試しください。
@@ -1304,6 +1274,10 @@ update-marker:
   decision:
     rolled_back: "ロールバック済み"
     kept: "維持"
+last-visit:
+  marker: "前回の表示以降の新しいログ · {time}"
+  count: "{time} 以降の新着 {count} 件"
+  since: "{time} 以降の新着"
 auto-update:
   which-label: "対象のコンテナ"
   mode-off: "Dozzle のみ"
@@ -1413,8 +1387,6 @@ removed-container:
   no-logs: "このコンテナのログは Dozzle Cloud に送信されていません。"
   no-logs-docs: "送信する内容を選ぶ"
   local-only: "{name} は{time}に削除されました。"
-  cloud-keeps: "Dozzle Cloud は削除されたコンテナのログを保存します。"
   loading-from-cloud: "Dozzle Cloud から古いログを読み込み中"
   above-from-cloud: "ここより上のログは Dozzle Cloud のものです"
-  stats-connect: "Dozzle Cloud に接続すると統計を保持できます"
   load-failed: "Dozzle Cloud からログを読み込めませんでした。"

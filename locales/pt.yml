@@ -144,7 +144,6 @@ label:
   host-count: Nenhum Host | 1 Host | {count} Hosts
   service: Nenhum serviço | 1 serviço | {count} serviços
   services: Serviços
-  running-containers: Containers em Execução
   all-containers: Todos os Containers
   all-namespaces: Todos
   namespaces: Namespaces
@@ -192,11 +191,11 @@ label:
     scanned-to: "até {time}"
     empty: "Nenhum log correspondente"
     empty-hint: "Todos os logs foram pesquisados. Tente outro termo ou limpe a pesquisa."
-  show-all-containers: Mostrar todos os containers
   collapse-all: Recolher tudo
-  collapse-group: Recolher grupo
   expand-all: Expandir tudo
   more-options: Mais opções
+  usage-over-time: "Uso ao longo do tempo"
+  current-usage: "Uso atual"
   groups: Grupos
 tooltip:
   fold-repeats: "Agrupar estas linhas"
@@ -237,6 +236,19 @@ app-trouble:
   unhealthy: "Não saudável"
   restarting: "Reiniciando"
   failed: "Código de saída {code}"
+app-alert:
+  title: "Alertar-me sobre {name}"
+  subtitle: "Abrange todas as cópias e continua a funcionar após uma atualização."
+  crash: "Se falhar"
+  crash-hint: "Para sozinho ou fica sem memória"
+  crash-rule: "{name} falhou"
+  unhealthy: "Se deixar de estar saudável"
+  unhealthy-hint: "A verificação de saúde falha"
+  unhealthy-rule: "{name} deixou de estar saudável"
+  error: "Se registar um erro"
+  error-hint: "No máximo uma vez por hora por container"
+  error-rule: "{name} registou um erro"
+  send-to: "Enviar para"
 hint:
   learn-more: Saiba mais
   dismiss: Não mostrar novamente
@@ -299,7 +311,6 @@ button:
   settings: Configurações
   cancel: Cancelar
   close: "Fechar"
-  redirect: Redirecionar
   retry: Tentar novamente
   refresh: Atualizar
   load-older: Carregar logs mais antigos
@@ -329,7 +340,7 @@ settings:
   after-restart: "Após reiniciar"
   restart-pending: "1 alteração vale após reiniciar | {count} alterações valem após reiniciar"
   run-setup: "Executar a configuração de novo"
-  run-setup-desc: "Um passo a passo por login, ações, hosts, Dozzle Cloud e atualizações. Tudo nele também está nas Configurações."
+  run-setup-desc: "Login, ações de contêineres e Dozzle Cloud em uma só tela. Tudo nela também está nas Configurações."
   reset: Restaurar padrões
   sponsor: Patrocinar
   new-version: "{version} disponível"
@@ -395,6 +406,7 @@ settings:
       middle-line: com uma segunda linha
       end-line: e finalmente a terceira linha.
 releases:
+  title: "Novidades"
   features: uma nova funcionalidade | {count} funcionalidades
   bugFixes: uma correção de bug | {count} correções
   breaking: uma mudança incompatível | {count} mudanças incompatíveis
@@ -522,7 +534,7 @@ notifications:
     paused: Pausados ({count})
   no-alerts: Nenhum alerta configurado ainda. Crie um para começar.
   no-alerts-in-filter: Nenhum alerta corresponde a este filtro.
-  default-alert-created: Criamos um alerta padrão para você. Você será notificado quando um container encerrar com erro. Edite ou pause quando quiser.
+  default-alert-created: Um alerta padrão foi criado para você. Você será notificado quando um container encerrar com erro. Edite ou pause quando quiser.
   default-alert-failed: Não foi possível criar seu alerta automaticamente. Use o formulário abaixo.
   alert:
     paused: Pausado
@@ -695,11 +707,8 @@ notifications:
     add: Adicionar Destino
     cloud-exists: Dozzle Cloud já está vinculado
     link-cloud: Vincular Conta
-    link-cloud-button: Vincular Dozzle Cloud
     cloud-settings-link: Configurações do Dozzle Cloud
     cloud-checking: Verificando status da nuvem...
-    cloud-relink: Sua chave API é inválida ou expirou. Por favor, exclua e vincule sua conta novamente.
-    cloud-unavailable: O Dozzle Cloud está temporariamente indisponível. Tente novamente mais tarde.
   empty-state:
     title: Comece com as notificações
     description: Escolha como você deseja receber alertas quando seus containers precisarem de atenção.
@@ -710,7 +719,6 @@ notifications:
     message: Sua instância foi conectada com sucesso. Você pode desvincular nas configurações ou verificar seu uso a qualquer momento.
 cloud:
   title: Dozzle Cloud
-  description: Controle seus containers remotamente e use IA para investigar problemas em todo o seu cluster.
   ask:
     crash-link: "Perguntar ao Dozzle Cloud por que ele falhou"
     log-link: "Perguntar ao Dozzle Cloud"
@@ -732,7 +740,6 @@ cloud:
     ask: Pergunte sobre qualquer container, incluindo o histórico
     control: Reinicie, atualize ou reverta containers pelo chat
   learn-more: Saiba mais
-  link-instance: Vincular instância
   relink-instance: Revincular instância
   connected: Conectado
   pro-badge: Dozzle Cloud Pro
@@ -756,7 +763,6 @@ cloud:
     sends-metrics: "Uso de CPU, memória, rede e disco, com média de 30 segundos"
     never-heading: "Nunca é enviado:"
     never-env: "Variáveis de ambiente"
-    off-note: "Desative para manter os logs e as métricas nesta instância. Os alertas que você configurou continuam sendo entregues e o acesso remoto aos contêineres continua funcionando."
     per-container: "Interrompa os logs de um contêiner específico com o rótulo: dev.dozzle.cloud.min_level=disabled"
     required-for: "Necessário para investigações com IA, busca em logs e histórico de recursos."
   welcome:
@@ -765,7 +771,7 @@ cloud:
     scan-paused: "Análise em pausa"
     paused-title: "O Cloud pode vigiar os seus logs assim que ativar o streaming"
     paused-body: "A análise diária lê os seus erros e avisos todas as manhãs e publica o que vale a pena corrigir. Não tem nada para ler enquanto o streaming de logs estiver desativado."
-    streaming-off: "O streaming de logs está desativado, por isso o Cloud não recebe nada desta instância."
+    streaming-off: "O streaming de logs está desativado, por isso o Cloud não recebe logs nem métricas desta instância."
     privacy: "Os logs e as métricas dos contentores saem da sua instância. As variáveis de ambiente nunca, e pode excluir qualquer contentor."
     privacy-link: "O que é enviado"
     beat-now: "Agora"
@@ -988,18 +994,18 @@ cloud-chat:
     top-memory: "Contêineres com mais memória"
     top-restarts: "Contêineres com mais reinícios"
 cloud-search:
-  containers-section: "Containers"
   section-logs: "Logs"
-  no-matches: "Nenhum container ou comando corresponde"
+  no-matches: "Nenhuma aplicação ou comando corresponde"
   nav-hint: "navegar"
   pin-shortcut: "fixar coluna"
   merge-shortcut: "mesclar no fluxo"
   unmerge-shortcut: "remover do fluxo"
-  search-logs-for: 'Buscar logs por "{query}"'
+  find-in-log: 'Buscar "{query}" neste log'
+  search-logs-for: 'Buscar "{query}" em todos os logs'
   across-containers: "indexados em todos os seus containers"
   connect-to-enable: "Conectar Dozzle Cloud para buscar logs"
-  enable-streaming-to-search: "Ativar streaming de logs para a Cloud"
-  open-container: "abrir container"
+  enable-streaming-to-search: "Envie os logs ao Dozzle Cloud para pesquisar neles"
+  open-container: "abrir"
   search-logs-shortcut: "buscar logs"
   cloud-connected: "Cloud conectado"
   cloud-error: "Erro de conexão com o Cloud"
@@ -1010,11 +1016,11 @@ cloud-search:
   searching: "Buscando…"
   hits-count: "{n} resultados"
   window-since: "desde {time}"
-  hero-title-cloud: "Buscar containers, logs ou fazer uma pergunta"
-  hero-title-plain: "Buscar containers"
+  hero-title-cloud: "Buscar aplicações, logs ou fazer uma pergunta"
+  hero-title-plain: "Buscar aplicações"
   hero-pill-indexed: "Índice Cloud"
-  modal-placeholder-cloud: "Buscar containers, logs ou perguntar…"
-  modal-placeholder-plain: "Buscar containers…"
+  modal-placeholder-cloud: "Buscar aplicações, logs ou perguntar…"
+  modal-placeholder-plain: "Buscar aplicações…"
   container-removed: "O container foi excluído"
   cta-settings: "Configurações da Cloud"
   container-removed-pill: "removido"
@@ -1064,28 +1070,24 @@ command-palette:
   back-hint: "voltar"
 setup:
   title: Configurar o Dozzle
-  next: Próximo
   back: Voltar
-  finish-later: Terminar depois
   close: Fechar
   copy: Copiar
+  start:
+    title: "O Dozzle está em execução"
+    found: "Escolha o que quiser ou vá direto para os seus logs. | 1 contêiner encontrado. Escolha o que quiser ou vá direto para os seus logs. | {count} contêineres encontrados. Escolha o que quiser ou vá direto para os seus logs."
+    login: "Exigir login"
+    login-desc: "Sem login, qualquer pessoa que acesse esta página pode ler seus logs."
+    login-other: "Usar meu proxy ou login único"
+    actions: "Iniciar, parar e reiniciar contêineres"
+    cloud-desc: "Seja avisado quando algo quebrar e mantenha os logs depois de uma atualização."
+    more: "Outros hosts, shell e atualização automática estão nas Configurações."
+    save: "Salvar e abrir meus logs"
   steps:
     login: Login
-    login-note: Faça isto primeiro
     actions: Ações e shell
-    cloud: Dozzle Cloud
-    cloud-note: Opcional
-    hosts: "Hosts"
-    hosts-note: "Opcional"
     update: "Atualização automática"
-    update-note: "Requer ações"
-    restart: Reiniciar
   login:
-    title: Ativar login
-    subtitle: Qualquer pessoa que acesse o Dozzle pode ler seus logs. Proteja-o antes de qualquer outra coisa.
-    no-data-title: /data não está montado
-    no-data-body: Usuários e configurações são salvos em /data. Sem um volume, eles somem na próxima vez que o contêiner for recriado. Monte um e verifique novamente.
-    check-again: Verificar novamente
     tab-account: Conta do Dozzle
     tab-proxy: Meu proxy
     tab-oidc: OIDC
@@ -1108,15 +1110,8 @@ setup:
     use-proxy: Usar meu proxy
     oidc-body: O OIDC precisa de um client secret, então nada é salvo aqui. Adicione isto ao seu arquivo compose e recrie o contêiner.
     oidc-docs: Guia de OpenID Connect
-    skip: "Continuar sem login"
-    manual-restart: O Dozzle não consegue se reiniciar aqui. Reinicie o contêiner para ativar o login, ou defina isto no seu arquivo compose.
-    restart-hint: Você chegará à página de login. A configuração continua depois que você entrar.
   actions:
-    title: Ações e shell
     subtitle: Decida o que o Dozzle pode fazer com seus contêineres.
-    example-status: Encerrado (1) há 2 minutos
-    example-restart: Reiniciar
-    example: "Exemplo"
     actions-label: Iniciar, parar e reiniciar
     actions-desc: Corrija um contêiner que travou na mesma página em que você encontrou o erro.
     shell-label: Shell
@@ -1126,7 +1121,6 @@ setup:
     window-closed: "Sem login, a configuração só aceita alterações nos primeiros 15 minutos de uma instalação nova. Defina isto com variáveis de ambiente ou ative o login primeiro."
     window-closed-env: "Sem login, a configuração só aceita alterações nos primeiros 15 minutos de uma instalação nova. Defina {envs} no seu arquivo compose ou ative o login primeiro."
     no-access: Sua conta não pode alterar estas configurações.
-    restart-note: Estas alterações entram em vigor depois que o Dozzle reiniciar.
   hosts:
     title: "Adicionar outro host"
     subtitle: "Veja os contêineres das suas outras máquinas neste Dozzle. Execute um agente em cada uma e adicione aqui o endereço dele."
@@ -1145,7 +1139,6 @@ setup:
     connected: "Conectado"
     offline: "Não conectado"
     remove: "Remover"
-    skip: "Agora não"
     error-exists: "Esse agente já foi adicionado."
     error-duplicate: "Essa máquina já está conectada como outro host. Se este agente compartilha o mesmo Docker engine, dê a ele um DOZZLE_HOST_ID próprio."
     error-connect: "Não foi possível conectar ao agente: {reason}"
@@ -1164,22 +1157,9 @@ setup:
     private-error: "Não foi possível criar um certificado privado, então o compartilhado é usado. {reason}"
     private-missing: "Este Dozzle ainda não tem certificado privado. Ative Certificado privado de novo e tente outra vez."
   cloud:
-    title: Conectar o Dozzle Cloud
     subtitle: Saiba quando algo quebrar sem precisar manter uma aba aberta.
-    report-title: "O que precisa de correção, encontrado para você"
-    report-body: "O Dozzle Cloud lê seus erros e avisos e diz quais valem a pena corrigir, e como."
-    alerts-title: Alertas no momento em que algo quebra
-    alerts-body: "Falhas, encerramentos por OOM e picos de erros, enviados para Telegram, Discord, Slack ou e-mail."
-    chat-title: "Pergunte o que quebrou pelo celular"
-    chat-body: "Mande uma mensagem ao bot do Telegram ou Discord. Ele lê seus logs e, com as ações ativadas, reinicia um contêiner depois que você confirma."
     connect: Conectar o Dozzle Cloud
-    first-week: "Sua primeira semana inclui um relatório toda manhã sobre cada problema encontrado, com como corrigi-lo."
-    learn-more: Saiba mais
-    skip: "Agora não"
   update:
-    pill-on: "Usa ações · ativado"
-    pill-pending: "Ativa junto com as ações"
-    title: "Mantenha os contêineres atualizados"
     subtitle: "Em um horário tranquilo, o Dozzle procura imagens mais novas e atualiza a si mesmo e os contêineres que você escolher. Configurações, usuários e alertas continuam."
     auto-label: "Atualizar automaticamente"
     auto-desc: "Verifica se há imagens mais novas e atualiza o Dozzle e os contêineres abaixo quando houver."
@@ -1188,21 +1168,16 @@ setup:
     server-time: "Usa o fuso horário do servidor."
     daily: "Diariamente"
     weekly: "Semanalmente, aos domingos"
-    version-label: "Versão"
     update-now: "Atualizar agora"
     pulling: "Baixando a nova imagem"
     up-to-date: "O Dozzle já está atualizado."
     restarting: "O Dozzle está se substituindo pela nova versão."
     restarting-hint: "A página recarrega assim que a nova versão responder."
-    needs-actions: "Atualizar agora funciona quando as ações estiverem ativadas, após o reinício."
     reason-pinned-tag: "Você usa uma tag de versão fixa, então não há nada mais novo para baixar. Use uma tag como latest para receber atualizações."
     reason-unsupported: "O Dozzle não encontra o próprio contêiner aqui, então não consegue se substituir."
     reason-swarm-worker: "O Dozzle está rodando como serviço do Swarm em um nó worker. Só um manager pode atualizar o serviço, então rode o Dozzle em um manager ou atualize-o com docker service update."
     pull-denied: "Não foi possível baixar {image}. Talvez exista apenas nesta máquina ou o registro exija docker login."
-    cloud-hint: "Com o Dozzle Cloud, cada atualização é comparada com os erros de antes, e você recebe a opção de reverter se eles pioraram."
   restart:
-    title: Reiniciar o Dozzle
-    subtitle: Estas alterações foram salvas e passam a funcionar após reiniciar.
     change-auth: Login
     "on": "Ativado"
     "off": "Desativado"
@@ -1213,11 +1188,6 @@ setup:
     slow-body: O Dozzle ainda não voltou. Verifique o contêiner e depois recarregue.
     reload: Recarregar
     manual: O Dozzle não consegue se reiniciar aqui. Reinicie o contêiner, ou defina isto no seu arquivo compose.
-    done-title: Tudo pronto
-    done-body: Nada precisa ser reiniciado. Você pode voltar aqui pelas Configurações a qualquer momento.
-    nothing-title: "Nada para reiniciar"
-    nothing-body: "Nenhuma etapa foi configurada desta vez. Abra a configuração em Configurações quando quiser."
-    cloud-later: "O Dozzle Cloud fica em Configurações sempre que você quiser. Grátis para um servidor."
     done: Concluído
   error:
     generic: Algo deu errado. Tente novamente.
@@ -1303,6 +1273,10 @@ update-marker:
   decision:
     rolled_back: "Revertida"
     kept: "Mantida"
+last-visit:
+  marker: "Novo desde a sua última visita · {time}"
+  count: "{count} nova desde {time} | {count} novas desde {time}"
+  since: "Novo desde {time}"
 auto-update:
   which-label: "Quais contêineres"
   mode-off: "Só o Dozzle"
@@ -1412,8 +1386,6 @@ removed-container:
   no-logs: "Nenhum log foi enviado ao Dozzle Cloud para este contêiner."
   no-logs-docs: "Escolher o que é enviado"
   local-only: "{name} foi removido {time}."
-  cloud-keeps: "O Dozzle Cloud guarda os logs de contêineres removidos."
   loading-from-cloud: "Carregando logs mais antigos do Dozzle Cloud"
   above-from-cloud: "Os logs acima vêm do Dozzle Cloud"
-  stats-connect: "Conecte o Dozzle Cloud para manter as estatísticas"
   load-failed: "Não foi possível carregar os logs do Dozzle Cloud."

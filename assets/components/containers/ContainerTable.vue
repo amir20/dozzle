@@ -80,7 +80,7 @@
           </tr>
         </thead>
         <tbody>
-          <template v-if="!ready">
+          <template v-if="!ready && !apps.length">
             <tr v-for="i in skeletonRows" :key="`skeleton-${i}`" role="status" class="animate-pulse">
               <td v-if="isVisible('name')" class="w-full max-w-0">
                 <div class="flex items-center gap-2">
@@ -283,7 +283,7 @@
     </div>
     <div
       class="border-base-content/10 flex flex-row flex-wrap items-center gap-3 border-t px-3 py-2"
-      v-if="ready && (isPaginated || apps.length > pageSizes[0])"
+      v-if="(ready || apps.length) && (isPaginated || apps.length > pageSizes[0])"
     >
       <div class="text-base-content/50 flex items-center gap-1 text-xs" v-show="apps.length > pageSizes[0]">
         {{ $t("label.per-page") }}
@@ -317,7 +317,8 @@
 <script setup lang="ts">
 import { Container, diskRate, networkRate, uptime } from "@/models/Container";
 import { appHref, type App } from "@/models/appKey";
-import { appLabel, appStatus, troubleText, type AppStatus } from "@/models/appStatus";
+import { appLabel, appProject, troubleText, type AppStatus } from "@/models/appStatus";
+import { steadyStatus } from "@/composable/containers/attention";
 import { showAppIcons } from "@/stores/settings";
 import { toRefs } from "@vueuse/core";
 
@@ -478,7 +479,7 @@ const storage = useStorage<{ column: keys; direction: 1 | -1 }>("DOZZLE_TABLE_AP
   direction: 1 as 1 | -1,
 });
 const { column: sortField, direction } = toRefs<typeof storage.value>(storage);
-const counter = useInterval(10000);
+const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 10_000) });
 
 const hostNames = (app: App) => [...new Set(app.copies.map((c) => c.hostLabel ?? ""))];
 const rows = computed<Row[]>(() => {
@@ -488,12 +489,7 @@ const rows = computed<Row[]>(() => {
     const name = appLabel(app);
     const names = hostNames(app);
     const host = names.length > 1 ? t("label.host-count", names.length) : names[0];
-    // The key without where it runs, the name and the kind of a workload: a project, stack or namespace.
-    const project = app.key
-      .split("/")
-      .slice(1, -1)
-      .join("/")
-      .replace(/~[^/]+/, "");
+    const project = appProject(app);
     const where =
       sameName.get(app.name) === 1
         ? ""
@@ -503,7 +499,7 @@ const rows = computed<Row[]>(() => {
           ]
             .filter(Boolean)
             .join(" · ");
-    return { app, name, host, where, ...appStatus(app) };
+    return { app, name, host, where, ...steadyStatus(app, +now.value) };
   });
 });
 const filteredRows = computed(() =>
@@ -511,7 +507,8 @@ const filteredRows = computed(() =>
 );
 // Only the order waits for the next count: a row itself always shows its app as it is now.
 const order = computedWithControl(
-  () => [filteredRows.value.length, sortField.value, direction.value, average.value, counter.value],
+  // Without reading the rows: each container in a list would build them all again.
+  () => [apps.length, selectedHost.value, sortField.value, direction.value, average.value, +now.value],
   () => {
     const sorted = [...filteredRows.value].sort((a, b) => fields[sortField.value].sortFunc(a, b));
     return new Map(sorted.map(({ app }, i) => [app.key, i]));

@@ -57,6 +57,7 @@ const stubs = {
   RailHostMetrics: true,
   CloudScopeChip: true,
   CloudMark: true,
+  CloudStatusError: true,
   RailAccount: true,
   Transition: false,
 };
@@ -68,6 +69,7 @@ const mountDrawer = () =>
   });
 
 afterEach(() => {
+  useCloudConfig().cloudStatusError.value = false;
   closeRail.mockClear();
   panel.value = "findings";
   scoped.value = true;
@@ -176,6 +178,18 @@ describe("<CloudDrawer />", () => {
 
     await tabs[2].trigger("click");
     expect(openRail).toHaveBeenCalledWith("chat");
+  });
+
+  // The account panel says it in its own words, and an outage passes without the reader.
+  test.each([
+    ["findings", "auth", true],
+    ["chat", "auth", true],
+    ["account", "auth", false],
+    ["findings", "unavailable", false],
+  ] as const)("%s with the connection %s shows the reason above it: %s", (open, error, shown) => {
+    panel.value = open;
+    useCloudConfig().cloudStatusError.value = error;
+    expect(mountDrawer().findComponent({ name: "CloudStatusError" }).exists()).toBe(shown);
   });
 
   // The cloud mark opens the account here rather than in a popover: same

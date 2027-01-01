@@ -8,17 +8,17 @@
   >
     <template #trigger><slot :menu="true"></slot></template>
     <!-- Drawn like the app's group in the left nav: the same rows, icons and order. -->
-    <ul class="menu-rows space-y-px font-sans">
+    <ul class="space-y-px font-sans">
       <!-- The app's one log, which is what its page shows; the rest narrow it to a single container. -->
       <NavItem
         v-if="app"
-        :to="appHref(app.path)"
+        :to="app.group?.href ?? appHref(app.path)"
         :label="$t('label.all-containers')"
         active-class=""
         :class="{ 'is-active': !current }"
         data-testid="app-all"
       >
-        <template #icon><octicon:container-24 class="size-4" /></template>
+        <template #icon><component :is="app.group?.icon ?? ContainerMark" class="size-4" /></template>
         <template #trailing v-if="app.copies.length > 1">
           <span class="text-base-content/50 text-xs tabular-nums">{{ app.copies.length }}</span>
         </template>
@@ -85,8 +85,8 @@
           </template>
           <!-- stop: the menu stays open. -->
           <NavItem
-            v-if="past.length > shown"
-            :label="$t('removed-container.older', { count: past.length - shown })"
+            v-if="gone.length > shown"
+            :label="$t('removed-container.older', { count: gone.length - shown })"
             class="text-base-content/40"
             data-testid="removed-older"
             @click.stop="shown += PAGE"
@@ -105,6 +105,7 @@ import { type Container, canRestart, isStopped, lastTransition, powerAction } fr
 import { type App, appHref, appKey } from "@/models/appKey";
 import { imageTag } from "@/models/ContainerUpdate";
 import { usePastContainers } from "@/composable/containers/pastContainers";
+import ContainerMark from "~icons/octicon/container-24";
 import type { BulkAction } from "@/composable/containers/bulkContainerActions";
 import { appPageKey, copyName } from "@/composable/logs/appPage";
 
@@ -114,13 +115,18 @@ const { app, container } = defineProps<{ app?: App; container?: Container }>();
 const PAGE = 5;
 const shown = ref(PAGE);
 
-const live = computed(() =>
-  (app?.all ?? []).toSorted((a, b) => Number(isStopped(a)) - Number(isStopped(b)) || a.name.localeCompare(b.name)),
-);
 const current = computed(() => container?.id);
 
 // A removed container whose app is gone too still lists the others that ran under its name.
 const { past, load } = usePastContainers(computed(() => app ?? { key: appKey(container!), all: [container!] }));
+
+const live = computed(() => {
+  // A page that held on to a container after it was removed has it here as well.
+  const removed = new Set(past.value.map((r) => r.id));
+  return (app?.all ?? [])
+    .filter((c) => c.state !== "deleted" || !removed.has(c.id))
+    .sort((a, b) => Number(isStopped(a)) - Number(isStopped(b)) || a.name.localeCompare(b.name));
+});
 
 // The copy whose actions show. Kept while the menu is closed, as its confirm is open then.
 const unfolded = ref<string>();
@@ -176,27 +182,48 @@ function copyOf(c: Container) {
   return { container: c, hidden, last, actions: actionsOf(c) };
 }
 
-// A Swarm task an update replaced has the name of the one now running, which keeps it.
-const sharesName = (c: Container) =>
-  (app?.copies.includes(c) ? app.copies : live.value).some((o) => o !== c && o.name === c.name);
+// Docker keeps listing the last tasks an update replaced in each slot of a Swarm service.
+const isReplaced = (c: Container) => !!app && isStopped(c) && c.state !== "created" && !app.copies.includes(c);
 
-const rows = computed(() => [
-  ...live.value.map((c) => ({
+const sameName = (c: Container) => live.value.filter((o) => o !== c && !isReplaced(o) && o.name === c.name);
+
+// With one name in the menu its id tells a replaced one apart, as under a name in the left nav.
+const pastLabel = (name: string, id: string) => (names.value > 1 ? name : id.slice(0, 12));
+
+const rowOf = (c: Container) => {
+  const replaced = isReplaced(c);
+  const twins = app?.group || replaced ? [] : sameName(c);
+  // A service that runs once on every node: a phone has no room for the host next to the name.
+  const byHost = twins.length > 0 && twins.every((o) => o.host !== c.host);
+  return {
     id: c.id,
-    label: sharesName(c) ? c.id.slice(0, 12) : c.name,
+    // Among several apps an id does not say whose container it is.
+    label: byHost
+      ? c.hostLabel
+      : twins.length
+        ? c.id.slice(0, 12)
+        : replaced && !app?.group
+          ? pastLabel(c.name, c.id)
+          : c.name,
     title: c.isSwarm ? c.swarmId : c.name,
     state: c.state,
     health: c.health,
     icon: c.icon,
-    detail: showHost.value ? `${imageTag(c.image)} · ${c.hostLabel}` : imageTag(c.image),
+    detail: showHost.value && !byHost ? `${imageTag(c.image)} · ${c.hostLabel}` : imageTag(c.image),
     since: lastTransition(c),
     copy: copyOf(c),
-  })),
-  // Removed ones, newest first: their logs open read-only.
-  ...past.value.slice(0, shown.value).map((r) => ({
+  };
+};
+
+// What ran before, newest first: the replaced ones Docker still has, then the removed ones, whose logs open read-only.
+const gone = computed(() => [
+  ...live.value
+    .filter(isReplaced)
+    .map(rowOf)
+    .sort((a, b) => b.since.getTime() - a.since.getTime()),
+  ...past.value.map((r) => ({
     id: r.id,
-    // With one name in the menu its id tells it apart, as under a name in the left nav.
-    label: names.value > 1 ? baseContainerName(r.name) : r.id.slice(0, 12),
+    label: pastLabel(baseContainerName(r.name), r.id),
     title: r.name,
     state: "deleted" as const,
     health: undefined,
@@ -206,14 +233,9 @@ const rows = computed(() => [
     copy: undefined,
   })),
 ]);
+
+const rows = computed(() => [
+  ...live.value.filter((c) => !isReplaced(c)).map(rowOf),
+  ...gone.value.slice(0, shown.value),
+]);
 </script>
-
-<style scoped>
-@reference "@/main.css";
-
-@media (pointer: coarse) {
-  .menu-rows :deep(.nav-item) {
-    @apply h-11;
-  }
-}
-</style>

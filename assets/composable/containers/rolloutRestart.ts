@@ -27,6 +27,13 @@ export function containerWorkload(container: Container) {
   return rolloutWorkload(container.labels["@k8s.namespace"], owner?.kind, owner?.name, [container]);
 }
 
+/** The one workload all of these are pods of. */
+export function sharedWorkload(pods: Container[]) {
+  const found = pods.map(containerWorkload).filter((w) => !!w);
+  const names = new Set(found.map((w) => `${w.namespace}/${w.kind}/${w.name}`));
+  return names.size === 1 ? found[0] : undefined;
+}
+
 export const useRolloutRestart = () => {
   const { showToast } = useToast();
   const { t } = useI18n();

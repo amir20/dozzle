@@ -34,6 +34,7 @@ let warmUntil = 0;
  * sidebar's scroller cannot clip it. Only one auto popover stays open at a time, so moving
  * between rows closes the previous panel for free.
  */
+const { disabled = false } = defineProps<{ disabled?: boolean }>();
 const panel = useTemplateRef<HTMLElement>("panel");
 // The trigger is whatever the slot rendered right before the panel, which is the row.
 const anchor = computed(() => (panel.value?.previousElementSibling as HTMLElement | null) ?? null);
@@ -82,6 +83,7 @@ const onPanelEnter = () => {
 
 const onEnter = () => {
   clearTimeout(timer);
+  if (disabled) return;
   // Passing through on the way to another row's open panel. Opening here would close it.
   const owner = aimOwner();
   if (owner && owner !== panel.value) {

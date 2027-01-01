@@ -72,6 +72,12 @@
         <CloudScopeChip />
       </div>
 
+      <!-- None of the panels can load without the sign-in, so one notice says why for all
+           of them. An outage passes on its own, and each panel has its own line for that. -->
+      <div v-if="cloudStatusError === 'auth' && panel !== 'account'" class="shrink-0 px-4 pt-4">
+        <CloudStatusError class="border-base-content/15 bg-base-200/40 rounded-lg border" />
+      </div>
+
       <!-- On a phone the tab bar floats over the bottom, so the panel stops above it. -->
       <div
         class="relative mt-2 min-h-0 flex-1"
@@ -122,6 +128,7 @@ const ChatPane = defineAsyncComponent(() => import("@/components/cloud/chat/Chat
 const { panel, edgeOffset, openRail, closeRail } = useCloudRail();
 const { messages, reset: resetChat } = useCloudChat();
 const { inView, scoped } = useCloudScope();
+const { cloudStatusError } = useCloudConfig();
 // The labels are needed everywhere; the dots only where this draws the tabs.
 const items = useRailItems(() => isMobile.value && !!panel.value);
 const { t } = useI18n();

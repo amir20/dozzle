@@ -5,7 +5,7 @@ description: How Dozzle checks Docker containers for newer images and updates th
 
 # Container Updates
 
-Dozzle checks your containers for newer images and updates them: one at a time from a container's menu, several at once from the dashboard, or on a schedule. Checking works out of the box. Updating needs [actions](/guide/actions) turned on.
+Dozzle checks your containers for newer images and updates them: one at a time from the app's page, several at once from the home page, or on a schedule. Checking works out of the box. Updating needs [actions](/guide/actions) turned on.
 
 Every update is watched, and the old container comes back if the new one fails to stay up. Coming from Watchtower? See [Moving from Watchtower](/guide/moving-from-watchtower).
 
@@ -32,7 +32,7 @@ services:
 
 ## Update checking {#update-checking}
 
-Dozzle checks whether the image a container is running is still the one its registry serves. When they differ, a dot appears on the container's menu and the menu says an update is available.
+Dozzle checks whether the image a container is running is still the one its registry serves. When they differ, the app's page shows it next to the version, and the home page lists the app under **Updates waiting**.
 
 The check asks the registry for the digest of the tag the container was created from, and compares it against the digest the container is actually running. It does this with a `HEAD` request for the image manifest, so no layers are downloaded and it does not count against Docker Hub pull rate limits. Answers are cached for six hours, and the same image is only ever looked up once no matter how many containers or hosts run it.
 
@@ -117,7 +117,7 @@ Some containers have nothing to compare, and Dozzle stays quiet rather than gues
 
 ### Kubernetes
 
-In Kubernetes mode the check compares the digest in the pod's status against the registry, so it works on containerd clusters such as k3s, EKS and GKE without extra permissions. The notice is informational and never comes with an `Update` button, because a pod's image belongs to its workload. For a moving tag like `:latest` with `imagePullPolicy: Always`, a [rollout restart](/guide/k8s#rollout-restart) picks up the new image. Anything else is a change to the workload's spec. The dashboard's updates button and drawer are not shown in Kubernetes mode.
+In Kubernetes mode the check compares the digest in the pod's status against the registry, so it works on containerd clusters such as k3s, EKS and GKE without extra permissions. The notice is informational and never comes with an `Update` button, because a pod's image belongs to its workload. For a moving tag like `:latest` with `imagePullPolicy: Always`, a [rollout restart](/guide/k8s#rollout-restart) picks up the new image. Anything else is a change to the workload's spec. **Updates waiting** and the Updates drawer are not shown in Kubernetes mode.
 
 ### Updating Dozzle itself
 
@@ -203,17 +203,17 @@ volumes:
 
 ## Updating several containers at once
 
-With actions on, the dashboard checks every container in one pass. Out-of-date containers get a small ring next to their name, and an **N updates** button appears above the container list. Both open the Updates drawer, which lists every container with a newer image, all selected. Untick anything you want to leave alone, then press **Update**.
+The home page checks every container in one pass. Apps with a newer image are listed under **Updates waiting**, with the version they run and the new one. They also get a small ring next to their name in the app list. With actions on, **Update** next to an app updates all of its copies. **Update all** and the ring open the Updates drawer, which lists every container with a newer image, all selected. Untick anything you want to leave alone, then press **Update**.
 
 Hosts update in parallel, and each host updates one container at a time, so no daemon has to pull a dozen images at once. The drawer shows each container moving through pulling, recreating and updated, and a failure on one container does not stop the rest. The update runs on the server, so closing the tab does not interrupt it. Opening the drawer again picks up where it is.
 
 If Dozzle's own container is in the list, it always goes last, because updating it restarts Dozzle.
 
-With `DOZZLE_IMAGE_CHECK_MODE=manual`, the button reads **Check for updates** until you press it. With actions off, the dashboard looks exactly as it does today, and each container's own menu still says when an update is available.
+With `DOZZLE_IMAGE_CHECK_MODE=manual`, nothing is listed until you press **Check for updates** above the app list. With actions off, the home page still lists the updates, without the buttons to install them.
 
 ## Auto-updating containers {#auto-updating-containers}
 
-Dozzle can update containers on a schedule. Set it up under **Settings → Updates** or in the [setup wizard](/guide/setup-wizard#auto-update):
+Dozzle can update containers on a schedule. Set it up under **Settings → Updates**:
 
 - **When:** off, daily or weekly on Sunday, at a time of day. The same as `DOZZLE_AUTO_UPDATE` and `DOZZLE_AUTO_UPDATE_TIME`.
 - **Which containers:** **Dozzle only**, **Labelled containers** (the default) or **Everything**. Dozzle itself follows the schedule in all three. The same as `DOZZLE_UPDATE_CONTAINERS` (`off`, `labelled` or `all`).
@@ -275,6 +275,6 @@ Rollback works for standalone containers, including containers on [remote agents
 
 ## Updates in the log view
 
-When Dozzle updates a container, on the schedule, from the Dozzle UI or from Dozzle Cloud, the logs of the new container start with a marker that names the image it moved from and to and what started the update. An update that was undone is marked too. Dozzle keeps its recent updates in memory, so the marker is gone after Dozzle restarts.
+An app's log carries on when its container is replaced, and a marker shows where the new container starts. When Dozzle made the update, on the schedule, from the Dozzle UI or from Dozzle Cloud, the marker names the image it moved from and to and what started it, and the log volume strip above the log has a mark at the same time. An update that was undone is marked too. Dozzle keeps its recent updates in memory, so after Dozzle restarts the marker is gone. A container replaced in another way, for example with `docker compose up`, shows **Container replaced** instead.
 
 <CloudBadge /> With Dozzle Cloud linked, the marker also shows what Dozzle Cloud made of the update, with a link to it there. Rollbacks are marked as well, and the markers of scheduled updates and rollbacks come back after a restart.

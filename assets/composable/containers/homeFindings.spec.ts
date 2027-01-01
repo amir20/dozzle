@@ -1,14 +1,26 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, expect, test, vi } from "vitest";
+import { flushPromises } from "@vue/test-utils";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { effectScope, ref } from "vue";
 import { groupApps } from "@/models/appKey";
 import { attention } from "@/composable/containers/attention";
 import type { CloudFinding } from "@/composable/cloud/cloudFindings";
 import { containerFixture } from "@/testing/containerFixture";
-import { withFindings } from "./homeFindings";
+import { useHomeFindings, withFindings } from "./homeFindings";
 
-vi.mock("@/stores/config", () => ({ __esModule: true, default: { base: "", hosts: [] }, withBase: (p: string) => p }));
+vi.mock("@/stores/config", () => ({
+  __esModule: true,
+  default: { base: "", hosts: [], enableCloud: true },
+  withBase: (p: string) => p,
+}));
+
+vi.mock("@/stores/container", () => ({ useContainerStore: () => ({ ready: ref(true) }) }));
+vi.mock("@/composable/cloud/cloudFindings", () => ({
+  useFindingsScope: () => ({ value: [{ host: "h", id: "c", name: "web" }] }),
+  fetchFindings: async () => ({ findings: [], truncated: false, lastScanAt: (Date.now() - 1000) * 1e6 }),
+}));
 
 const apps = groupApps(
   [
@@ -47,5 +59,21 @@ describe("withFindings", () => {
 
   test("leaves out a finding about a container the page does not have", () => {
     expect(withFindings([], apps, [finding("gone", "x9")])).toEqual([]);
+  });
+});
+
+describe("useHomeFindings", () => {
+  const scope = effectScope();
+  afterEach(() => scope.stop());
+
+  test("calls the logs clear only while Cloud receives them", async () => {
+    const { cloudConfig } = useCloudConfig();
+    cloudConfig.value = { prefix: "x", linked: true, streamLogs: true };
+    const { clearSince } = scope.run(useHomeFindings)!;
+    await flushPromises();
+    expect(clearSince.value).toBeInstanceOf(Date);
+
+    cloudConfig.value.streamLogs = false;
+    expect(clearSince.value).toBeUndefined();
   });
 });

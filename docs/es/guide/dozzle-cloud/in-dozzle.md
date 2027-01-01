@@ -1,7 +1,7 @@
 ---
 title: En tu Dozzle
-description: Lo que cambia en tu propio Dozzle al enlazarlo con Dozzle Cloud, incluidos Ask Dozzle, el historial de métricas y las alertas que sobreviven a una recarga.
-sourceHash: 6f212d9d6aeb
+description: Lo que cambia en tu propio Dozzle al enlazarlo con Dozzle Cloud, incluidas las preguntas sobre tus logs, el historial de métricas y las alertas que sobreviven a una recarga.
+sourceHash: 65c13f58b9b5
 ---
 
 # En tu Dozzle
@@ -14,27 +14,23 @@ Dozzle no pierde funciones cuando Cloud no está configurado. Las alertas siguen
 
 Esa es toda la línea entre ambos. Dozzle es dueño del contenedor que tienes delante y puede actuar sobre él. Cloud es dueño de lo que es historia, de lo que abarca varias instancias y de lo que pertenece a la cuenta.
 
-Por eso una instalación sin Cloud muestra una sección de historial vacía con una línea que dice qué contendría, y no una tarjeta bloqueada:
-
-> Las alertas aparecerán aquí cuando esta instancia esté enlazada con Dozzle Cloud. Hasta entonces salen en el flujo de logs y se olvidan al recargar.
-
 ## El panel de Dozzle Cloud
 
-Preguntar a Dozzle, Métricas y Alertas son pestañas de un mismo panel que se abre desde la derecha. Solo existe cuando Cloud está enlazado, y está en todas las páginas.
+Hallazgos, Alertas, Preguntar y Métricas son pestañas de un mismo panel que se abre desde la derecha. Solo existe cuando Cloud está enlazado, y está en todas las páginas.
 
 Una franja de iconos en el borde derecho es la forma de encontrarlo: cada icono abre su pestaña en el panel. Que la franja esté oculta se recuerda, y una pequeña pestaña en el borde la trae de vuelta, igual que la barra lateral se pliega en el otro lado. En un teléfono no hay franja, y el panel se abre a pantalla completa desde la barra de herramientas o la paleta de comandos.
 
 El panel tapa los logs mientras está abierto, así que todo lo que en él apunta de vuelta al flujo (mostrar las líneas, un momento en un gráfico) primero lo cierra y luego desplaza el flujo hasta allí. <kbd>Esc</kbd> lo cierra.
 
-Alertas trata de los contenedores que hay en pantalla, así que solo aparece en una página que muestre alguno. En la página de inicio o en Configuración, Métricas muestra en su lugar todos los hosts.
+En una página que muestra contenedores, Alertas y Métricas tratan de ellos. En la página de inicio o en Configuración, Alertas abarca todos los contenedores y Métricas muestra todos los hosts.
 
-### <Icon icon="mdi:message-outline" inline /> Preguntar a Dozzle
+### <Icon icon="mdi:message-outline" inline /> Preguntar
 
 Una pregunta sobre lo que estás mirando. En una vista de logs se responde con los logs que contiene; en cualquier otra página, con toda la instancia. Encima del campo de texto está lo que se envía con la pregunta: qué contenedores o qué host hay en la vista, cuántas líneas, y la línea de log que señalaste si llegaste desde el menú de una fila. Nada se envía en silencio.
 
 Las respuestas terminan en Dozzle en lugar de en un enlace hacia fuera. Cuando la respuesta trata de un momento concreto, la acción lleva tu propio flujo hasta él.
 
-Ábrelo con el botón **Preguntar a Dozzle** junto a la barra de búsqueda, con <kbd>⇧</kbd><kbd>⌘</kbd><kbd>K</kbd> en cualquier página, pulsando <kbd>.</kbd> en los logs de un contenedor, desde el menú del contenedor o desde una línea de log. En la paleta de <kbd>⌘</kbd><kbd>K</kbd>, una consulta que suena a pregunta pone **Preguntar** en primer lugar para que <kbd>Enter</kbd> la envíe, y <kbd>⇧</kbd><kbd>⌘</kbd><kbd>↵</kbd> pregunta desde cualquier fila. En Windows y Linux, <kbd>Ctrl</kbd> sustituye a <kbd>⌘</kbd>.
+Ábrelo con el botón **Preguntar** junto a la barra de búsqueda, con <kbd>⇧</kbd><kbd>⌘</kbd><kbd>K</kbd> en cualquier página, pulsando <kbd>.</kbd> en los logs de un contenedor, desde el menú del contenedor o desde una línea de log. En la paleta de <kbd>⌘</kbd><kbd>K</kbd>, una consulta que suena a pregunta pone **Preguntar** en primer lugar para que <kbd>Enter</kbd> la envíe, y <kbd>⇧</kbd><kbd>⌘</kbd><kbd>↵</kbd> pregunta desde cualquier fila. En Windows y Linux, <kbd>Ctrl</kbd> sustituye a <kbd>⌘</kbd>.
 
 ### <Icon icon="mdi:chart-line" inline /> Métricas
 
@@ -45,6 +41,11 @@ En una página sin contenedor, la pestaña muestra en su lugar todos los hosts: 
 ### <Icon icon="mdi:bell-outline" inline /> Alertas
 
 Lo que se ha disparado en los contenedores que hay ahora en la vista. La página de [notificaciones](/es/guide/alerts-and-webhooks) responde a lo mismo para toda la instancia; esta pestaña se limita a lo que está en pantalla, y esa es la única razón por la que se gana un sitio en Dozzle. Abrirla apaga el punto de no leídas en la campana.
+
+## En la página de inicio y en la de una aplicación
+
+- **Página de inicio:** los hallazgos abiertos aparecen junto a las aplicaciones que necesitan atención, y la lista de aplicaciones muestra la memoria de cada una en las últimas 24 horas.
+- **Página de una aplicación:** los logs de los contenedores eliminados siguen en el mismo desplazamiento, y la franja de volumen que hay encima del log llega tan atrás como lo que Cloud tiene guardado.
 
 ## Alertas que sobreviven a una recarga
 
