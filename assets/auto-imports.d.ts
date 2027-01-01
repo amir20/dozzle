@@ -64,6 +64,7 @@ declare global {
   const alertTargetFor: typeof import('./composable/notifications/alertForm').alertTargetFor
   const alertToFinish: typeof import('./composable/cloud/askAfterLink').alertToFinish
   const allLevels: typeof import('./composable/logs/logContext').allLevels
+  const allStarts: typeof import('./composable/logs/appStarts').allStarts
   const analyticsLogsParams: typeof import('./composable/logs/analyticsTable').analyticsLogsParams
   const appOfRemoved: typeof import('./composable/containers/appForwarding').appOfRemoved
   const appPageKey: typeof import('./composable/logs/appPage').appPageKey
@@ -459,6 +460,7 @@ declare global {
   const soleApp: typeof import('./composable/nav/sidebarApps').soleApp
   const spanMiddle: typeof import('./composable/cloud/metricsTime').spanMiddle
   const splitImageTag: typeof import('./utils/index').splitImageTag
+  const startBefore: typeof import('./composable/logs/appStarts').startBefore
   const startCloudLink: typeof import('./composable/cloud/cloudLink').startCloudLink
   const startUsageReporting: typeof import('./composable/app/usage').startUsageReporting
   const startsAfterGap: typeof import('./composable/logs/logWindow').startsAfterGap
@@ -470,6 +472,7 @@ declare global {
   const stripVersion: typeof import('./utils/index').stripVersion
   const sumHistory: typeof import('./composable/containers/appStats').sumHistory
   const sumStats: typeof import('./composable/containers/appStats').sumStats
+  const swappingNames: typeof import('./composable/logs/logContext').swappingNames
   const swarmService: typeof import('./composable/containers/scaleService').swarmService
   const syncRef: typeof import('@vueuse/core').syncRef
   const syncRefs: typeof import('@vueuse/core').syncRefs
@@ -1065,6 +1068,7 @@ declare module 'vue' {
     readonly alertTargetFor: UnwrapRef<typeof import('./composable/notifications/alertForm')['alertTargetFor']>
     readonly alertToFinish: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['alertToFinish']>
     readonly allLevels: UnwrapRef<typeof import('./composable/logs/logContext')['allLevels']>
+    readonly allStarts: UnwrapRef<typeof import('./composable/logs/appStarts')['allStarts']>
     readonly analyticsLogsParams: UnwrapRef<typeof import('./composable/logs/analyticsTable')['analyticsLogsParams']>
     readonly appOfRemoved: UnwrapRef<typeof import('./composable/containers/appForwarding')['appOfRemoved']>
     readonly appPageKey: UnwrapRef<typeof import('./composable/logs/appPage')['appPageKey']>
@@ -1346,7 +1350,6 @@ declare module 'vue' {
     readonly pinnedContainers: UnwrapRef<typeof import('./composable/app/storage')['pinnedContainers']>
     readonly pinnedHosts: UnwrapRef<typeof import('./composable/app/storage')['pinnedHosts']>
     readonly postContainerLogs: UnwrapRef<typeof import('./composable/logs/containerLogs')['postContainerLogs']>
-    readonly previousStart: UnwrapRef<typeof import('./composable/logs/appStarts')['previousStart']>
     readonly problemAt: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['problemAt']>
     readonly provide: UnwrapRef<typeof import('vue')['provide']>
     readonly provideLocal: UnwrapRef<typeof import('@vueuse/core')['provideLocal']>
@@ -1441,6 +1444,7 @@ declare module 'vue' {
     readonly soleApp: UnwrapRef<typeof import('./composable/nav/sidebarApps')['soleApp']>
     readonly spanMiddle: UnwrapRef<typeof import('./composable/cloud/metricsTime')['spanMiddle']>
     readonly splitImageTag: UnwrapRef<typeof import('./utils/index')['splitImageTag']>
+    readonly startBefore: UnwrapRef<typeof import('./composable/logs/appStarts')['startBefore']>
     readonly startCloudLink: UnwrapRef<typeof import('./composable/cloud/cloudLink')['startCloudLink']>
     readonly startUsageReporting: UnwrapRef<typeof import('./composable/app/usage')['startUsageReporting']>
     readonly startsAfterGap: UnwrapRef<typeof import('./composable/logs/logWindow')['startsAfterGap']>
@@ -1452,6 +1456,7 @@ declare module 'vue' {
     readonly stripVersion: UnwrapRef<typeof import('./utils/index')['stripVersion']>
     readonly sumHistory: UnwrapRef<typeof import('./composable/containers/appStats')['sumHistory']>
     readonly sumStats: UnwrapRef<typeof import('./composable/containers/appStats')['sumStats']>
+    readonly swappingNames: UnwrapRef<typeof import('./composable/logs/logContext')['swappingNames']>
     readonly swarmService: UnwrapRef<typeof import('./composable/containers/scaleService')['swarmService']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
     readonly syncRefs: UnwrapRef<typeof import('@vueuse/core')['syncRefs']>

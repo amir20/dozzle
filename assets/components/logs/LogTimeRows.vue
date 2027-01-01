@@ -1,20 +1,16 @@
 <template>
-  <template v-if="nested">
-    <!-- Not folded away: where the volume strip does not fit, this is the only way to a time. -->
-    <GoToTimeRow />
-    <li>
-      <details>
-        <summary>
-          <mdi:clock-outline />
-          {{ $t("time-range.title") }}
-          <span class="value">{{ anchor ? clock.format(anchor) : label }}</span>
-        </summary>
-        <ul class="menu">
-          <LogTimeRows :container :range :anchor />
-        </ul>
-      </details>
-    </li>
-  </template>
+  <li v-if="nested">
+    <details>
+      <summary>
+        <mdi:clock-outline />
+        {{ $t("time-range.title") }}
+        <span class="value">{{ anchor ? clock.format(anchor) : label }}</span>
+      </summary>
+      <ul class="menu">
+        <LogTimeRows :container :range :anchor />
+      </ul>
+    </details>
+  </li>
   <template v-else>
     <template v-for="row in rows" :key="row.key">
       <li>

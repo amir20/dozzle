@@ -1208,6 +1208,7 @@ time-range:
   last-6h: "Senaste 6 timmarna"
   last-24h: "Senaste 24 timmarna"
   custom: "Anpassat intervall"
+  container-start: "Containerns start"
   latest-start: "Senaste start"
   previous-start: "Föregående start"
   go-to: "Gå till tidpunkt"

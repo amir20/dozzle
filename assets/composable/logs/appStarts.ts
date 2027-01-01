@@ -8,20 +8,27 @@ export function latestStart(containers: Pick<Container, "startedAt">[]): number 
   return times.length ? Math.max(...times) : undefined;
 }
 
-/** The start before `latest`, or before `reading` once the reader has gone back past that. */
-export function previousStart(
-  deploys: { at: number }[],
-  latest: number | undefined,
-  reading?: number,
-): number | undefined {
-  // The newest container's own deploy is the latest start, a moment apart.
-  const before = Math.min((latest ?? Infinity) - MARKER_START_SLACK_MS, reading ?? Infinity);
-  return deploys.findLast(({ at }) => at < before)?.at;
+/** Every start that can be gone to, oldest first. `created` is when the newest containers came to be, one of which is the latest start. */
+export function allStarts(created: number[], latest: number | undefined): number[] {
+  const starts = [...new Set(created)].sort((a, b) => a - b);
+  if (latest === undefined) return starts;
+  // The newest container is created a moment before it starts: one start, not two.
+  const newest = starts.at(-1);
+  if (newest !== undefined && latest - newest < MARKER_START_SLACK_MS) starts.pop();
+  return [...starts, latest];
 }
 
+/** The start of the container being read, or on that start already, of the one before it. */
+export function startBefore(starts: number[], reading: number | undefined): number | undefined {
+  return starts.findLast((at) => at < (reading ?? Infinity));
+}
+
+// A container's first line comes a moment after it started.
+const FIRST_LINE_MS = 2000;
+
 /**
- * The time being read, for stepping back from. None while following: a quiet app's screen reaches far
- * back. On the moment the log was opened on it is that one, not the top line, which is from before it.
+ * The time being read. None while following: a quiet app's screen reaches far back. On the
+ * moment the log was opened on it is that one, not the top line, which is from before it.
  */
 export function readingFrom(
   paused: boolean,
@@ -30,6 +37,6 @@ export function readingFrom(
 ): number | undefined {
   if (!paused || !visible) return opened;
   const from = visible.from.getTime();
-  const there = opened !== undefined && opened >= from - MARKER_START_SLACK_MS && opened <= visible.to.getTime();
+  const there = opened !== undefined && opened >= from - FIRST_LINE_MS && opened <= visible.to.getTime();
   return there ? opened : from;
 }

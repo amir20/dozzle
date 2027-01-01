@@ -673,7 +673,8 @@ html {
 
 /* One icon size for every row, so labels line up on a single text column. */
 .log-menu > li > :where(a, button, summary) > svg,
-.log-menu > li > details > summary > svg {
+.log-menu > li > details > summary > svg,
+.log-menu > li > details > ul > li > button > svg {
   @apply size-4 shrink-0 opacity-70;
 }
 

@@ -75,9 +75,11 @@ describe("header of an app with several copies", () => {
   };
   const find = (copies: Container[], id: string) => header(copies).find(`[data-testid="${id}"]`);
 
-  test("names the version only when every copy runs it", () => {
+  test("names the version every copy runs, or the two of an update under way", () => {
     expect(find([container("a", "app:1", ""), container("b", "app:1", "")], "version").text()).toBe("1");
-    expect(find([container("a", "app:1", ""), container("b", "app:2", "")], "version").exists()).toBe(false);
+    expect(find([container("a", "app:1", ""), container("b", "app:2", "")], "version").text()).toBe("1 → 2");
+    const three = [container("a", "app:1", ""), container("b", "app:2", ""), container("c", "app:3", "")];
+    expect(find(three, "version").exists()).toBe(false);
   });
 
   test("says what is wrong, and nothing when all is well", () => {

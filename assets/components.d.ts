@@ -146,6 +146,7 @@ declare module 'vue' {
     LogItem: typeof import('./components/logs/entries/LogItem.vue')['default']
     LogLevel: typeof import('./components/logs/entries/LogLevel.vue')['default']
     LogList: typeof import('./components/logs/LogList.vue')['default']
+    LogMenuSection: typeof import('./components/logs/LogMenuSection.vue')['default']
     LogPage: typeof import('./components/views/LogPage.vue')['default']
     LogScrollbar: typeof import('./components/logs/LogScrollbar.vue')['default']
     LogStd: typeof import('./components/logs/entries/LogStd.vue')['default']

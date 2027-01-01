@@ -28,7 +28,7 @@ vi.mock("@/stores/container", async () => {
   };
 });
 
-function mountItem(containerID: string, namePrefix = "") {
+function mountItem(containerID: string, namePrefix = "", swapping = new Map<string, string>()) {
   setActivePinia(createPinia());
   const store = useContainerStore();
   store.containers = [
@@ -49,6 +49,7 @@ function mountItem(containerID: string, namePrefix = "") {
           showContainerName: true,
           showHostname: true,
           namePrefix,
+          swapping,
           historical: false,
           caughtUp: true,
         }),
@@ -76,6 +77,12 @@ describe("<LogItem />", () => {
     const tag = mountItem("known", "myapp-").find("[title]");
     expect(tag.text()).toBe("web-1");
     expect(tag.attributes("title")).toBe("myapp-web-1");
+  });
+
+  test("names the version while an update swaps containers of one name", () => {
+    const tag = (before: string) => mountItem("known", "", new Map([["myapp-web-1", before]])).find("[title]");
+    expect(tag("").text()).toBe("latest");
+    expect(tag("web-1 ").text()).toBe("web-1 latest");
   });
 
   // An update replaces a container under a new id while the lines it already

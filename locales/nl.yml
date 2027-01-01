@@ -1212,6 +1212,7 @@ time-range:
   last-6h: "Laatste 6 uur"
   last-24h: "Laatste 24 uur"
   custom: "Aangepast bereik"
+  container-start: "Start van container"
   latest-start: "Laatste start"
   previous-start: "Vorige start"
   go-to: "Ga naar tijdstip"

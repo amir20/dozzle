@@ -121,10 +121,12 @@ const only = computed(() => (!app.group && app.copies.length === 1 ? app.copies[
 const { hasUpdate, isDismissed } = useImageUpdates();
 const about = computed(() => {
   if (app.group) return undefined;
-  const [version, ...others] = new Set(app.copies.map(runningVersion));
+  const copies = app.copies.toSorted((a, b) => a.created.getTime() - b.created.getTime());
+  const versions = [...new Set(copies.map(runningVersion))];
   return {
     ...appStatus(app),
-    version: others.length ? undefined : version,
+    // Two is an update under way.
+    version: versions.length > 2 ? undefined : versions.join(" → "),
     update: updatesVisible() ? app.copies.find((c) => hasUpdate(c) && !isDismissed(c)) : undefined,
   };
 });

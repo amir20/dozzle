@@ -1214,6 +1214,7 @@ time-range:
   last-6h: "آخر 6 ساعات"
   last-24h: "آخر 24 ساعة"
   custom: "نطاق مخصص"
+  container-start: "بداية الحاوية"
   latest-start: "آخر تشغيل"
   previous-start: "التشغيل السابق"
   go-to: "الانتقال إلى وقت"

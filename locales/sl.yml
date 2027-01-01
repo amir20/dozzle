@@ -1215,6 +1215,7 @@ time-range:
   last-6h: "Zadnjih 6 ur"
   last-24h: "Zadnjih 24 ur"
   custom: "Razpon po meri"
+  container-start: "Zagon vsebnika"
   latest-start: "Zadnji zagon"
   previous-start: "Prejšnji zagon"
   go-to: "Pojdi na čas"

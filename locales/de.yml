@@ -1211,6 +1211,7 @@ time-range:
   last-6h: "Letzte 6 Stunden"
   last-24h: "Letzte 24 Stunden"
   custom: "Eigener Zeitraum"
+  container-start: "Start des Containers"
   latest-start: "Letzter Start"
   previous-start: "Vorheriger Start"
   go-to: "Zu Zeitpunkt springen"

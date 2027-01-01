@@ -17,15 +17,16 @@
       </button>
     </template>
     <ul class="menu log-menu w-full p-0">
-      <li class="section" v-if="!historical || hasComplexLogs">{{ $t("toolbar.section-logs") }}</li>
-      <li v-if="!historical">
+      <li class="section" v-if="!isMobile && (!historical || hasComplexLogs)">{{ $t("toolbar.section-logs") }}</li>
+      <!-- A phone has its button right beside this menu. -->
+      <li v-if="!historical && !isMobile">
         <button type="button" @click="showSearch = true">
           <mdi:magnify /> {{ $t("toolbar.search") }}
           <KeyShortcut char="f" :modifiers="['mod']" />
         </button>
       </li>
-      <!-- Phone only: a range is a route, and a pinned column picking one would move the main view instead. -->
-      <LogTimeRows v-if="filters && !historical && isMobile" nested :container :range="timeRange" :anchor />
+      <!-- Phone only: a time is a route, and a pinned column picking one would move the main view instead. -->
+      <GoToTimeRow v-if="filters && !historical && isMobile" />
       <!-- The title bar's pin is icon-only to keep the row short, so this is where the
            feature is actually named. Menu rows are what people scan when hunting. -->
       <li>
@@ -73,95 +74,103 @@
            pinned column have no room for it, so they land here instead. -->
       <template v-if="filters">
         <li class="section">{{ $t("toolbar.section-filters") }}</li>
+        <LogTimeRows v-if="!historical && isMobile" nested :container :range="timeRange" :anchor />
         <LogFilterRows />
       </template>
 
       <LogVolumeRow heading />
-      <LogExportRows :containers="[container]" :name="downloadName" :shortcuts="isMainView" />
-      <li>
-        <button type="button" @click="copyPermalink()">
-          <mdi:link-variant />
-          {{ $t("toolbar.copy-permalink") }}
-        </button>
-      </li>
+      <LogExportRows :containers="[container]" :name="downloadName" :shortcuts="isMainView">
+        <li>
+          <button type="button" @click="copyPermalink()">
+            <mdi:link-variant />
+            {{ $t("toolbar.copy-permalink") }}
+          </button>
+        </li>
+      </LogExportRows>
 
       <!-- Container Actions (Enabled via config) -->
-      <li class="section" v-if="!historical">{{ $t("toolbar.section-container") }}</li>
-      <li v-if="!historical">
-        <button type="button" @click="showDrawer(ContainerInspect, { container })">
-          <mdi:information-outline /> {{ $t("toolbar.inspect") }}
-          <KeyShortcut v-if="isMainView" char="i" />
-        </button>
-      </li>
-      <template v-if="actionsAllowed && !historical">
-        <!-- Kubernetes has no stop or start for one container, only restart. -->
-        <li v-if="canStartStop && power">
-          <button
-            @click="ask('stop', $event)"
-            :disabled="actionStates.stop || actionStates.restart"
-            v-if="power === 'stop'"
-          >
-            <carbon:stop-filled-alt /> {{ $t(shift ? "toolbar.stop-now" : "toolbar.stop") }}
-          </button>
-
-          <button @click="start()" :disabled="actionStates.start || actionStates.restart" v-else>
-            <carbon:play /> {{ $t("toolbar.start") }}
-          </button>
-        </li>
-        <li v-if="canRestart(container)">
-          <button @click="ask('restart', $event)" :disabled="disableRestart">
-            <carbon:restart
-              :class="{
-                'animate-spin': actionStates.restart,
-                'text-secondary': actionStates.restart,
-              }"
-            />
-            {{ $t(shift ? "toolbar.restart-now" : "toolbar.restart") }}
-          </button>
-        </li>
-        <!-- Restart above replaces this one pod; this rolls every pod of the workload. -->
-        <li v-if="workload">
-          <button @click="rolloutRestart(workload)" :disabled="rollingOut" :title="`${workload.kind}/${workload.name}`">
-            <carbon:renew :class="{ 'animate-spin': rollingOut, 'text-secondary': rollingOut }" />
-            {{ $t("toolbar.rollout-restart", { kind: workload.kind }) }}
-          </button>
-        </li>
-        <li v-if="scalable">
-          <button @click="scaleDialog?.open()" data-testid="scale-service">
-            <carbon:arrows-vertical />
-            {{ $t("toolbar.scale-service") }}
-          </button>
-        </li>
-        <li v-if="imageUpdatable">
-          <button @click="update({ self: isSelfContainer })" :disabled="actionStates.update">
-            <carbon:upgrade />
-            {{ container.isSwarm ? $t("toolbar.update-service") : $t("toolbar.update") }}
-            <span v-if="showImageUpdateAlert" class="bg-warning size-1.5 rounded-full"></span>
-          </button>
-        </li>
-        <li v-if="canUpdateToTag(container)">
-          <button @click="tagDialog?.open(container)" :disabled="actionStates.update" data-testid="update-to-tag">
-            <carbon:tag /> {{ $t("toolbar.update-to-tag") }}
-          </button>
-        </li>
-      </template>
-
-      <template v-if="shellAllowed && !historical">
+      <LogMenuSection v-if="!historical" :title="$t('toolbar.section-container')">
+        <template #icon><octicon:container-24 /></template>
         <li>
-          <button type="button" @click="showDrawer(Terminal, { container, action: 'attach' }, 'lg')">
-            <ri:terminal-window-fill />
-            {{ $t("toolbar.attach") }}
-            <KeyShortcut v-if="isMainView" char="a" />
+          <button type="button" @click="showDrawer(ContainerInspect, { container })">
+            <mdi:information-outline /> {{ $t("toolbar.inspect") }}
+            <KeyShortcut v-if="isMainView" char="i" />
           </button>
         </li>
-        <li>
-          <button type="button" @click="showDrawer(Terminal, { container, action: 'exec' }, 'lg')">
-            <material-symbols:terminal />
-            {{ $t("toolbar.shell") }}
-            <KeyShortcut v-if="isMainView" char="e" />
-          </button>
-        </li>
-      </template>
+        <template v-if="actionsAllowed">
+          <!-- Kubernetes has no stop or start for one container, only restart. -->
+          <li v-if="canStartStop && power">
+            <button
+              @click="ask('stop', $event)"
+              :disabled="actionStates.stop || actionStates.restart"
+              v-if="power === 'stop'"
+            >
+              <carbon:stop-filled-alt /> {{ $t(shift ? "toolbar.stop-now" : "toolbar.stop") }}
+            </button>
+
+            <button @click="start()" :disabled="actionStates.start || actionStates.restart" v-else>
+              <carbon:play /> {{ $t("toolbar.start") }}
+            </button>
+          </li>
+          <li v-if="canRestart(container)">
+            <button @click="ask('restart', $event)" :disabled="disableRestart">
+              <carbon:restart
+                :class="{
+                  'animate-spin': actionStates.restart,
+                  'text-secondary': actionStates.restart,
+                }"
+              />
+              {{ $t(shift ? "toolbar.restart-now" : "toolbar.restart") }}
+            </button>
+          </li>
+          <!-- Restart above replaces this one pod; this rolls every pod of the workload. -->
+          <li v-if="workload">
+            <button
+              @click="rolloutRestart(workload)"
+              :disabled="rollingOut"
+              :title="`${workload.kind}/${workload.name}`"
+            >
+              <carbon:renew :class="{ 'animate-spin': rollingOut, 'text-secondary': rollingOut }" />
+              {{ $t("toolbar.rollout-restart", { kind: workload.kind }) }}
+            </button>
+          </li>
+          <li v-if="scalable">
+            <button @click="scaleDialog?.open()" data-testid="scale-service">
+              <carbon:arrows-vertical />
+              {{ $t("toolbar.scale-service") }}
+            </button>
+          </li>
+          <li v-if="imageUpdatable">
+            <button @click="update({ self: isSelfContainer })" :disabled="actionStates.update">
+              <carbon:upgrade />
+              {{ container.isSwarm ? $t("toolbar.update-service") : $t("toolbar.update") }}
+              <span v-if="showImageUpdateAlert" class="bg-warning size-1.5 rounded-full"></span>
+            </button>
+          </li>
+          <li v-if="canUpdateToTag(container)">
+            <button @click="tagDialog?.open(container)" :disabled="actionStates.update" data-testid="update-to-tag">
+              <carbon:tag /> {{ $t("toolbar.update-to-tag") }}
+            </button>
+          </li>
+        </template>
+
+        <template v-if="shellAllowed">
+          <li>
+            <button type="button" @click="showDrawer(Terminal, { container, action: 'attach' }, 'lg')">
+              <ri:terminal-window-fill />
+              {{ $t("toolbar.attach") }}
+              <KeyShortcut v-if="isMainView" char="a" />
+            </button>
+          </li>
+          <li>
+            <button type="button" @click="showDrawer(Terminal, { container, action: 'exec' }, 'lg')">
+              <material-symbols:terminal />
+              {{ $t("toolbar.shell") }}
+              <KeyShortcut v-if="isMainView" char="e" />
+            </button>
+          </li>
+        </template>
+      </LogMenuSection>
 
       <!-- Manual mode never checks on its own, so the only way to reach a
            registry is this. Automatic mode reports the last result instead. -->

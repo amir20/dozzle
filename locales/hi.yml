@@ -1208,6 +1208,7 @@ time-range:
   last-6h: "पिछले 6 घंटे"
   last-24h: "पिछले 24 घंटे"
   custom: "कस्टम सीमा"
+  container-start: "कंटेनर की शुरुआत"
   latest-start: "नवीनतम शुरुआत"
   previous-start: "पिछली शुरुआत"
   go-to: "समय पर जाएँ"

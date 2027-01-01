@@ -1211,6 +1211,7 @@ time-range:
   last-6h: "最近 6 小时"
   last-24h: "最近 24 小时"
   custom: "自定义范围"
+  container-start: "容器启动"
   latest-start: "最近一次启动"
   previous-start: "上一次启动"
   go-to: "跳转到时间"

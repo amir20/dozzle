@@ -1211,6 +1211,7 @@ time-range:
   last-6h: "Seneste 6 timer"
   last-24h: "Seneste 24 timer"
   custom: "Brugerdefineret interval"
+  container-start: "Containerens start"
   latest-start: "Seneste start"
   previous-start: "Forrige start"
   go-to: "Gå til tidspunkt"

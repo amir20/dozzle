@@ -42,7 +42,7 @@ const { logEntry } = defineProps<{
 // The menu is most of a row's elements, so it is drawn once the row is pointed at, touched or focused.
 const reached = ref(false);
 
-const { showHostname, showContainerName, namePrefix } = useLoggingContext();
+const { showHostname, showContainerName, namePrefix, swapping } = useLoggingContext();
 
 const { currentContainer, removedById } = useContainerStore();
 const { hosts } = useHosts();
@@ -55,9 +55,11 @@ const host = computed(() => hosts.value[(container.value ?? removed.value)?.host
 const fullName = computed(
   () => container.value?.name ?? (removed.value ? baseContainerName(removed.value.name) : logEntry.containerID),
 );
-const shortName = computed(() =>
-  namePrefix.value && fullName.value.startsWith(namePrefix.value)
+const shortName = computed(() => {
+  const before = container.value && swapping.value.get(baseContainerName(container.value.name));
+  if (before !== undefined) return before + runningVersion(container.value!);
+  return namePrefix.value && fullName.value.startsWith(namePrefix.value)
     ? fullName.value.slice(namePrefix.value.length)
-    : fullName.value,
-);
+    : fullName.value;
+});
 </script>
