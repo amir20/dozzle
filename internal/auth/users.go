@@ -80,6 +80,10 @@ type UserDatabase struct {
 	LastRead time.Time        `yaml:"-"`
 	Path     string           `yaml:"-"`
 
+	// The file as it was when Users was read from it.
+	modTime time.Time
+	size    int64
+
 	// Secondary indexes over Users. An OAuth login arrives holding an external
 	// identity rather than a Dozzle username, so it needs a lookup keyed by the
 	// linked account. Rebuilt by decodeUsersFromFile so they cannot drift from
@@ -134,6 +138,13 @@ func decodeUsersFromFile(path string) (UserDatabase, error) {
 		return users, err
 	}
 	defer file.Close()
+
+	// Before the read, so an edit made during it is picked up by the next check.
+	info, err := file.Stat()
+	if err != nil {
+		return users, err
+	}
+	users.modTime, users.size = info.ModTime(), info.Size()
 
 	if err := yaml.NewDecoder(file).Decode(&users); err != nil {
 		return users, err
@@ -247,7 +258,10 @@ func (u *UserDatabase) readFileIfChanged() error {
 		return err
 	}
 
-	if info.ModTime().After(u.LastRead) {
+	// Any other time counts, not only a later one: rsync -a and cp -p keep the
+	// time of the edit, which can be before the last read, and the clock of a
+	// network share can run behind.
+	if !info.ModTime().Equal(u.modTime) || info.Size() != u.size {
 		log.Info().Msg("Reloading user database")
 		users, err := decodeUsersFromFile(u.Path)
 		if err != nil {
@@ -256,6 +270,7 @@ func (u *UserDatabase) readFileIfChanged() error {
 		u.Users = users.Users
 		u.byEmail = users.byEmail
 		u.byGithub = users.byGithub
+		u.modTime, u.size = users.modTime, users.size
 		u.LastRead = time.Now()
 	}
 
