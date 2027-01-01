@@ -22,6 +22,7 @@
             v-if="isMobile || !canHover"
             class="icon-btn pointer-coarse:size-11"
             type="button"
+            :title="$t('button.close')"
             :aria-label="$t('button.close')"
             @click="requestClose"
           >
@@ -31,6 +32,7 @@
             v-else
             class="icon-btn swap hover:swap-active outline-hidden"
             type="button"
+            :title="$t('button.close')"
             :aria-label="$t('button.close')"
             @click="requestClose"
           >

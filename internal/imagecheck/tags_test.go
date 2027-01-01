@@ -116,3 +116,83 @@ func TestTagsAreRanked(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"1.10", "1.9", "1.2", "edge"}, list.Tags)
 }
+
+func TestNextPage(t *testing.T) {
+	cases := []struct {
+		name string
+		link string
+		want string
+	}{
+		{
+			name: "single next link",
+			link: `<https://elsewhere.invalid/v2/team/app/tags/list?last=1.1&n=1000>; rel="next"`,
+			want: "/v2/team/app/tags/list?last=1.1&n=1000",
+		},
+		{
+			name: "prev before next",
+			link: `</v2/team/app/tags/list?last=1.0&n=1000>; rel="prev", </v2/team/app/tags/list?last=1.2&n=1000>; rel="next"`,
+			want: "/v2/team/app/tags/list?last=1.2&n=1000",
+		},
+		{
+			name: "next substring in non-next link",
+			link: `</v2/team/app/tags/list?last=1.0>; rel="prev", </v2/next/tags/list>; rel="last"`,
+			want: "",
+		},
+		{
+			name: "rel value containing next as substring",
+			link: `</v2/team/app/tags/list?last=1.0>; rel="notnext"`,
+			want: "",
+		},
+		{
+			name: "unquoted next rel",
+			link: `</v2/team/app/tags/list?last=1.2>; rel=next`,
+			want: "/v2/team/app/tags/list?last=1.2",
+		},
+		{
+			name: "non-v2 path rejected",
+			link: `</v2/team/app/tags/list?last=1.0>; rel="prev", </api/tags>; rel="next"`,
+			want: "",
+		},
+		{
+			name: "comma in query and quoted param",
+			link: `</v2/team/app/tags/list?last=a,b>; title="x, y"; rel="next"`,
+			want: "/v2/team/app/tags/list?last=a,b",
+		},
+		{
+			name: "multiple rel tokens",
+			link: `</v2/team/app/tags/list?last=1.2>; rel="prefetch next"`,
+			want: "/v2/team/app/tags/list?last=1.2",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, nextPage(tc.link))
+		})
+	}
+}
+
+func TestTagsFollowsNextWhenPrevComesFirst(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Query().Get("page") {
+		case "":
+			w.Header().Add("Link", `</v2/team/app/tags/list?page=2>; rel="next"`)
+			fmt.Fprint(w, `{"tags":["1.0"]}`)
+		case "2":
+			w.Header().Add("Link", `</v2/team/app/tags/list?page=1>; rel="prev"`)
+			w.Header().Add("Link", `</v2/team/app/tags/list?page=3>; rel="next"`)
+			fmt.Fprint(w, `{"tags":["1.1"]}`)
+		case "3":
+			w.Header().Set("Link", `</v2/team/app/tags/list?page=2>; rel="prev"`)
+			fmt.Fprint(w, `{"tags":["1.2"]}`)
+		default:
+			t.Errorf("unexpected page %q", r.URL.Query().Get("page"))
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	image := strings.TrimPrefix(srv.URL, "http://") + "/team/app:1.0"
+	list, err := tagChecker().Tags(t.Context(), image, nil)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"1.0", "1.1", "1.2"}, list.Tags)
+	assert.True(t, list.Complete)
+}
