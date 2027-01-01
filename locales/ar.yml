@@ -116,6 +116,10 @@ log-details:
 label:
   needs-attention: "يحتاج إلى انتباه"
   updates-waiting: "تحديثات بالانتظار"
+  memory-day: "الذاكرة، 24 ساعة"
+  app-updated: "تم تحديث التطبيق"
+  all-good: "كل شيء على ما يرام"
+  logs-clear: "لا شيء في السجلات يحتاج إلى انتباه."
   image: "الصورة"
   web-page: "صفحة الويب"
   no-matches: "لا توجد نتائج مطابقة"

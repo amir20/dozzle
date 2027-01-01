@@ -117,6 +117,10 @@ log-details:
 label:
   needs-attention: "Perlu perhatian"
   updates-waiting: "Pembaruan tertunda"
+  memory-day: "Memori, 24 jam"
+  app-updated: "Aplikasi diperbarui"
+  all-good: "Semua baik"
+  logs-clear: "Tidak ada yang perlu diperhatikan di log."
   image: "Image"
   web-page: "Halaman web"
   no-matches: "Tidak ada yang cocok"

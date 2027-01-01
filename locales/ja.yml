@@ -116,6 +116,10 @@ log-details:
 label:
   needs-attention: "要確認"
   updates-waiting: "保留中の更新"
+  memory-day: "メモリ (24時間)"
+  app-updated: "アプリを更新"
+  all-good: "すべて正常"
+  logs-clear: "ログに確認が必要なものはありません。"
   image: "イメージ"
   web-page: "ウェブページ"
   no-matches: "一致するものはありません"

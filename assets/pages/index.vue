@@ -1,5 +1,6 @@
 <template>
   <PageWithLinks>
+    <AllGood v-if="allGood" :reviewed="allGood" @click="trackUsage('home.attention')" />
     <CollapsibleSection
       v-if="broken.length"
       :title="$t('label.needs-attention')"
@@ -82,6 +83,7 @@
 import type { App } from "@/models/appKey";
 import type { UsageKey } from "@/composable/app/usage";
 import { attention } from "@/composable/containers/attention";
+import { useHomeFindings, withFindings } from "@/composable/containers/homeFindings";
 import { hiddenColumns, movingAverage } from "@/stores/settings";
 
 const { t } = useI18n();
@@ -109,7 +111,14 @@ const updates = computed(() =>
 
 const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 10_000) });
 const looping = new Set<string>();
-const broken = computed(() => attention(apps.value, Object.values(hosts.value), +now.value, looping));
+const { findings, clearSince } = useHomeFindings();
+const broken = computed(() =>
+  withFindings(attention(apps.value, Object.values(hosts.value), +now.value, looping), apps.value, findings.value),
+);
+// A host that is away may have anything wrong with it.
+const allGood = computed(() =>
+  !broken.value.length && Object.values(hosts.value).every((host) => host.available) ? clearSince.value : undefined,
+);
 
 // Which parts of the page people use. Only a press on something counts, not a click beside it.
 function track(key: UsageKey, { target }: MouseEvent) {

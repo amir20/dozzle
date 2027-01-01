@@ -116,6 +116,10 @@ log-details:
 label:
   needs-attention: "需要注意"
   updates-waiting: "待更新"
+  memory-day: "記憶體，24 小時"
+  app-updated: "應用程式已更新"
+  all-good: "一切正常"
+  logs-clear: "日誌中沒有需要注意的內容。"
   image: "映像"
   web-page: "網頁"
   no-matches: "沒有符合的項目"

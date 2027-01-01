@@ -116,6 +116,10 @@ log-details:
 label:
   needs-attention: "Needs attention"
   updates-waiting: "Updates waiting"
+  memory-day: "Memory, 24h"
+  app-updated: "App updated"
+  all-good: "All good"
+  logs-clear: "Nothing in the logs needs attention."
   image: Image
   web-page: Web page
   no-matches: "Nothing matches"

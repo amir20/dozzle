@@ -1,27 +1,15 @@
 <template>
   <div v-if="!isRunning" class="text-base-content/40 text-sm">&mdash;</div>
-  <!-- The host card's meter cell at row size, laid out like the desktop cell: glyph,
-       bar, then the number in a fixed right-aligned slot, so bars and figures line up
-       from row to row instead of each value pushing its bar around. -->
-  <div v-else-if="isMobile" class="flex min-w-0 items-center gap-2 px-2.5 py-2 tabular-nums">
-    <component :is="type === 'cpu' ? PhCpu : PhMemory" class="text-base-content/40 size-3.5 shrink-0" />
-    <div class="bg-base-content/10 h-1 min-w-0 flex-1 overflow-hidden rounded-full">
-      <div
-        class="h-full rounded-full transition-[width] duration-500"
-        :class="
-          averageValue > 90
-            ? 'bg-error'
-            : averageValue > 70
-              ? 'bg-warning'
-              : type === 'cpu'
-                ? 'bg-primary'
-                : 'bg-secondary'
-        "
-        :style="{ width: `${Math.min(Math.max(averageValue, 0), 100)}%` }"
-      ></div>
-    </div>
-    <span class="min-w-11 text-end font-mono text-xs font-semibold">{{ mobileValue }}</span>
-  </div>
+  <!-- A phone's row has room for the number alone, which takes a color only when it is high. -->
+  <span
+    v-else-if="isMobile"
+    class="shrink-0 text-end font-mono text-xs"
+    :class="[
+      type === 'cpu' ? 'min-w-8' : 'min-w-12',
+      averageValue > 90 ? 'text-error' : averageValue > 70 ? 'text-warning' : 'text-base-content/70',
+    ]"
+    >{{ mobileValue }}</span
+  >
   <div v-else class="flex flex-row items-center gap-2">
     <template v-if="mode === 'chart'">
       <BarChart
@@ -43,8 +31,6 @@
 <script setup lang="ts">
 import type { Container } from "@/models/Container";
 import type { Host } from "@/stores/hosts";
-import PhCpu from "~icons/ph/cpu";
-import PhMemory from "~icons/ph/memory";
 
 const {
   container,

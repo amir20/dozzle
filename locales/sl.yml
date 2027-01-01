@@ -116,6 +116,10 @@ log-details:
 label:
   needs-attention: "Potrebuje pozornost"
   updates-waiting: "Čakajoče posodobitve"
+  memory-day: "Pomnilnik, 24 h"
+  app-updated: "Aplikacija posodobljena"
+  all-good: "Vse je v redu"
+  logs-clear: "Nič v dnevnikih ne potrebuje pozornosti."
   image: "Slika"
   web-page: "Spletna stran"
   no-matches: "Nič se ne ujema"

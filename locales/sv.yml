@@ -116,6 +116,10 @@ log-details:
 label:
   needs-attention: "Behöver åtgärdas"
   updates-waiting: "Väntande uppdateringar"
+  memory-day: "Minne, 24 h"
+  app-updated: "Appen uppdaterad"
+  all-good: "Allt är bra"
+  logs-clear: "Inget i loggarna behöver åtgärdas."
   image: "Avbildning"
   web-page: "Webbsida"
   no-matches: "Inga träffar"

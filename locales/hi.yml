@@ -116,6 +116,10 @@ log-details:
 label:
   needs-attention: "ध्यान देने की ज़रूरत"
   updates-waiting: "लंबित अपडेट"
+  memory-day: "मेमोरी, 24 घंटे"
+  app-updated: "ऐप अपडेट हुआ"
+  all-good: "सब ठीक है"
+  logs-clear: "लॉग में ध्यान देने लायक कुछ नहीं है।"
   image: "इमेज"
   web-page: "वेब पेज"
   no-matches: "कुछ भी मेल नहीं खाता"
