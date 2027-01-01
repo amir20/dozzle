@@ -49,6 +49,44 @@ function entry(id: string, sequence: number) {
   return new ComplexLogEntry(payload, id, sequence, new Date(), "info", "stdout", JSON.stringify(payload));
 }
 
+describe("header of an app with several copies", () => {
+  const header = (copies: Container[]) => {
+    const app = { key: "swarm/service", name: "service", copies, all: copies } as App;
+    return mount(AppLog, {
+      props: { app },
+      global: {
+        plugins: [
+          createPinia(),
+          createI18n({ legacy: false, locale: "en", messages: { en: {} }, missingWarn: false, fallbackWarn: false }),
+        ],
+        provide: { [appPageKey as symbol]: { past: ref([]), hiddenIds: ref(new Set()) } },
+        stubs: {
+          ScrollableView: { template: "<section><slot name='header' /></section>" },
+          AppMenu: { template: "<div><slot /></div>" },
+          MultiContainerStat: true,
+          LogFilterMenu: true,
+          MultiContainerActionToolbar: true,
+          GoToTimeDialog: true,
+          LogVolumeStrip: true,
+        },
+      },
+    });
+  };
+  const find = (copies: Container[], id: string) => header(copies).find(`[data-testid="${id}"]`);
+
+  test("names the version only when every copy runs it", () => {
+    expect(find([container("a", "app:1", ""), container("b", "app:1", "")], "version").text()).toBe("1");
+    expect(find([container("a", "app:1", ""), container("b", "app:2", "")], "version").exists()).toBe(false);
+  });
+
+  test("says what is wrong, and nothing when all is well", () => {
+    const [a, b] = [container("a", "app:1", ""), container("b", "app:1", "")];
+    expect(find([a, b], "trouble").exists()).toBe(false);
+    b.health = "unhealthy";
+    expect(find([a, b], "trouble").text()).toBe("1/2 app-trouble.unhealthy");
+  });
+});
+
 describe("field settings of an app with several copies", () => {
   test("applies drawer toggles per source and preserves shared replica settings", async () => {
     const pinia = createPinia();

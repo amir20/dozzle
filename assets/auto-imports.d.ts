@@ -390,6 +390,7 @@ declare global {
   const routeKind: typeof import('./composable/logs/viewContext').routeKind
   const rowAt: typeof import('./composable/cloud/alertsTimeline').rowAt
   const runBounded: typeof import('./composable/containers/bulkContainerActions').runBounded
+  const runningVersion: typeof import('./composable/containers/imageUpdate').runningVersion
   const safeRedirect: typeof import('./composable/ui/safeRedirect').safeRedirect
   const scalableService: typeof import('./composable/containers/scaleService').scalableService
   const scrollContextKey: typeof import('./composable/logs/scrollContext').scrollContextKey
@@ -1342,6 +1343,7 @@ declare module 'vue' {
     readonly routeKind: UnwrapRef<typeof import('./composable/logs/viewContext')['routeKind']>
     readonly rowAt: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['rowAt']>
     readonly runBounded: UnwrapRef<typeof import('./composable/containers/bulkContainerActions')['runBounded']>
+    readonly runningVersion: UnwrapRef<typeof import('./composable/containers/imageUpdate')['runningVersion']>
     readonly safeRedirect: UnwrapRef<typeof import('./composable/ui/safeRedirect')['safeRedirect']>
     readonly scalableService: UnwrapRef<typeof import('./composable/containers/scaleService')['scalableService']>
     readonly scrollContextKey: UnwrapRef<typeof import('./composable/logs/scrollContext')['scrollContextKey']>
