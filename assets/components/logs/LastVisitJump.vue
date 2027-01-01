@@ -1,17 +1,17 @@
 <template>
-  <!-- Takes the free space of the header, so the stats after it stay where they are. -->
+  <!-- Takes the free space of the header, so the stats after it stay where they are. On a phone the name needs their room. -->
   <button
     v-if="above"
     type="button"
-    class="btn btn-ghost btn-sm text-primary ms-auto h-7 min-h-7 shrink-0 gap-1 px-2 text-xs font-normal whitespace-nowrap pointer-coarse:h-11 [&+*]:ms-0"
+    class="btn btn-ghost btn-sm text-primary ms-auto h-7 min-h-7 shrink-0 gap-1 px-2 text-xs font-normal whitespace-nowrap pointer-coarse:h-11 [&+*]:ms-0 max-sm:[&+*]:hidden"
     :title="label"
     :aria-label="label"
     data-testid="last-visit"
     @click="jump"
   >
     <mdi:arrow-up class="size-3.5" />
-    <span class="@max-2xl:hidden">{{ label }}</span>
-    <span class="@2xl:hidden">{{ time }}</span>
+    <span class="@max-xl:hidden">{{ label }}</span>
+    <span class="@xl:hidden">{{ time }}</span>
   </button>
 </template>
 
