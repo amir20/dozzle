@@ -115,13 +115,18 @@ const { app, container } = defineProps<{ app?: App; container?: Container }>();
 const PAGE = 5;
 const shown = ref(PAGE);
 
-const live = computed(() =>
-  (app?.all ?? []).toSorted((a, b) => Number(isStopped(a)) - Number(isStopped(b)) || a.name.localeCompare(b.name)),
-);
 const current = computed(() => container?.id);
 
 // A removed container whose app is gone too still lists the others that ran under its name.
 const { past, load } = usePastContainers(computed(() => app ?? { key: appKey(container!), all: [container!] }));
+
+const live = computed(() => {
+  // A page that held on to a container after it was removed has it here as well.
+  const removed = new Set(past.value.map((r) => r.id));
+  return (app?.all ?? [])
+    .filter((c) => c.state !== "deleted" || !removed.has(c.id))
+    .sort((a, b) => Number(isStopped(a)) - Number(isStopped(b)) || a.name.localeCompare(b.name));
+});
 
 // The copy whose actions show. Kept while the menu is closed, as its confirm is open then.
 const unfolded = ref<string>();

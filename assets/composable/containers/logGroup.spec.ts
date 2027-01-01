@@ -119,6 +119,15 @@ describe("a group's log", () => {
       ["a", "running"],
       ["b", "deleted"],
     ]);
+
+    // Compose puts d in the place of a: what a ran before still belongs to the page.
+    store.containers = [
+      ...store.containers.filter((c) => c.id !== "a"),
+      container("d", { name: "shop-web-1", labels: compose }),
+    ];
+    await flushPromises();
+    const ids = shown.app?.group?.apps.map((app) => app.all.map((c) => c.id));
+    expect(ids).toEqual([["a", "old1"], ["b"]]);
   });
 
   test("is read from so many containers, the ones replaced last first", async () => {

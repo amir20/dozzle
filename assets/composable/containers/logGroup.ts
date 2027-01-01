@@ -26,27 +26,26 @@ function asApp(
   find: (key: string) => App | undefined,
 ) {
   const shown = new Set(containers.map((c) => c.id));
-  const apps = [...new Set(containers.map(appKey))].map(find).filter((a) => !!a);
-  const replaced = apps
-    .flatMap((a) => a.all)
+  const replaced = [...new Set(containers.map(appKey))]
+    .flatMap((k) => find(k)?.all ?? [])
     .filter((c) => !shown.has(c.id) && c.state !== "running")
     .filter((c) => (!group.hosts || group.hosts.has(c.host)) && (holds?.(c) ?? true))
     .sort((a, b) => b.finishedAt.getTime() - a.finishedAt.getTime())
     .slice(0, Math.max(0, MAX_READ - containers.length));
   const all = [...containers, ...replaced];
-  const kept = new Set(all);
-  const inGroup = (c: Container) => kept.has(c);
+  // Made from what the page holds: the store's app no longer has a container that was recreated.
+  const apps = [...Map.groupBy(all, appKey)].map(([k, own]) => ({
+    ...(find(k) ?? { key: k, path: k, name: own[0].name }),
+    copies: own.filter((c) => shown.has(c.id)),
+    all: own,
+  }));
   return {
     key: key ?? href,
     path: href,
     name,
     copies: containers,
     all,
-    group: {
-      ...group,
-      href,
-      apps: apps.map((a) => ({ ...a, copies: a.copies.filter(inGroup), all: a.all.filter(inGroup) })),
-    },
+    group: { ...group, href, apps },
   } satisfies App;
 }
 
