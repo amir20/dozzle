@@ -21,6 +21,7 @@ import {
   markFindingsSeen,
   resetSeenFindings,
   SEEN_LIMIT,
+  setFindingIgnored,
   useCloudFindings,
   useUnseenFindings,
   type CloudFinding,
@@ -124,6 +125,33 @@ describe("findings scoping", () => {
     const result = await fetchFindings([{ host: "h1", id: "a1" }], "new");
     expect(result.lastScanAt).toBe(0);
     expect(result.nextScanAt).toBe(0);
+  });
+
+  test("asks once while an answer is on its way, and again after it, or after an ignore", async () => {
+    const answers: ((r: Response) => void)[] = [];
+    const fetchMock = vi.fn((url: string) =>
+      url.includes("/ignore") ? Promise.resolve(json({})) : new Promise<Response>((resolve) => answers.push(resolve)),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const ask = () => fetchFindings([{ host: "h1", id: "a1" }], "new");
+
+    const both = Promise.all([ask(), ask()]);
+    expect(answers).toHaveLength(1);
+    answers[0](json({ findings: [finding("k1")] }));
+    const [a, b] = await both;
+    expect(a).toEqual(b);
+    expect(a.findings).not.toBe(b.findings);
+
+    const failed = ask();
+    answers[1](json({}, 500));
+    await expect(failed).rejects.toThrow();
+
+    const before = ask();
+    await setFindingIgnored("k1", true);
+    const after = ask();
+    expect(answers).toHaveLength(4);
+    answers.slice(2).forEach((answer) => answer(json({ findings: [] })));
+    await Promise.all([before, after]);
   });
 
   test("reloads when the scope changes", async () => {
