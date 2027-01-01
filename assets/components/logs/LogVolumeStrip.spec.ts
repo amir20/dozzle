@@ -419,6 +419,12 @@ describe("a month of logs", () => {
     await nextTick();
     expect(daysBack()).toBe(14);
 
+    // Turned on from there to look around, new counts do not turn it back.
+    await button("earlier").trigger("click");
+    await pass(121);
+    expect(asked.cloud).toBe(2);
+    expect(daysBack()).toBe(21);
+
     paused.value = false;
     await nextTick();
     expect(daysBack()).toBe(0);

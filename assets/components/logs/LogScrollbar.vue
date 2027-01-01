@@ -38,11 +38,11 @@
         :class="held ? 'bg-primary' : 'bg-base-content/30 group-hover/thumb:bg-base-content/50'"
       ></div>
       <span
-        v-if="visible && (held || (moving && paused && !isMobile))"
+        v-if="visible && (held || (moving && !live && !isMobile))"
         class="bg-base-300 text-base-content rounded-box pointer-events-none absolute top-1/2 right-full me-3 -translate-y-1/2 px-2 py-1 font-mono text-xs whitespace-nowrap shadow pointer-coarse:me-8"
         data-testid="log-scrollbar-time"
       >
-        {{ held && !paused ? $t("time-range.live") : clock.format(visible.from) }}
+        {{ live ? $t("time-range.live") : clock.format(visible.from) }}
       </span>
     </div>
   </div>
@@ -64,6 +64,8 @@ const { content, moving, top, right } = defineProps<{
 const MIN_SIZE = 40;
 
 const { visible, paused } = useScrollContext();
+const { historical } = useLoggingContext();
+const live = computed(() => !paused.value && !historical.value);
 const clock = useMetricsClock(windowClock("7d"));
 const { height: windowHeight } = useWindowSize();
 const height = computed(() => Math.max(0, windowHeight.value - top - 4));
@@ -98,6 +100,12 @@ function measure() {
 useResizeObserver(
   computed(() => content),
   measure,
+);
+// A full window drops a line for each that comes in, and stays as tall.
+useMutationObserver(
+  computed(() => content),
+  markSoon,
+  { childList: true, subtree: true },
 );
 watch([windowHeight, () => top], measure, { flush: "post" });
 

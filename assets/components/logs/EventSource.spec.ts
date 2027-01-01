@@ -854,6 +854,25 @@ describe("<ContainerEventSource />", () => {
       wrapper.unmount();
     });
 
+    test("a quiet copy's lines the opening left out do not come back with a dropped connection", async () => {
+      const { wrapper, emit, lines } = await open(allLevels);
+      for (let id = 10; id < 120; id++) emit("a", id);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(lines()).not.toContain("b2");
+      await vi.advanceTimersByTimeAsync(3000);
+
+      const url = Object.keys(sources).findLast((k) => k.includes("levels=unknown"))!;
+      sources[url].readyState = 0;
+      sources[url].emitError();
+      sources[url].emitOpen();
+      emit("b", 2);
+      emit("b", 5000);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(lines()).not.toContain("b2");
+      expect(lines().at(-1)).toBe("b5000");
+      wrapper.unmount();
+    });
+
     test("a search picked up after a dropped connection leaves the window to the others too", async () => {
       const { wrapper, hidden, lines } = await open();
       search.searchQueryFilter.value = "line";

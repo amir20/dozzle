@@ -4,6 +4,7 @@
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { nextTick, ref } from "vue";
+import { loggingContextKey } from "@/composable/logs/logContext";
 import LogScrollbar from "./LogScrollbar.vue";
 
 // jsdom has no layout: a page of 5000px in a window of 1004, which leaves the track 1000.
@@ -17,7 +18,7 @@ let y = 0;
 let pageHeight = 5020;
 const scrollTo = vi.fn(({ top }: { top: number }) => void (y = top));
 
-function render(errors: number[] = []) {
+function render(errors: number[] = [], historical = false) {
   const content = document.createElement("ul");
   for (const at of errors) {
     const row = document.createElement("li");
@@ -30,7 +31,8 @@ function render(errors: number[] = []) {
     global: {
       mocks: { $t: (key: string) => key },
       provide: {
-        [scrollContextKey as symbol]: { visible: ref({ from: new Date(), to: new Date() }), paused: ref(true) },
+        [scrollContextKey as symbol]: { visible: ref({ from: new Date(), to: new Date() }), paused: ref(!historical) },
+        [loggingContextKey as symbol]: { historical: ref(historical) },
       },
     },
   });
@@ -38,7 +40,9 @@ function render(errors: number[] = []) {
   const track = wrapper.find<HTMLElement>("[data-testid=log-scrollbar]");
   track.element.setPointerCapture = () => {};
   return {
+    content,
     track,
+    time: () => wrapper.find("[data-testid=log-scrollbar-time]").text(),
     pointer: async (type: string, clientY: number) => {
       track.element.dispatchEvent(Object.assign(new MouseEvent(type, { clientY, bubbles: true }), { pointerId: 1 }));
       await nextTick();
@@ -102,4 +106,20 @@ test("is gone when the lines fit", async () => {
   const { track } = render();
   await nextTick();
   expect(track.element.style.display).toBe("none");
+});
+
+test("the marks follow lines that come and go in a log that stays as tall", async () => {
+  const { content, marks } = render([1000]);
+  await nextTick();
+  const [before] = marks();
+  content.firstElementChild!.getBoundingClientRect = () => ({ top: 500 }) as DOMRect;
+  content.append(document.createElement("li"));
+  await vi.waitFor(() => expect(marks()[0]).toBeLessThan(before));
+});
+
+test("names the time in a log that is over, where nothing is live", async () => {
+  const { pointer, time } = render([], true);
+  await nextTick();
+  await pointer("pointerdown", 50);
+  expect(time()).not.toContain("live");
 });

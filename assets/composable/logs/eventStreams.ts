@@ -143,6 +143,8 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
   const at = momentOf(timeRange.value);
   let initial = true;
   let openedAt = 0;
+  // The first line trimOpening left. A replay must not bring back what it took.
+  let openedFrom = 0;
   // Whether the window still holds that moment.
   let anchored = true;
   // Where the stream took over from a view that read on from the past.
@@ -321,7 +323,9 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     const [top, ...lines] = messages.value;
     if (!(top instanceof LoadMoreLogEntry) || lines.length <= OPENING_LINES) return;
     windowTrimmed(lines.slice(0, -OPENING_LINES));
-    messages.value = [new LoadMoreLogEntry(top.date, loadOlderLogs), ...lines.slice(-OPENING_LINES)];
+    const kept = lines.slice(-OPENING_LINES);
+    openedFrom = kept[0].date.getTime();
+    messages.value = [new LoadMoreLogEntry(top.date, loadOlderLogs), ...kept];
   }
 
   const sameUpdate = (marker: DeployLogEntry) => (m: LogEntry<LogMessage>) =>
@@ -369,6 +373,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     flushBuffer.cancel();
     messages.value = [];
     buffer = [];
+    openedFrom = 0;
     pendingMarkers = [];
     olderThanMoment = undefined;
   }
@@ -388,7 +393,8 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     // A view fed only by backfill never flushed, and would still treat the next batch
     // as the opening one that replaces the window.
     initial = false;
-    resuming = newerThanOnScreen(messages.value);
+    const newer = newerThanOnScreen(messages.value);
+    resuming = (line) => line.date.getTime() >= openedFrom && newer(line);
     // With a search or a level left out nothing is replayed: the backfill brings what was missed.
     const narrowed = appliedSearchFilter.value || levels.value.size < allLevels.length;
     afterGap = narrowed ? null : startsAfterGap(messages.value, replayFrom);

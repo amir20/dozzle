@@ -188,7 +188,7 @@ const reading = computed(() => {
 const live = computed(() => !paused.value && !route.query.at);
 watch(live, (live) => live && (weekTo.value = undefined), { immediate: true });
 watch(
-  [reading, paged],
+  [() => visible.value?.from.getTime(), paged],
   () => {
     if (live.value || !paged.value || !reading.value) return;
     const { from, to } = shown.value!;
