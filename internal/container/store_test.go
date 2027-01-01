@@ -1913,3 +1913,42 @@ func TestStore_crashLoopIsRestartingUntilStopped(t *testing.T) {
 	assert.Equal(t, "exited", send("stop", "").State)
 	assert.Equal(t, "exited", send("die", "false").State)
 }
+
+// Docker sends nothing when a restart it promised fails, on a taken port for example.
+func TestStore_failedRestartReadsAsExited(t *testing.T) {
+	client := new(mockedClient)
+	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{loadedContainer("1234", "running")}, nil)
+	client.On("Host").Return(Host{ID: "localhost"})
+	client.On("FindContainer", mock.Anything, "1234").Return(loadedContainer("1234", "exited"), nil)
+	feed := feedEvents(client)
+	timing := defaultStoreTiming
+	timing.restartCheck = 20 * time.Millisecond
+	store := newStore(t.Context(), client, newCaptureStatsCollector(), ContainerLabels{}, timing)
+	events := make(chan ContainerEvent, 16)
+	store.SubscribeEvents(t.Context(), events)
+
+	feed <- ContainerEvent{Name: "die", ActorID: "1234", Host: "localhost", ActorAttributes: map[string]string{"exitCode": "3", "restarting": "true"}}
+	updated := waitForEvent(t, events, "update")
+	assert.Equal(t, "exited", updated.Container.State)
+	assert.Equal(t, 3, updated.Container.ExitCode)
+	c, _ := store.containers.Load("1234")
+	assert.Equal(t, "exited", c.State)
+}
+
+// An open tab reads the exit code off the die, and shows a crash by it.
+func TestStore_missedDieCarriesExitCode(t *testing.T) {
+	client := new(mockedClient)
+	client.On("Host").Return(Host{ID: "localhost"})
+	crashed := loadedContainer("1", "exited")
+	crashed.ExitCode = 1
+	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{crashed}, nil)
+	store := bareStore(t, client)
+	running := loadedContainer("1", "running")
+	store.containers.Store("1", &running)
+
+	missed, err := store.refresh(true)
+	require.NoError(t, err)
+	require.Len(t, missed, 1)
+	assert.Equal(t, "die", missed[0].Name)
+	assert.Equal(t, "1", missed[0].ActorAttributes["exitCode"])
+}

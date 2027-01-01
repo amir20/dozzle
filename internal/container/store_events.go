@@ -211,6 +211,14 @@ func (s *Store) boot() {
 func (s *Store) handleEvent(event ContainerEvent) {
 	id := event.ActorID
 	switch event.Name {
+	case "start", "die", "stop", "destroy":
+		if cancel, ok := s.restartChecks[id]; ok {
+			cancel()
+			delete(s.restartChecks, id)
+		}
+	}
+
+	switch event.Name {
 	case "create":
 		// docker follows a create with a start, which is what notifies. Only a
 		// container that is already running here (a k8s pod created running)
@@ -235,10 +243,11 @@ func (s *Store) handleEvent(event ContainerEvent) {
 
 	case "die":
 		log.Debug().Str("id", id).Msg("container died")
-		s.patch(id, func(c *Container) bool {
+		// Docker says so on the die when it starts the container again by itself.
+		restarting := event.ActorAttributes["restarting"] == "true"
+		died, known := s.patch(id, func(c *Container) bool {
 			c.State = "exited"
-			// Docker says so on the die when it starts the container again by itself.
-			if event.ActorAttributes["restarting"] == "true" {
+			if restarting {
 				c.State = "restarting"
 			}
 			c.FinishedAt = time.Now()
@@ -251,6 +260,11 @@ func (s *Store) handleEvent(event ContainerEvent) {
 			}
 			return true
 		})
+		if known && restarting {
+			ctx, cancel := context.WithCancel(s.ctx)
+			s.restartChecks[id] = cancel
+			go s.checkRestart(ctx, died)
+		}
 		s.sizeMonitor.died(id)
 
 	case "stop":
@@ -304,6 +318,43 @@ func (s *Store) handleEvent(event ContainerEvent) {
 			return true
 		})
 	}
+}
+
+// checkRestart looks once at a container that should have been started again by now.
+// When that start fails, on a port that was taken meanwhile for example, Docker gives
+// up without an event, and the container would read as restarting for good.
+func (s *Store) checkRestart(ctx context.Context, died *Container) {
+	if !SleepOrDone(ctx, s.timing.restartCheck) {
+		return
+	}
+	found, err := s.inspect(ctx, died.ID)
+	if err != nil {
+		log.Warn().Err(err).Str("id", died.ID).Msg("failed to inspect container that should have restarted")
+		return
+	}
+	if found.State != "exited" {
+		return
+	}
+
+	updated, ok := s.patch(died.ID, func(c *Container) bool {
+		if c.State != "restarting" || !c.FinishedAt.Equal(died.FinishedAt) {
+			return false
+		}
+		c.State = "exited"
+		return true
+	})
+	if !ok {
+		return
+	}
+
+	// Not a stop: nobody stopped it, and alerts can ask for that event.
+	s.broadcast(ContainerEvent{
+		Name:      "update",
+		Host:      updated.Host,
+		ActorID:   updated.ID,
+		Time:      time.Now(),
+		Container: updated,
+	})
 }
 
 // refreshSettings re-reads what `docker update` can change on a container and broadcasts
