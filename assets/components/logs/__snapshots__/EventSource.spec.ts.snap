@@ -36,9 +36,9 @@ exports[`<ContainerEventSource /> > render html correctly > should render dates 
         </ul>
       </div>
       <!--v-if-->
-      <!-- On a phone the tags stack under the timestamp, so they drop to the small
+      <!-- Without the room the tags stack under the timestamp, so they drop to the small
          size: a whole-size chip made every line two lines tall. -->
-      <div class="flex gap-x-2 gap-y-0.5 group-[.compact]:gap-y-0 has-[&gt;_*:nth-of-type(2)]:flex-col-reverse md:mr-1 md:flex-row! md:gap-y-1">
+      <div class="flex gap-x-2 gap-y-0.5 group-[.compact]:gap-y-0 has-[&gt;_*:nth-of-type(2)]:flex-col-reverse lg:mr-1 lg:flex-row! lg:gap-y-1">
         <!--v-if-->
         <!--v-if-->
         <!-- Deliberately unboxed: in a wall of monospace text the timestamp is a
@@ -106,9 +106,9 @@ exports[`<ContainerEventSource /> > render html correctly > should render dates 
         </ul>
       </div>
       <!--v-if-->
-      <!-- On a phone the tags stack under the timestamp, so they drop to the small
+      <!-- Without the room the tags stack under the timestamp, so they drop to the small
          size: a whole-size chip made every line two lines tall. -->
-      <div class="flex gap-x-2 gap-y-0.5 group-[.compact]:gap-y-0 has-[&gt;_*:nth-of-type(2)]:flex-col-reverse md:mr-1 md:flex-row! md:gap-y-1">
+      <div class="flex gap-x-2 gap-y-0.5 group-[.compact]:gap-y-0 has-[&gt;_*:nth-of-type(2)]:flex-col-reverse lg:mr-1 lg:flex-row! lg:gap-y-1">
         <!--v-if-->
         <!--v-if-->
         <!-- Deliberately unboxed: in a wall of monospace text the timestamp is a
@@ -176,9 +176,9 @@ exports[`<ContainerEventSource /> > render html correctly > should render messag
         </ul>
       </div>
       <!--v-if-->
-      <!-- On a phone the tags stack under the timestamp, so they drop to the small
+      <!-- Without the room the tags stack under the timestamp, so they drop to the small
          size: a whole-size chip made every line two lines tall. -->
-      <div class="flex gap-x-2 gap-y-0.5 group-[.compact]:gap-y-0 has-[&gt;_*:nth-of-type(2)]:flex-col-reverse md:mr-1 md:flex-row! md:gap-y-1">
+      <div class="flex gap-x-2 gap-y-0.5 group-[.compact]:gap-y-0 has-[&gt;_*:nth-of-type(2)]:flex-col-reverse lg:mr-1 lg:flex-row! lg:gap-y-1">
         <!--v-if-->
         <!--v-if-->
         <!-- Deliberately unboxed: in a wall of monospace text the timestamp is a
