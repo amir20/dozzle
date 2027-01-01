@@ -378,7 +378,7 @@ import { type FuseResult } from "fuse.js";
 import { useCloudConfig } from "@/composable/cloud/cloudConfig";
 import { isQuestionLike } from "@/composable/cloud/questionLike";
 import { useCommands, useContainerCommands, type Command } from "@/composable/app/commands";
-import { Container } from "@/models/Container";
+import { Container, isStopped } from "@/models/Container";
 import { appHref, appKey, type App } from "@/models/appKey";
 import { appLabel, appProject, appStatus } from "@/models/appStatus";
 import MdiTextBoxOutline from "~icons/mdi/text-box-outline";
@@ -644,20 +644,16 @@ const commandEntries = computed<Command[]>(() => {
   return trimmedQuery.value ? rankedCommandMatches.value : suggestedCommands.value;
 });
 
+// The state shown is that of the copy in trouble, so an app runs while any copy does.
+const runs = (item: Item) => item.copies?.some((c) => !isStopped(c)) ?? item.state === "running";
+const byRunningThenNewest = (a: Item, b: Item) =>
+  Number(runs(b)) - Number(runs(a)) || b.created.getTime() - a.created.getTime();
+
 const containerResults = computed<FuseResult<Item>[]>(() => {
   if (!trimmedQuery.value) return [];
   return [...fuseResults.value, ...hostFuseResults.value].sort((a, b) => {
-    if (a.score === b.score) {
-      if (a.item.state === b.item.state) {
-        return b.item.created.getTime() - a.item.created.getTime();
-      } else if (a.item.state === "running" && b.item.state !== "running") {
-        return -1;
-      } else {
-        return 1;
-      }
-    } else {
-      return (a.score ?? 0) - (b.score ?? 0);
-    }
+    if (a.score === b.score) return byRunningThenNewest(a.item, b.item);
+    return (a.score ?? 0) - (b.score ?? 0);
   });
 });
 
@@ -679,10 +675,7 @@ const recentResults = computed<FuseResult<Item>[]>(() => {
   const listed = new Set(updateResults.value.map((r) => r.item.id));
   return [...list.value]
     .filter((item) => !listed.has(item.id))
-    .sort((a, b) => {
-      if (a.state === b.state) return b.created.getTime() - a.created.getTime();
-      return a.state === "running" ? -1 : 1;
-    })
+    .sort(byRunningThenNewest)
     .slice(0, RECENT_LIMIT)
     .map((item, refIndex) => ({ item, refIndex }));
 });

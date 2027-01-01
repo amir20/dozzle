@@ -223,6 +223,15 @@ describe("<FuzzySearchModal />", () => {
     expect(found()).toEqual(["crash-loop"]);
   });
 
+  test("an app with one failed copy still ranks with what runs", async () => {
+    const labels = { "com.docker.compose.project": "shop", "com.docker.compose.service": "web" };
+    const copy = (n: number, init = {}) =>
+      containerFixture({ id: `w${n}`, name: `shop-web-${n}`, host: "host", labels, ...init });
+    const wrapper = createFuzzySearchModal([copy(1), copy(2, { state: "exited", exitCode: 1 })]);
+    const found = () => wrapper.findAll("ul [data-name]").map((el) => el.text());
+    expect(found()).toEqual(["web", "test", "foo bar", "baz"]);
+  });
+
   test("an app shows the copy in trouble, and a port row its health", async () => {
     const labels = { "com.docker.compose.project": "shop", "com.docker.compose.service": "web" };
     const copy = (n: number, init = {}) =>
