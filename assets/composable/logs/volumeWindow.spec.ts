@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { fillsTooLittle, fromFirstLine, shareBefore, stripStart, timeAtShare } from "./volumeWindow";
+import { axisTimes, fillsTooLittle, fromFirstLine, stripStart, widerBars } from "./volumeWindow";
 
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 30, 12, 0) + minutes * 60_000);
 const counts = (total: number[]) => ({ start: at(0), width: 60_000, total, errors: total.map((n) => (n ? 1 : 0)) });
@@ -30,7 +30,7 @@ describe("fromFirstLine", () => {
   });
 });
 
-test("counts again when the lines fill under a third of it, but not once it is as short as it gets", () => {
+test("counts again when the lines fill under a quarter of it, but not once it is as short as it gets", () => {
   const zeros = (n: number) => Array(n).fill(0);
   const again = (h: ReturnType<typeof counts>) => fillsTooLittle(fromFirstLine(h), h);
   expect(again(counts([...zeros(8), 1, 1]))).toBe(true);
@@ -39,27 +39,28 @@ test("counts again when the lines fill under a third of it, but not once it is a
   expect(again({ ...counts([...zeros(119), 1]), width: 1000 })).toBe(false);
 });
 
-describe("the place in the log, by lines", () => {
-  // A burst, two quiet minutes, and a last minute that is half over.
-  const h = counts([60, 0, 0, 40]);
-  const now = at(3.5);
-
-  test.each([
-    [-1, 0],
-    [0.5, 0.3],
-    [2, 0.6],
-    [3.25, 0.8],
-    [3.5, 1],
-    [9, 1],
-  ])("%d minutes in has %d of the lines before it", (minutes, share) => {
-    expect(shareBefore(h, now, at(minutes))).toBeCloseTo(share);
+describe("widerBars", () => {
+  test("adds the bars up on round times, so they stay the same when the counts move on", () => {
+    const hour = (h: number, total: number[]) => ({ ...counts(total), start: at(h * 60), width: 3_600_000 });
+    // 13:00 to 18:00 by three: 12-15, 15-18, 18-21.
+    expect(widerBars(hour(1, [1, 2, 3, 4, 5, 6]), 3)).toMatchObject({ start: at(0), total: [3, 12, 6] });
+    expect(widerBars(hour(2, [2, 3, 4, 5, 6, 7]), 3)).toMatchObject({ start: at(0), total: [2, 12, 13] });
   });
 
-  test("goes back to the moment, past the quiet", () => {
-    expect(timeAtShare(h, now, 0)).toEqual(at(0));
-    expect(timeAtShare(h, now, 0.3)).toEqual(at(0.5));
-    expect(timeAtShare(h, now, 0.6)).toEqual(at(3));
-    expect(timeAtShare(h, now, 0.8)).toEqual(at(3.25));
-    expect(timeAtShare(h, now, 1)).toEqual(now);
+  test("leaves bars that are wide enough alone", () => {
+    const h = counts([1, 2]);
+    expect(widerBars(h, 1)).toBe(h);
   });
+});
+
+test("names round clock times, and days by their middle", () => {
+  const clock = axisTimes(+at(-95), +at(0), 25 * 60_000);
+  expect(clock).toEqual([-90, -60, -30, 0].map((m) => ({ at: +at(m), day: false })));
+  const days = axisTimes(+at(-3 * 24 * 60), +at(0), 20 * 3_600_000);
+  expect(days.map(({ at, day }) => [new Date(at).getDate(), new Date(at).getHours(), day])).toEqual([
+    [27, 12, true],
+    [28, 12, true],
+    [29, 12, true],
+    [30, 12, true],
+  ]);
 });

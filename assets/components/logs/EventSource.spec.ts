@@ -733,12 +733,15 @@ describe("<ContainerEventSource />", () => {
     const copy = (id: string) => containerFixture({ id, name: `shop-web-${id}` });
     const copies = [copy("a"), copy("b")];
     const app = ref({ key: "localhost/shop/web", path: "", name: "web", copies, all: copies }) as Ref<App>;
-    const url = "/api/apps/logs/stream?app=localhost%2Fshop%2Fweb&stdout=1&stderr=1&levels=info";
+    const infoUrl = "/api/apps/logs/stream?app=localhost%2Fshop%2Fweb&stdout=1&stderr=1&levels=info";
 
-    async function open() {
+    async function open(levels?: Level[]) {
       const hidden = shallowRef<ReadonlySet<string>>(new Set());
       const streamSource = (() => useAppStream(app, hidden)) as unknown as typeof useContainerStream;
-      const wrapper = createLogEventSource({ streamSource });
+      const wrapper = createLogEventSource({ streamSource, levels });
+      const url = levels
+        ? Object.keys(sources).findLast((k) => k.includes("app=") && k.includes("levels=unknown"))!
+        : infoUrl;
       const emit = (c: string, id: number) =>
         sources[url].emitMessage({
           data: `{"ts":${1560336942459 + id}, "m":"${c}${id}", "id":${id}, "rm": "${c}${id}", "c": "${c}"}`,
@@ -756,7 +759,7 @@ describe("<ContainerEventSource />", () => {
 
     test("takes their lines away in place, and leaves the window to the others", async () => {
       const { wrapper, hidden, emit, lines } = await open();
-      const source = sources[url];
+      const source = sources[infoUrl];
       hidden.value = new Set(["b"]);
       expect(lines()).toEqual(["a1"]);
 
@@ -768,7 +771,7 @@ describe("<ContainerEventSource />", () => {
       });
       await vi.advanceTimersByTimeAsync(2000);
       expect(lines()).toEqual(["a1", "a501"]);
-      expect(sources[url]).toBe(source);
+      expect(sources[infoUrl]).toBe(source);
       wrapper.unmount();
     });
 
@@ -830,6 +833,27 @@ describe("<ContainerEventSource />", () => {
       wrapper.unmount();
     });
 
+    test("opens with the newest 100 lines of them all, and a way to load the rest", async () => {
+      const every = Array.from({ length: 80 }, (_, i) => i + 10);
+      const { wrapper, emit, lines } = await open(allLevels);
+      for (const i of every) emit("a", i * 2);
+      await vi.advanceTimersByTimeAsync(300);
+      for (const i of every) emit("b", i * 2 + 1);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(lines()).toHaveLength(100);
+      expect(lines()[0]).toBe("a80");
+      expect(lines().at(-1)).toBe("b179");
+      // @ts-ignore
+      expect(wrapper.vm.messages[0]).toBeInstanceOf(LoadMoreLogEntry);
+
+      // Only the opening is cut: what comes while it is followed stays.
+      await vi.advanceTimersByTimeAsync(3000);
+      for (let id = 4000; id < 4050; id++) emit("a", id);
+      await vi.advanceTimersByTimeAsync(1100);
+      expect(lines()).toHaveLength(150);
+      wrapper.unmount();
+    });
+
     test("a search picked up after a dropped connection leaves the window to the others too", async () => {
       const { wrapper, hidden, lines } = await open();
       search.searchQueryFilter.value = "line";
@@ -857,16 +881,16 @@ describe("<ContainerEventSource />", () => {
 
     test("opens the log again when one is shown again, not when one is gone", async () => {
       const { wrapper, hidden } = await open();
-      const source = sources[url];
+      const source = sources[infoUrl];
       hidden.value = new Set(["b", "gone"]);
       await nextTick();
       hidden.value = new Set(["b"]);
       await nextTick();
-      expect(sources[url]).toBe(source);
+      expect(sources[infoUrl]).toBe(source);
 
       hidden.value = new Set();
       await nextTick();
-      expect(sources[url]).not.toBe(source);
+      expect(sources[infoUrl]).not.toBe(source);
       wrapper.unmount();
     });
   });

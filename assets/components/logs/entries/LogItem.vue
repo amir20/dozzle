@@ -20,10 +20,11 @@
       />
       <RandomColorTag
         v-if="showContainerName"
-        class="w-30 shrink-0 select-none group-[.compact]:flex-1 max-lg:text-xs max-lg:leading-4 lg:w-40"
+        class="shrink-0 select-none group-[.compact]:flex-1 max-lg:text-xs max-lg:leading-4"
+        :class="oneApp ? 'w-20 lg:w-24' : 'w-30 lg:w-40'"
         :value="logEntry.containerID"
         :title="fullName"
-        truncateRight
+        :truncateRight="!oneApp"
       >
         {{ shortName }}
       </RandomColorTag>
@@ -42,7 +43,7 @@ const { logEntry } = defineProps<{
 // The menu is most of a row's elements, so it is drawn once the row is pointed at, touched or focused.
 const reached = ref(false);
 
-const { showHostname, showContainerName, namePrefix, swapping } = useLoggingContext();
+const { showHostname, showContainerName, namePrefix, oneApp, swapping } = useLoggingContext();
 
 const { currentContainer, removedById } = useContainerStore();
 const { hosts } = useHosts();
@@ -56,6 +57,8 @@ const fullName = computed(
   () => container.value?.name ?? (removed.value ? baseContainerName(removed.value.name) : logEntry.containerID),
 );
 const shortName = computed(() => {
+  if (oneApp.value && container.value) return runningVersion(container.value);
+  if (oneApp.value && removed.value) return tagOf(removed.value.image);
   const before = container.value && swapping.value.get(baseContainerName(container.value.name));
   if (before !== undefined) return before + runningVersion(container.value!);
   return namePrefix.value && fullName.value.startsWith(namePrefix.value)

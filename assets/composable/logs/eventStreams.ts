@@ -113,6 +113,8 @@ type History = {
 const LATE_MS = 1000;
 // While a log opens the copies answer one after another, so any older line is late.
 const OPENING_MS = 3000;
+// What a log of several containers opens with, as many as Docker sends of one.
+const OPENING_LINES = 100;
 
 function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, history?: History) {
   const messages: ShallowRef<LogEntry<LogMessage>[]> = shallowRef([]);
@@ -305,7 +307,21 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
       messages.value = trimmed && canLoadOlder() ? [new LoadMoreLogEntry(since, loadOlderLogs), ...appended] : appended;
     }
     settleMarkers({ opening: wasInitial });
+    trimOpening();
     if (wasInitial) decorateWithAlerts();
+  }
+
+  // Every container sends its last lines, and together they are many screens nobody asked for.
+  // The newest of them all open the log; the rest load like any older lines.
+  function trimOpening() {
+    const several = (history?.containers ?? allContainers).value.length > 1;
+    if (at || !several || scrollingPaused.value || Date.now() - openedAt >= OPENING_MS) return;
+    // A search, or a level left out, brings older lines on purpose.
+    if (appliedSearchFilter.value || levels.value.size < allLevels.length) return;
+    const [top, ...lines] = messages.value;
+    if (!(top instanceof LoadMoreLogEntry) || lines.length <= OPENING_LINES) return;
+    windowTrimmed(lines.slice(0, -OPENING_LINES));
+    messages.value = [new LoadMoreLogEntry(top.date, loadOlderLogs), ...lines.slice(-OPENING_LINES)];
   }
 
   const sameUpdate = (marker: DeployLogEntry) => (m: LogEntry<LogMessage>) =>

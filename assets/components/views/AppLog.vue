@@ -5,7 +5,7 @@
       <ContainerLogHeader v-if="only" :container="only" :time-range="timeRange" @clear="viewer?.clear()" />
       <div v-else class="@container mx-2 flex items-center gap-1 md:ms-4 md:gap-2">
         <!-- The same row ContainerTitle draws for one copy, so the page keeps its shape. -->
-        <div class="flex min-w-0 text-sm sm:items-center sm:gap-2" :class="{ 'max-sm:flex-col max-sm:py-1.5': about }">
+        <div class="flex min-w-0 text-sm max-sm:flex-col max-sm:py-1.5 sm:items-center sm:gap-2">
           <div class="breadcrumbs ms-0 min-w-0 overflow-x-visible p-0 font-mono">
             <ul class="ps-0">
               <li v-if="hostLabel" class="font-thin max-md:hidden">{{ hostLabel }}</li>
@@ -25,13 +25,6 @@
                       />
                       <component v-else :is="app.group?.icon" class="size-4 shrink-0" />
                       <span class="truncate">{{ app.name }}</span>
-                      <span class="text-base-content/50 shrink-0 text-xs tabular-nums">
-                        <template v-if="app.group">
-                          <span class="max-sm:hidden">{{ $t("label.container", app.copies.length) }}</span>
-                          <span class="sm:hidden">{{ app.copies.length }}</span>
-                        </template>
-                        <template v-else>×{{ app.copies.length }}</template>
-                      </span>
                       <mdi:chevron-down class="text-base-content/50 shrink-0" />
                     </button>
                   </AppMenu>
@@ -39,13 +32,20 @@
               </li>
             </ul>
           </div>
-          <div
-            v-if="about"
-            class="text-base-content/60 flex h-6 min-w-0 items-center gap-2 font-mono text-xs empty:hidden max-sm:ps-6.5"
-          >
-            <AppTrouble :status="about" :copies="app.copies" />
-            <bdi v-if="about.version" class="truncate" data-testid="version">{{ about.version }}</bdi>
-            <ContainerUpdateDot v-if="about.update" :container="about.update" />
+          <div class="text-base-content/60 flex h-6 min-w-0 items-center gap-2 font-mono text-xs max-sm:ps-1.5">
+            <!-- The log below is several put together. -->
+            <span class="flex shrink-0 items-center gap-1.5 font-sans" data-testid="copies">
+              <mdi:layers-triple-outline class="size-4" />
+              {{ $t("label.container", app.copies.length) }}
+            </span>
+            <template v-if="about">
+              <AppTrouble :status="about" :copies="app.copies" />
+              <span v-if="about.version" class="flex min-w-0 items-center gap-1">
+                <mdi:tag-outline class="size-3.5 shrink-0" />
+                <bdi class="truncate" data-testid="version">{{ about.version }}</bdi>
+              </span>
+              <ContainerUpdateDot v-if="about.update" :container="about.update" />
+            </template>
           </div>
         </div>
         <!-- Says that the log is not whole, and brings the rest back. -->
@@ -77,7 +77,7 @@
         />
       </div>
       <GoToTimeDialog />
-      <LogVolumeStrip v-if="showLogVolume && fitsVolumeStrip" />
+      <LogVolumeStrip v-if="showLogVolume" />
     </template>
     <template #default>
       <ViewerWithSource
@@ -157,19 +157,23 @@ const byHost = computed(
     !app.group && new Set(app.copies.map((c) => c.host)).size > 1 && new Set(app.copies.map((c) => c.name)).size === 1,
 );
 
+// Where the host does, the version is worth the room only during an update.
+const tagged = computed(() => !byHost.value || new Set(app.copies.map(runningVersion)).size > 1);
+
 const context = provideLoggingContext(
   toRef(() => app.copies),
   {
-    showContainerName: !only.value && !byHost.value,
+    showContainerName: !only.value && tagged.value,
+    oneApp: toRef(() => !app.group),
     showHostname: byHost.value || (app.group?.hosts?.size ?? 0) > 1,
     timeRange: toRef(() => timeRange),
   },
 );
 Object.assign(context, page.filters);
 onBeforeUnmount(() => (page.filters = { streamConfig: context.streamConfig, levels: context.levels }));
-// Names tell copies apart, so they come and go with the second copy. The menu can still flip it.
-watch([() => !only.value, byHost], ([several, hosts], [, before]) => {
-  context.showContainerName = several && !hosts;
+// The tags tell copies apart, so they come and go with the second copy. The menu can still flip it.
+watch([() => !only.value, byHost, tagged], ([several, hosts, tagged], [, before]) => {
+  context.showContainerName = several && tagged;
   if (hosts !== before) context.showHostname = hosts;
 });
 </script>

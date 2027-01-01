@@ -41,7 +41,10 @@ const endSeen = () => observers.end!([{ intersectionRatio: end() <= WINDOW ? 1 :
 
 function open() {
   const wrapper = mount(ScrollableView, {
-    global: { mocks: { $t: (key: string) => key }, stubs: { ScrollProgress: true, MobileBackButton: true } },
+    global: {
+      mocks: { $t: (key: string) => key },
+      stubs: { ScrollProgress: true, MobileBackButton: true, LogScrollbar: true },
+    },
   });
   // The first look at the end finds a log taller than the window.
   endSeen();

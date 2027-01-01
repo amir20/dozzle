@@ -22,7 +22,7 @@ const MAX_COLUMNS = 400;
  * Lay Cloud's sparse (bucket, level) counts out as one column per bucket, with the
  * empty buckets filled in so a quiet hour reads as a gap instead of vanishing. The
  * axis runs from the first bucket with anything in it to the bucket holding `now`:
- * the search window is 14 days, but a plan that keeps a day of logs would otherwise
+ * the window is weeks long, but a plan that keeps a day of logs would otherwise
  * draw thirteen days of nothing.
  */
 export function volumeColumns(buckets: VolumeBucket[], stepNs: number, now: number): VolumeColumn[] {

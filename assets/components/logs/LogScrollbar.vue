@@ -1,8 +1,9 @@
 <template>
-  <!-- Stands in for the browser's scrollbar, which only knows the lines loaded so far and jumps
-       with every page that comes in. This one covers the whole log, line for line, so neither
-       loading nor the height of the rows moves it. Reading by keyboard goes on as before. -->
+  <!-- The scrollbar of the lines on the page, drawn under the header and with its errors marked.
+       The volume strip has the whole log; this one is for the lines already here. Reading by
+       keyboard goes on as before. -->
   <div
+    v-show="scrolls"
     ref="track"
     class="log-scrollbar fixed z-20 w-3 touch-none select-none pointer-coarse:pointer-events-none"
     :style="{ top: `${top}px`, left: `${right - 12}px`, height: `${height}px` }"
@@ -10,57 +11,49 @@
     data-testid="log-scrollbar"
     @pointerdown="press"
     @pointermove="drag"
-    @pointerup="release"
+    @pointerup="held = undefined"
     @pointercancel="held = undefined"
   >
-    <!-- Where to look: a burst of errors, and a deploy when no volume strip shows it. -->
     <span
-      v-for="mark in marks"
-      :key="`${mark.kind}/${mark.y}`"
-      class="pointer-events-none absolute right-0.5 h-0.5 w-2 rounded-full transition-opacity duration-300"
-      :class="[mark.kind === 'deploy' ? 'bg-info' : 'bg-error', { 'pointer-coarse:opacity-0': !shown }]"
-      :style="{ top: `${mark.y}px` }"
+      v-for="y in errors"
+      :key="y"
+      class="bg-error pointer-events-none absolute right-0.5 h-0.5 w-2 rounded-full transition-opacity duration-300"
+      :class="{ 'pointer-coarse:opacity-0': !shown }"
+      :style="{ top: `${y}px` }"
       data-testid="log-scrollbar-mark"
     ></span>
     <!-- On a touch screen the thumb is there while the log moves, and has room around it for a finger. -->
     <div
-      class="group/thumb pointer-coarse:before:absolute pointer-coarse:before:-inset-y-2 pointer-coarse:before:right-0 pointer-coarse:before:-left-5 pointer-coarse:before:content-['']"
+      class="group/thumb absolute right-0.5 w-2 touch-none duration-300 ease-out motion-reduce:transition-none pointer-coarse:before:absolute pointer-coarse:before:-inset-y-2 pointer-coarse:before:right-0 pointer-coarse:before:-left-5 pointer-coarse:before:content-['']"
       :class="[
-        'absolute right-0.5 w-2 touch-none transition-opacity duration-300',
+        // Lines that come in change its size and place at once.
+        grew && !held ? 'transition-[opacity,top,height]' : 'transition-opacity',
         shown ? 'pointer-coarse:pointer-events-auto' : 'pointer-coarse:opacity-0',
       ]"
       :style="{ top: `${place * (height - size)}px`, height: `${size}px` }"
       data-testid="log-scrollbar-thumb"
     >
       <div
-        class="size-full rounded-full"
+        class="size-full rounded-full transition-colors duration-150"
         :class="held ? 'bg-primary' : 'bg-base-content/30 group-hover/thumb:bg-base-content/50'"
       ></div>
       <span
-        v-if="held || (moving && paused && !isMobile)"
+        v-if="visible && (held || (moving && paused && !isMobile))"
         class="bg-base-300 text-base-content rounded-box pointer-events-none absolute top-1/2 right-full me-3 -translate-y-1/2 px-2 py-1 font-mono text-xs whitespace-nowrap shadow pointer-coarse:me-8"
         data-testid="log-scrollbar-time"
       >
-        {{ held && !target ? $t("time-range.live") : clock.format(target ?? reading.from) }}
+        {{ held && !paused ? $t("time-range.live") : clock.format(visible.from) }}
       </span>
     </div>
   </div>
 </template>
 
 <script lang="ts" setup>
-import type { LogHistogram } from "@/composable/logs/logHistogram";
 import { useMetricsClock, windowClock } from "@/composable/cloud/metricsTime";
-import type { Deploy } from "@/composable/logs/appPage";
-import { momentOf, parseAt } from "@/composable/logs/timeRange";
-import { errorBursts, shareBefore, timeAtShare } from "@/composable/logs/volumeWindow";
-import { showLogVolume } from "@/stores/settings";
 
-const { volume, now, deploys, moving, top, right } = defineProps<{
-  /** The lines over everything available. */
-  volume: LogHistogram;
-  /** What the counts go up to. */
-  now: Date;
-  deploys: Pick<Deploy, "at">[];
+const { content, moving, top, right } = defineProps<{
+  /** What holds the lines. The page scrolls it. */
+  content?: HTMLElement;
   /** The log is being scrolled. */
   moving: boolean;
   /** Where the log column starts under its header, and its right edge. */
@@ -69,60 +62,58 @@ const { volume, now, deploys, moving, top, right } = defineProps<{
 }>();
 
 const MIN_SIZE = 40;
-// This near the end it is live.
-const LIVE_PX = 6;
 
 const { visible, paused } = useScrollContext();
-const route = useRoute();
-const goTo = useGoToMoment();
 const clock = useMetricsClock(windowClock("7d"));
 const { height: windowHeight } = useWindowSize();
 const height = computed(() => Math.max(0, windowHeight.value - top - 4));
 
-// Until its lines are in, a view opened on a moment is at that moment.
-const reading = computed(() => {
-  const opening = momentOf(parseAt(route.query.at) ?? { kind: "live" }) ?? now;
-  return visible.value ?? { from: opening, to: opening };
-});
-
-const from = computed(() => shareBefore(volume, now, reading.value.from));
-const onScreen = computed(() => shareBefore(volume, now, reading.value.to) - from.value);
-const size = computed(() => Math.min(height.value, Math.max(MIN_SIZE, onScreen.value * height.value)));
+const { y } = useWindowScroll();
+const pageHeight = ref(0);
+const grew = refAutoReset(false, 300);
+const scrolls = computed(() => pageHeight.value > windowHeight.value + 1);
+const size = computed(() =>
+  Math.min(height.value, Math.max(MIN_SIZE, (windowHeight.value / Math.max(1, pageHeight.value)) * height.value)),
+);
 
 // One every few pixels at most, so a dozen in a row stay marks.
 const MARK_PX = 4;
-const marks = computed(() => {
-  const at = (kind: "deploy" | "error", moments: Date[]) =>
-    [
-      ...new Set(
-        moments
-          .filter((moment) => moment >= volume.start)
-          .map((moment) => Math.floor((shareBefore(volume, now, moment) * (height.value - 2)) / MARK_PX) * MARK_PX),
-      ),
-    ].map((y) => ({ kind, y }));
-  return [
-    ...at("error", errorBursts(volume)),
-    // The volume strip shows them, where there is one. Here they would bury the errors.
-    ...at("deploy", showLogVolume.value && fitsVolumeStrip.value ? [] : deploys.map((deploy) => new Date(deploy.at))),
-  ];
-});
+const errors = ref<number[]>([]);
+function markErrors() {
+  const rows = content?.querySelectorAll("li[data-log-level=error], li[data-log-level=fatal]") ?? [];
+  const places = Array.from(rows, (row) => {
+    const at = (row.getBoundingClientRect().top + window.scrollY) / pageHeight.value;
+    return Math.floor((at * (height.value - 2)) / MARK_PX) * MARK_PX;
+  });
+  errors.value = [...new Set(places)];
+}
+const markSoon = useThrottleFn(markErrors, 250, true);
 
-const held = ref<{ offset: number; place: number; moved: boolean }>();
+function measure() {
+  const before = pageHeight.value;
+  pageHeight.value = document.documentElement.scrollHeight;
+  if (before && before !== pageHeight.value) grew.value = true;
+  markSoon();
+}
+useResizeObserver(
+  computed(() => content),
+  measure,
+);
+watch([windowHeight, () => top], measure, { flush: "post" });
+
+const held = ref<{ offset: number; place: number }>();
 const place = computed(() => {
   if (held.value) return held.value.place;
-  if (!paused.value && visible.value) return 1;
-  return onScreen.value < 1 ? Math.min(1, from.value / (1 - onScreen.value)) : 1;
-});
-// Without one it is the end, which is live.
-const target = computed(() => {
-  if (!held.value || (1 - held.value.place) * (height.value - size.value) <= LIVE_PX) return undefined;
-  return timeAtShare(volume, now, held.value.place * (1 - onScreen.value));
+  return Math.min(1, Math.max(0, y.value / Math.max(1, pageHeight.value - windowHeight.value)));
 });
 const shown = computed(() => moving || !!held.value);
 
 const track = useTemplateRef("track");
-const placeAt = (e: PointerEvent, offset: number) =>
-  Math.min(1, Math.max(0, (e.clientY - top - offset) / (height.value - size.value)));
+function moveTo(e: PointerEvent, offset: number) {
+  const place = Math.min(1, Math.max(0, (e.clientY - top - offset) / (height.value - size.value)));
+  held.value = { offset, place };
+  window.scrollTo({ top: place * (pageHeight.value - windowHeight.value), behavior: "instant" });
+}
 
 function press(e: PointerEvent) {
   if (e.button !== 0 || height.value <= size.value) return;
@@ -131,24 +122,11 @@ function press(e: PointerEvent) {
   track.value!.setPointerCapture(e.pointerId);
   const inThumb = e.clientY - top - place.value * (height.value - size.value);
   // Beside the thumb it comes to the pointer.
-  const onThumb = inThumb >= -8 && inThumb <= size.value + 8;
-  const offset = onThumb ? inThumb : size.value / 2;
-  held.value = { offset, place: placeAt(e, offset), moved: !onThumb };
+  if (inThumb >= -8 && inThumb <= size.value + 8) held.value = { offset: inThumb, place: place.value };
+  else moveTo(e, size.value / 2);
 }
 
-function drag(e: PointerEvent) {
-  if (!held.value) return;
-  const place = placeAt(e, held.value.offset);
-  held.value = { ...held.value, place, moved: held.value.moved || place !== held.value.place };
-}
-
-function release() {
-  if (!held.value) return;
-  if (held.value.moved) goTo(target.value);
-  held.value = undefined;
-}
-
-useEventListener(window, "keydown", (e: KeyboardEvent) => e.key === "Escape" && (held.value = undefined));
+const drag = (e: PointerEvent) => held.value && moveTo(e, held.value.offset);
 </script>
 
 <style>

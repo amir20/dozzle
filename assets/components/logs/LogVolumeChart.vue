@@ -4,7 +4,7 @@
     <div
       ref="strip"
       class="border-base-content/15 relative flex touch-none items-end gap-px border-b select-none"
-      :class="[heightClass, selectable ? 'cursor-crosshair' : '']"
+      :class="[heightClass, selectable ? 'cursor-crosshair' : '', { grows }]"
       @pointerdown="down"
       @pointermove="move"
       @pointerup="up"
@@ -16,14 +16,18 @@
         <div
           v-for="bar in bars"
           :key="bar.start"
-          class="flex h-full min-w-0 flex-1 flex-col justify-end"
+          class="bar flex h-full min-w-0 flex-1 flex-col justify-end"
           :class="{ 'opacity-40': bar.outside }"
           :title="bar.title"
         >
           <div v-if="bar.unknown" class="h-full rounded-t-sm" :class="{ unscanned: !nothingKnown }"></div>
           <template v-else>
             <div class="bg-base-content/30 rounded-t-sm" :style="{ height: bar.okHeight }"></div>
-            <div class="bg-error" :style="{ height: bar.errorHeight }"></div>
+            <div
+              class="bg-error"
+              :class="{ 'rounded-t-sm': bar.okHeight === '0' }"
+              :style="{ height: bar.errorHeight }"
+            ></div>
           </template>
         </div>
       </template>
@@ -31,8 +35,8 @@
 
       <div
         v-if="overlay && !nothingKnown"
-        class="border-primary/60 bg-primary/5 pointer-events-none absolute -top-1 -bottom-0.5 rounded border"
-        :class="{ 'min-w-2': thin }"
+        class="border-primary bg-primary/10 pointer-events-none absolute -top-1 -bottom-0.5 rounded-sm border"
+        :class="{ 'min-w-2 transition-[left,width] duration-150 ease-out motion-reduce:transition-none': thin }"
         :style="overlay"
       ></div>
       <!-- A dot above the bars, so many of them hide none. Its title shows over the full height. -->
@@ -44,7 +48,7 @@
         :title="mark.title"
         data-testid="volume-mark"
       >
-        <span class="bg-info block size-1 rounded-full"></span>
+        <span class="bg-info block size-1 rounded-full" :class="{ 'mx-auto size-1.5': thin }"></span>
       </span>
       <span
         v-if="data && isEmptyHistogram(data) && (nothingKnown || !bars.some((bar) => bar.unknown))"
@@ -79,6 +83,9 @@ const {
   thin?: boolean;
   marks?: { at: number; title: string }[];
 }>();
+
+// Counts that were there already, as after a jump to another moment, just stand there.
+const grows = !data;
 
 const emit = defineEmits<{ select: [from: Date, to: Date] }>();
 const select = (from: Date, to: Date) => emit("select", from, to);
@@ -191,6 +198,22 @@ function up() {
 </script>
 
 <style scoped>
+/* The bars rise when their counts come in, and not again when they are refreshed. */
+.grows .bar {
+  transform-origin: bottom;
+  animation: rise 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grows .bar {
+    animation: none;
+  }
+}
+
 .unscanned {
   background: repeating-linear-gradient(
     135deg,

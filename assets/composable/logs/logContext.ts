@@ -13,6 +13,8 @@ export type LogContext = {
   showHostname: boolean;
   // Prefix every container in the view shares, dropped from the name tag.
   namePrefix: string;
+  // All of it is one app's: its version tells lines apart, its name does not.
+  oneApp: boolean;
   // See swappingNames.
   swapping: ReadonlyMap<string, string>;
   historical: boolean;
@@ -36,11 +38,13 @@ export const provideLoggingContext = (
   {
     showContainerName = false,
     showHostname = false,
+    oneApp = false,
     historical = false,
     timeRange = { kind: "live" },
   }: {
     showContainerName?: boolean;
     showHostname?: boolean;
+    oneApp?: MaybeRef<boolean>;
     historical?: boolean;
     timeRange?: MaybeRef<TimeRange>;
   } = {},
@@ -54,6 +58,7 @@ export const provideLoggingContext = (
     showContainerName,
     showHostname,
     namePrefix: computed(() => sharedNamePrefix(containers.value)),
+    oneApp,
     swapping: computed(() => swappingNames(containers.value)),
     historical,
     caughtUp: !momentOf(toValue(timeRange)),
@@ -112,6 +117,7 @@ export const useLoggingContext = () => {
       showContainerName: false,
       showHostname: false,
       namePrefix: "",
+      oneApp: false,
       swapping: new Map(),
       historical: false,
       caughtUp: true,

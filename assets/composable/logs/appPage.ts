@@ -21,6 +21,8 @@ export type AppPage = {
   volume: Ref<LogHistogram | undefined>;
   /** Nothing can count them. */
   hidden: Ref<boolean>;
+  /** The end of the week the volume strip shows, while that is not the newest. */
+  weekTo: Ref<number | undefined>;
   /** What the counts go up to. */
   now: Ref<Date>;
   /** When the oldest container still here was created. */

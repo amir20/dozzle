@@ -16,17 +16,17 @@ import { showLogVolume } from "@/stores/settings";
 // counts on the strip nor the filters picked have anything to do with it.
 const { app } = defineProps<{ app: App }>();
 
-// A phone held upright has no room for the strip, but its scrollbar goes by the same counts.
 const shown = computed(() => showLogVolume.value);
 
-const BARS = 120;
+// Two hours each over a month. The strip adds them up to what fits, and a week of them is still bars.
+const BARS = 400;
 // Without Cloud every line on disk is read to count them, two containers at a time on each host. A
 // group of more than this, or one that takes longer, has no strip.
 const MAX_GROUP_READ = 25;
 const MAX_GROUP_WAIT_MS = 10_000;
 const tooMany = computed(() => !!app.group && app.all.length > MAX_GROUP_READ);
-// As far back as Cloud counts on any plan.
-const CLOUD_WINDOW_MS = 14 * 24 * 60 * 60_000;
+// As far back as Cloud keeps lines on any plan.
+const CLOUD_WINDOW_MS = 30 * 24 * 60 * 60_000;
 const now = ref(new Date());
 
 // Dozzle Cloud has the lines of the containers that are gone too, and counts from an index where
@@ -112,6 +112,8 @@ watch(trimmed, (lines) => lines && tooFew.value && (oldest.value = lines.start.g
 // Until the second count is in: the first one would flash by.
 const volume = computed(() => stored.value?.counts ?? (tooFew.value ? undefined : trimmed.value));
 
+// What a bar on screen stands for, at the least.
+const REFRESH_BARS = 3;
 // A new bar when there is one to add, and the last one kept up to date. Nothing else moves.
 const REFRESH_MS = 5 * 60_000;
 useIntervalFn(() => {
@@ -122,7 +124,7 @@ useIntervalFn(() => {
     ? Math.max(width, REFRESH_MS)
     : app.group || counts.value?.scannedFrom
       ? REFRESH_MS
-      : Math.min(width, REFRESH_MS);
+      : Math.min(width * REFRESH_BARS, REFRESH_MS);
   if (shown.value && !document.hidden && at.getTime() - now.value.getTime() >= due) now.value = at;
 }, 15_000);
 
@@ -147,6 +149,7 @@ const hiddenIds = computed(() => hiddenContainers(app, hiddenCopies.value, past.
 provide(appPageKey, {
   volume,
   hidden,
+  weekTo: ref(),
   now,
   oldest: created,
   past,

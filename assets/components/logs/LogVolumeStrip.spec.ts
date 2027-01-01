@@ -22,7 +22,6 @@ vi.mock("vue-router", async (original) => ({
   }),
 }));
 
-vi.mock("@/composable/ui/media", async (original) => ({ ...(await original<object>()), fitsVolumeStrip: ref(true) }));
 const available = ref(false);
 const past = shallowRef<Partial<RemovedContainer>[]>([]);
 vi.mock("@/composable/cloud/cloudLogSearch", () => ({ useCloudSearchHandoff: () => ({ available }) }));
@@ -56,8 +55,15 @@ const storedFrom = (minutesAgo: number, stepMinutes: number) => () => {
   const volume = [];
   for (let at = NOW - minutesAgo * MINUTE; at < NOW; at += stepMinutes * MINUTE)
     volume.push({ ts: at * 1e6, level: "info", count: 7 });
-  return Response.json({ volume, stepNs: stepMinutes * MINUTE * 1e6, containers: [] });
+  return Response.json({
+    volume,
+    stepNs: stepMinutes * MINUTE * 1e6,
+    containers: [],
+  });
 };
+
+const visible = ref<{ from: Date; to: Date }>();
+const paused = ref(false);
 
 function render(ageMinutes: number, shownApp = app(ageMinutes)) {
   const wrapper = mount(AppPage, {
@@ -66,7 +72,7 @@ function render(ageMinutes: number, shownApp = app(ageMinutes)) {
     global: {
       plugins: [createI18n({ legacy: false, locale: "en", missingWarn: false, fallbackWarn: false })],
       stubs: { LogVolumeChart: true },
-      provide: { [scrollContextKey as symbol]: { visible: ref(undefined), paused: ref(false) } },
+      provide: { [scrollContextKey as symbol]: { visible, paused } },
     },
   });
   const chart = () => wrapper.findComponent({ name: "LogVolumeChart" });
@@ -91,6 +97,8 @@ beforeEach(() => {
   asked.histogram = asked.cloud = 0;
   available.value = false;
   past.value = [];
+  visible.value = undefined;
+  paused.value = false;
   histogram = bars;
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -148,10 +156,10 @@ describe("with Dozzle Cloud and containers that are gone", () => {
   });
 
   test("shows what Cloud stored, and asks again only for a whole new bar", async () => {
-    cloud = storedFrom(60 * 24 * 14, 180);
+    cloud = storedFrom(60 * 24 * 30, 120);
     const strip = render(60);
     await pass(0.1);
-    expect(strip.counts()?.start.getTime()).toBe(NOW - 14 * 24 * 60 * MINUTE);
+    expect(strip.counts()?.start.getTime()).toBe(NOW - 30 * 24 * 60 * MINUTE);
     expect(strip.fromCloud()).toBe(true);
     await pass(60);
     expect(asked).toEqual({ histogram: 0, cloud: 1 });
@@ -177,10 +185,10 @@ describe("with Dozzle Cloud and nothing gone", () => {
   beforeEach(() => (available.value = true));
 
   test("a container older than Cloud's window is counted there, not from Docker's disk", async () => {
-    cloud = storedFrom(60 * 24 * 14, 180);
-    const strip = render(60 * 24 * 23);
+    cloud = storedFrom(60 * 24 * 30, 120);
+    const strip = render(60 * 24 * 45);
     await pass(0.1);
-    expect(strip.counts()?.start.getTime()).toBe(NOW - 14 * 24 * 60 * MINUTE);
+    expect(strip.counts()?.start.getTime()).toBe(NOW - 30 * 24 * 60 * MINUTE);
     expect(asked).toEqual({ histogram: 0, cloud: 1 });
   });
 
@@ -339,5 +347,88 @@ describe("going to a time", () => {
     ] as const)
       track.element.dispatchEvent(new MouseEvent(type, { clientX: 200, clientY, button: 0 }));
     expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe("a month of logs", () => {
+  const DAY = 24 * 60 * MINUTE;
+  const wide = (width: number) =>
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private seen: (entries: object[]) => void) {}
+        observe = () => this.seen([{ contentRect: { width, height: 40 } }]);
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+  beforeEach(() => {
+    route.query = {};
+    available.value = true;
+    cloud = storedFrom(60 * 24 * 30, 120);
+  });
+
+  async function open() {
+    const { wrapper } = render(60 * 24 * 45);
+    await pass(0.1);
+    const button = (name: string) => wrapper.find<HTMLButtonElement>(`[data-testid=volume-${name}]`);
+    return {
+      wrapper,
+      button,
+      // How many days before now the week on screen ends.
+      daysBack: () => {
+        const moved = /-?([\d.]+)%/.exec(
+          wrapper.find<HTMLElement>("[data-testid=volume-slide]").element.style.transform,
+        );
+        return Math.round(30 - 7 - (Number(moved![1]) / 100) * 30) + 0;
+      },
+    };
+  }
+
+  test("is whole on a wide screen, and dates where it starts", async () => {
+    wide(1200);
+    const { wrapper, button } = await open();
+    expect(button("earlier").exists()).toBe(false);
+    expect(wrapper.find("[data-testid=volume-start]").text()).toBe("Nov 30");
+  });
+
+  test("is a week at a time on a narrow one, from the newest to the oldest", async () => {
+    wide(340);
+    const { button, daysBack } = await open();
+    expect(daysBack()).toBe(0);
+    expect(button("later").element.disabled).toBe(true);
+    for (const back of [7, 14, 21, 23]) {
+      await button("earlier").trigger("click");
+      expect(daysBack()).toBe(back);
+    }
+    expect(button("earlier").element.disabled).toBe(true);
+    await button("later").trigger("click");
+    expect(daysBack()).toBe(16);
+  });
+
+  test("stays on the week looked at while new lines come in, and goes along with the reader", async () => {
+    wide(340);
+    const { button, daysBack } = await open();
+    await button("earlier").trigger("click");
+    visible.value = { from: new Date(NOW - MINUTE), to: new Date(NOW) };
+    await nextTick();
+    expect(daysBack()).toBe(7);
+
+    paused.value = true;
+    visible.value = { from: new Date(NOW - 16 * DAY), to: new Date(NOW - 16 * DAY + MINUTE) };
+    await nextTick();
+    expect(daysBack()).toBe(14);
+
+    paused.value = false;
+    await nextTick();
+    expect(daysBack()).toBe(0);
+  });
+
+  test("a little over a week is not worth a second page", async () => {
+    wide(340);
+    cloud = storedFrom(60 * 24 * 7.5, 120);
+    const { wrapper } = render(60 * 24 * 7.5);
+    await pass(0.1);
+    expect(wrapper.find("[data-testid=volume-earlier]").exists()).toBe(false);
   });
 });

@@ -235,6 +235,7 @@ declare module 'vue' {
     'Mdi:keyOutline': typeof import('~icons/mdi/key-outline')['default']
     'Mdi:lanDisconnect': typeof import('~icons/mdi/lan-disconnect')['default']
     'Mdi:layersOutline': typeof import('~icons/mdi/layers-outline')['default']
+    'Mdi:layersTripleOutline': typeof import('~icons/mdi/layers-triple-outline')['default']
     'Mdi:lightbulbOnOutline': typeof import('~icons/mdi/lightbulb-on-outline')['default']
     'Mdi:lightningBolt': typeof import('~icons/mdi/lightning-bolt')['default']
     'Mdi:linkVariant': typeof import('~icons/mdi/link-variant')['default']
