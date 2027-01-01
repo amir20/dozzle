@@ -317,6 +317,8 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     // A view still reading the past has no stream to bring back.
     connect: () => caughtUp.value && connect({ clear: false }),
     source: () => es,
+    // The server pings every 5 seconds.
+    staleAfter: 20_000,
     onClosed: checkSession,
   });
 
@@ -409,6 +411,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     es = new EventSource(
       urlWithParams.value + (replayFrom ? `&since=${encodeURIComponent(replayFrom.toISOString())}` : ""),
     );
+    es.addEventListener("ping", () => reconnect.onActivity());
     const on = typedEvents<LogStream>(es, parseLogJson);
     on("container-event", (event) => {
       const containerEvent = new ContainerEventLogEntry(

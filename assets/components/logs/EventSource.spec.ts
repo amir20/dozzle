@@ -393,6 +393,22 @@ describe("<ContainerEventSource />", () => {
     wrapper.unmount();
   });
 
+  test("on waking, opens again only a stream that has stopped pinging", async () => {
+    const wrapper = createLogEventSource();
+    const first = sources[sourceUrl];
+    first.emitOpen();
+    await vi.advanceTimersByTimeAsync(19_000);
+    first.emit("ping");
+    await vi.advanceTimersByTimeAsync(19_000);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(first.readyState).toBe(1);
+
+    await vi.advanceTimersByTimeAsync(2_000);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(first.readyState).toBe(2);
+    wrapper.unmount();
+  });
+
   describe("opened on a moment in the past", () => {
     const at = new Date(1560336942459 - 60_000);
     const page = (count: number) =>
