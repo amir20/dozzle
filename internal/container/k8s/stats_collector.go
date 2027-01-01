@@ -23,7 +23,7 @@ var StatsIdle = 2 * time.Hour
 type StatsCollector struct {
 	client      *Client
 	metrics     *metricsclient.Clientset
-	subscribers *xsync.Map[context.Context, chan<- container.ContainerStat]
+	subscribers *container.StatFanout
 	lifecycle   container.CollectorLifecycle
 	// metricsFailing keeps a missing metrics-server to one warning instead of one a
 	// second. Per namespace, since RBAC can allow metrics in one and deny another.
@@ -56,7 +56,7 @@ func NewStatsCollector(client *Client, labels container.ContainerLabels) (*Stats
 		return nil, err
 	}
 	return &StatsCollector{
-		subscribers:    xsync.NewMap[context.Context, chan<- container.ContainerStat](),
+		subscribers:    container.NewStatFanout(),
 		metricsFailing: xsync.NewMap[string, bool](),
 		client:         client,
 		labels:         labels,
@@ -65,11 +65,7 @@ func NewStatsCollector(client *Client, labels container.ContainerLabels) (*Stats
 }
 
 func (c *StatsCollector) Subscribe(ctx context.Context, stats chan<- container.ContainerStat) {
-	c.subscribers.Store(ctx, stats)
-	go func() {
-		<-ctx.Done()
-		c.subscribers.Delete(ctx)
-	}()
+	c.subscribers.Subscribe(ctx, stats)
 }
 
 func (c *StatsCollector) Stop() {
@@ -146,7 +142,7 @@ func (sc *StatsCollector) Start(parentCtx context.Context) bool {
 							NetworkTxTotal: tx,
 						}
 						log.Trace().Interface("stat", stat).Msg("k8s stats")
-						container.BroadcastStat(sc.subscribers, stat)
+						sc.subscribers.Broadcast(stat)
 					}
 				}
 			}

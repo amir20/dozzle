@@ -13,7 +13,7 @@ import (
 
 type StatsCollector struct {
 	stream      chan container.ContainerStat
-	subscribers *xsync.Map[context.Context, chan<- container.ContainerStat]
+	subscribers *container.StatFanout
 	client      container.Client
 	cancelers   *xsync.Map[string, context.CancelFunc]
 	lifecycle   container.CollectorLifecycle
@@ -46,7 +46,7 @@ const (
 func NewStatsCollector(client container.Client, labels container.ContainerLabels) *StatsCollector {
 	return &StatsCollector{
 		stream:      make(chan container.ContainerStat),
-		subscribers: xsync.NewMap[context.Context, chan<- container.ContainerStat](),
+		subscribers: container.NewStatFanout(),
 		client:      client,
 		cancelers:   xsync.NewMap[string, context.CancelFunc](),
 		labels:      labels,
@@ -56,11 +56,7 @@ func NewStatsCollector(client container.Client, labels container.ContainerLabels
 }
 
 func (c *StatsCollector) Subscribe(ctx context.Context, stats chan<- container.ContainerStat) {
-	c.subscribers.Store(ctx, stats)
-	go func() {
-		<-ctx.Done()
-		c.subscribers.Delete(ctx)
-	}()
+	c.subscribers.Subscribe(ctx, stats)
 }
 
 func (c *StatsCollector) Stop() {
@@ -82,17 +78,18 @@ func (sc *StatsCollector) startStream(parent context.Context, id string) {
 }
 
 // streamRunning lists the running containers, starts a stream for each one that
-// has none, and stops the streams of containers no longer running. It runs at start and again whenever the event stream
-// reconnects, since a container started while it was down sent its `start`
-// event to nobody. A paused container counts as running: Docker keeps sending
-// its stats, and unpausing it sends no `start`.
-func (sc *StatsCollector) streamRunning(listCtx, streamCtx context.Context) {
+// has none, and stops the streams of containers no longer running. It runs at start and
+// again each time the event stream has connected, since a container started before that
+// sent its `start` event to nobody. It reports whether the list worked. A paused
+// container counts as running: Docker keeps sending its stats, and unpausing it sends
+// no `start`.
+func (sc *StatsCollector) streamRunning(listCtx, streamCtx context.Context) bool {
 	timeoutCtx, cancel := context.WithTimeout(listCtx, 3*time.Second) // 3 seconds to list containers is hard limit
 	defer cancel()
 	containers, err := sc.client.ListContainers(timeoutCtx, sc.labels)
 	if err != nil {
 		log.Error().Str("host", sc.client.Host().Name).Err(err).Msg("failed to list containers")
-		return
+		return false
 	}
 	running := make(map[string]struct{}, len(containers))
 	for _, c := range containers {
@@ -113,6 +110,7 @@ func (sc *StatsCollector) streamRunning(listCtx, streamCtx context.Context) {
 		}
 		return true
 	})
+	return true
 }
 
 // streamStats keeps one container's stats flowing for as long as its context
@@ -127,6 +125,7 @@ func streamStats(ctx context.Context, sc *StatsCollector, id string) {
 	backoff := sc.retryMin
 	for {
 		log.Debug().Str("container", id).Str("host", sc.client.Host().Name).Msg("starting to stream stats")
+		connectedAt := time.Now()
 		err := sc.client.ContainerStats(ctx, id, sc.stream)
 
 		// Cancelled = the container died or the collector shut down. Expected,
@@ -136,6 +135,10 @@ func streamStats(ctx context.Context, sc *StatsCollector, id string) {
 			return
 		}
 
+		// a stream that stayed up for a while was healthy, so start the backoff over
+		if time.Since(connectedAt) > sc.retryMax {
+			backoff = sc.retryMin
+		}
 		// Warn, not Debug: this is the failure that used to be permanent, and
 		// the whole point of the retry is that someone can see it happening.
 		ev := log.Warn()
@@ -170,9 +173,18 @@ func (sc *StatsCollector) Start(parentCtx context.Context) bool {
 	sc.streamRunning(parentCtx, ctx)
 
 	events := make(chan container.ContainerEvent)
-	// resync is how the reconnect loop asks the event goroutine to re-list.
-	// Doing the list there keeps it serialized with start and die events.
+	// resync is how the event goroutine is asked to re-list. Doing the list there keeps
+	// it serialized with start and die events.
 	resync := make(chan struct{}, 1)
+	resyncAfter := func(wait time.Duration) {
+		if !container.SleepOrDone(ctx, wait) {
+			return
+		}
+		select {
+		case resync <- struct{}{}:
+		default:
+		}
+	}
 
 	// The event stream is how new containers get a stats stream and dead ones
 	// lose theirs, so losing it degrades the collector even while the existing
@@ -186,9 +198,16 @@ func (sc *StatsCollector) Start(parentCtx context.Context) bool {
 		backoff := sc.retryMin
 		for {
 			log.Debug().Str("host", sc.client.Host().Name).Msg("starting to listen to docker events")
+			// The subscription goes live a moment after this call and never says when. The
+			// wait puts the list after it, as the store's subscribeGrace does.
+			go resyncAfter(sc.retryMin)
+			connectedAt := time.Now()
 			err := sc.client.ContainerEvents(ctx, events)
 			if ctx.Err() != nil {
 				return
+			}
+			if time.Since(connectedAt) > sc.retryMax {
+				backoff = sc.retryMin
 			}
 			// A clean exit is ordinary, so it only gets a warning once it starts
 			// repeating for a real reason.
@@ -205,18 +224,20 @@ func (sc *StatsCollector) Start(parentCtx context.Context) bool {
 				return
 			}
 			backoff = container.NextBackoff(backoff, sc.retryMax)
-			select {
-			case resync <- struct{}{}:
-			default:
-			}
 		}
 	}()
 
 	go func() {
+		listBackoff := sc.retryMin
 		for {
 			select {
 			case <-resync:
-				sc.streamRunning(ctx, ctx)
+				if sc.streamRunning(ctx, ctx) {
+					listBackoff = sc.retryMin
+				} else {
+					go resyncAfter(listBackoff)
+					listBackoff = container.NextBackoff(listBackoff, sc.retryMax)
+				}
 			case event, ok := <-events:
 				if !ok {
 					return
@@ -240,7 +261,7 @@ func (sc *StatsCollector) Start(parentCtx context.Context) bool {
 			log.Info().Str("host", sc.client.Host().Name).Msg("stopped container stats collector")
 			return true
 		case stat := <-sc.stream:
-			container.BroadcastStat(sc.subscribers, stat)
+			sc.subscribers.Broadcast(stat)
 		}
 	}
 }

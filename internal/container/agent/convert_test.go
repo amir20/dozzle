@@ -44,3 +44,10 @@ func TestNetworkAndVolumeProtoRoundTrip(t *testing.T) {
 	assert.Equal(t, network, networkFromProto(networkToProto(network)))
 	assert.Equal(t, volume, volumeFromProto(volumeToProto(volume)))
 }
+
+// Update events leave the stats history out.
+func TestContainerToProtoWithoutStats(t *testing.T) {
+	pb := containerToProto(container.Container{ID: "1234"})
+	assert.Equal(t, "1234", pb.Id)
+	assert.Empty(t, pb.Stats)
+}

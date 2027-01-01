@@ -27,7 +27,7 @@ import (
 func newTestCollector() *StatsCollector {
 	return &StatsCollector{
 		client:         &Client{Clientset: k8sfake.NewSimpleClientset()},
-		subscribers:    xsync.NewMap[context.Context, chan<- container.ContainerStat](),
+		subscribers:    container.NewStatFanout(),
 		metricsFailing: xsync.NewMap[string, bool](),
 		containers: func(context.Context, container.ContainerLabels) ([]container.Container, error) {
 			return nil, nil
