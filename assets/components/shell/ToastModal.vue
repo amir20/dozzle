@@ -51,7 +51,12 @@
             </span>
           </div>
         </div>
-        <button class="btn btn-circle btn-ghost btn-xs shrink-0" @click="removeToast(toast.id)">
+        <button
+          type="button"
+          class="btn btn-circle btn-ghost btn-xs shrink-0"
+          :aria-label="$t('button.close')"
+          @click="removeToast(toast.id)"
+        >
           <mdi:close class="size-3.5" />
         </button>
       </div>

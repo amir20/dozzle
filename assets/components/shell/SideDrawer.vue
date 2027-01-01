@@ -18,10 +18,24 @@
             <mdi:arrow-collapse v-if="maximized" />
             <mdi:arrow-expand v-else />
           </button>
-          <button v-if="isMobile" class="icon-btn" type="button" @click="requestClose">
+          <button
+            v-if="isMobile"
+            class="icon-btn"
+            type="button"
+            :title="$t('button.close')"
+            :aria-label="$t('button.close')"
+            @click="requestClose"
+          >
             <mdi:close />
           </button>
-          <button v-else class="icon-btn swap hover:swap-active outline-hidden" type="button" @click="requestClose">
+          <button
+            v-else
+            class="icon-btn swap hover:swap-active outline-hidden"
+            type="button"
+            :title="$t('button.close')"
+            :aria-label="$t('button.close')"
+            @click="requestClose"
+          >
             <mdi:keyboard-esc class="swap-off" />
             <mdi:close class="swap-on" />
           </button>
