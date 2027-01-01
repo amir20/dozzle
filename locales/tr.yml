@@ -1213,6 +1213,8 @@ time-range:
   last-6h: "Son 6 saat"
   last-24h: "Son 24 saat"
   custom: "Özel aralık"
+  latest-start: "Son başlatma"
+  previous-start: "Önceki başlatma"
   go-to: "Zamana git"
   oldest-line: "Günlük {time} itibarıyla başlıyor"
   from: "Başlangıç"

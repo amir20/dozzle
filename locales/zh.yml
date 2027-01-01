@@ -1211,6 +1211,8 @@ time-range:
   last-6h: "最近 6 小时"
   last-24h: "最近 24 小时"
   custom: "自定义范围"
+  latest-start: "最近一次启动"
+  previous-start: "上一次启动"
   go-to: "跳转到时间"
   oldest-line: "日志从 {time} 开始"
   from: "开始"

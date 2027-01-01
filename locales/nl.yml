@@ -1212,6 +1212,8 @@ time-range:
   last-6h: "Laatste 6 uur"
   last-24h: "Laatste 24 uur"
   custom: "Aangepast bereik"
+  latest-start: "Laatste start"
+  previous-start: "Vorige start"
   go-to: "Ga naar tijdstip"
   oldest-line: "Het log begint op {time}"
   from: "Van"

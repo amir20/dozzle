@@ -1211,6 +1211,8 @@ time-range:
   last-6h: "Últimas 6 horas"
   last-24h: "Últimas 24 horas"
   custom: "Intervalo personalizado"
+  latest-start: "Último inicio"
+  previous-start: "Inicio anterior"
   go-to: "Ir a una hora"
   oldest-line: "El log empieza el {time}"
   from: "Desde"

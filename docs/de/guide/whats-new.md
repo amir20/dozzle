@@ -1,7 +1,7 @@
 ---
 title: Neu in v12
 description: Dozzle v12 gibt jeder App eine Seite und ein Log, die über Updates hinweg gleich bleiben, und zeigt zuerst die Apps, die Aufmerksamkeit brauchen.
-sourceHash: 82b935a43ffb
+sourceHash: f28adf4aa1c6
 ---
 
 # <Icon icon="mdi:party-popper" inline /> Neu in v12
@@ -20,6 +20,7 @@ Docker löscht das Log eines Containers zusammen mit dem Container. Um in bereit
 
 - **Log-Volumen.** Ein Streifen über dem Log zeigt, wann wie viel geloggt wurde, mit Fehlern in Rot und einer Markierung für jedes Update. Klick oder zieh, um zu dieser Zeit zu springen. Ausblenden kannst du ihn unter **⋮ > Anzeige > Log-Volumen**.
 - **Zu Zeitpunkt springen.** Wähle **Zu Zeitpunkt springen** im Zeitmenü und gib Tag und Uhrzeit ein.
+- **Letzter Start.** Im selben Menü öffnet **Letzter Start** das Log dort, wo die App zuletzt gestartet ist, und **Vorheriger Start** geht ein Update weiter zurück.
 - **Neu seit dem letzten Besuch.** Warst du eine Stunde oder länger weg, zeigt eine Zeile im Log, wo du aufgehört hast, und ein Button oben bringt dich dorthin.
 - **In diesem Log finden.** Die Lupe oben am Log öffnet die Suche. In der Befehlspalette (⌘K oder Strg+K) gibst du ein Wort ein und wählst **in diesem Log finden**.
 

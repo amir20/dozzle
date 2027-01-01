@@ -265,6 +265,7 @@ declare global {
   const knownPart: typeof import('./composable/logs/volumeWindow').knownPart
   const labelPolicy: typeof import('./composable/containers/updatePolicy').labelPolicy
   const labelStream: typeof import('./composable/containers/logGroup').labelStream
+  const latestStart: typeof import('./composable/logs/appStarts').latestStart
   const levelChart: typeof import('./composable/cloud/metricCharts').levelChart
   const levelDot: typeof import('./composable/cloud/alertsTimeline').levelDot
   const levelPill: typeof import('./composable/cloud/alertsTimeline').levelPill
@@ -359,6 +360,7 @@ declare global {
   const pinnedContainers: typeof import('./composable/app/storage').pinnedContainers
   const pinnedHosts: typeof import('./composable/app/storage').pinnedHosts
   const postContainerLogs: typeof import('./composable/logs/containerLogs').postContainerLogs
+  const previousStart: typeof import('./composable/logs/appStarts').previousStart
   const problemAt: typeof import('./composable/cloud/alertsTimeline').problemAt
   const provide: typeof import('vue').provide
   const provideLocal: typeof import('@vueuse/core').provideLocal
@@ -1253,6 +1255,7 @@ declare module 'vue' {
     readonly isolate: UnwrapRef<typeof import('./utils/index')['isolate']>
     readonly labelPolicy: UnwrapRef<typeof import('./composable/containers/updatePolicy')['labelPolicy']>
     readonly labelStream: UnwrapRef<typeof import('./composable/containers/logGroup')['labelStream']>
+    readonly latestStart: UnwrapRef<typeof import('./composable/logs/appStarts')['latestStart']>
     readonly levelChart: UnwrapRef<typeof import('./composable/cloud/metricCharts')['levelChart']>
     readonly levelDot: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['levelDot']>
     readonly levelPill: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['levelPill']>
@@ -1342,6 +1345,7 @@ declare module 'vue' {
     readonly pinnedContainers: UnwrapRef<typeof import('./composable/app/storage')['pinnedContainers']>
     readonly pinnedHosts: UnwrapRef<typeof import('./composable/app/storage')['pinnedHosts']>
     readonly postContainerLogs: UnwrapRef<typeof import('./composable/logs/containerLogs')['postContainerLogs']>
+    readonly previousStart: UnwrapRef<typeof import('./composable/logs/appStarts')['previousStart']>
     readonly problemAt: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['problemAt']>
     readonly provide: UnwrapRef<typeof import('vue')['provide']>
     readonly provideLocal: UnwrapRef<typeof import('@vueuse/core')['provideLocal']>

@@ -1211,6 +1211,8 @@ time-range:
   last-6h: "Последние 6 часов"
   last-24h: "Последние 24 часа"
   custom: "Свой диапазон"
+  latest-start: "Последний запуск"
+  previous-start: "Предыдущий запуск"
   go-to: "Перейти ко времени"
   oldest-line: "Лог начинается {time}"
   from: "С"

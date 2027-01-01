@@ -94,6 +94,16 @@ defineExpose({
 // run to hundreds of lines, with the moment clicked thousands of pixels above
 // the fold. That is what "show me the logs around it" showing no alert was.
 const openedAt = entity instanceof HistoricalContainer ? entity.date : momentOf(timeRange.value);
+function showRow(row: HTMLElement) {
+  row.scrollIntoView({ behavior: "instant", block: "center" });
+  // Lines written at once are one row. Centred, one taller than the screen shows its middle.
+  const header = row.closest("[data-scroll-view]")?.querySelector("[data-scroll-header]")?.getBoundingClientRect();
+  if (!header || row.getBoundingClientRect().top >= header.bottom) return;
+  // The header covers the top of the page, but not of a view that scrolls by itself.
+  row.style.scrollMarginTop = row.closest("[data-scrolling]") ? "" : `${header.height}px`;
+  row.scrollIntoView({ behavior: "instant", block: "start" });
+  row.style.scrollMarginTop = "";
+}
 if (openedAt) {
   const targetId = typeof route.query.logId === "string" ? route.query.logId : undefined;
   let landed = false;
@@ -108,7 +118,7 @@ if (openedAt) {
     await nextTick();
     const byId = targetId ? document.getElementById(targetId) : null;
     if (byId) {
-      byId.scrollIntoView({ behavior: "instant", block: "center" });
+      showRow(byId);
       return;
     }
     const openedOn = openedAt.getTime();
@@ -125,7 +135,7 @@ if (openedAt) {
       .slice(index)
       .map((m) => document.getElementById(m.id.toString()))
       .find((el) => el !== null);
-    row?.scrollIntoView({ behavior: "instant", block: "center" });
+    if (row) showRow(row);
     // As a linked line does: without it nothing on screen says which one is that time.
     row?.animate?.({ backgroundColor: ["var(--color-secondary)", "transparent"] }, 1400);
   });
