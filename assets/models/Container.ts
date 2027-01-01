@@ -617,12 +617,14 @@ export class Container {
   // for a container-updated event, which always carries the whole container, so a
   // field missing there is gone; a re-list leaves a missing field as it was.
   public applyJSON(c: ContainerJson, { whole = false } = {}) {
-    this.name = c.name;
+    // The apps are grouped by the name and the labels. Setting either one again, even to the same
+    // value (a setter always counts as a change), grouped them once per container in the list.
+    this._name = c.name;
     // A k8s pod keeps its id when it moves to another node or gets a new image.
     this.host = c.host ?? "";
     this.image = c.image;
     this.command = c.command;
-    this.labels = c.labels ?? {};
+    if (JSON.stringify(c.labels ?? {}) !== JSON.stringify(this.labels)) this.labels = c.labels ?? {};
     this.created = new Date(c.created);
     this.cpuLimit = c.cpuLimit;
     this.memoryLimit = c.memoryLimit;

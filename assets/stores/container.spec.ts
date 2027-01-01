@@ -3,7 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
-import { nextTick } from "vue";
+import { nextTick, watch } from "vue";
 import type { ContainerJson } from "@/types/Container";
 
 const config = vi.hoisted(() => ({
@@ -271,6 +271,20 @@ describe("the list that came with the page", () => {
     expect(store.containers.map((c) => c.id)).toEqual(["a", "b"]);
     expect(store.containers[0]).toBe(a);
     expect(store.containers.some((c) => c.isNew)).toBe(false);
+  });
+
+  test("does not group the apps again for each container that did not change", async () => {
+    const { store, es } = setup();
+    const labels = { "com.docker.compose.project": "shop" };
+    const list = ["a", "b", "c"].map((id) => ({ ...json(id), labels }));
+    es.emit("containers-changed", list);
+    const grouped = vi.fn();
+    const stop = watch(() => store.apps, grouped, { flush: "sync" });
+    es.emit("containers-changed", list);
+    expect(grouped).toHaveBeenCalledOnce();
+    es.emit("containers-changed", [{ ...list[0], name: "renamed" }, list[1], list[2]]);
+    expect(store.apps.map((app) => app.name)).toContain("renamed");
+    stop();
   });
 
   test("gets its stats history from the stream, once", async () => {
