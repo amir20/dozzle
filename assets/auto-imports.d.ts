@@ -457,6 +457,7 @@ declare global {
   const startCloudLink: typeof import('./composable/cloud/cloudLink').startCloudLink
   const startUsageReporting: typeof import('./composable/app/usage').startUsageReporting
   const startsAfterGap: typeof import('./composable/logs/logWindow').startsAfterGap
+  const steadyStatus: typeof import('./composable/containers/attention').steadyStatus
   const storeToRefs: typeof import('pinia').storeToRefs
   const storedLine: typeof import('./composable/cloud/removedContainerLogs').storedLine
   const stripImageDigest: typeof import('./utils/index').stripImageDigest
@@ -1432,6 +1433,7 @@ declare module 'vue' {
     readonly startCloudLink: UnwrapRef<typeof import('./composable/cloud/cloudLink')['startCloudLink']>
     readonly startUsageReporting: UnwrapRef<typeof import('./composable/app/usage')['startUsageReporting']>
     readonly startsAfterGap: UnwrapRef<typeof import('./composable/logs/logWindow')['startsAfterGap']>
+    readonly steadyStatus: UnwrapRef<typeof import('./composable/containers/attention')['steadyStatus']>
     readonly storeToRefs: UnwrapRef<typeof import('pinia')['storeToRefs']>
     readonly storedLine: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['storedLine']>
     readonly stripImageDigest: UnwrapRef<typeof import('./utils/index')['stripImageDigest']>
