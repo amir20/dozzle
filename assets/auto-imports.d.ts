@@ -265,6 +265,7 @@ declare global {
   const knownPart: typeof import('./composable/logs/volumeWindow').knownPart
   const labelPolicy: typeof import('./composable/containers/updatePolicy').labelPolicy
   const labelStream: typeof import('./composable/containers/logGroup').labelStream
+  const latestStart: typeof import('./composable/logs/appStarts').latestStart
   const levelChart: typeof import('./composable/cloud/metricCharts').levelChart
   const levelDot: typeof import('./composable/cloud/alertsTimeline').levelDot
   const levelPill: typeof import('./composable/cloud/alertsTimeline').levelPill
@@ -359,6 +360,7 @@ declare global {
   const pinnedContainers: typeof import('./composable/app/storage').pinnedContainers
   const pinnedHosts: typeof import('./composable/app/storage').pinnedHosts
   const postContainerLogs: typeof import('./composable/logs/containerLogs').postContainerLogs
+  const previousStart: typeof import('./composable/logs/appStarts').previousStart
   const problemAt: typeof import('./composable/cloud/alertsTimeline').problemAt
   const provide: typeof import('vue').provide
   const provideLocal: typeof import('@vueuse/core').provideLocal
@@ -379,6 +381,7 @@ declare global {
   const reactivePick: typeof import('@vueuse/core').reactivePick
   const readSetupResume: typeof import('./composable/setup/setup').readSetupResume
   const readUpdateProgress: typeof import('./composable/containers/containerActions').readUpdateProgress
+  const readingFrom: typeof import('./composable/logs/appStarts').readingFrom
   const readonly: typeof import('vue').readonly
   const ref: typeof import('vue').ref
   const refAutoReset: typeof import('@vueuse/core').refAutoReset
@@ -1253,6 +1256,7 @@ declare module 'vue' {
     readonly isolate: UnwrapRef<typeof import('./utils/index')['isolate']>
     readonly labelPolicy: UnwrapRef<typeof import('./composable/containers/updatePolicy')['labelPolicy']>
     readonly labelStream: UnwrapRef<typeof import('./composable/containers/logGroup')['labelStream']>
+    readonly latestStart: UnwrapRef<typeof import('./composable/logs/appStarts')['latestStart']>
     readonly levelChart: UnwrapRef<typeof import('./composable/cloud/metricCharts')['levelChart']>
     readonly levelDot: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['levelDot']>
     readonly levelPill: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['levelPill']>
@@ -1342,6 +1346,7 @@ declare module 'vue' {
     readonly pinnedContainers: UnwrapRef<typeof import('./composable/app/storage')['pinnedContainers']>
     readonly pinnedHosts: UnwrapRef<typeof import('./composable/app/storage')['pinnedHosts']>
     readonly postContainerLogs: UnwrapRef<typeof import('./composable/logs/containerLogs')['postContainerLogs']>
+    readonly previousStart: UnwrapRef<typeof import('./composable/logs/appStarts')['previousStart']>
     readonly problemAt: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['problemAt']>
     readonly provide: UnwrapRef<typeof import('vue')['provide']>
     readonly provideLocal: UnwrapRef<typeof import('@vueuse/core')['provideLocal']>
@@ -1361,6 +1366,7 @@ declare module 'vue' {
     readonly reactivePick: UnwrapRef<typeof import('@vueuse/core')['reactivePick']>
     readonly readSetupResume: UnwrapRef<typeof import('./composable/setup/setup')['readSetupResume']>
     readonly readUpdateProgress: UnwrapRef<typeof import('./composable/containers/containerActions')['readUpdateProgress']>
+    readonly readingFrom: UnwrapRef<typeof import('./composable/logs/appStarts')['readingFrom']>
     readonly readonly: UnwrapRef<typeof import('vue')['readonly']>
     readonly ref: UnwrapRef<typeof import('vue')['ref']>
     readonly refAutoReset: UnwrapRef<typeof import('@vueuse/core')['refAutoReset']>

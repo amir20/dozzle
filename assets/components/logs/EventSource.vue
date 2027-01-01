@@ -94,6 +94,18 @@ defineExpose({
 // run to hundreds of lines, with the moment clicked thousands of pixels above
 // the fold. That is what "show me the logs around it" showing no alert was.
 const openedAt = entity instanceof HistoricalContainer ? entity.date : momentOf(timeRange.value);
+// Its first line goes in the middle. Lines written at once are one row, which can be taller than the screen.
+function showRow(row: HTMLElement) {
+  const view = row.closest("[data-scrolling]")?.clientHeight ?? window.innerHeight;
+  row.style.scrollMarginTop = `${view / 2}px`;
+  row.scrollIntoView({ behavior: "instant", block: "start" });
+  row.style.scrollMarginTop = "";
+}
+// Rows off screen have an estimated height until they are drawn. Wrapped ones then push the row down.
+function land(row: HTMLElement) {
+  showRow(row);
+  requestAnimationFrame(() => requestAnimationFrame(() => row.isConnected && showRow(row)));
+}
 if (openedAt) {
   const targetId = typeof route.query.logId === "string" ? route.query.logId : undefined;
   let landed = false;
@@ -108,7 +120,7 @@ if (openedAt) {
     await nextTick();
     const byId = targetId ? document.getElementById(targetId) : null;
     if (byId) {
-      byId.scrollIntoView({ behavior: "instant", block: "center" });
+      land(byId);
       return;
     }
     const openedOn = openedAt.getTime();
@@ -125,7 +137,7 @@ if (openedAt) {
       .slice(index)
       .map((m) => document.getElementById(m.id.toString()))
       .find((el) => el !== null);
-    row?.scrollIntoView({ behavior: "instant", block: "center" });
+    if (row) land(row);
     // As a linked line does: without it nothing on screen says which one is that time.
     row?.animate?.({ backgroundColor: ["var(--color-secondary)", "transparent"] }, 1400);
   });

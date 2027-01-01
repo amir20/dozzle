@@ -24,6 +24,8 @@
           <KeyShortcut char="f" :modifiers="['mod']" />
         </button>
       </li>
+      <!-- Phone only: a range is a route, and a pinned column picking one would move the main view instead. -->
+      <LogTimeRows v-if="filters && !historical && isMobile" nested :container :range="timeRange" :anchor />
       <!-- The title bar's pin is icon-only to keep the row short, so this is where the
            feature is actually named. Menu rows are what people scan when hunting. -->
       <li>
@@ -68,12 +70,9 @@
         </button>
       </li>
       <!-- The filter chip in the title bar carries these where it fits; a phone and a
-           pinned column have no room for it, so they land here instead. Time is phone
-           only: a range is a route, and a pinned column picking one would move the
-           main view instead. -->
+           pinned column have no room for it, so they land here instead. -->
       <template v-if="filters">
         <li class="section">{{ $t("toolbar.section-filters") }}</li>
-        <LogTimeRows v-if="!historical && isMobile" nested :container :range="timeRange" :anchor />
         <LogFilterRows />
       </template>
 

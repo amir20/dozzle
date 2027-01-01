@@ -447,7 +447,24 @@ describe("<ContainerEventSource />", () => {
       // The stream has not opened yet.
       expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts.map((row) => (row as Element).id)).toEqual([
         "2",
+        "2",
       ]);
+      wrapper.unmount();
+    });
+
+    // Centred, a row taller than the screen shows its middle. Once more when the rows around it are drawn.
+    test("lands with the first line in the middle, and again once the rows have their height", async () => {
+      serve(3);
+      const margins: string[] = [];
+      vi.mocked(Element.prototype.scrollIntoView).mockImplementation(function (this: HTMLElement) {
+        margins.push(this.style.scrollMarginTop);
+      });
+      const wrapper = createLogEventSource({ timeRange: { kind: "live", at } });
+      await vi.advanceTimersByTimeAsync(500);
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.calls.map(([o]) => o)).toEqual(
+        Array(2).fill({ behavior: "instant", block: "start" }),
+      );
+      expect(margins).toEqual(Array(2).fill(`${window.innerHeight / 2}px`));
       wrapper.unmount();
     });
 
@@ -456,11 +473,11 @@ describe("<ContainerEventSource />", () => {
       const wrapper = createLogEventSource({ timeRange: { kind: "live", at } });
       await vi.advanceTimersByTimeAsync(500);
       const scrolled = vi.mocked(Element.prototype.scrollIntoView);
-      expect(scrolled).toHaveBeenCalledTimes(1);
+      expect(scrolled).toHaveBeenCalledTimes(2);
       search.searchQueryFilter.value = "line";
       search.showSearch.value = true;
       await vi.advanceTimersByTimeAsync(2000);
-      expect(scrolled).toHaveBeenCalledTimes(2);
+      expect(scrolled).toHaveBeenCalledTimes(4);
       search.searchQueryFilter.value = "";
       search.showSearch.value = false;
       await vi.advanceTimersByTimeAsync(1000);

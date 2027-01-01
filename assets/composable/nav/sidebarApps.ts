@@ -48,7 +48,7 @@ export const byRunningThenLabel = (a: AppRow, b: AppRow) =>
 /** The row as it reads outside its project's group, where two projects can both have a `web`. */
 export function withProject(row: AppRow): AppRow {
   const { name, namespace } = row.lead;
-  return namespace && row.label !== name ? { ...row, label: `${namespace}/${row.label}` } : row;
+  return namespace && row.label !== baseContainerName(name) ? { ...row, label: `${namespace}/${row.label}` } : row;
 }
 
 /** The one app a workload's containers make up. A pod with several containers holds several apps, and has none. */

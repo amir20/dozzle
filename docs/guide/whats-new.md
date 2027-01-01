@@ -19,6 +19,7 @@ Docker deletes a container's log along with the container. Scrolling back into c
 
 - **Log volume.** A strip above the log shows how much was logged and when, with errors in red and a mark for each update. Click or drag to go to that time. Hide it under **⋮ > Display > Log volume**.
 - **Go to time.** Pick **Go to time** in the time menu and enter a day and a time.
+- **Latest start.** In the same menu, **Latest start** opens the log where the app last started, and **Previous start** goes one update further back.
 - **New since your last visit.** After an hour or more away, a line in the log shows where you stopped, and a button at the top takes you there.
 - **Find in this log.** The magnifier at the top of the log opens the search. In the command palette (⌘K, or Ctrl+K), type a word and pick **Find in this log**.
 

@@ -1218,6 +1218,8 @@ time-range:
   last-6h: "6 ساعت اخیر"
   last-24h: "24 ساعت اخیر"
   custom: "بازه دلخواه"
+  latest-start: "آخرین راه‌اندازی"
+  previous-start: "راه‌اندازی قبلی"
   go-to: "رفتن به زمان"
   oldest-line: "لاگ از {time} شروع می‌شود"
   from: "از"

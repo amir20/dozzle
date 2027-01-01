@@ -1,5 +1,5 @@
 import { isStopped, lastTransition, type Container } from "@/models/Container";
-import { nameBeforeUpdate } from "@/composable/containers/baseContainerName";
+import { baseContainerName } from "@/composable/containers/baseContainerName";
 import { spansHosts, type App } from "@/models/appKey";
 
 export type Trouble = "unhealthy" | "restarting" | "failed";
@@ -27,7 +27,7 @@ export interface AppStatus {
 
 /** An app as lists name it: one copy goes by its own name, as on its page. */
 export const appLabel = ({ name, copies }: Pick<App, "name" | "copies">) =>
-  copies.length > 1 ? name : nameBeforeUpdate(copies[0].name);
+  copies.length > 1 ? name : baseContainerName(copies[0].name);
 
 /** The key without where it runs, the name and the kind of a workload: a project, stack or namespace. */
 export const appProject = ({ key }: Pick<App, "key">) =>

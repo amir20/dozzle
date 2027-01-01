@@ -18,6 +18,7 @@
           <KeyShortcut char="f" :modifiers="['mod']" />
         </button>
       </li>
+      <GoToTimeRow v-if="isMobile" />
       <li v-if="pin">
         <button type="button" @click="pinned = !pinned">
           <ph:map-pin-simple-fill v-if="pinned" class="text-secondary" />
@@ -48,7 +49,6 @@
       <!-- The filter chip beside this menu carries these, except on a phone. -->
       <template v-if="isMobile">
         <li class="section">{{ $t("toolbar.section-filters") }}</li>
-        <GoToTimeRow />
         <LogFilterRows />
       </template>
 

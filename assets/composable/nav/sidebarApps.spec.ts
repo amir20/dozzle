@@ -42,6 +42,8 @@ const rows = (containers: Container[], stopped = false) =>
 test("outside its group, a service names its project and a container keeps its own name", () => {
   expect(withProject(rows([web(1), web(2)])[0]).label).toBe("shop/web");
   expect(withProject(rows([web(1)])[0]).label).toBe("shop-web-1");
+  // Without the id of its task, which is long and new after every update.
+  expect(withProject(rows([task("g2nvqej3pqziln5h42ag2lz73", 1)])[0]).label).toBe("shop_api.1");
 });
 
 describe("appRows", () => {
