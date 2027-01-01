@@ -197,8 +197,10 @@ func TestVersionIgnoresCallerCancel(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	version, _, err := checker.version(ctx, host+"/app:latest", "sha256:new")
+	_, _, err := checker.version(ctx, host+"/app:latest", "sha256:new")
+	require.ErrorIs(t, err, context.Canceled)
 
+	version, _, err := checker.version(context.Background(), host+"/app:latest", "sha256:new")
 	require.NoError(t, err)
 	assert.Equal(t, "1.1", version)
 }
