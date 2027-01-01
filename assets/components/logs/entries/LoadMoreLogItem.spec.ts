@@ -23,7 +23,7 @@ const rect = (top: number, height = 20) => ({ top, bottom: top + height, height 
 
 // A scroller 500px tall holding the loader's row and the row under it, the one
 // the reader sees at the top.
-function setup(loader: (entry: LoadMoreLogEntry) => Promise<boolean | "start" | void>) {
+function setup(loader: (entry: LoadMoreLogEntry) => Promise<boolean | "start" | void>, paused = true) {
   const scroller = document.createElement("main");
   scroller.setAttribute("data-scrolling", "");
   const list = document.createElement("ul");
@@ -49,7 +49,7 @@ function setup(loader: (entry: LoadMoreLogEntry) => Promise<boolean | "start" | 
     global: {
       stubs: { RouterLink: { template: "<a><slot /></a>" } },
       mocks: { $t: (key: string) => key },
-      provide: { [scrollContextKey as symbol]: reactive({ paused: true }) },
+      provide: { [scrollContextKey as symbol]: reactive({ paused }) },
     },
   });
   wrapper.element.getBoundingClientRect = () => rect(layout.loaderTop, 1);
@@ -85,6 +85,18 @@ describe("LoadMoreLogItem scroll position", () => {
     await scrolled();
     await scrolled();
     expect(loads).toHaveBeenCalledTimes(1);
+  });
+
+  test("leaves that alone while the log follows along at the bottom", async () => {
+    const loads = vi.fn(async () => false);
+    const { layout, scroller, anchor, entry } = setup(loads, false);
+    layout.loaderTop = -5000;
+    anchor.id = "7";
+    entry.wholeFrom = () => 7;
+    layout.anchorTop = -700;
+    scroller.dispatchEvent(new Event("scroll"));
+    await new Promise((r) => setTimeout(r, 120));
+    expect(loads).not.toHaveBeenCalled();
   });
 
   test("does not take back what the reader scrolled while the lines were on their way", async () => {

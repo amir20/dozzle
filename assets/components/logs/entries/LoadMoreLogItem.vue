@@ -58,12 +58,12 @@ const scrollerOf = () => root.value?.closest("[data-scrolling]") || document.doc
 const boxOf = (scroller: Element) =>
   scroller === document.documentElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
 
-const scroll = useScrollContext();
+const { paused } = useScrollContext();
 
 // Containers go back a different way each. Someone reading up must not get to where one is still
 // missing, and see its lines go in around them. Undefined while that is far enough off.
 function missingAhead(scroller: Element) {
-  const whole = scroll.paused && logEntry.rememberScrollPosition ? logEntry.wholeFrom?.() : undefined;
+  const whole = paused.value && logEntry.rememberScrollPosition ? logEntry.wholeFrom?.() : undefined;
   const line = whole === undefined ? null : root.value?.closest("ul")?.querySelector(`[id="${whole}"]`);
   const box = boxOf(scroller);
   return line && line.getBoundingClientRect().bottom > box.top - AHEAD * (box.bottom - box.top) ? whole : undefined;
