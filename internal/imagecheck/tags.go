@@ -175,20 +175,69 @@ func (r *Registry) tagPage(ctx context.Context, ref Reference, target string) ([
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxDocumentSize)).Decode(&body); err != nil {
 		return nil, "", fmt.Errorf("invalid tag list for %s: %w", ref.Repository, err)
 	}
-	return body.Tags, resp.Header.Get("Link"), nil
+	return body.Tags, strings.Join(resp.Header.Values("Link"), ", "), nil
 }
 
 // nextPage is the path and query of a `</v2/...>; rel="next"` header. The host
 // is left out on purpose: the next request carries the login, so it only ever
 // goes to the image's own registry.
 func nextPage(link string) string {
-	target, params, found := strings.Cut(strings.TrimPrefix(strings.TrimSpace(link), "<"), ">")
-	if !found || !strings.Contains(params, "next") {
-		return ""
+	for link != "" {
+		start := strings.IndexByte(link, '<')
+		if start < 0 {
+			return ""
+		}
+		target, afterTarget, found := strings.Cut(link[start+1:], ">")
+		if !found {
+			return ""
+		}
+		params, remaining := cutOutsideQuotes(afterTarget, ',')
+		link = remaining
+		if !hasRelNext(params) {
+			continue
+		}
+		u, err := url.Parse(target)
+		if err != nil || !strings.HasPrefix(u.Path, "/v2/") {
+			return ""
+		}
+		return u.RequestURI()
 	}
-	u, err := url.Parse(target)
-	if err != nil || !strings.HasPrefix(u.Path, "/v2/") {
-		return ""
+	return ""
+}
+
+func hasRelNext(params string) bool {
+	for params != "" {
+		param, rest := cutOutsideQuotes(params, ';')
+		params = rest
+		key, val, ok := strings.Cut(strings.TrimSpace(param), "=")
+		if !ok || !strings.EqualFold(strings.TrimSpace(key), "rel") {
+			continue
+		}
+		val = strings.Trim(strings.TrimSpace(val), `"`)
+		if slices.ContainsFunc(strings.Fields(val), func(token string) bool {
+			return strings.EqualFold(token, "next")
+		}) {
+			return true
+		}
 	}
-	return u.RequestURI()
+	return false
+}
+
+func cutOutsideQuotes(s string, sep byte) (before, after string) {
+	inQuotes := false
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '\\':
+			if inQuotes {
+				i++
+			}
+		case '"':
+			inQuotes = !inQuotes
+		case sep:
+			if !inQuotes {
+				return s[:i], s[i+1:]
+			}
+		}
+	}
+	return s, ""
 }
