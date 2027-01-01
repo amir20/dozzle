@@ -987,7 +987,8 @@ cloud-search:
   pin-shortcut: "固定列"
   merge-shortcut: "合并到日志流"
   unmerge-shortcut: "从日志流中移除"
-  search-logs-for: '搜索日志 "{query}"'
+  find-in-log: '在此日志中查找 "{query}"'
+  search-logs-for: '在所有日志中搜索 "{query}"'
   across-containers: "已在所有容器中建立索引"
   connect-to-enable: "连接 Dozzle Cloud 以搜索日志"
   enable-streaming-to-search: "启用日志流式传输到 Cloud"

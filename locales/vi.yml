@@ -478,7 +478,8 @@ cloud-search:
   pin-shortcut: "ghim cột"
   merge-shortcut: "gộp vào luồng"
   unmerge-shortcut: "gỡ khỏi luồng"
-  search-logs-for: 'Tìm "{query}" trong log'
+  find-in-log: 'Tìm "{query}" trong log này'
+  search-logs-for: 'Tìm "{query}" trong mọi log'
   across-containers: "đã lập chỉ mục trên mọi container của bạn"
   connect-to-enable: "Kết nối Dozzle Cloud để tìm trong log"
   enable-streaming-to-search: "Bật Gửi log lên Cloud để tìm kiếm"

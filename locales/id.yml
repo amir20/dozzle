@@ -999,7 +999,8 @@ cloud-search:
   pin-shortcut: "sematkan kolom"
   merge-shortcut: "gabungkan ke stream"
   unmerge-shortcut: "hapus dari stream"
-  search-logs-for: 'Cari log untuk "{query}"'
+  find-in-log: 'Cari "{query}" di log ini'
+  search-logs-for: 'Cari "{query}" di semua log'
   across-containers: "diindeks di semua kontainer Anda"
   connect-to-enable: "Hubungkan Dozzle Cloud untuk mencari log"
   enable-streaming-to-search: "Aktifkan streaming log ke Cloud"

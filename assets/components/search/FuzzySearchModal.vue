@@ -74,6 +74,7 @@
 
         <template v-for="group in groups" :key="group.id">
           <div
+            v-if="group.label"
             class="bg-base-200 text-base-content/40 sticky top-0 z-10 flex items-center gap-1.5 px-4 pt-3 pb-1.5 text-[11px] font-semibold tracking-wider uppercase"
             :data-group="group.id"
           >
@@ -82,7 +83,7 @@
               group.count ?? group.entries.length
             }}</span>
           </div>
-          <ul class="px-1.5">
+          <ul class="px-1.5" :class="{ 'pt-1.5': !group.label }">
             <li v-for="entry in group.entries" :key="entry.key" :ref="(el) => setItemRef(el, entry.index)">
               <a
                 class="flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2"
@@ -220,6 +221,21 @@
                   </button>
                 </template>
 
+                <!-- Find in the log on screen -->
+                <template v-else-if="entry.kind === 'find'">
+                  <mdi:magnify class="text-primary size-5 shrink-0" />
+                  <div class="flex min-w-0 flex-1 flex-col" data-testid="find-in-log">
+                    <span class="truncate text-sm">
+                      <i18n-t scope="global" keypath="cloud-search.find-in-log">
+                        <template #query>
+                          <bdi class="font-semibold">{{ trimmedQuery }}</bdi>
+                        </template>
+                      </i18n-t>
+                    </span>
+                    <span v-if="logName" class="text-base-content/50 mt-0.5 truncate text-xs">{{ logName }}</span>
+                  </div>
+                </template>
+
                 <!-- Ask the assistant -->
                 <template v-else-if="entry.kind === 'ask'">
                   <mdi:cloud-outline class="text-info size-5 shrink-0" />
@@ -241,10 +257,7 @@
 
                 <!-- Cloud log search -->
                 <template v-else>
-                  <mdi:cloud-search-outline
-                    class="size-5 shrink-0"
-                    :class="cloudSearchAvailable ? 'text-primary' : 'text-base-content/40'"
-                  />
+                  <mdi:cloud-search-outline class="text-info size-5 shrink-0" />
                   <div class="flex min-w-0 flex-1 flex-col">
                     <span class="truncate text-sm" :class="cloudSearchAvailable ? 'text-primary' : ''">
                       <i18n-t scope="global" keypath="cloud-search.search-logs-for">
@@ -395,6 +408,7 @@ const close = () => emit("close");
 const { ask, openPane } = useCloudChat();
 const { linked: cloudLinked, canLink: canLinkCloud } = useCloudSurface();
 const view = useViewContext();
+const { searchQueryFilter, inverseFilter, showSearch } = useSearchFilter();
 
 const router = useRouter();
 const route = useRoute();
@@ -457,6 +471,20 @@ const logSearchVisible = computed(
     !drilled.value &&
     trimmedQuery.value.length > 0,
 );
+
+// The log on screen can be searched: not that of a removed container, nor a fixed range of time.
+const canFind = computed(
+  () =>
+    view.value.containers.some((c) => allContainersById.value?.[c.id]) &&
+    route.name !== "/container/[id].time.[datetime]",
+);
+const routeApp = useRouteApp();
+// Several containers that are not one app have no one name.
+const logName = computed(() => {
+  if (routeApp.value && !routeApp.value.group) return appLabel(routeApp.value);
+  const [only, ...others] = view.value.containers;
+  return others.length ? undefined : only?.name;
+});
 
 const { t } = useI18n();
 const placeholderCopy = computed(() =>
@@ -816,6 +844,7 @@ const removedResults = computed<FuseResult<Item>[]>(() => {
 type EntryKind =
   | { kind: "command"; command: Command }
   | { kind: "container"; result: FuseResult<Item>; item: Item }
+  | { kind: "find" }
   | { kind: "logs" }
   | { kind: "ask" };
 type PendingEntry = EntryKind & { key: string };
@@ -868,8 +897,9 @@ const groups = computed<Group[]>(() => {
   if (askFirst) push("ask", t("cloud-chat.section-ask"), [{ kind: "ask", key: "ask" }]);
 
   if (scope.value === "all") {
+    if (canFind.value && trimmedQuery.value) push("find", "", [{ kind: "find", key: "find" }]);
     // Containers lead: this is a log viewer, so a typed query is far more often a
-    // container name than a command. Enter on the first row opens a container.
+    // container name than a command. Enter opens the first one the query names.
     if (!trimmedQuery.value) {
       const review = commands.value.find((c) => c.id === "updates.review");
       // Counts apps, not rows: the review row is not an update, and the
@@ -893,14 +923,15 @@ const groups = computed<Group[]>(() => {
     push("commands", t("command-palette.section-commands"), commandEntries.value.map(commandEntry));
   }
 
-  if (scope.value === "all" && logSearchVisible.value) {
-    push("logs", t("cloud-search.section-logs"), [{ kind: "logs", key: "logs" }]);
-  }
-
-  // Last row, and only with something typed: the palette is for finding
+  // After the results, and only with something typed: the palette is for finding
   // things, and asking is what you do when finding did not answer it.
   if (scope.value !== "commands" && askVisible.value && !askFirst) {
     push("ask", t("cloud-chat.section-ask"), [{ kind: "ask", key: "ask" }]);
+  }
+
+  // Last, where one ArrowUp from the top reaches it.
+  if (scope.value === "all" && logSearchVisible.value) {
+    push("logs", t("cloud-search.section-logs"), [{ kind: "logs", key: "logs" }]);
   }
 
   return result;
@@ -917,7 +948,7 @@ const noLocalMatches = computed(() => {
   if (!trimmedQuery.value) return false;
   if (drilled.value) return !actionFuseResults.value.length;
   if (scope.value === "ask") return !askVisible.value;
-  return !flatEntries.value.some((e) => e.kind === "command" || e.kind === "container");
+  return !flatEntries.value.some((e) => e.kind === "command" || e.kind === "container" || e.kind === "find");
 });
 
 // A command that asks for Enter twice, armed by the first press. Moving away
@@ -940,6 +971,7 @@ const enterHint = computed(() => {
       return isArmed(entry) ? t("command-palette.confirm-hint") : t("command-palette.run-hint");
     case "container":
       return t("cloud-search.open-container");
+    case "find":
     case "logs":
       return t("cloud-search.search-logs-shortcut");
     case "ask":
@@ -949,11 +981,24 @@ const enterHint = computed(() => {
   }
 });
 
-// Reset to the top only when the user types. Live SSE container add/remove
+// Enter opens an app the query names, as on any page, and otherwise finds it in the log.
+// A fuzzy match is not enough: most words in a log are a letter or two away from some app.
+function defaultIndex() {
+  if (flatEntries.value[0]?.kind !== "find") return 0;
+  const words = trimmedQuery.value.toLowerCase().split(/\s+/);
+  const named = flatEntries.value.findIndex((e) => {
+    if (e.kind !== "container" || e.item.removed) return false;
+    const names = [e.item.name, e.item.host, ...(e.item.aliases ?? [])].join(" ").toLowerCase();
+    return words.every((word: string) => names.includes(word));
+  });
+  return Math.max(named, 0);
+}
+
+// Reset to the default row only when the user types. Live SSE container add/remove
 // changes the list too, and resetting on that would snap the selection back
 // to 0 while the palette is open.
 watch(query, () => {
-  selectedIndex.value = 0;
+  selectedIndex.value = defaultIndex();
 });
 
 // Keep the selection in bounds when the result count shrinks underneath it.
@@ -1019,6 +1064,8 @@ function activate(entry: Entry, clicked = false) {
     selected(entry.item);
   } else if (entry.kind === "ask") {
     askAssistant();
+  } else if (entry.kind === "find") {
+    findInLog();
   } else {
     runLogSearch();
   }
@@ -1097,6 +1144,13 @@ function askAssistant() {
   if (!q || !askAvailable.value || drilled.value || scope.value === "commands" || scope.value === "ports") return;
   openPane();
   ask(q, view.value);
+  close();
+}
+
+function findInLog() {
+  searchQueryFilter.value = trimmedQuery.value;
+  inverseFilter.value = false;
+  showSearch.value = true;
   close();
 }
 

@@ -988,7 +988,8 @@ cloud-search:
   pin-shortcut: "przypnij kolumnę"
   merge-shortcut: "scal ze strumieniem"
   unmerge-shortcut: "usuń ze strumienia"
-  search-logs-for: 'Przeszukaj logi pod kątem "{query}"'
+  find-in-log: 'Znajdź "{query}" w tym logu'
+  search-logs-for: 'Szukaj "{query}" we wszystkich logach'
   across-containers: "zindeksowane we wszystkich Twoich kontenerach"
   connect-to-enable: "Połącz Dozzle Cloud, aby przeszukiwać logi"
   enable-streaming-to-search: "Włącz przesyłanie logów do Cloud"

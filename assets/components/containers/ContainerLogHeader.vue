@@ -19,8 +19,9 @@
          menu carries its rows instead. -->
     <LogFilterMenu v-if="!closable && !isMobile" :container="container" :range="timeRange" :anchor />
     <TimeRangeDialog v-if="!closable" />
+    <FindButton v-if="!closable" class="max-sm:ms-auto" />
     <ContainerActionsToolbar
-      class="max-sm:ms-auto"
+      :class="{ 'max-sm:ms-auto': closable }"
       @clear="emit('clear')"
       :container="container"
       :filters="closable || isMobile"

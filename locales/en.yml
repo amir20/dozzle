@@ -488,7 +488,8 @@ cloud-search:
   pin-shortcut: pin column
   merge-shortcut: merge into stream
   unmerge-shortcut: remove from stream
-  search-logs-for: Search logs for "{query}"
+  find-in-log: "Find “{query}” in this log"
+  search-logs-for: "Search every log for “{query}”"
   across-containers: indexed across all your containers
   connect-to-enable: Connect Dozzle Cloud to search logs
   enable-streaming-to-search: Enable Stream Logs to Cloud to search

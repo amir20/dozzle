@@ -478,7 +478,8 @@ cloud-search:
   pin-shortcut: "कॉलम पिन करें"
   merge-shortcut: "स्ट्रीम में मिलाएं"
   unmerge-shortcut: "स्ट्रीम से हटाएं"
-  search-logs-for: 'लॉग में "{query}" खोजें'
+  find-in-log: 'इस लॉग में "{query}" खोजें'
+  search-logs-for: 'सभी लॉग में "{query}" खोजें'
   across-containers: "आपके सभी कंटेनरों में इंडेक्स किया गया"
   connect-to-enable: "लॉग खोजने के लिए Dozzle Cloud कनेक्ट करें"
   enable-streaming-to-search: "खोजने के लिए Cloud पर लॉग स्ट्रीमिंग चालू करें"
