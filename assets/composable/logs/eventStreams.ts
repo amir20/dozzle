@@ -22,7 +22,7 @@ import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
 import { Container } from "@/models/Container";
 import { parseMessage } from "./loadBetween";
 import { mergeByTime, useLogLoader } from "./logLoader";
-import { appendBatch, newerThanOnScreen, newestOnScreen, notOnScreen } from "./logWindow";
+import { appendBatch, newerThanOnScreen, newestOnScreen, notOnScreen, startsAfterGap } from "./logWindow";
 import { typedEvents } from "@/utils/events";
 import type { ContainerUpdate } from "@/models/ContainerUpdate";
 import {
@@ -141,6 +141,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
   let replayFrom: Date | undefined;
   // Set while a reconnected stream replays lines the view already shows.
   let resuming: ((entry: LogEntry<LogMessage>) => boolean) | null = null;
+  let afterGap: ((entry: LogEntry<LogMessage>) => boolean) | null = null;
   let sortNext = false;
   // Update markers whose container's start the window has not reached yet. One is
   // dated when its container started, which for a container updated yesterday is far
@@ -349,6 +350,9 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     // as the opening one that replaces the window.
     initial = false;
     resuming = newerThanOnScreen(messages.value);
+    // With a search or a level left out nothing is replayed: the backfill brings what was missed.
+    const narrowed = appliedSearchFilter.value || levels.value.size < allLevels.length;
+    afterGap = narrowed ? null : startsAfterGap(messages.value, replayFrom);
   }
 
   const moment =
@@ -491,6 +495,10 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
         const entry = parseMessage(e.data);
         // Before it takes room in the window.
         if (history?.hidden.value.has(entry.containerID)) return;
+        // Lines are missing in between: start over from the latest ones, with older ones a scroll away.
+        // shortcut: a reader scrolled up keeps their place and the gap goes unmarked; fill it with
+        // loadBetween if that is reported.
+        if (resuming && afterGap?.(entry) && !scrollingPaused.value) return connect({ clear: true });
         if (resuming && !resuming(entry)) return;
         buffer.push(entry);
         flushBuffer();

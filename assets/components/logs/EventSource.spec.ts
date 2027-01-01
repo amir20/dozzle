@@ -14,6 +14,7 @@ import ContainerEventLogItem from "./entries/ContainerEventLogItem.vue";
 import DeployLogItem from "./entries/DeployLogItem.vue";
 import LoadMoreLogItem from "./entries/LoadMoreLogItem.vue";
 import type { TimeRange } from "@/composable/logs/timeRange";
+import { allLevels } from "@/composable/logs/logContext";
 import LogViewer from "./LogViewer.vue";
 import { Container } from "@/models/Container";
 import type { App } from "@/models/appKey";
@@ -68,6 +69,8 @@ describe("<ContainerEventSource />", () => {
       timeRange = { kind: "live" },
       entity,
       streamSource = useContainerStream,
+      levels = ["info"],
+      paused = false,
     }: {
       searchFilter?: string | undefined;
       hourStyle?: "auto" | "24" | "12";
@@ -76,6 +79,9 @@ describe("<ContainerEventSource />", () => {
       // Swapped by a parent re-render: setProps cannot carry a Container, whose fields are refs.
       entity?: Ref<Container>;
       streamSource?: typeof useContainerStream;
+      levels?: Level[];
+      // The reader has scrolled up.
+      paused?: boolean;
     } = {
       hourStyle: "auto",
     },
@@ -133,7 +139,7 @@ describe("<ContainerEventSource />", () => {
       },
       provide: {
         [scrollContextKey as symbol]: {
-          paused: computed(() => false),
+          paused: computed(() => paused),
           loading: computed(() => false),
           progress: ref(1),
           available: ref(false),
@@ -154,7 +160,7 @@ describe("<ContainerEventSource />", () => {
           streamConfig: reactive({ stdout: true, stderr: true }),
           hasComplexLogs: ref(false),
           loadingMore: ref(false),
-          levels: new Set<Level>(["info"]),
+          levels: new Set<Level>(levels),
           historical: ref(false),
           caughtUp: ref(!(timeRange.kind === "live" && timeRange.at)),
           timeRange: ref(timeRange),
@@ -348,6 +354,42 @@ describe("<ContainerEventSource />", () => {
     await vi.advanceTimersByTimeAsync(1100);
     // @ts-ignore
     expect(wrapper.vm.messages.slice(-2).map((m: LogEntry<string>) => m.message)).toEqual(["line 20", "line 15"]);
+    wrapper.unmount();
+  });
+
+  // Lines 1 to 3 are on screen, the connection drops, and the replay only reaches back to line 50.
+  test.each([
+    { name: "starts over", levels: allLevels, paused: false, seen: [50, 51, 52] },
+    { name: "stays put for a reader who scrolled up", levels: allLevels, paused: true, seen: [1, 2, 3, 50, 51] },
+    { name: "stays put with a level left out", levels: ["info" as Level], paused: false, seen: [1, 2, 3, 50, 51] },
+  ])("after more lines than a reconnect replays, $name", async ({ levels, paused, seen }) => {
+    const wrapper = createLogEventSource({ levels, paused });
+    const url = sourceUrl.replace("&levels=info", levels.map((l) => `&levels=${l}`).join(""));
+    const emit = (...ids: number[]) =>
+      ids.forEach((id) =>
+        sources[url].emitMessage({
+          data: `{"ts":${1560336942459 + id}, "m":"line ${id}", "id":${id}, "rm": "line ${id}", "c": "abc"}`,
+        }),
+      );
+    sources[url].emitOpen();
+    emit(1, 2, 3);
+    await vi.advanceTimersByTimeAsync(200);
+
+    const dropped = sources[url];
+    dropped.readyState = 0;
+    dropped.emitError();
+    dropped.emitOpen();
+    emit(50);
+    if (sources[url] !== dropped) {
+      sources[url].emitOpen();
+      emit(50, 51, 52);
+    } else emit(51);
+    await vi.advanceTimersByTimeAsync(1100);
+
+    // @ts-ignore
+    const messages: LogEntry<string>[] = wrapper.vm.messages;
+    expect(messages[0]).toBeInstanceOf(LoadMoreLogEntry);
+    expect(messages.slice(1).map((m) => m.id)).toEqual(seen);
     wrapper.unmount();
   });
 
