@@ -682,6 +682,16 @@ describe("<ContainerEventSource />", () => {
       wrapper.unmount();
     });
 
+    test("puts a copy that answers just after the log opened between the lines of the others", async () => {
+      const { wrapper, emit, lines } = await open();
+      emit("b", 500);
+      await vi.advanceTimersByTimeAsync(300);
+      emit("a", 300);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(lines()).toEqual(["a1", "b2", "a300", "b500"]);
+      wrapper.unmount();
+    });
+
     test("a search picked up after a dropped connection leaves the window to the others too", async () => {
       const { wrapper, hidden, lines } = await open();
       search.searchQueryFilter.value = "line";

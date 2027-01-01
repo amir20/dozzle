@@ -118,7 +118,8 @@ async function load() {
   // the anchor, so that page still holds the reader's place.
   const current = anchor?.isConnected ? anchor : anchor?.id ? document.getElementById(anchor.id) : null;
   const kept = browserKeeps && current === anchor;
-  if (logEntry.rememberScrollPosition && current && anchorTop !== undefined && !kept) {
+  // Following live, the view stays at the newest line instead.
+  if (paused.value && logEntry.rememberScrollPosition && current && anchorTop !== undefined && !kept) {
     scroller.scrollTop += current.getBoundingClientRect().top - anchorTop;
   }
   // With folding on, a page of older repeats only grows the top run's ×N. No row
