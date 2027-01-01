@@ -452,3 +452,18 @@ func TestSendTest_ContentType(t *testing.T) {
 		})
 	}
 }
+
+func TestSendTest_HostHeader(t *testing.T) {
+	var got string
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		got = r.Host
+	}))
+	defer server.Close()
+
+	w, err := NewWebhookDispatcher("test", server.URL, "", map[string]string{"host": "ntfy.example.com"})
+	require.NoError(t, err)
+	w.client.Transport = server.Client().Transport // safeDialContext refuses loopback
+
+	require.True(t, w.SendTest(t.Context(), newTestNotification("disk full")).Success)
+	assert.Equal(t, "ntfy.example.com", got)
+}

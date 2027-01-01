@@ -3,13 +3,26 @@
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { mount } from "@vue/test-utils";
+import { createI18n } from "vue-i18n";
 import ToastModal from "./ToastModal.vue";
+
+const i18n = createI18n({
+  legacy: false,
+  locale: "en",
+  missingWarn: false,
+  fallbackWarn: false,
+  messages: { en: { button: { close: "Close" } } },
+});
+
+function mountToast() {
+  return mount(ToastModal, { global: { plugins: [i18n] } });
+}
 
 // The cloud drawer is a fixed panel at z-40 (z-50 on a phone), not a top-layer
 // dialog, so an Undo fired from one of its panels landed underneath it.
 describe("ToastModal layer", () => {
   test("stacks above the cloud drawer", () => {
-    const wrapper = mount(ToastModal);
+    const wrapper = mountToast();
     expect(wrapper.find(".toast").classes()).toContain("z-60");
   });
 });
@@ -30,7 +43,7 @@ describe("ToastModal secondary action", () => {
       secondaryAction: { label: "Dismiss this update", handler: () => (dismissed = true) },
     });
 
-    const wrapper = mount(ToastModal);
+    const wrapper = mountToast();
     const buttons = wrapper.findAll("button");
     expect(buttons.map((b) => b.text()).filter(Boolean)).toEqual(["Dismiss this update", "Update"]);
 
@@ -56,7 +69,7 @@ describe("ToastModal secondary action", () => {
       secondaryAction: { label: "Dismiss this update", handler: () => {} },
     });
 
-    const wrapper = mount(ToastModal);
+    const wrapper = mountToast();
     await wrapper
       .findAll("button")
       .find((b) => b.text() === "Update")!
@@ -73,7 +86,7 @@ describe("ToastModal secondary action", () => {
 
     showToast({ id: "job", title: "Update", message: "Pulling...", type: "info", progress: 25 });
 
-    const wrapper = mount(ToastModal);
+    const wrapper = mountToast();
     expect(wrapper.find("progress").attributes("value")).toBe("25");
     expect(wrapper.text()).toContain("25%");
 
@@ -93,9 +106,19 @@ describe("ToastModal secondary action", () => {
     toasts.value = [];
 
     showToast({ message: "hello", type: "info" });
-    const wrapper = mount(ToastModal);
+    const wrapper = mountToast();
     expect(wrapper.findAll("button")).toHaveLength(1);
     expect(wrapper.find("progress").exists()).toBe(false);
+  });
+
+  test("gives the close button an accessible name", async () => {
+    const { useToast } = await import("@/composable/app/toast");
+    const { showToast, toasts } = useToast();
+    toasts.value = [];
+
+    showToast({ message: "hello", type: "info" });
+    const wrapper = mountToast();
+    expect(wrapper.find("button").attributes("aria-label")).toBe("Close");
   });
 });
 
@@ -109,7 +132,7 @@ describe("ToastModal countdown", () => {
     toasts.value = [];
 
     showToast({ message: "copied", type: "info" }, { expire: 3000 });
-    const wrapper = mount(ToastModal);
+    const wrapper = mountToast();
     const bar = wrapper.find("[data-testid=toast-countdown]");
     expect(bar.exists()).toBe(true);
     expect(bar.attributes("style")).toContain("3000ms");
@@ -129,7 +152,7 @@ describe("ToastModal countdown", () => {
       { message: "redirecting", type: "info", action: { label: "Cancel", handler: () => (ran = true) } },
       { timed: 4000 },
     );
-    const wrapper = mount(ToastModal);
+    const wrapper = mountToast();
     expect(wrapper.find("[data-testid=toast-countdown]").exists()).toBe(true);
 
     vi.advanceTimersByTime(4000);
@@ -148,7 +171,7 @@ describe("ToastModal countdown", () => {
       { message: "redirecting", type: "info", action: { label: "Cancel", handler: () => (ran = true) } },
       { timed: 4000 },
     );
-    const wrapper = mount(ToastModal);
+    const wrapper = mountToast();
     await wrapper
       .findAll("button")
       .find((b) => b.text() === "Cancel")!
@@ -165,7 +188,7 @@ describe("ToastModal countdown", () => {
     toasts.value = [];
 
     showToast({ message: "hello", type: "info" });
-    const wrapper = mount(ToastModal);
+    const wrapper = mountToast();
     expect(wrapper.find("[data-testid=toast-countdown]").exists()).toBe(false);
   });
 });
