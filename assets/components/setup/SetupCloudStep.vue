@@ -38,7 +38,7 @@ import MdiChatProcessingOutline from "~icons/mdi/chat-processing-outline";
 import MdiRobotOutline from "~icons/mdi/robot-outline";
 import type { SetupNextResult, SetupStepId } from "@/composable/setup/setup";
 
-const { nextStep } = defineProps<{ nextStep?: SetupStepId }>();
+const { nextStep, linkFailed } = defineProps<{ nextStep?: SetupStepId; linkFailed?: boolean }>();
 
 const { t } = useI18n();
 
@@ -52,7 +52,7 @@ const values = computed(() => [
 ]);
 
 const busy = ref(false);
-const error = ref("");
+const error = ref(linkFailed ? t("setup.error.generic") : "");
 
 // The link leaves the app. The marker makes the wizard, not the cloud welcome
 // modal, own the #cloudLinked return.
