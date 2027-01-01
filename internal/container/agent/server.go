@@ -98,6 +98,19 @@ func newServer(service ClientService, dozzleVersion string, notificationHandler 
 	}
 }
 
+func (s *server) containerProto(c container.Container) *pb.Container {
+	proto := containerToProto(c)
+	if s.restrictions.DisableShell && len(proto.Env) > 0 {
+		stripped := make([]string, len(proto.Env))
+		for i, kv := range proto.Env {
+			key, _, _ := strings.Cut(kv, "=")
+			stripped[i] = key
+		}
+		proto.Env = stripped
+	}
+	return &proto
+}
+
 func (s *server) StreamLogs(in *pb.StreamLogsRequest, out pb.AgentService_StreamLogsServer) error {
 	since := time.Time{}
 	if in.Since != nil {
@@ -240,8 +253,7 @@ func (s *server) StreamEvents(in *pb.StreamEventsRequest, out pb.AgentService_St
 				ActorAttributes: event.ActorAttributes,
 			}
 			if event.Container != nil {
-				proto := containerToProto(*event.Container)
-				pbEvent.Container = &proto
+				pbEvent.Container = s.containerProto(*event.Container)
 			}
 			out.Send(&pb.StreamEventsResponse{Event: pbEvent})
 		case <-out.Context().Done():
@@ -290,9 +302,8 @@ func (s *server) FindContainer(ctx context.Context, in *pb.FindContainerRequest)
 	if err != nil {
 		return nil, status.Error(codes.NotFound, err.Error())
 	}
-	proto := containerToProto(c)
 	return &pb.FindContainerResponse{
-		Container: &proto,
+		Container: s.containerProto(c),
 	}, nil
 }
 
@@ -311,8 +322,7 @@ func (s *server) ListContainers(ctx context.Context, in *pb.ListContainersReques
 
 	var pbContainers []*pb.Container
 	for _, c := range containers {
-		proto := containerToProto(c)
-		pbContainers = append(pbContainers, &proto)
+		pbContainers = append(pbContainers, s.containerProto(c))
 	}
 
 	return &pb.ListContainersResponse{
@@ -349,9 +359,8 @@ func (s *server) StreamContainerStarted(in *pb.StreamContainerStartedRequest, ou
 	for {
 		select {
 		case container := <-containers:
-			c := containerToProto(container)
 			out.Send(&pb.StreamContainerStartedResponse{
-				Container: &c,
+				Container: s.containerProto(container),
 			})
 		case <-out.Context().Done():
 			return nil
