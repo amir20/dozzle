@@ -329,7 +329,7 @@ settings:
   after-restart: "Po ponovnem zagonu"
   restart-pending: "Sprememb po ponovnem zagonu: 1 | Sprememb po ponovnem zagonu: {count}"
   run-setup: "Znova zaženi nastavitev"
-  run-setup-desc: "Vodeni pregled prijave, dejanj, gostiteljev, Dozzle Cloud in posodobitev. Vse v njem je tudi v Nastavitvah."
+  run-setup-desc: "Prijava, dejanja vsebnikov in Dozzle Cloud na enem zaslonu. Vse v njem je tudi v Nastavitvah."
   reset: Ponastavi na privzeto
   sponsor: Podpri
   new-version: "Na voljo je {version}"
@@ -1060,28 +1060,24 @@ command-palette:
   back-hint: "nazaj"
 setup:
   title: Nastavitev Dozzle
-  next: Naprej
   back: Nazaj
-  finish-later: Dokončaj pozneje
   close: Zapri
   copy: Kopiraj
+  start:
+    title: "Dozzle deluje"
+    found: "Izberite, kar želite, ali pojdite naravnost na svoje dnevnike. | Najdeni vsebniki: 1. Izberite, kar želite, ali pojdite naravnost na svoje dnevnike. | Najdeni vsebniki: {count}. Izberite, kar želite, ali pojdite naravnost na svoje dnevnike."
+    login: "Zahtevaj prijavo"
+    login-desc: "Brez prijave lahko vsakdo, ki doseže to stran, bere vaše dnevnike."
+    login-other: "Namesto tega uporabi moj posredniški strežnik ali enotno prijavo"
+    actions: "Zagon, ustavitev in ponovni zagon vsebnikov"
+    cloud-desc: "Izvedite, ko se kaj pokvari, in ohranite dnevnike po posodobitvi."
+    more: "Drugi gostitelji, lupina in samodejna posodobitev so v Nastavitvah."
+    save: "Shrani in odpri moje dnevnike"
   steps:
     login: Prijava
-    login-note: To naredite najprej
     actions: Dejanja in lupina
-    cloud: Dozzle Cloud
-    cloud-note: Neobvezno
-    hosts: "Gostitelji"
-    hosts-note: "Neobvezno"
     update: "Samodejna posodobitev"
-    update-note: "Potrebuje dejanja"
-    restart: Ponovni zagon
   login:
-    title: Vklopi prijavo
-    subtitle: Kdorkoli, ki lahko doseže Dozzle, lahko bere vaše dnevnike. Pred vsem drugim omejite dostop.
-    no-data-title: /data ni priklopljen
-    no-data-body: Uporabniki in nastavitve se shranijo v /data. Brez nosilca izginejo, ko je vsebnik naslednjič znova ustvarjen. Priklopite nosilec in preverite znova.
-    check-again: Preveri znova
     tab-account: Račun Dozzle
     tab-proxy: Moj posrednik
     tab-oidc: OIDC
@@ -1104,15 +1100,8 @@ setup:
     use-proxy: Uporabi mojega posrednika
     oidc-body: OIDC potrebuje skrivnost odjemalca, zato se tukaj nič ne shrani. Dodajte to v datoteko compose in znova ustvarite vsebnik.
     oidc-docs: Vodnik za OpenID Connect
-    skip: "Nadaljuj brez prijave"
-    manual-restart: Dozzle se tukaj ne more sam znova zagnati. Znova zaženite vsebnik, da vklopite prijavo, ali to nastavite v datoteki compose.
-    restart-hint: Pristali boste na strani za prijavo. Nastavitev se nadaljuje po prijavi.
   actions:
-    title: Dejanja in lupina
     subtitle: Odločite, kaj sme Dozzle početi z vašimi vsebniki.
-    example-status: Končan (1) pred 2 minutama
-    example-restart: Znova zaženi
-    example: "Primer"
     actions-label: Zagon, ustavitev in ponovni zagon
     actions-desc: Popravite sesut vsebnik kar na strani, kjer ste našli napako.
     shell-label: Lupina
@@ -1122,7 +1111,6 @@ setup:
     window-closed: "Brez prijave nastavitev sprejema spremembe samo v prvih 15 minutah nove namestitve. To nastavite z okoljskimi spremenljivkami ali najprej vklopite prijavo."
     window-closed-env: "Brez prijave nastavitev sprejema spremembe samo v prvih 15 minutah nove namestitve. Nastavite {envs} v datoteki compose ali najprej vklopite prijavo."
     no-access: Vaš račun ne more spreminjati teh nastavitev.
-    restart-note: Spremembe začnejo veljati po ponovnem zagonu Dozzle.
   hosts:
     title: "Dodaj drugega gostitelja"
     subtitle: "Oglejte si vsebnike na drugih računalnikih iz tega Dozzla. Na vsakem zaženite agenta in tukaj dodajte njegov naslov."
@@ -1141,7 +1129,6 @@ setup:
     connected: "Povezan"
     offline: "Ni povezan"
     remove: "Odstrani"
-    skip: "Ne zdaj"
     error-exists: "Ta agent je že dodan."
     error-duplicate: "Ta naprava je že povezana kot drug gostitelj. Če ta agent uporablja isti Docker engine, mu nastavi lasten DOZZLE_HOST_ID."
     error-connect: "Povezava z agentom ni uspela: {reason}"
@@ -1162,20 +1149,8 @@ setup:
   cloud:
     title: Poveži Dozzle Cloud
     subtitle: Izvedite, ko se kaj pokvari, ne da bi imeli odprt zavihek.
-    report-title: "Kaj je treba popraviti, poiskano namesto vas"
-    report-body: "Dozzle Cloud prebere vaše napake in opozorila ter vam pove, katere je vredno popraviti in kako."
-    alerts-title: Opozorila v trenutku, ko se kaj pokvari
-    alerts-body: "Sesutja, prekinitve zaradi OOM in porasti napak, poslani na Telegram, Discord, Slack ali e-pošto."
-    chat-title: "Vprašajte s telefona, kaj se je pokvarilo"
-    chat-body: "Pišite botu v Telegramu ali Discordu. Prebere vaše dnevnike in, ko so dejanja vklopljena, po vaši potrditvi ponovno zažene vsebnik."
     connect: Poveži Dozzle Cloud
-    first-week: "Vaš prvi teden vključuje vsako jutro poročilo o vseh najdenih težavah, skupaj z navodili za odpravo."
-    learn-more: Več o tem
-    skip: "Ne zdaj"
   update:
-    pill-on: "Uporablja dejanja · vklopljeno"
-    pill-pending: "Vklopi se z dejanji"
-    title: "Ohranjajte vsebnike posodobljene"
     subtitle: "Ob mirni uri Dozzle poišče novejše slike ter posodobi sebe in vsebnike, ki jih izberete. Nastavitve, uporabniki in opozorila ostanejo."
     auto-label: "Posodabljaj samodejno"
     auto-desc: "Preveri, ali obstajajo novejše slike, in posodobi Dozzle ter spodnje vsebnike, ko obstajajo."
@@ -1184,21 +1159,16 @@ setup:
     server-time: "Uporablja časovni pas strežnika."
     daily: "Dnevno"
     weekly: "Tedensko ob nedeljah"
-    version-label: "Različica"
     update-now: "Posodobi zdaj"
     pulling: "Prenašanje nove slike"
     up-to-date: "Dozzle je že posodobljen."
     restarting: "Dozzle se zamenjuje z novo različico."
     restarting-hint: "Stran se znova naloži, takoj ko se nova različica odzove."
-    needs-actions: "Posodobi zdaj deluje, ko so dejanja vklopljena, po ponovnem zagonu."
     reason-pinned-tag: "Uporabljaš pripeto oznako različice, zato ni ničesar novejšega za prenos. Za posodobitve uporabi oznako, kot je latest."
     reason-unsupported: "Dozzle tukaj ne najde svojega vsebnika, zato se ne more zamenjati sam."
     reason-swarm-worker: "Dozzle teče kot storitev Swarm na delovnem vozlišču. Storitev lahko posodobi samo upravitelj, zato Dozzle zaženite na upravitelju ali ga posodobite z docker service update."
     pull-denied: "{image} ni bilo mogoče prenesti. Morda obstaja samo na tem računalniku ali register zahteva docker login."
-    cloud-hint: "Z Dozzle Cloud se vsaka posodobitev preveri glede na napake od prej, in če se je stanje poslabšalo, vam ponudi povrnitev."
   restart:
-    title: Znova zaženi Dozzle
-    subtitle: Spremembe so shranjene in začnejo delovati po ponovnem zagonu.
     change-auth: Prijava
     "on": "Vklopljeno"
     "off": "Izklopljeno"
@@ -1209,11 +1179,6 @@ setup:
     slow-body: Dozzle še ni spet na voljo. Preverite vsebnik in nato osvežite stran.
     reload: Osveži
     manual: Dozzle se tukaj ne more sam znova zagnati. Znova zaženite vsebnik ali to nastavite v datoteki compose.
-    done-title: Vse je pripravljeno
-    done-body: Ponovni zagon ni potreben. K temu se lahko kadarkoli vrnete v nastavitvah.
-    nothing-title: "Ničesar ni treba znova zagnati"
-    nothing-body: "Tokrat ni bil nastavljen noben korak. Nastavitev odprite v Nastavitvah, ko boste pripravljeni."
-    cloud-later: "Dozzle Cloud je v Nastavitvah, kadar ga boste želeli. Brezplačno za en strežnik."
     done: Končano
   error:
     generic: Nekaj je šlo narobe. Poskusite znova.

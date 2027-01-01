@@ -1,5 +1,5 @@
 <template>
-  <!-- The wizard and the host list's dialog lead with adding one; Settings → Hosts
+  <!-- The host list's dialog leads with adding one; Settings → Hosts
        leads with the agents already there. -->
   <div class="flex flex-col gap-6">
     <SetupAccessNotice :status="status" :envs="['DOZZLE_REMOTE_AGENT']" class="order-first -mb-2" />
@@ -175,7 +175,7 @@ const certError = ref("");
 let certLoading = false;
 
 // Nothing to fetch for someone who cannot add a host, so the toggle is off. It
-// comes back on if a later status says they can (a refetch after the wizard).
+// comes back on if a later status says they can (a refetch after setup).
 watch(canEdit, (editable) => (usePrivate.value = editable && !status.customCert), { immediate: true });
 
 // Fetched the first time the toggle is on while the panel is showing, not before:

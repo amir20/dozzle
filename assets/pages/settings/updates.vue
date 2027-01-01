@@ -16,7 +16,7 @@
 
     <!-- With actions off nothing updates on its own, so there is nothing to choose: the
          notice above is the one thing on the page. -->
-    <SetupAutoUpdateForm v-if="status?.enableActions" :status="status" autosave />
+    <SetupAutoUpdateForm v-if="status?.enableActions" :status="status" />
     <SetupStatusMissing v-else-if="!status" :loading="loading" />
   </SettingsSection>
 

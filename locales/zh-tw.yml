@@ -329,7 +329,7 @@ settings:
   after-restart: "重新啟動後生效"
   restart-pending: "1 項變更在重新啟動後生效 | {count} 項變更在重新啟動後生效"
   run-setup: "重新執行設定"
-  run-setup-desc: "依序引導登入、操作、主機、Dozzle Cloud 和更新。其中所有內容也都在設定中。"
+  run-setup-desc: "在同一個畫面設定登入、容器操作和 Dozzle Cloud。其中所有內容也都在設定中。"
   reset: 重設為預設值
   sponsor: 贊助
   new-version: "{version} 已推出"
@@ -1057,28 +1057,24 @@ command-palette:
   back-hint: "返回"
 setup:
   title: 設定 Dozzle
-  next: 下一步
   back: 返回
-  finish-later: 稍後完成
   close: 關閉
   copy: 複製
+  start:
+    title: "Dozzle 正在執行"
+    found: "選擇需要的項目，或直接查看日誌。 | 找到 1 個容器。 選擇需要的項目，或直接查看日誌。 | 找到 {count} 個容器。 選擇需要的項目，或直接查看日誌。"
+    login: "需要登入"
+    login-desc: "沒有登入時，任何能開啟此頁面的人都能讀取你的日誌。"
+    login-other: "改用我的代理或單一登入"
+    actions: "啟動、停止與重新啟動容器"
+    cloud-desc: "出問題時收到通知，更新後仍保留日誌。"
+    more: "其他主機、Shell 和自動更新都在設定中。"
+    save: "儲存並開啟我的日誌"
   steps:
     login: 登入
-    login-note: 請先完成此步驟
     actions: 操作與 Shell
-    cloud: Dozzle Cloud
-    cloud-note: 選用
-    hosts: "主機"
-    hosts-note: "選用"
     update: "自動更新"
-    update-note: "需要操作功能"
-    restart: 重新啟動
   login:
-    title: 啟用登入
-    subtitle: 任何能連到 Dozzle 的人都能讀取你的日誌。請先鎖定存取。
-    no-data-title: 未掛載 /data
-    no-data-body: 使用者與設定會儲存在 /data。沒有掛載磁碟區的話，下次重建容器時它們就會消失。請掛載一個磁碟區後再檢查。
-    check-again: 重新檢查
     tab-account: Dozzle 帳戶
     tab-proxy: 我的代理伺服器
     tab-oidc: OIDC
@@ -1101,15 +1097,8 @@ setup:
     use-proxy: 使用我的代理伺服器
     oidc-body: OIDC 需要用戶端密鑰，因此這裡不會儲存任何內容。請將以下內容加入 compose 檔案並重建容器。
     oidc-docs: OpenID Connect 指南
-    skip: "不設定登入，繼續"
-    manual-restart: Dozzle 在此環境下無法自行重新啟動。請重新啟動容器以啟用登入，或在 compose 檔案中設定。
-    restart-hint: 你會進入登入頁面。登入後設定會繼續。
   actions:
-    title: 操作與 Shell
     subtitle: 決定 Dozzle 可以對你的容器做什麼。
-    example-status: 已結束 (1) 2 分鐘前
-    example-restart: 重新啟動
-    example: "範例"
     actions-label: 啟動、停止與重新啟動
     actions-desc: 在發現錯誤的頁面上直接修復當掉的容器。
     shell-label: Shell
@@ -1119,7 +1108,6 @@ setup:
     window-closed: "未開啟登入時，設定只在全新安裝後的前 15 分鐘內接受變更。請使用環境變數設定，或先開啟登入。"
     window-closed-env: "沒有登入時，設定只在新安裝後的前 15 分鐘內接受變更。請在 compose 檔案中設定 {envs}，或先開啟登入。"
     no-access: 你的帳戶無權變更這些設定。
-    restart-note: 這些設定會在 Dozzle 重新啟動後生效。
   hosts:
     title: "新增其他主機"
     subtitle: "在這個 Dozzle 中查看其他機器上的容器。在每台機器上執行代理程式，然後在這裡新增它的位址。"
@@ -1138,7 +1126,6 @@ setup:
     connected: "已連線"
     offline: "未連線"
     remove: "移除"
-    skip: "稍後再說"
     error-exists: "這個代理程式已經新增過了。"
     error-duplicate: "這台機器已經以另一個主機的身分連線。如果這個代理程式使用相同的 Docker 引擎，請為它設定專屬的 DOZZLE_HOST_ID。"
     error-connect: "無法連線至代理程式：{reason}"
@@ -1159,20 +1146,8 @@ setup:
   cloud:
     title: 連接 Dozzle Cloud
     subtitle: 不必一直開著分頁，也能在出問題時馬上知道。
-    report-title: "為你找出需要修復的問題"
-    report-body: "Dozzle Cloud 會分析你的錯誤和警告，告訴你哪些值得修復、以及如何修復。"
-    alerts-title: 出問題時立即通知
-    alerts-body: "當機、OOM 終止與錯誤激增，傳送到 Telegram、Discord、Slack 或電子郵件。"
-    chat-title: "用手機問哪裡壞了"
-    chat-body: "傳訊息給 Telegram 或 Discord 機器人。它會讀取你的日誌，並在動作開啟時，經你確認後重新啟動容器。"
     connect: 連接 Dozzle Cloud
-    first-week: "第一週內，每天早晨你都會收到一份報告，彙總發現的每個問題及其修復方法。"
-    learn-more: 了解更多
-    skip: "暫不"
   update:
-    pill-on: "使用操作功能 · 已開啟"
-    pill-pending: "隨操作功能一起開啟"
-    title: "讓容器保持最新"
     subtitle: "Dozzle 會在空閒時段尋找較新的映像檔，並更新自身和你選擇的容器。設定、使用者和警示都會保留。"
     auto-label: "自動更新"
     auto-desc: "檢查是否有較新的映像，有的話就更新 Dozzle 和下方的容器。"
@@ -1181,21 +1156,16 @@ setup:
     server-time: "使用伺服器的時區。"
     daily: "每天"
     weekly: "每週日"
-    version-label: "版本"
     update-now: "立即更新"
     pulling: "正在拉取新映像檔"
     up-to-date: "Dozzle 已是最新版本。"
     restarting: "Dozzle 正在替換為新版本。"
     restarting-hint: "新版本回應後頁面會立即重新載入。"
-    needs-actions: "重新啟動後開啟操作功能，立即更新才可使用。"
     reason-pinned-tag: "你使用的是固定的版本標籤，因此沒有更新的映像檔可拉取。請使用 latest 之類的標籤來取得更新。"
     reason-unsupported: "Dozzle 在這裡找不到自己的容器，因此無法替換自身。"
     reason-swarm-worker: "Dozzle 以 Swarm 服務的形式執行在工作節點上。只有管理節點才能更新服務，請在管理節點上執行 Dozzle，或使用 docker service update 更新。"
     pull-denied: "無法拉取 {image}。它可能只存在於這台機器上，或者映像倉庫需要 docker login。"
-    cloud-hint: "使用 Dozzle Cloud 後，每次更新都會與之前的錯誤進行比對，如果問題變嚴重，會為你提供回滾。"
   restart:
-    title: 重新啟動 Dozzle
-    subtitle: 這些變更已儲存，重新啟動後生效。
     change-auth: 登入
     "on": "開啟"
     "off": "關閉"
@@ -1206,11 +1176,6 @@ setup:
     slow-body: Dozzle 尚未恢復。請檢查容器，然後重新整理頁面。
     reload: 重新整理
     manual: Dozzle 在此環境下無法自行重新啟動。請重新啟動容器，或在 compose 檔案中設定。
-    done-title: 一切就緒
-    done-body: 不需要重新啟動。你隨時可以從設定回到這裡。
-    nothing-title: "無需重新啟動"
-    nothing-body: "這次沒有設定任何步驟。準備好後，隨時可以在設定中開啟精靈。"
-    cloud-later: "Dozzle Cloud 隨時可以在設定中找到。一台伺服器免費使用。"
     done: 完成
   error:
     generic: 發生錯誤，請再試一次。

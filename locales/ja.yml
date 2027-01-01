@@ -570,7 +570,7 @@ settings:
   after-restart: "再起動後"
   restart-pending: "1 件の変更は再起動後に適用されます | {count} 件の変更は再起動後に適用されます"
   run-setup: "セットアップをもう一度実行"
-  run-setup-desc: "ログイン、アクション、ホスト、Dozzle Cloud、更新をガイド付きで確認します。すべて設定からも変更できます。"
+  run-setup-desc: "ログイン、コンテナのアクション、Dozzle Cloud を 1 つの画面で設定します。すべて設定からも変更できます。"
   reset: 初期設定に戻す
   sponsor: スポンサー
   new-version: "{version} が利用可能"
@@ -1057,28 +1057,24 @@ cloud:
       error: すべての error 行
 setup:
   title: Dozzle をセットアップ
-  next: 次へ
   back: 戻る
-  finish-later: 後で完了する
   close: 閉じる
   copy: コピー
+  start:
+    title: "Dozzle は動作中です"
+    found: "必要なものを選ぶか、そのままログを開いてください。 | コンテナが 1 個見つかりました。 必要なものを選ぶか、そのままログを開いてください。 | コンテナが {count} 個見つかりました。 必要なものを選ぶか、そのままログを開いてください。"
+    login: "ログインを必須にする"
+    login-desc: "ログインがないと、このページを開ける人は誰でもログを読めます。"
+    login-other: "代わりにプロキシまたはシングルサインオンを使う"
+    actions: "コンテナの開始、停止、再起動"
+    cloud-desc: "問題が起きたら通知を受け取り、更新後もログを残せます。"
+    more: "ほかのホスト、シェル、自動更新は設定にあります。"
+    save: "保存してログを開く"
   steps:
     login: ログイン
-    login-note: 最初に設定してください
     actions: アクションとシェル
-    cloud: Dozzle Cloud
-    cloud-note: 任意
-    hosts: "ホスト"
-    hosts-note: "任意"
     update: 自動更新
-    update-note: アクションが必要
-    restart: 再起動
   login:
-    title: ログインをオンにする
-    subtitle: Dozzle にアクセスできる人は誰でもログを読めます。まず最初に保護してください。
-    no-data-title: /data がマウントされていません
-    no-data-body: ユーザーと設定は /data に保存されます。ボリュームがないと、次にコンテナが再作成されたときに失われます。ボリュームをマウントして、もう一度確認してください。
-    check-again: もう一度確認
     tab-account: Dozzle アカウント
     tab-proxy: 自分のプロキシ
     tab-oidc: OIDC
@@ -1101,15 +1097,8 @@ setup:
     use-proxy: 自分のプロキシを使う
     oidc-body: OIDC にはクライアントシークレットが必要なため、ここには何も保存されません。次の内容を compose ファイルに追加して、コンテナを再作成してください。
     oidc-docs: OpenID Connect のガイド
-    skip: "ログインなしで続ける"
-    manual-restart: ここでは Dozzle 自身を再起動できません。コンテナを再起動してログインをオンにするか、compose ファイルで設定してください。
-    restart-hint: ログインページに移動します。サインイン後、セットアップが続きます。
   actions:
-    title: アクションとシェル
     subtitle: Dozzle がコンテナに対して行える操作を決めます。
-    example-status: Exited (1) 2 分前
-    example-restart: 再起動
-    example: "例"
     actions-label: 開始、停止、再起動
     actions-desc: エラーを見つけたページから、クラッシュしたコンテナを直せます。
     shell-label: シェル
@@ -1119,7 +1108,6 @@ setup:
     window-closed: "ログインがない場合、セットアップで変更できるのは新規インストールから最初の 15 分間だけです。環境変数で設定するか、先にログインをオンにしてください。"
     window-closed-env: "ログインがない場合、セットアップで変更できるのは新規インストールから最初の 15 分間だけです。compose ファイルで {envs} を設定するか、先にログインをオンにしてください。"
     no-access: お使いのアカウントではこれらの設定を変更できません。
-    restart-note: これらは Dozzle の再起動後に有効になります。
   hosts:
     title: "ホストを追加"
     subtitle: "他のマシンのコンテナを、この Dozzle から確認できます。各マシンでエージェントを実行し、そのアドレスをここに追加してください。"
@@ -1138,7 +1126,6 @@ setup:
     connected: "接続済み"
     offline: "未接続"
     remove: "削除"
-    skip: "今はしない"
     error-exists: "そのエージェントはすでに追加されています。"
     error-duplicate: "そのマシンは別のホストとしてすでに接続されています。このエージェントが Docker エンジンを共有している場合は、エージェントに専用の DOZZLE_HOST_ID を設定してください。"
     error-connect: "エージェントに接続できませんでした: {reason}"
@@ -1159,20 +1146,8 @@ setup:
   cloud:
     title: Dozzle Cloud に接続
     subtitle: タブを開きっぱなしにしなくても、問題の発生に気づけます。
-    report-title: "直すべきことを見つけてお知らせ"
-    report-body: "Dozzle Cloud はエラーと警告を読み、直す価値のあるものとその方法を教えます。"
-    alerts-title: 問題が起きた瞬間にアラート
-    alerts-body: "クラッシュ、OOM キル、エラーの急増を Telegram、Discord、Slack、メールに送信します。"
-    chat-title: "何が壊れたか、スマートフォンから質問"
-    chat-body: "Telegram または Discord のボットにメッセージを送ります。ログを読み、アクションがオンなら、確認後にコンテナを再起動します。"
     connect: Dozzle Cloud に接続
-    first-week: "最初の 1 週間は、見つかったすべての問題と修正方法をまとめたレポートが毎朝届きます。"
-    learn-more: 詳しく見る
-    skip: "今はしない"
   update:
-    pill-on: "アクションを使用 · オン"
-    pill-pending: アクションと一緒にオンになります
-    title: "コンテナを最新に保つ"
     subtitle: "利用の少ない時間帯に、Dozzle が新しいイメージを探し、Dozzle 自身と選んだコンテナを更新します。設定、ユーザー、アラートはそのまま残ります。"
     auto-label: 自動的に更新
     auto-desc: "新しいイメージが公開されるたびに、Dozzle と下のコンテナを更新します。"
@@ -1181,21 +1156,16 @@ setup:
     server-time: サーバーのタイムゾーンを使用します。
     daily: 毎日
     weekly: 毎週日曜日
-    version-label: バージョン
     update-now: 今すぐ更新
     pulling: 新しいイメージを取得しています
     up-to-date: Dozzle はすでに最新です。
     restarting: Dozzle が新しいバージョンに入れ替わっています。
     restarting-hint: 新しいバージョンが応答すると、ページが再読み込みされます。
-    needs-actions: 「今すぐ更新」は、再起動後にアクションがオンになると使えます。
     reason-pinned-tag: バージョンを固定したタグを使用しているため、取得できる新しいものはありません。更新を受け取るには、latest などのタグを使ってください。
     reason-unsupported: "ここでは Dozzle が自身のコンテナを見つけられないため、自身を入れ替えられません。"
     reason-swarm-worker: "Dozzle はワーカーノード上の Swarm サービスとして実行されています。サービスを更新できるのはマネージャーだけなので、Dozzle をマネージャーで実行するか、docker service update で更新してください。"
     pull-denied: "{image} を取得できませんでした。このマシンにしか存在しないか、レジストリで docker login が必要な可能性があります。"
-    cloud-hint: "Dozzle Cloud を使うと、更新のたびに以前のエラーと照らし合わせて確認し、悪化していればロールバックを提案します。"
   restart:
-    title: Dozzle を再起動
-    subtitle: これらの変更は保存済みで、再起動後に有効になります。
     change-auth: ログイン
     "on": "オン"
     "off": "オフ"
@@ -1206,11 +1176,6 @@ setup:
     slow-body: Dozzle がまだ戻っていません。コンテナを確認してから、再読み込みしてください。
     reload: 再読み込み
     manual: ここでは Dozzle 自身を再起動できません。コンテナを再起動するか、compose ファイルで設定してください。
-    done-title: すべて完了しました
-    done-body: 再起動が必要なものはありません。設定からいつでもここに戻れます。
-    nothing-title: "再起動するものはありません"
-    nothing-body: "今回は設定したステップがありません。準備ができたら、設定からセットアップを開いてください。"
-    cloud-later: "Dozzle Cloud は、必要になったらいつでも設定から使えます。サーバー 1 台まで無料です。"
     done: 完了
   error:
     generic: 問題が発生しました。もう一度お試しください。

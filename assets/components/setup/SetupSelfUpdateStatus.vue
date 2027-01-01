@@ -1,26 +1,9 @@
 <template>
-  <!-- Update now, its progress and its outcome: the same panel on the wizard's update
-       step and on Settings → Updates. Only the first row differs. -->
+  <!-- Settings → Updates: update now, its progress and its outcome. -->
   <div class="border-base-content/15 bg-base-200/40 divide-base-content/10 divide-y rounded-lg border">
-    <!-- The wizard: which version runs now, before any schedule exists. -->
-    <div v-if="variant === 'version'" class="flex flex-wrap items-center justify-between gap-3 p-4">
-      <span class="min-w-0">
-        <span class="block text-sm font-medium">{{ $t("setup.update.version-label") }}</span>
-        <span class="mt-0.5 block truncate font-mono text-xs">
-          <span class="font-semibold">{{ autoUpdate.currentVersion }}</span>
-          <span class="text-base-content/40"> · {{ autoUpdate.image }}</span>
-        </span>
-      </span>
-      <button type="button" class="btn btn-sm shrink-0" :disabled="!canUpdate || busy" :aria-busy="busy" @click="run">
-        <span v-if="phase === 'pulling'" class="loading loading-spinner loading-xs"></span>
-        <mdi:download v-else class="size-4" />
-        {{ $t("setup.update.update-now") }}
-      </button>
-    </div>
-
-    <!-- Settings: shown only while the schedule is on, so it says what the schedule
+    <!-- Shown only while the schedule is on, so it says what the schedule
          will do, not how to turn it on. -->
-    <div v-else class="flex flex-wrap items-center gap-3 p-4">
+    <div class="flex flex-wrap items-center gap-3 p-4">
       <div class="shrink-0 rounded-full p-2" :class="stale ? 'bg-warning/10 text-warning' : 'bg-info/10 text-info'">
         <mdi:package-down v-if="stale" class="size-5" />
         <mdi:refresh v-else class="size-5" />
@@ -87,30 +70,16 @@
 
 <script lang="ts" setup>
 import { waitDays } from "@/composable/containers/updatePolicy";
-import type { SetupAutoUpdate, SetupStatus, SetupStepId } from "@/composable/setup/setup";
+import type { SetupAutoUpdate, SetupStatus } from "@/composable/setup/setup";
 import config from "@/stores/config";
 
-const {
-  status,
-  autoUpdate,
-  variant = "schedule",
-  resume,
-} = defineProps<{
-  status: SetupStatus;
-  autoUpdate: SetupAutoUpdate;
-  // version: the wizard's step, before a schedule is chosen. schedule: Settings, with one on.
-  variant?: "version" | "schedule";
-  // The wizard step to land on again once the new version answers.
-  resume?: SetupStepId;
-}>();
+const { status, autoUpdate } = defineProps<{ status: SetupStatus; autoUpdate: SetupAutoUpdate }>();
 
 const { t } = useI18n();
 const { latestRelease } = useAnnouncements();
-const { phase, progress, error, errorDetail, busy, updateNow } = useSelfUpdate({ resume });
-// Only the schedule row names a newer version; the wizard has no reason to ask.
-const { headline, check } =
-  variant === "schedule" ? useSelfUpdateCheck() : { headline: computed(() => "current" as const), check: undefined };
-const waiting = computed(() => waitDays(check?.value, autoUpdate.delay));
+const { phase, progress, error, errorDetail, busy, updateNow } = useSelfUpdate();
+const { headline, check } = useSelfUpdateCheck();
+const waiting = computed(() => waitDays(check.value, autoUpdate.delay));
 
 const run = () => updateNow(autoUpdate.image);
 // enableUpdates is per user: the server refuses a self update without the update role,
@@ -123,6 +92,4 @@ const title = computed(() => {
   if (headline.value === "release") return t("settings.new-version", { version: latestRelease.value?.name });
   return t("settings.auto-update-on");
 });
-
-defineExpose({ phase });
 </script>

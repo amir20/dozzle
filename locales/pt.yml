@@ -328,7 +328,7 @@ settings:
   after-restart: "Após reiniciar"
   restart-pending: "1 alteração vale após reiniciar | {count} alterações valem após reiniciar"
   run-setup: "Executar a configuração de novo"
-  run-setup-desc: "Um passo a passo por login, ações, hosts, Dozzle Cloud e atualizações. Tudo nele também está nas Configurações."
+  run-setup-desc: "Login, ações de contêineres e Dozzle Cloud em uma só tela. Tudo nela também está nas Configurações."
   reset: Restaurar padrões
   sponsor: Patrocinar
   new-version: "{version} disponível"
@@ -1056,28 +1056,24 @@ command-palette:
   back-hint: "voltar"
 setup:
   title: Configurar o Dozzle
-  next: Próximo
   back: Voltar
-  finish-later: Terminar depois
   close: Fechar
   copy: Copiar
+  start:
+    title: "O Dozzle está em execução"
+    found: "Escolha o que quiser ou vá direto para os seus logs. | 1 contêiner encontrado. Escolha o que quiser ou vá direto para os seus logs. | {count} contêineres encontrados. Escolha o que quiser ou vá direto para os seus logs."
+    login: "Exigir login"
+    login-desc: "Sem login, qualquer pessoa que acesse esta página pode ler seus logs."
+    login-other: "Usar meu proxy ou login único"
+    actions: "Iniciar, parar e reiniciar contêineres"
+    cloud-desc: "Seja avisado quando algo quebrar e mantenha os logs depois de uma atualização."
+    more: "Outros hosts, shell e atualização automática estão nas Configurações."
+    save: "Salvar e abrir meus logs"
   steps:
     login: Login
-    login-note: Faça isto primeiro
     actions: Ações e shell
-    cloud: Dozzle Cloud
-    cloud-note: Opcional
-    hosts: "Hosts"
-    hosts-note: "Opcional"
     update: "Atualização automática"
-    update-note: "Requer ações"
-    restart: Reiniciar
   login:
-    title: Ativar login
-    subtitle: Qualquer pessoa que acesse o Dozzle pode ler seus logs. Proteja-o antes de qualquer outra coisa.
-    no-data-title: /data não está montado
-    no-data-body: Usuários e configurações são salvos em /data. Sem um volume, eles somem na próxima vez que o contêiner for recriado. Monte um e verifique novamente.
-    check-again: Verificar novamente
     tab-account: Conta do Dozzle
     tab-proxy: Meu proxy
     tab-oidc: OIDC
@@ -1100,15 +1096,8 @@ setup:
     use-proxy: Usar meu proxy
     oidc-body: O OIDC precisa de um client secret, então nada é salvo aqui. Adicione isto ao seu arquivo compose e recrie o contêiner.
     oidc-docs: Guia de OpenID Connect
-    skip: "Continuar sem login"
-    manual-restart: O Dozzle não consegue se reiniciar aqui. Reinicie o contêiner para ativar o login, ou defina isto no seu arquivo compose.
-    restart-hint: Você chegará à página de login. A configuração continua depois que você entrar.
   actions:
-    title: Ações e shell
     subtitle: Decida o que o Dozzle pode fazer com seus contêineres.
-    example-status: Encerrado (1) há 2 minutos
-    example-restart: Reiniciar
-    example: "Exemplo"
     actions-label: Iniciar, parar e reiniciar
     actions-desc: Corrija um contêiner que travou na mesma página em que você encontrou o erro.
     shell-label: Shell
@@ -1118,7 +1107,6 @@ setup:
     window-closed: "Sem login, a configuração só aceita alterações nos primeiros 15 minutos de uma instalação nova. Defina isto com variáveis de ambiente ou ative o login primeiro."
     window-closed-env: "Sem login, a configuração só aceita alterações nos primeiros 15 minutos de uma instalação nova. Defina {envs} no seu arquivo compose ou ative o login primeiro."
     no-access: Sua conta não pode alterar estas configurações.
-    restart-note: Estas alterações entram em vigor depois que o Dozzle reiniciar.
   hosts:
     title: "Adicionar outro host"
     subtitle: "Veja os contêineres das suas outras máquinas neste Dozzle. Execute um agente em cada uma e adicione aqui o endereço dele."
@@ -1137,7 +1125,6 @@ setup:
     connected: "Conectado"
     offline: "Não conectado"
     remove: "Remover"
-    skip: "Agora não"
     error-exists: "Esse agente já foi adicionado."
     error-duplicate: "Essa máquina já está conectada como outro host. Se este agente compartilha o mesmo Docker engine, dê a ele um DOZZLE_HOST_ID próprio."
     error-connect: "Não foi possível conectar ao agente: {reason}"
@@ -1158,20 +1145,8 @@ setup:
   cloud:
     title: Conectar o Dozzle Cloud
     subtitle: Saiba quando algo quebrar sem precisar manter uma aba aberta.
-    report-title: "O que precisa de correção, encontrado para você"
-    report-body: "O Dozzle Cloud lê seus erros e avisos e diz quais valem a pena corrigir, e como."
-    alerts-title: Alertas no momento em que algo quebra
-    alerts-body: "Falhas, encerramentos por OOM e picos de erros, enviados para Telegram, Discord, Slack ou e-mail."
-    chat-title: "Pergunte o que quebrou pelo celular"
-    chat-body: "Mande uma mensagem ao bot do Telegram ou Discord. Ele lê seus logs e, com as ações ativadas, reinicia um contêiner depois que você confirma."
     connect: Conectar o Dozzle Cloud
-    first-week: "Sua primeira semana inclui um relatório toda manhã sobre cada problema encontrado, com como corrigi-lo."
-    learn-more: Saiba mais
-    skip: "Agora não"
   update:
-    pill-on: "Usa ações · ativado"
-    pill-pending: "Ativa junto com as ações"
-    title: "Mantenha os contêineres atualizados"
     subtitle: "Em um horário tranquilo, o Dozzle procura imagens mais novas e atualiza a si mesmo e os contêineres que você escolher. Configurações, usuários e alertas continuam."
     auto-label: "Atualizar automaticamente"
     auto-desc: "Verifica se há imagens mais novas e atualiza o Dozzle e os contêineres abaixo quando houver."
@@ -1180,21 +1155,16 @@ setup:
     server-time: "Usa o fuso horário do servidor."
     daily: "Diariamente"
     weekly: "Semanalmente, aos domingos"
-    version-label: "Versão"
     update-now: "Atualizar agora"
     pulling: "Baixando a nova imagem"
     up-to-date: "O Dozzle já está atualizado."
     restarting: "O Dozzle está se substituindo pela nova versão."
     restarting-hint: "A página recarrega assim que a nova versão responder."
-    needs-actions: "Atualizar agora funciona quando as ações estiverem ativadas, após o reinício."
     reason-pinned-tag: "Você usa uma tag de versão fixa, então não há nada mais novo para baixar. Use uma tag como latest para receber atualizações."
     reason-unsupported: "O Dozzle não encontra o próprio contêiner aqui, então não consegue se substituir."
     reason-swarm-worker: "O Dozzle está rodando como serviço do Swarm em um nó worker. Só um manager pode atualizar o serviço, então rode o Dozzle em um manager ou atualize-o com docker service update."
     pull-denied: "Não foi possível baixar {image}. Talvez exista apenas nesta máquina ou o registro exija docker login."
-    cloud-hint: "Com o Dozzle Cloud, cada atualização é comparada com os erros de antes, e você recebe a opção de reverter se eles pioraram."
   restart:
-    title: Reiniciar o Dozzle
-    subtitle: Estas alterações foram salvas e passam a funcionar após reiniciar.
     change-auth: Login
     "on": "Ativado"
     "off": "Desativado"
@@ -1205,11 +1175,6 @@ setup:
     slow-body: O Dozzle ainda não voltou. Verifique o contêiner e depois recarregue.
     reload: Recarregar
     manual: O Dozzle não consegue se reiniciar aqui. Reinicie o contêiner, ou defina isto no seu arquivo compose.
-    done-title: Tudo pronto
-    done-body: Nada precisa ser reiniciado. Você pode voltar aqui pelas Configurações a qualquer momento.
-    nothing-title: "Nada para reiniciar"
-    nothing-body: "Nenhuma etapa foi configurada desta vez. Abra a configuração em Configurações quando quiser."
-    cloud-later: "O Dozzle Cloud fica em Configurações sempre que você quiser. Grátis para um servidor."
     done: Concluído
   error:
     generic: Algo deu errado. Tente novamente.
