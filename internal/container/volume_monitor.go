@@ -111,6 +111,13 @@ func (v *volumeMonitor) worker(ctx context.Context) {
 	}
 }
 
+func (v *volumeMonitor) forget(id string) {
+	if v == nil {
+		return
+	}
+	v.trackers.Delete(id)
+}
+
 func (v *volumeMonitor) refresh(id string) {
 	c, ok := v.store.containers.Load(id)
 	if !ok {

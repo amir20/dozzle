@@ -223,6 +223,21 @@ describe("<ContainerTable /> apps", () => {
     wrapper.unmount();
   });
 
+  test("two rows that read the same are told apart, whatever their apps are called", () => {
+    const { wrapper, rowNames } = mountTable([
+      ...service("shop", "db", 1, { name: "postgres" }),
+      ...service("blog", "data", 1, { name: "postgres" }),
+    ]);
+    expect(rowNames()).toEqual(["postgres", "postgres"]);
+    expect(
+      wrapper
+        .findAll("[data-testid=where]")
+        .map((w) => w.text())
+        .sort(),
+    ).toEqual(["blog", "shop"]);
+    wrapper.unmount();
+  });
+
   test("starts on what needs attention, and a third click on a header goes back to it", async () => {
     const { wrapper, rowNames } = mountTable([
       ...service("a", "one", 1),

@@ -13,7 +13,6 @@ export interface RemovedPage {
   /** `before` for the next page; absent on the last one. */
   nextBefore?: number;
   /** How far back Cloud looked. The plan decides it, never Dozzle. */
-  windowNs: number;
 }
 
 export type RemovedFilter = { name?: string; q?: string };
@@ -31,7 +30,6 @@ export async function fetchRemoved(
     containers: body.containers ?? [],
     total: body.total ?? 0,
     nextBefore: body.nextBefore || undefined,
-    windowNs: body.windowNs ?? 0,
   };
 }
 

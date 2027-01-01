@@ -308,7 +308,6 @@ button:
   logout: Logout
   login: Login
   login-with: Continua con {provider}
-  settings: Impostazioni
   cancel: Annulla
   close: "Chiudi"
   retry: Riprova
@@ -527,7 +526,6 @@ notifications:
   add-alert: Aggiungi avviso
   prefill-name: Avvisi di errore
   prefill-expression: level == "error"
-  add: Aggiungi
   filter:
     all: Tutti ({count})
     enabled: Abilitati ({count})
@@ -542,9 +540,6 @@ notifications:
     log-filter: Filtro log
     metric-filter: Metrica
     event-filter: Evento
-    cooldown: Tempo di attesa
-    sample-window: Finestra di campionamento
-    destination: Destinazione
     dispatcher-deleted: Dispatcher eliminato
     containers-count: "in 1 container | in {count} container"
     triggered-count: "Scattato una volta | Scattato {count} volte"
@@ -712,11 +707,6 @@ notifications:
   empty-state:
     title: Inizia con le notifiche
     description: Scegli come vuoi ricevere avvisi quando i tuoi container richiedono attenzione.
-    cloud-subtitle: Riepiloghi AI, controllo remoto e altro
-    webhook-subtitle: Invia avvisi a qualsiasi endpoint
-  cloud-link-success:
-    title: Dozzle Cloud Collegato
-    message: La tua istanza è stata connessa con successo. Puoi scollegarla nelle impostazioni o controllare il tuo utilizzo in qualsiasi momento.
 cloud:
   title: Dozzle Cloud
   ask:
@@ -743,7 +733,6 @@ cloud:
   relink-instance: Ricollega istanza
   connected: Connesso
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Disponibile con Dozzle Cloud Pro
   plan: Piano
   account: Account
   usage: Eventi

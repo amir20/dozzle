@@ -75,6 +75,13 @@ describe("useHomeFindings", () => {
     expect(waiting.value).toBe(false);
     expect(clearSince.value).toBeInstanceOf(Date);
 
+    // A host that is away may have anything wrong with it.
+    const { hosts } = useHosts();
+    hosts.value = { nas: { id: "nas", name: "nas", available: false } } as never;
+    expect(clearSince.value).toBeUndefined();
+    hosts.value.nas.available = true;
+    expect(clearSince.value).toBeInstanceOf(Date);
+
     cloudConfig.value.streamLogs = false;
     expect(clearSince.value).toBeUndefined();
   });

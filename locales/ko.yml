@@ -309,7 +309,6 @@ button:
   logout: 로그아웃
   login: 로그인
   login-with: "{provider}(으)로 계속하기"
-  settings: 설정
   cancel: 취소
   close: "닫기"
   retry: 다시 시도
@@ -526,7 +525,6 @@ notifications:
   add-destination: 목적지 추가
   alerts: 알림
   add-alert: 알림 추가
-  add: 추가
   prefill-name: 오류 알림
   prefill-expression: level == "error"
   filter:
@@ -543,9 +541,6 @@ notifications:
     log-filter: 로그 필터
     metric-filter: 메트릭
     event-filter: 이벤트
-    cooldown: 대기 시간
-    sample-window: 샘플 창
-    destination: 목적지
     dispatcher-deleted: 디스패처 삭제됨
     containers-count: "컨테이너 1개에서 | 컨테이너 {count}개에서"
     triggered-count: "1회 발생 | {count}회 발생"
@@ -713,11 +708,6 @@ notifications:
   empty-state:
     title: 알림 시작하기
     description: 컨테이너에 문제가 생겼을 때 알림을 받을 방법을 선택하세요.
-    cloud-subtitle: AI 요약, 원격 제어 등
-    webhook-subtitle: 모든 엔드포인트로 알림 전송
-  cloud-link-success:
-    title: Dozzle Cloud 연결됨
-    message: 인스턴스가 성공적으로 연결되었습니다. 설정에서 연결을 해제하거나 사용량을 언제든지 확인할 수 있습니다.
 cloud:
   title: Dozzle Cloud
   ask:
@@ -744,7 +734,6 @@ cloud:
   relink-instance: 인스턴스 재연결
   connected: 연결됨
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Dozzle Cloud Pro에서 사용할 수 있습니다
   plan: 플랜
   account: 계정
   usage: 이벤트

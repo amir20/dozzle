@@ -312,7 +312,6 @@ button:
   retry: Poskusi znova
   login: Prijava
   login-with: Nadaljuj z {provider}
-  settings: Nastavitve
   refresh: Osveži
   load-older: Naloži starejše dnevnike
   load-newer: Naloži novejše dnevnike
@@ -531,7 +530,6 @@ notifications:
   add-alert: Dodaj opozorilo
   prefill-name: Opozorila o napakah
   prefill-expression: level == "error"
-  add: Dodaj
   filter:
     all: Vsi ({count})
     enabled: Omogočeni ({count})
@@ -546,9 +544,6 @@ notifications:
     log-filter: Filter dnevnika
     metric-filter: Metrika
     event-filter: Dogodek
-    cooldown: Čas mirovanja
-    sample-window: Vzorčno okno
-    destination: Cilj
     dispatcher-deleted: Pošiljatelj izbrisan
     containers-count: "v 1 vsebniku | v {count} vsebnikih"
     triggered-count: "Sproženo enkrat | Sproženo {count}-krat"
@@ -716,11 +711,6 @@ notifications:
   empty-state:
     title: Začnite z obvestili
     description: Izberite, kako želite prejemati opozorila, ko vaši zabojniki potrebujejo pozornost.
-    cloud-subtitle: Povzetki UI, upravljanje na daljavo in več
-    webhook-subtitle: Pošiljajte opozorila na katero koli končno točko
-  cloud-link-success:
-    title: Dozzle Cloud Povezan
-    message: Vaša instanca je bila uspešno povezana. Povezavo lahko prekinete v nastavitvah ali kadar koli preverite svojo uporabo.
 cloud:
   title: Dozzle Cloud
   ask:
@@ -747,7 +737,6 @@ cloud:
   relink-instance: Ponovno poveži instanco
   connected: Povezano
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Na voljo z Dozzle Cloud Pro
   plan: Načrt
   account: Račun
   usage: Dogodki

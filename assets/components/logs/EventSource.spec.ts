@@ -451,6 +451,90 @@ describe("<ContainerEventSource />", () => {
       wrapper.unmount();
     });
 
+    test("lands on the moment again when another filter reloads the lines around it", async () => {
+      serve(100);
+      const wrapper = createLogEventSource({ timeRange: { kind: "live", at } });
+      await vi.advanceTimersByTimeAsync(500);
+      const scrolled = vi.mocked(Element.prototype.scrollIntoView);
+      expect(scrolled).toHaveBeenCalledTimes(1);
+      search.searchQueryFilter.value = "line";
+      search.showSearch.value = true;
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(scrolled).toHaveBeenCalledTimes(2);
+      search.searchQueryFilter.value = "";
+      search.showSearch.value = false;
+      await vi.advanceTimersByTimeAsync(1000);
+      wrapper.unmount();
+    });
+
+    // Scrolled up once, the next page of the removed containers waits for the reader. A filter starts over.
+    test("reads the removed containers from the newest again after another filter", async () => {
+      const asked: string[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: string) => {
+          const url = new URL(String(input), "http://x");
+          if (url.pathname === "/api/cloud/search/logs") {
+            const before = url.searchParams.get("before");
+            if (url.searchParams.get("after")) return Response.json({ hits: [], hasMore: false });
+            asked.push(before ?? "newest");
+            const end = before ? Number(BigInt(before) / 1_000_000n) : at.getTime() + 50_000;
+            const hits = Array.from({ length: 200 }, (_, i) => ({
+              ts: (end - 1 - i) * 1e6,
+              logId: end - i,
+              message: `gone ${end - i}`,
+              containerId: "gone",
+              level: "info",
+              stream: "stdout",
+            }));
+            return Response.json({ hits, hasMore: true, nextBefore: `${end - 200}000000` });
+          }
+          if (url.pathname === "/api/containers/logs")
+            return new Response(JSON.stringify({ ts: at.getTime() + 59_000, m: "here", id: 1, rm: "here", c: "abc" }));
+          return Response.json({ containers: [], hits: [], events: [] });
+        }),
+      );
+      useCloudConfig().cloudConfig.value = { linked: true, streamLogs: true } as never;
+      const copies = [containerFixture({ id: "abc", name: "shop-web" })];
+      const app = ref({ key: "localhost/shop-web", path: "", name: "web", copies, all: copies }) as Ref<App>;
+      const removedAt = new Date(at.getTime() + 50_000).toISOString();
+      const streamSource = (() => {
+        useContainerStore().removedContainers = [
+          { id: "gone", name: "shop-web", host: "localhost", image: "i", finishedAt: removedAt, removedAt },
+        ] as never;
+        return useAppStream(app, shallowRef(new Set()));
+      }) as unknown as typeof useContainerStream;
+      const wrapper = createLogEventSource({ timeRange: { kind: "live", at }, streamSource });
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(asked).toHaveLength(1);
+
+      search.searchQueryFilter.value = "a";
+      search.showSearch.value = true;
+      await vi.advanceTimersByTimeAsync(1500);
+      search.searchQueryFilter.value = "";
+      search.showSearch.value = false;
+      await vi.advanceTimersByTimeAsync(1500);
+      const source =
+        sources[
+          Object.keys(sources).findLast((k) => k.includes("app=localhost%2Fshop-web&") && !k.includes("filter"))!
+        ];
+      source.emitOpen();
+      source.emitMessage({
+        data: JSON.stringify({ ts: at.getTime() + 59_000, m: "here", id: 1, rm: "here", c: "abc" }),
+      });
+      await vi.advanceTimersByTimeAsync(500);
+      asked.length = 0;
+      // The first goes to the start of the container still here.
+      for (let i = 0; i < 2; i++) {
+        // @ts-ignore
+        void wrapper.vm.messages[0].loadMore();
+        await vi.advanceTimersByTimeAsync(500);
+      }
+      expect(asked[0]).toBe("newest");
+      useCloudConfig().cloudConfig.value = null;
+      wrapper.unmount();
+    });
+
     test("clearing it keeps the row that loads the lines still to come", async () => {
       serve(100);
       const wrapper = createLogEventSource({ timeRange: { kind: "live", at } });
@@ -673,12 +757,49 @@ describe("<ContainerEventSource />", () => {
 
     test("puts lines that arrive late, as from a node that comes back, where they belong", async () => {
       const { wrapper, emit, lines } = await open();
+      await vi.advanceTimersByTimeAsync(20_000);
       emit("a", 20_000);
       await vi.advanceTimersByTimeAsync(2000);
       emit("b", 5000);
       emit("b", 20_001);
       await vi.advanceTimersByTimeAsync(2000);
       expect(lines()).toEqual(["a1", "b2", "b5000", "a20000", "b20001"]);
+      wrapper.unmount();
+    });
+
+    test("keeps the lines of a copy beside one on a host whose clock is ahead", async () => {
+      const { wrapper, emit, lines } = await open();
+      await vi.advanceTimersByTimeAsync(3000);
+      const ahead = 120_000;
+      // Fills the window.
+      for (let i = 0; i < 200; i++) emit("a", 6000 + ahead + i);
+      await vi.advanceTimersByTimeAsync(1100);
+      for (let i = 200; i < 400; i++) emit("a", 6000 + ahead + i);
+      await vi.advanceTimersByTimeAsync(1100);
+      for (let second = 10; second < 13; second++) {
+        emit("a", second * 1000 + ahead);
+        emit("b", second * 1000);
+        await vi.advanceTimersByTimeAsync(1100);
+      }
+      expect(lines().filter((m) => m.startsWith("b"))).toEqual(["b10000", "b11000", "b12000"]);
+      wrapper.unmount();
+    });
+
+    test("a search whose newest matches are all from a hidden copy can still load older ones", async () => {
+      const { wrapper, hidden } = await open();
+      hidden.value = new Set(["b"]);
+      search.searchQueryFilter.value = "noisy";
+      search.showSearch.value = true;
+      await vi.advanceTimersByTimeAsync(1000);
+      const source = sources[Object.keys(sources).findLast((k) => k.includes("app=") && k.includes("filter=noisy"))!];
+      const match = { ts: 1560336942459, m: "b9", id: 9, rm: "b9", c: "b" };
+      source.emit("logs-backfill", { data: JSON.stringify([match]) });
+      await vi.advanceTimersByTimeAsync(1100);
+      // @ts-ignore
+      expect(wrapper.vm.messages.map((m) => m instanceof LoadMoreLogEntry)).toEqual([true]);
+      search.searchQueryFilter.value = "";
+      search.showSearch.value = false;
+      await vi.advanceTimersByTimeAsync(1000);
       wrapper.unmount();
     });
 

@@ -1,7 +1,7 @@
 ---
 title: In deinem Dozzle
 description: Was sich in deinem eigenen Dozzle ändert, wenn du es mit Dozzle Cloud verbindest, darunter Fragen zu deinen Logs, Metrik-Verlauf und Alarme, die ein Neuladen überstehen.
-sourceHash: 65c13f58b9b5
+sourceHash: 7ac47dedf82c
 ---
 
 # In deinem Dozzle
@@ -52,14 +52,14 @@ Was auf den Containern der aktuellen Ansicht ausgelöst hat. Die Seite [Benachri
 Sobald Alarme gespeichert werden, tauchen sie an drei weiteren Stellen auf:
 
 - **An der Regel, die sie ausgelöst hat**, sodass eine vor Monaten geschriebene Regel daran gemessen werden kann, was sie tatsächlich gefangen hat.
-- **Als Punkt in der Container-Zeile** in der Container-Tabelle, eingefärbt nach Schweregrad. Ein Klick öffnet ein kleines Panel mit der Überschrift, dem Level, dem Zeitpunkt, der Zahl der zusammengefassten Ereignisse und einer Zusammenfassung in einer Zeile.
+- **Als Punkt in der Zeile der App** in der Liste auf der Startseite, eingefärbt nach Schweregrad. Ein Klick öffnet ein kleines Panel mit der Überschrift, dem Level, dem Zeitpunkt, der Zahl der zusammengefassten Ereignisse und einer Zusammenfassung in einer Zeile.
 - **In der Aktivitätsliste** auf der Benachrichtigungsseite, filterbar und noch lange lesbar, wenn die Einblendung längst weg ist.
 
 ## „Zeig mir die Zeilen“
 
 Jede dieser Oberflächen endet in derselben Aktion, und sie ist dort immer die primäre.
 
-**Zeig mir die Zeilen** öffnet die historische Ansicht des Containers, gescrollt auf den Moment, den der Alarm oder der Befund beschreibt, mit hervorgehobener Zeile und bereits ausgefülltem Suchbegriff. Alarme auf Metriken und Ereignisse tragen keine Log-Zeile, sie landen deshalb auf dem Zeitpunkt statt auf einer Zeile.
+**Zeig mir die Zeilen** öffnet die Seite der App in dem Moment, den der Alarm oder der Befund beschreibt, mit hervorgehobener Zeile und bereits ausgefülltem Suchbegriff. Alarme auf Metriken und Ereignisse tragen keine Log-Zeile, sie landen deshalb auf dem Zeitpunkt statt auf einer Zeile.
 
 Das ist der eine Schritt, den Dozzle gehen kann und Cloud nicht, und genau deshalb liegen diese Panels überhaupt in Dozzle. Links nach außen bleiben dem vorbehalten, was Cloud wirklich besser kann: Abrechnung und API-Schlüssel, das Berichtsarchiv, Auswertungen über mehrere Instanzen und vollständige Untersuchungsprotokolle.
 

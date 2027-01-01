@@ -484,14 +484,14 @@ const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 10_000) });
 const hostNames = (app: App) => [...new Set(app.copies.map((c) => c.hostLabel ?? ""))];
 const rows = computed<Row[]>(() => {
   const sameName = new Map<string, number>();
-  for (const { name } of apps) sameName.set(name, (sameName.get(name) ?? 0) + 1);
+  for (const name of apps.map(appLabel)) sameName.set(name, (sameName.get(name) ?? 0) + 1);
   return apps.map((app) => {
     const name = appLabel(app);
     const names = hostNames(app);
     const host = names.length > 1 ? t("label.host-count", names.length) : names[0];
     const project = appProject(app);
     const where =
-      sameName.get(app.name) === 1
+      sameName.get(name) === 1
         ? ""
         : [
             multiHost.value && !isVisible("host") && host,

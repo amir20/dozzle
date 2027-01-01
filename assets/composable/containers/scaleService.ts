@@ -17,6 +17,8 @@ export function scalableService(service: Service | undefined) {
   if (!service || config.mode === "k8s" || !config.enableActions) return undefined;
   // With action_filters a task must match, as the server asks of the tasks it can see.
   if (!service.containers.some((c) => matchesActionLabels(c.labels))) return undefined;
+  // Two swarms can each run it, and one count would be set on both.
+  if (new Set(service.containers.map((c) => c.labels["com.docker.swarm.service.id"])).size > 1) return undefined;
   const task = service.containers.find((c) => c.labels[TASK_NAME])?.labels[TASK_NAME];
   if (!task?.startsWith(`${service.name}.`)) return undefined;
   const slot = task.slice(service.name.length + 1).split(".")[0];

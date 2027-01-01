@@ -28,6 +28,8 @@ export function appendBatch(
   batch: LogEntry<LogMessage>[],
   { maxLogs, paused, loadSkipped }: AppendBatchOptions,
 ): LogEntry<LogMessage>[] {
+  // A flush can carry only markers, and nothing was skipped then.
+  if (batch.length === 0) return messages;
   if (messages.length + batch.length > maxLogs) {
     if (paused) {
       const firstItem = batch.at(0) as LogEntry<string | JSONObject>;

@@ -11,7 +11,7 @@
        than the stream's "no logs yet", which reads as if the container never wrote any. -->
   <RangeEmptyState
     v-else-if="emptyRange && (emptyRange.kind === 'range' || !waitingForMoreLog) && !inSearch"
-    :container="entityContainer"
+    :container="firstContainer"
     :range="emptyRange"
   />
   <EmptyState
@@ -30,7 +30,7 @@
 
 <script lang="ts" setup generic="T">
 import { LogStreamSource } from "@/composable/logs/eventStreams";
-import { Container, HistoricalContainer, isStopped } from "@/models/Container";
+import { HistoricalContainer, isStopped } from "@/models/Container";
 import { LoadMoreLogEntry } from "@/models/LogEntry";
 import { momentOf } from "@/composable/logs/timeRange";
 import { isStreamLog } from "@/composable/cloud/alertMerger";
@@ -45,9 +45,8 @@ const { historical, timeRange, containers, caughtUp } = useLoggingContext();
 
 const { messages, opened, loading, error, searchStatus } = streamSource(toRef(() => entity));
 
-const entityContainer = computed(
-  () => (entity instanceof HistoricalContainer ? entity.container : entity) as Container,
-);
+// shortcut: of several copies only the first is asked where its nearest lines are, ask them all if that is missed.
+const firstContainer = computed(() => containers.value[0]);
 // Edge rows are not lines: a range holding only its two edges is empty.
 const emptyRange = computed(() => {
   const range = timeRange.value;
@@ -97,9 +96,15 @@ defineExpose({
 const openedAt = entity instanceof HistoricalContainer ? entity.date : momentOf(timeRange.value);
 if (openedAt) {
   const targetId = typeof route.query.logId === "string" ? route.query.logId : undefined;
-  const stop = watch(messages, async () => {
-    if (noLogs.value) return;
-    stop();
+  let landed = false;
+  watch(messages, async () => {
+    // Emptied while still in the past, as for another filter: the lines come back around the moment.
+    if (noLogs.value) {
+      landed &&= caughtUp.value;
+      return;
+    }
+    if (landed) return;
+    landed = true;
     await nextTick();
     const byId = targetId ? document.getElementById(targetId) : null;
     if (byId) {

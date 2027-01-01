@@ -29,7 +29,7 @@ services:
 
 :::
 
-Sidebar pins belong to the app rather than to one container. A Compose service, a Swarm service or a Kubernetes workload stays pinned when a redeploy replaces its containers, for example `app-web-1` becoming `app-web-2`, and the pin covers every copy. Any other container is pinned by name.
+Sidebar pins belong to the app rather than to one container. A Compose service, a Swarm service or a Kubernetes workload stays pinned when a redeploy replaces its containers, for example `app-web-1` becoming `app-web-2`, and the pin covers every copy. Any other container is pinned by name. Containers on one host that share a custom name are shown as one app.
 
 ## Kubernetes
 

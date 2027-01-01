@@ -229,7 +229,7 @@ func (s *Store) applyList(previous map[string]*Container, containers []Container
 		if before == nil || before.State != c.State {
 			diff.changed[c.ID] = struct{}{}
 		}
-		if before != nil && before.State == "running" && c.State == "exited" {
+		if before != nil && (before.State == "running" || before.State == "restarting") && c.State == "exited" {
 			// what the list says, as only that knows the exit code
 			diff.died = append(diff.died, &c)
 		}

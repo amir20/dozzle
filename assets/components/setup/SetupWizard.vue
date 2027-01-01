@@ -319,7 +319,7 @@ async function submit() {
   if (!(await save())) return;
   // The compose lines just appeared; the next click leaves.
   if (hadChanges && manual.value) return;
-  const to = route.path.startsWith("/settings") ? "/" : route.path;
+  const to = route.path.startsWith("/settings") ? "/" : route.fullPath;
 
   if (setupHasPending(status.value) && !manual.value) {
     setupSeen.value = true;

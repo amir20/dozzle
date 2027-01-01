@@ -176,15 +176,14 @@ func (sc *StatsCollector) Start(parentCtx context.Context) bool {
 	// resync is how the event goroutine is asked to re-list. Doing the list there keeps
 	// it serialized with start and die events.
 	resync := make(chan struct{}, 1)
-	resyncAfter := func(wait time.Duration) {
-		if !container.SleepOrDone(ctx, wait) {
-			return
-		}
+	// One timer for both reasons to list again, so retries cannot pile up.
+	relist := time.AfterFunc(sc.retryMin, func() {
 		select {
 		case resync <- struct{}{}:
 		default:
 		}
-	}
+	})
+	defer relist.Stop()
 
 	// The event stream is how new containers get a stats stream and dead ones
 	// lose theirs, so losing it degrades the collector even while the existing
@@ -200,7 +199,7 @@ func (sc *StatsCollector) Start(parentCtx context.Context) bool {
 			log.Debug().Str("host", sc.client.Host().Name).Msg("starting to listen to docker events")
 			// The subscription goes live a moment after this call and never says when. The
 			// wait puts the list after it, as the store's subscribeGrace does.
-			go resyncAfter(sc.retryMin)
+			relist.Reset(sc.retryMin)
 			connectedAt := time.Now()
 			err := sc.client.ContainerEvents(ctx, events)
 			if ctx.Err() != nil {
@@ -235,7 +234,7 @@ func (sc *StatsCollector) Start(parentCtx context.Context) bool {
 				if sc.streamRunning(ctx, ctx) {
 					listBackoff = sc.retryMin
 				} else {
-					go resyncAfter(listBackoff)
+					relist.Reset(listBackoff)
 					listBackoff = container.NextBackoff(listBackoff, sc.retryMax)
 				}
 			case event, ok := <-events:

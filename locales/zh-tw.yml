@@ -309,7 +309,6 @@ button:
   logout: 登出
   login: 登入
   login-with: 使用 {provider} 繼續
-  settings: 設定
   cancel: 取消
   close: "關閉"
   retry: 重試
@@ -528,7 +527,6 @@ notifications:
   add-alert: 新增警報
   prefill-name: 錯誤警報
   prefill-expression: level == "error"
-  add: 新增
   filter:
     all: 全部 ({count})
     enabled: 已啟用 ({count})
@@ -543,9 +541,6 @@ notifications:
     log-filter: 日誌篩選器
     metric-filter: 指標
     event-filter: 事件
-    cooldown: 冷卻時間
-    sample-window: 取樣視窗
-    destination: 目標
     dispatcher-deleted: 發送器已刪除
     containers-count: "涉及 1 個容器 | 涉及 {count} 個容器"
     triggered-count: "觸發過 1 次 | 觸發過 {count} 次"
@@ -713,11 +708,6 @@ notifications:
   empty-state:
     title: 開始使用通知
     description: 選擇當您的容器需要關注時，您希望如何接收警報。
-    cloud-subtitle: AI 摘要、遠端控制等功能
-    webhook-subtitle: 將警報傳送至任何端點
-  cloud-link-success:
-    title: Dozzle Cloud 已連結
-    message: 您的實例已成功連線。您可以在設定中取消連結，或隨時查看使用量。
 cloud:
   title: Dozzle Cloud
   ask:
@@ -744,7 +734,6 @@ cloud:
   relink-instance: 重新連結實例
   connected: 已連線
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Dozzle Cloud Pro 方案提供
   plan: 方案
   account: 帳戶
   usage: 事件

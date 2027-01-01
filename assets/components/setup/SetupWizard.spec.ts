@@ -25,7 +25,7 @@ vi.mock("@/stores/config", () => ({
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("vue-router/auto", async (original) => ({
   ...(await original<object>()),
-  useRoute: () => ({ path: "/" }),
+  useRoute: () => ({ path: "/app/web", fullPath: "/app/web?at=2026-01-01T00:00:00Z" }),
   useRouter: () => ({ push }),
 }));
 
@@ -108,6 +108,15 @@ const ACCOUNT = 'POST /api/setup/account {"username":"admin","password":"correct
 const ACTIONS = 'PATCH /api/setup/config {"enableActions":true}';
 
 describe("<SetupWizard />", () => {
+  test("goes back to the moment the link under it points at", async () => {
+    const wrapper = await mountSetup();
+    useSetup().wizardOpen.value = true;
+    await flushPromises();
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(push).toHaveBeenCalledWith("/app/web?at=2026-01-01T00:00:00Z");
+  });
+
   test("saves login first, restarts once, and signs in before going back to the logs", async () => {
     const wrapper = await mountSetup();
     expect(isOpen(wrapper)).toBe(true);

@@ -94,7 +94,6 @@ export function useSearchFilter() {
   return {
     searchQueryFilter,
     isValidQuery,
-    debouncedSearchFilter,
     appliedSearchFilter,
     searchOverlayHeight,
     showSearch,

@@ -9,7 +9,7 @@ import LogExportRows from "./LogExportRows.vue";
 
 vi.mock("@/stores/config", () => ({
   __esModule: true,
-  default: { base: "", enableDownload: true },
+  default: { base: "", hosts: [], enableDownload: true },
   withBase: (path: string) => path,
 }));
 

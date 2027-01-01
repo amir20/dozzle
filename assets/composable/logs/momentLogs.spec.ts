@@ -108,6 +108,29 @@ describe("useMomentLogs", () => {
     expect(goLive).toHaveBeenCalledOnce();
   });
 
+  test("keeps the order within a millisecond that two pages share", async () => {
+    const burst = Array.from({ length: 50 }, (_, i) => line("a", 2_000, i + 1));
+    written = [...every("a", 1_000, 80, 10), ...burst, line("a", 3_000)];
+    const { open, goLive, texts, bottom } = setup(["a"]);
+    await open();
+    for (let i = 0; i < 10 && !goLive.mock.calls.length; i++) await bottom().loadMore();
+    expect(texts().filter((t) => String(t).startsWith("a2000"))).toEqual(burst.map((l) => l.message));
+  });
+
+  test("a page that fails offers to try again", async () => {
+    written = every("a", 0, 450, 10);
+    const { open, texts, bottom } = setup(["a"]);
+    await open();
+    const shown = texts().length;
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    vi.mocked(loadBetween).mockRejectedValueOnce(new Error("network"));
+    await bottom().loadMore();
+    expect(bottom().past).toBe("failed");
+    await bottom().loadMore();
+    expect(bottom().past).toBeUndefined();
+    expect(texts().length).toBeGreaterThan(shown);
+  });
+
   test("a moment with nothing after it is live at once", async () => {
     written = [line("a", 500)];
     const { open, goLive, texts } = setup(["a"]);

@@ -305,7 +305,6 @@ button:
   logout: "लॉगआउट"
   login: "लॉगिन"
   login-with: "{provider} के साथ जारी रखें"
-  settings: "सेटिंग्स"
   cancel: "रद्द करें"
   close: "बंद करें"
   retry: "फिर से कोशिश करें"
@@ -763,7 +762,6 @@ notifications:
   destinations: "डेस्टिनेशन"
   add-destination: "डेस्टिनेशन जोड़ें"
   alerts: "अलर्ट"
-  add: "जोड़ें"
   add-alert: "अलर्ट जोड़ें"
   prefill-name: "त्रुटि अलर्ट"
   prefill-expression: 'level == "error"'
@@ -781,9 +779,6 @@ notifications:
     log-filter: "लॉग फ़िल्टर"
     metric-filter: "मेट्रिक"
     event-filter: "इवेंट"
-    cooldown: "कूलडाउन"
-    sample-window: "सैंपल विंडो"
-    destination: "डेस्टिनेशन"
     dispatcher-deleted: "डिस्पैचर हटा दिया गया"
     containers-count: "1 कंटेनर में | {count} कंटेनर में"
     triggered-count: "एक बार ट्रिगर हुआ | {count} बार ट्रिगर हुआ"
@@ -951,11 +946,6 @@ notifications:
   empty-state:
     title: "सूचनाओं के साथ शुरुआत करें"
     description: "चुनें कि जब आपके कंटेनरों को ध्यान देने की ज़रूरत हो, तो आप अलर्ट कैसे पाना चाहते हैं।"
-    cloud-subtitle: "AI सारांश, रिमोट कंट्रोल और भी बहुत कुछ"
-    webhook-subtitle: "किसी भी एंडपॉइंट पर अलर्ट भेजें"
-  cloud-link-success:
-    title: "Dozzle Cloud लिंक हो गया"
-    message: "आपका इंस्टेंस सफलतापूर्वक कनेक्ट हो गया है। आप इसे सेटिंग्स में अनलिंक कर सकते हैं या कभी भी अपना इस्तेमाल देख सकते हैं।"
 cloud:
   title: "Dozzle Cloud"
   ask:
@@ -982,7 +972,6 @@ cloud:
   relink-instance: "इंस्टेंस फिर से लिंक करें"
   connected: "कनेक्ट है"
   pro-badge: "Dozzle Cloud Pro"
-  locked-on-this-plan: "Dozzle Cloud Pro पर उपलब्ध"
   plan: "प्लान"
   account: "खाता"
   usage: "इवेंट"

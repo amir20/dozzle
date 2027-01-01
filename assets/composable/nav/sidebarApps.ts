@@ -24,7 +24,7 @@ export function appRows(apps: App[], host: string | null, stopped: boolean): App
     const visible = app.all.filter((c) => c.host === host && (stopped || !isStopped(c)));
     if (!visible.length) return [];
     // Asked for stopped containers, a service counts every task Swarm still lists.
-    const running = spansHosts(app.key) ? app.copies.filter((c) => c.state === "running") : [];
+    const running = spansHosts(app.key) ? app.copies.filter((c) => !isStopped(c)) : [];
     const copies = running.length ? running : app.copies;
     const own = copies.filter((c) => c.host === host);
     const here = own.length ? own : visible;

@@ -94,6 +94,12 @@ func TestPodToContainersDoesNotAddNodeOwner(t *testing.T) {
 	labels := containers[0].Labels
 	assert.Empty(t, labels["owner.kind"])
 	assert.Empty(t, labels["@k8s.owner.count"])
+	// Its own workload, so a pod of the same name in another namespace is another app.
+	assert.Equal(t, "Pod", labels["@k8s.workload.kind"])
+	assert.Equal(t, pod.Name, labels["@k8s.workload.name"])
+	key := container.AppKey(containers[0])
+	pod.Namespace = "other"
+	assert.NotEqual(t, key, container.AppKey(client.podToContainers(t.Context(), pod)[0]))
 }
 
 func TestPodToContainersStopsBeforeNodeOwnerInChain(t *testing.T) {

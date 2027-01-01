@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/amir20/dozzle/internal/cloud"
@@ -65,14 +66,29 @@ func (h *handler) cloudMemoryHistory(w http.ResponseWriter, r *http.Request) {
 	containers, _ := h.hostService.ListAllContainers(h.resolveLabels(r))
 	result := memoryHistory{Since: history.Since, Bucket: history.Bucket, Containers: make(map[string][]int64, len(containers))}
 	restricted := h.restrictedUser(r)
+	// Every task Swarm ran in a slot has the slot's name. The series goes to the one
+	// that runs, or ran last, as an app adds up what its containers have.
+	slices.SortStableFunc(containers, func(a, b container.Container) int {
+		if up := a.State == "running"; up != (b.State == "running") {
+			if up {
+				return -1
+			}
+			return 1
+		}
+		return b.Created.Compare(a.Created)
+	})
+	taken := map[cloud.MemorySeriesKey]bool{}
 	for _, c := range containers {
-		usage, ok := history.Series[cloud.MemorySeriesKey{Host: c.Host, Name: container.StoredName(c.Name)}]
-		if !ok {
+		key := cloud.MemorySeriesKey{Host: c.Host, Name: container.StoredName(c.Name)}
+		usage, ok := history.Series[key]
+		if !ok || (taken[key] && c.State != "running") {
 			continue
 		}
+		taken[key] = true
 		// Whatever ran under this name before may have been one a filtered user
 		// could not see, so theirs starts with the container itself.
 		if restricted {
+			usage = slices.Clone(usage)
 			for i := range usage {
 				if history.Since+int64(i)*history.Bucket < c.Created.UnixMilli() {
 					usage[i] = -1

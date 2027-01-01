@@ -310,7 +310,6 @@ button:
   logout: Çıkış Yap
   login: Giriş Yap
   login-with: "{provider} ile devam et"
-  settings: Ayarlar
   cancel: İptal
   close: "Kapat"
   retry: Yeniden dene
@@ -529,7 +528,6 @@ notifications:
   add-alert: Uyarı ekle
   prefill-name: Hata uyarıları
   prefill-expression: level == "error"
-  add: Ekle
   filter:
     all: Tümü ({count})
     enabled: Etkin ({count})
@@ -544,9 +542,6 @@ notifications:
     log-filter: Günlük filtresi
     metric-filter: Metrik
     event-filter: Olay
-    cooldown: Bekleme süresi
-    sample-window: Örnek penceresi
-    destination: Hedef
     dispatcher-deleted: Dağıtıcı silindi
     containers-count: "1 konteynerde | {count} konteynerde"
     triggered-count: "1 kez tetiklendi | {count} kez tetiklendi"
@@ -714,11 +709,6 @@ notifications:
   empty-state:
     title: Bildirimlerle başlayın
     description: Konteynerleriniz dikkat gerektirdiğinde nasıl uyarı almak istediğinizi seçin.
-    cloud-subtitle: AI özetleri, uzaktan kontrol ve daha fazlası
-    webhook-subtitle: Uyarıları herhangi bir uç noktaya gönder
-  cloud-link-success:
-    title: Dozzle Cloud Bağlandı
-    message: Örneğiniz başarıyla bağlandı. Ayarlardan bağlantıyı kaldırabilir veya kullanımınızı istediğiniz zaman kontrol edebilirsiniz.
 cloud:
   title: Dozzle Cloud
   ask:
@@ -745,7 +735,6 @@ cloud:
   relink-instance: Örneği yeniden bağla
   connected: Bağlı
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Dozzle Cloud Pro ile kullanılabilir
   plan: Plan
   account: Hesap
   usage: Olaylar

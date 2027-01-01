@@ -305,7 +305,6 @@ button:
   logout: "Đăng xuất"
   login: "Đăng nhập"
   login-with: "Tiếp tục với {provider}"
-  settings: "Cài đặt"
   cancel: "Hủy"
   close: "Đóng"
   retry: "Thử lại"
@@ -763,7 +762,6 @@ notifications:
   destinations: "Đích gửi"
   add-destination: "Thêm đích gửi"
   alerts: "Cảnh báo"
-  add: "Thêm"
   add-alert: "Thêm cảnh báo"
   prefill-name: "Cảnh báo lỗi"
   prefill-expression: 'level == "error"'
@@ -781,9 +779,6 @@ notifications:
     log-filter: "Bộ lọc log"
     metric-filter: "Chỉ số"
     event-filter: "Sự kiện"
-    cooldown: "Thời gian nghỉ"
-    sample-window: "Khoảng lấy mẫu"
-    destination: "Đích gửi"
     dispatcher-deleted: "Đích gửi đã bị xóa"
     containers-count: "trong 1 container | trong {count} container"
     triggered-count: "Đã kích hoạt một lần | Đã kích hoạt {count} lần"
@@ -951,11 +946,6 @@ notifications:
   empty-state:
     title: "Bắt đầu với thông báo"
     description: "Chọn cách bạn muốn nhận cảnh báo khi container cần chú ý."
-    cloud-subtitle: "Tóm tắt bằng AI, điều khiển từ xa và hơn thế nữa"
-    webhook-subtitle: "Gửi cảnh báo tới bất kỳ endpoint nào"
-  cloud-link-success:
-    title: "Đã liên kết Dozzle Cloud"
-    message: "Dozzle của bạn đã được kết nối thành công. Bạn có thể hủy liên kết trong cài đặt hoặc xem mức sử dụng bất cứ lúc nào."
 cloud:
   title: "Dozzle Cloud"
   ask:
@@ -982,7 +972,6 @@ cloud:
   relink-instance: "Liên kết lại bản Dozzle này"
   connected: "Đã kết nối"
   pro-badge: "Dozzle Cloud Pro"
-  locked-on-this-plan: "Có trong Dozzle Cloud Pro"
   plan: "Gói"
   account: "Tài khoản"
   usage: "Sự kiện"

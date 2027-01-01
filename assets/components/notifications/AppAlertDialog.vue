@@ -209,7 +209,9 @@ async function save() {
       } else if (!existing.length) {
         await request("rules", "POST", { ...newRule(alert), enabled: true });
       } else {
-        for (const rule of existing) {
+        // A paused one beside one that is on stays paused.
+        const on = existing.filter((r) => r.enabled);
+        for (const rule of on.length ? on : existing) {
           if (rule.enabled && rule.dispatcher && dispatcherId.value === savedDispatcherId) continue;
           await request(`rules/${rule.id}`, "PATCH", { enabled: true, dispatcherId: dispatcherId.value });
         }

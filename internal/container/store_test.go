@@ -1551,6 +1551,22 @@ func TestStore_refreshSkipsDestroyHandledDuringList(t *testing.T) {
 	assert.Empty(t, missed)
 }
 
+// Each container with a volume has a tracker, which would stay for good.
+func TestStore_destroyForgetsTheVolumeTracker(t *testing.T) {
+	client := new(mockedClient)
+	client.On("Host").Return(Host{ID: "localhost"})
+	store := bareStore(t, client)
+	store.volumeMonitor = newVolumeMonitor(store)
+	gone := loadedContainer("gone", "running")
+	gone.Mounts = []Mount{{Destination: "/data"}}
+	store.containers.Store(gone.ID, &gone)
+	store.volumeMonitor.observe(&gone, ContainerStat{ID: gone.ID})
+	require.Equal(t, 1, store.volumeMonitor.trackers.Size())
+
+	store.handleEvent(ContainerEvent{Name: "destroy", ActorID: gone.ID})
+	assert.Zero(t, store.volumeMonitor.trackers.Size())
+}
+
 // applyMountStats swaps the pointer every minute. That is not the loop changing the
 // container, so a refresh still removes it when it is gone and still trusts the list.
 func TestStore_mountStatsSwapIsNotALoopChange(t *testing.T) {
@@ -1936,14 +1952,20 @@ func TestStore_failedRestartReadsAsExited(t *testing.T) {
 
 // An open tab reads the exit code off the die, and shows a crash by it.
 func TestStore_missedDieCarriesExitCode(t *testing.T) {
+	for _, state := range []string{"running", "restarting"} {
+		t.Run(state, func(t *testing.T) { missedDie(t, state) })
+	}
+}
+
+func missedDie(t *testing.T, state string) {
 	client := new(mockedClient)
 	client.On("Host").Return(Host{ID: "localhost"})
 	crashed := loadedContainer("1", "exited")
 	crashed.ExitCode = 1
 	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{crashed}, nil)
 	store := bareStore(t, client)
-	running := loadedContainer("1", "running")
-	store.containers.Store("1", &running)
+	before := loadedContainer("1", state)
+	store.containers.Store("1", &before)
 
 	missed, err := store.refresh(true)
 	require.NoError(t, err)

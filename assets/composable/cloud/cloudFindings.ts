@@ -23,7 +23,7 @@ export interface CloudFinding {
   locked: boolean;
   headline: string;
   why?: string;
-  /** Absent when locked, when fixLocked, or when the review wrote none. */
+  /** Absent when locked, when the plan leaves it out, or when the review wrote none. */
   fix?: string;
   /** The on-screen containers this finding is about. */
   containers: FindingContainer[];
@@ -42,8 +42,6 @@ export interface CloudFinding {
 
 export interface CloudFindingsResult {
   findings: CloudFinding[];
-  /** Plan gate decided in Cloud. Never infer it from a missing fix. */
-  fixLocked: boolean;
   /** The list stops short: Cloud hit its limit, or the scope named more
    *  containers than are looked up. */
   truncated?: boolean;
@@ -97,7 +95,6 @@ export async function fetchFindings(containers: Scope, filter: FindingsFilter): 
   return {
     // a copy, since the panel takes a row out of its own list
     findings: [...(body.findings ?? [])],
-    fixLocked: !!body.fixLocked,
     truncated: !!body.truncated,
     canIgnore: !!body.canIgnore,
     lastScanAt: body.lastScanAt ?? 0,
@@ -211,7 +208,6 @@ export function useCloudFindings(filter: MaybeRefOrGetter<FindingsFilter>) {
   const { showToast } = useToast();
 
   const findings = ref<CloudFinding[]>([]);
-  const fixLocked = ref(false);
   const truncated = ref(false);
   const canIgnore = ref(false);
   const lastScanAt = ref(0);
@@ -228,7 +224,6 @@ export function useCloudFindings(filter: MaybeRefOrGetter<FindingsFilter>) {
       const result = await fetchFindings(containers.value, toValue(filter));
       if (mine !== request) return;
       findings.value = result.findings;
-      fixLocked.value = result.fixLocked;
       truncated.value = !!result.truncated;
       canIgnore.value = !!result.canIgnore;
       lastScanAt.value = result.lastScanAt;
@@ -290,7 +285,6 @@ export function useCloudFindings(filter: MaybeRefOrGetter<FindingsFilter>) {
 
   return {
     findings,
-    fixLocked,
     truncated,
     canIgnore,
     lastScanAt,

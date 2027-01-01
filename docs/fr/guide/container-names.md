@@ -1,7 +1,7 @@
 ---
 title: Noms de conteneurs
 description: Remplacez le nom que Dozzle affiche pour un conteneur Docker avec le label dev.dozzle.name, et découvrez comment sont nommés les pods Kubernetes et les déploiements Coolify.
-sourceHash: 4a92e8026a59
+sourceHash: 537cd7562384
 ---
 
 # Noms de conteneurs
@@ -30,7 +30,7 @@ services:
 
 :::
 
-Dans la barre latérale, c'est l'application qui est épinglée, pas un conteneur en particulier. Un service Compose, un service Swarm ou un workload Kubernetes reste épinglé quand un redéploiement remplace ses conteneurs, par exemple `app-web-1` qui devient `app-web-2`, avec toutes ses copies. Tout autre conteneur est épinglé par son nom.
+Dans la barre latérale, c'est l'application qui est épinglée, pas un conteneur en particulier. Un service Compose, un service Swarm ou un workload Kubernetes reste épinglé quand un redéploiement remplace ses conteneurs, par exemple `app-web-1` qui devient `app-web-2`, avec toutes ses copies. Tout autre conteneur est épinglé par son nom. Les conteneurs d'un même hôte qui partagent un nom personnalisé s'affichent comme une seule application.
 
 ## Kubernetes
 

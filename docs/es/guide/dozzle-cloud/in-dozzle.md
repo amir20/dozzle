@@ -1,7 +1,7 @@
 ---
 title: En tu Dozzle
 description: Lo que cambia en tu propio Dozzle al enlazarlo con Dozzle Cloud, incluidas las preguntas sobre tus logs, el historial de métricas y las alertas que sobreviven a una recarga.
-sourceHash: 65c13f58b9b5
+sourceHash: 7ac47dedf82c
 ---
 
 # En tu Dozzle
@@ -52,14 +52,14 @@ Lo que se ha disparado en los contenedores que hay ahora en la vista. La página
 Cuando las alertas se recuerdan, aparecen en tres sitios más:
 
 - **En la regla que las disparó**, de modo que una regla escrita hace meses se juzga por lo que de verdad ha atrapado.
-- **Como un punto en la fila del contenedor** de la tabla, con el color de la gravedad. Al hacer clic se abre un panel pequeño con el titular, el nivel, cuándo se disparó, cuántos eventos se agruparon y un resumen de una línea.
+- **Como un punto en la fila de la aplicación** en la lista de la página de inicio, con el color de la gravedad. Al hacer clic se abre un panel pequeño con el titular, el nivel, cuándo se disparó, cuántos eventos se agruparon y un resumen de una línea.
 - **En la lista de actividad** de la página de notificaciones, filtrable y legible mucho después de que el aviso emergente haya desaparecido.
 
 ## «Muéstrame las líneas»
 
 Todas esas superficies terminan en la misma acción, y siempre es la acción principal.
 
-**Muéstrame las líneas** abre la vista histórica de ese contenedor, desplazada hasta el momento que describe la alerta o el hallazgo, con la línea exacta resaltada y el término de búsqueda ya escrito. Las alertas de métricas y de eventos no llevan ninguna línea de log, así que caen sobre el momento en lugar de sobre una fila.
+**Muéstrame las líneas** abre la página de la aplicación en el momento que describe la alerta o el hallazgo, con la línea exacta resaltada y el término de búsqueda ya escrito. Las alertas de métricas y de eventos no llevan ninguna línea de log, así que caen sobre el momento en lugar de sobre una fila.
 
 Es el único movimiento que Dozzle puede hacer y Cloud no, y por eso estos paneles viven en Dozzle. Los enlaces hacia fuera se reservan para lo que Cloud hace de verdad mejor: facturación y claves de API, el archivo de informes, resúmenes entre instancias y las transcripciones de investigaciones completas.
 

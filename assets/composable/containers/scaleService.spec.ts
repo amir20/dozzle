@@ -35,6 +35,12 @@ describe("scalableService", () => {
     expect(scalableService(metrics)).toEqual({ service: metrics, global: true });
   });
 
+  test("not when two swarms each run it, as one count would be set on both", () => {
+    const web = service("shop_web", "shop_web.1.abc", "shop_web.1.def");
+    web.containers.forEach((c, i) => (c.labels["com.docker.swarm.service.id"] = `id${i}`));
+    expect(scalableService(web)).toBeUndefined();
+  });
+
   // The server asks the same of the tasks the user can see.
   test("needs a task inside the user's action_filters", () => {
     const web = service("shop_web", "shop_web.1.abc");

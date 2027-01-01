@@ -54,6 +54,13 @@ describe("appRows", () => {
     expect(rows([web(1)])[0].label).toBe("shop-web-1");
   });
 
+  test("a task that keeps crashing speaks for its service, and counts", () => {
+    for (const stopped of [false, true]) {
+      const [row] = rows([task("a", 1), task("b", 2, { state: "restarting" })], stopped);
+      expect([row.count, row.lead.id]).toEqual([2, "b"]);
+    }
+  });
+
   test("lists what runs on the host, and what stopped once asked", () => {
     const containers = [web(1, { state: "exited" }), containerFixture({ id: "x", name: "away", host: "other" })];
     expect(rows(containers)).toEqual([]);

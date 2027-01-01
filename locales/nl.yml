@@ -309,7 +309,6 @@ button:
   logout: Afmelden
   login: Aanmelden
   login-with: Doorgaan met {provider}
-  settings: Instellingen
   cancel: Annuleren
   close: "Sluiten"
   retry: Opnieuw proberen
@@ -528,7 +527,6 @@ notifications:
   add-alert: Waarschuwing toevoegen
   prefill-name: Foutwaarschuwingen
   prefill-expression: level == "error"
-  add: Toevoegen
   filter:
     all: Alle ({count})
     enabled: Ingeschakeld ({count})
@@ -543,9 +541,6 @@ notifications:
     log-filter: Logfilter
     metric-filter: Metriek
     event-filter: Gebeurtenis
-    cooldown: Wachttijd
-    sample-window: Steekproefvenster
-    destination: Bestemming
     dispatcher-deleted: Dispatcher verwijderd
     containers-count: "in 1 container | in {count} containers"
     triggered-count: "Eén keer afgegaan | {count} keer afgegaan"
@@ -713,11 +708,6 @@ notifications:
   empty-state:
     title: Aan de slag met meldingen
     description: Kies hoe je waarschuwingen wilt ontvangen wanneer je containers aandacht nodig hebben.
-    cloud-subtitle: AI-samenvattingen, bediening op afstand en meer
-    webhook-subtitle: Stuur waarschuwingen naar elk eindpunt
-  cloud-link-success:
-    title: Dozzle Cloud gekoppeld
-    message: Je instantie is succesvol verbonden. Je kunt de koppeling ongedaan maken in de instellingen of je gebruik op elk moment bekijken.
 cloud:
   title: Dozzle Cloud
   ask:
@@ -744,7 +734,6 @@ cloud:
   relink-instance: Instantie opnieuw koppelen
   connected: Verbonden
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Beschikbaar met Dozzle Cloud Pro
   plan: Plan
   account: Account
   usage: Gebeurtenissen

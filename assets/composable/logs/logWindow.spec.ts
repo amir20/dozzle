@@ -18,6 +18,11 @@ describe("appendBatch", () => {
     expect(result.map((m) => m.id)).toEqual([0, 1, 2, 3, 4]);
   });
 
+  test("a batch of nothing skips nothing, however full the window", () => {
+    const messages = lines(0, 12);
+    expect(appendBatch(messages, [], { maxLogs: 10, paused: true, loadSkipped })).toBe(messages);
+  });
+
   test("drops the oldest lines on overflow", () => {
     const result = appendBatch(lines(0, 8), lines(8, 4), { maxLogs: 10, paused: false, loadSkipped });
     expect(result.map((m) => m.id)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);

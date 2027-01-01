@@ -314,7 +314,6 @@ button:
   logout: Keluar
   login: Masuk
   login-with: Lanjutkan dengan {provider}
-  settings: Pengaturan
   cancel: Batal
   close: "Tutup"
   retry: Coba lagi
@@ -539,7 +538,6 @@ notifications:
   add-alert: Tambah peringatan
   prefill-name: Peringatan kesalahan
   prefill-expression: level == "error"
-  add: Tambah
   filter:
     all: Semua ({count})
     enabled: Diaktifkan ({count})
@@ -554,9 +552,6 @@ notifications:
     log-filter: Filter log
     metric-filter: Metrik
     event-filter: Peristiwa
-    cooldown: Jeda
-    sample-window: Jendela sampel
-    destination: Tujuan
     dispatcher-deleted: Dispatcher dihapus
     containers-count: "di 1 kontainer | di {count} kontainer"
     triggered-count: "Terpicu sekali | Terpicu {count} kali"
@@ -724,11 +719,6 @@ notifications:
   empty-state:
     title: Mulai dengan notifikasi
     description: Pilih cara Anda ingin menerima peringatan saat kontainer Anda membutuhkan perhatian.
-    cloud-subtitle: Ringkasan AI, kendali jarak jauh & lainnya
-    webhook-subtitle: Kirim peringatan ke endpoint mana pun
-  cloud-link-success:
-    title: Dozzle Cloud Tertaut
-    message: Instans Anda telah berhasil terhubung. Anda dapat melepaskan tautan di pengaturan atau memeriksa penggunaan Anda kapan saja.
 cloud:
   title: Dozzle Cloud
   ask:
@@ -755,7 +745,6 @@ cloud:
   relink-instance: Tautkan ulang instans
   connected: Terhubung
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Tersedia dengan Dozzle Cloud Pro
   plan: Paket
   account: Akun
   usage: Event
