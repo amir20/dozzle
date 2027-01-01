@@ -35,6 +35,8 @@ export type AppPage = {
   hiddenCopies: Ref<ReadonlySet<string>>;
   /** Their containers, as `hiddenContainers` has them. */
   hiddenIds: Ref<ReadonlySet<string>>;
+  /** The time of the line the log opened on, which can be well after the moment asked for. */
+  landed: Ref<number | undefined>;
   /** Where the reader left off. Not for a group. */
   visit?: LastVisit;
 };

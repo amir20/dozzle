@@ -23,20 +23,18 @@ export function startBefore(starts: number[], reading: number | undefined): numb
   return starts.findLast((at) => at < (reading ?? Infinity));
 }
 
-// A container's first line comes a moment after it started.
-const FIRST_LINE_MS = 2000;
-
 /**
- * The time being read. None while following: a quiet app's screen reaches far back. On the
- * moment the log was opened on it is that one, not the top line, which is from before it.
+ * The time being read. None while following: a quiet app's screen reaches far back. While the line the
+ * log opened on, `landed`, is on screen it is the moment opened, not the top line, which is from before it.
  */
 export function readingFrom(
   paused: boolean,
   visible: { from: Date; to: Date } | undefined,
   opened: number | undefined,
+  // A container can take minutes to its first line.
+  landed = opened,
 ): number | undefined {
   if (!paused || !visible) return opened;
   const from = visible.from.getTime();
-  const there = opened !== undefined && opened >= from - FIRST_LINE_MS && opened <= visible.to.getTime();
-  return there ? opened : from;
+  return landed !== undefined && from <= landed && landed <= visible.to.getTime() ? opened : from;
 }

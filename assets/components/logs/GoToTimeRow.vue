@@ -70,7 +70,7 @@ const starts = computed(() => {
   const created = readable.map((d) => d.at);
   // Nothing was replaced by the oldest one. With copies left out it may be one of those.
   if (!page.hiddenIds.value.size) created.push(page.oldest.value);
-  const reading = readingFrom(paused.value, visible.value, opened);
+  const reading = readingFrom(paused.value, visible.value, opened, page.landed.value);
   const before = startBefore(allStarts(created, latest), reading);
   // On a start already, so the one before it is next.
   const onStart = reading !== undefined && (reading === latest || created.includes(reading));

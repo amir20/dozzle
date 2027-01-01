@@ -29,6 +29,7 @@
 </template>
 
 <script lang="ts" setup generic="T">
+import { appPageKey } from "@/composable/logs/appPage";
 import { LogStreamSource } from "@/composable/logs/eventStreams";
 import { HistoricalContainer, isStopped } from "@/models/Container";
 import { LoadMoreLogEntry } from "@/models/LogEntry";
@@ -102,7 +103,10 @@ function showRow(row: HTMLElement) {
   row.style.scrollMarginTop = "";
 }
 // Rows off screen have an estimated height until they are drawn. Wrapped ones then push the row down.
+const page = inject(appPageKey, undefined);
+if (page) page.landed.value = undefined;
 function land(row: HTMLElement) {
+  if (page) page.landed.value = Number(row.dataset.time) || undefined;
   showRow(row);
   requestAnimationFrame(() => requestAnimationFrame(() => row.isConnected && showRow(row)));
 }

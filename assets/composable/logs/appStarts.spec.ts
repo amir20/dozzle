@@ -52,12 +52,13 @@ describe("readingFrom", () => {
 
   test("is the moment opened on while it is on screen, with the lines before it above", () => {
     expect(readingFrom(true, screen(5, 22), min(20))).toBe(min(20));
-    // Nothing is above the first line, which comes a moment after the start.
-    expect(readingFrom(true, { ...screen(20, 22), from: new Date(min(20) + 900) }, min(20))).toBe(min(20));
+    // Nothing is above its container's first line, however late that came.
+    expect(readingFrom(true, screen(23, 25), min(20), min(23))).toBe(min(20));
   });
 
   test("is the top line once scrolled away from it", () => {
     expect(readingFrom(true, screen(21, 28), min(20))).toBe(min(21));
+    expect(readingFrom(true, screen(24, 28), min(20), min(23))).toBe(min(24));
     expect(readingFrom(true, screen(5, 8), min(20))).toBe(min(5));
   });
 });
