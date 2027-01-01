@@ -416,12 +416,11 @@ function toJSON(table: Table<Record<string, any>>, columns: string[]): string {
   for (const row of table) {
     const record: Record<string, unknown> = {};
     for (const column of columns) {
-      const value = (row as Record<string, any>)[column];
-      record[column] = typeof value === "bigint" ? value.toString() : value;
+      record[column] = (row as Record<string, any>)[column];
     }
     rows.push(record);
   }
-  return JSON.stringify(rows, null, 2);
+  return JSON.stringify(rows, (_, v) => (typeof v === "bigint" ? v.toString() : v), 2);
 }
 
 function exportResults(format: "csv" | "json") {
