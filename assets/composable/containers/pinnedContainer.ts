@@ -4,8 +4,7 @@ import { pinnedContainers } from "@/composable/app/storage";
 
 type Pinnable = Pick<Container, "name" | "pinKey">;
 
-// A pin saved before pinKey existed is a bare name, so it still matches by name.
-/** Whether an app is pinned, given its containers. */
+/** Whether an app is pinned, given its containers. A pin saved before pinKey existed is a bare name. */
 export const isAppPinned = (pins: Set<string>, containers: Pinnable[]) =>
   containers.some((c) => pins.has(c.pinKey) || pins.has(c.name));
 

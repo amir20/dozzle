@@ -790,6 +790,7 @@ declare global {
   const windowReachesUpdate: typeof import('./composable/logs/updateMarkers').windowReachesUpdate
   const withBase: typeof import('./stores/config').withBase
   const withFindings: typeof import('./composable/containers/homeFindings').withFindings
+  const withProject: typeof import('./composable/nav/sidebarApps').withProject
   const withStored: typeof import('./composable/logs/volumeWindow').withStored
   const writeSetupResume: typeof import('./composable/setup/setup').writeSetupResume
 }
@@ -1732,6 +1733,7 @@ declare module 'vue' {
     readonly windowReachesUpdate: UnwrapRef<typeof import('./composable/logs/updateMarkers')['windowReachesUpdate']>
     readonly withBase: UnwrapRef<typeof import('./stores/config')['withBase']>
     readonly withFindings: UnwrapRef<typeof import('./composable/containers/homeFindings')['withFindings']>
+    readonly withProject: UnwrapRef<typeof import('./composable/nav/sidebarApps')['withProject']>
     readonly writeSetupResume: UnwrapRef<typeof import('./composable/setup/setup')['writeSetupResume']>
   }
 }

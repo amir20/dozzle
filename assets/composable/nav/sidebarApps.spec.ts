@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from "vitest";
 import type { Container } from "@/models/Container";
 import { appKey, groupApps } from "@/models/appKey";
 import { containerFixture } from "@/testing/containerFixture";
-import { appRows, soleApp } from "./sidebarApps";
+import { appRows, soleApp, withProject } from "./sidebarApps";
 
 vi.mock("@/stores/config", () => ({
   __esModule: true,
@@ -38,6 +38,11 @@ const task = (id: string, slot: number, init: Init = {}) =>
 
 const rows = (containers: Container[], stopped = false) =>
   appRows(groupApps(containers, { hostName: () => undefined, stopped }), "h", stopped);
+
+test("outside its group, a service names its project and a container keeps its own name", () => {
+  expect(withProject(rows([web(1), web(2)])[0]).label).toBe("shop/web");
+  expect(withProject(rows([web(1)])[0]).label).toBe("shop-web-1");
+});
 
 describe("appRows", () => {
   test("copies share a row, and one copy keeps its own name", () => {

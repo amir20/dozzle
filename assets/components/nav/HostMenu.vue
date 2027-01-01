@@ -226,7 +226,7 @@
 <script lang="ts" setup>
 import { isStopped, type Container } from "@/models/Container";
 import { appHref, type App } from "@/models/appKey";
-import { appRows, type AppRow } from "@/composable/nav/sidebarApps";
+import { appRows, withProject, type AppRow } from "@/composable/nav/sidebarApps";
 import type { RemovedContainer } from "@/types/generated/container";
 import type { NameRow } from "@/composable/containers/removedHistory";
 import { sessionHost, pinnedHosts } from "@/composable/app/storage";
@@ -372,7 +372,7 @@ const menuItems = computed(() => {
   for (const item of sortedApps.value) {
     const namespace = item.lead.namespace;
     if (debouncedPinnedContainers.value && isAppPinned(debouncedPinnedContainers.value, item.app.all)) {
-      pinned.push(item);
+      pinned.push(withProject(item));
     } else if (namespace) {
       namespaced[namespace] ||= [];
       namespaced[namespace].push(item);
@@ -415,7 +415,7 @@ const menuItems = computed(() => {
       items.push({ key: label, label, containers, icon: Stack });
     } else {
       for (const container of containers) {
-        singular.push(container);
+        singular.push(isRemoved(container) ? container : withProject(container));
       }
     }
   }
