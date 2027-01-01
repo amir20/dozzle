@@ -771,12 +771,17 @@ describe("<ContainerEventSource />", () => {
       const { wrapper, emit, lines } = await open();
       await vi.advanceTimersByTimeAsync(3000);
       const ahead = 120_000;
-      for (let second = 10; second < 110; second++) {
-        for (let i = 0; i < 5; i++) emit("a", second * 1000 + ahead + i);
+      // Fills the window.
+      for (let i = 0; i < 200; i++) emit("a", 6000 + ahead + i);
+      await vi.advanceTimersByTimeAsync(1100);
+      for (let i = 200; i < 400; i++) emit("a", 6000 + ahead + i);
+      await vi.advanceTimersByTimeAsync(1100);
+      for (let second = 10; second < 13; second++) {
+        emit("a", second * 1000 + ahead);
         emit("b", second * 1000);
-        await vi.advanceTimersByTimeAsync(1000);
+        await vi.advanceTimersByTimeAsync(1100);
       }
-      expect(lines().filter((m) => m.startsWith("b")).length).toBeGreaterThan(50);
+      expect(lines().filter((m) => m.startsWith("b"))).toEqual(["b10000", "b11000", "b12000"]);
       wrapper.unmount();
     });
 
