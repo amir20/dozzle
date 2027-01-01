@@ -1147,7 +1147,6 @@ setup:
     private-error: "Zasebnega potrdila ni bilo mogoče ustvariti, zato se uporablja skupno. {reason}"
     private-missing: "Ta Dozzle še nima zasebnega potrdila. Znova vklopite Zasebno potrdilo in poskusite znova."
   cloud:
-    title: Poveži Dozzle Cloud
     subtitle: Izvedite, ko se kaj pokvari, ne da bi imeli odprt zavihek.
     connect: Poveži Dozzle Cloud
   update:

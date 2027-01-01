@@ -1144,7 +1144,6 @@ setup:
     private-error: "Kan geen privécertificaat maken, dus het gedeelde wordt gebruikt. {reason}"
     private-missing: "Deze Dozzle heeft nog geen privécertificaat. Zet Privécertificaat weer aan en probeer het opnieuw."
   cloud:
-    title: Dozzle Cloud koppelen
     subtitle: Weet wanneer er iets stukgaat zonder een tabblad open te houden.
     connect: Dozzle Cloud koppelen
   update:

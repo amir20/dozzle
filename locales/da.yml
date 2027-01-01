@@ -1143,7 +1143,6 @@ setup:
     private-error: "Kunne ikke oprette et privat certifikat, så det delte bruges. {reason}"
     private-missing: "Denne Dozzle har endnu ikke et privat certifikat. Slå Privat certifikat til igen, og prøv så igen."
   cloud:
-    title: "Forbind Dozzle Cloud"
     subtitle: "Få besked, når noget går i stykker, uden at holde en fane åben."
     connect: "Forbind Dozzle Cloud"
   update:

@@ -1155,7 +1155,6 @@ setup:
     private-error: "Tidak dapat membuat sertifikat privat, jadi sertifikat bersama yang dipakai. {reason}"
     private-missing: "Dozzle ini belum punya sertifikat privat. Nyalakan lagi Sertifikat privat, lalu coba lagi."
   cloud:
-    title: "Hubungkan Dozzle Cloud"
     subtitle: "Ketahui saat ada yang rusak tanpa harus membiarkan tab terbuka."
     connect: "Hubungkan Dozzle Cloud"
   update:

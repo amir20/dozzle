@@ -1143,7 +1143,6 @@ setup:
     private-error: "Privates Zertifikat konnte nicht erstellt werden, daher wird das gemeinsame verwendet. {reason}"
     private-missing: "Dieses Dozzle hat noch kein privates Zertifikat. Schalten Sie Privates Zertifikat wieder ein und versuchen Sie es erneut."
   cloud:
-    title: "Dozzle Cloud verbinden"
     subtitle: "Erfahren Sie, wenn etwas kaputtgeht, ohne einen Tab offen zu halten."
     connect: "Dozzle Cloud verbinden"
   update:

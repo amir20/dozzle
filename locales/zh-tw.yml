@@ -1144,7 +1144,6 @@ setup:
     private-error: "無法建立私人憑證，因此改用共用憑證。{reason}"
     private-missing: "這個 Dozzle 還沒有私人憑證。請重新開啟「私人憑證」後重試。"
   cloud:
-    title: 連接 Dozzle Cloud
     subtitle: 不必一直開著分頁，也能在出問題時馬上知道。
     connect: 連接 Dozzle Cloud
   update:

@@ -1140,7 +1140,6 @@ setup:
     private-error: "Không thể tạo chứng chỉ riêng nên chứng chỉ dùng chung được sử dụng. {reason}"
     private-missing: "Dozzle này chưa có chứng chỉ riêng. Hãy bật lại Chứng chỉ riêng rồi thử lại."
   cloud:
-    title: "Kết nối Dozzle Cloud"
     subtitle: "Biết khi có sự cố mà không cần luôn mở một thẻ trình duyệt."
     connect: "Kết nối Dozzle Cloud"
   update:

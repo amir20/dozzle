@@ -1144,7 +1144,6 @@ setup:
     private-error: "비공개 인증서를 만들 수 없어 공유 인증서를 사용합니다. {reason}"
     private-missing: "이 Dozzle에는 아직 비공개 인증서가 없습니다. 비공개 인증서를 다시 켠 뒤 다시 시도하세요."
   cloud:
-    title: Dozzle Cloud 연결
     subtitle: 탭을 열어 두지 않아도 문제가 생기면 알 수 있습니다.
     connect: Dozzle Cloud 연결
   update:

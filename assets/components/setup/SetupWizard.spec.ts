@@ -127,6 +127,23 @@ describe("<SetupWizard />", () => {
     expect(wrapper.find("input[type=password]").classes()).toContain("input-error");
   });
 
+  test("a login that was saved but whose answer was lost still gets its restart on retry", async () => {
+    const wrapper = await mountSetup();
+    await fillIn(wrapper);
+    const respond = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      const res = await respond(url, init);
+      if (url === "/api/setup/account") throw new TypeError("network");
+      return res;
+    });
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.text()).toContain("setup.error.generic");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(posts()).toEqual([ACCOUNT, ACTIONS, "POST /api/setup/restart"]);
+  });
+
   test("with nothing chosen it just closes", async () => {
     const wrapper = await mountSetup();
     await wrapper.find("form").trigger("submit");

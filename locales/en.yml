@@ -1150,7 +1150,6 @@ setup:
     private-error: "Could not create a private certificate, so the shared one is used. {reason}"
     private-missing: "This Dozzle has no private certificate yet. Turn Private certificate back on, then try again."
   cloud:
-    title: Connect Dozzle Cloud
     subtitle: Know when something breaks without keeping a tab open.
     connect: Connect Dozzle Cloud
   update:

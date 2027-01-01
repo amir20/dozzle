@@ -1143,7 +1143,6 @@ setup:
     private-error: "Não foi possível criar um certificado privado, então o compartilhado é usado. {reason}"
     private-missing: "Este Dozzle ainda não tem certificado privado. Ative Certificado privado de novo e tente outra vez."
   cloud:
-    title: Conectar o Dozzle Cloud
     subtitle: Saiba quando algo quebrar sem precisar manter uma aba aberta.
     connect: Conectar o Dozzle Cloud
   update:

@@ -1144,7 +1144,6 @@ setup:
     private-error: "プライベート証明書を作成できなかったため、共有の証明書を使用します。{reason}"
     private-missing: "この Dozzle にはまだプライベート証明書がありません。「プライベート証明書」をもう一度オンにして、再試行してください。"
   cloud:
-    title: Dozzle Cloud に接続
     subtitle: タブを開きっぱなしにしなくても、問題の発生に気づけます。
     connect: Dozzle Cloud に接続
   update:

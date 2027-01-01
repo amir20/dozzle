@@ -1143,7 +1143,6 @@ setup:
     private-error: "无法创建私有证书，因此改用共享证书。{reason}"
     private-missing: "这个 Dozzle 还没有私有证书。请重新打开“私有证书”后重试。"
   cloud:
-    title: 连接 Dozzle Cloud
     subtitle: 无需一直开着标签页，也能在出问题时第一时间知道。
     connect: 连接 Dozzle Cloud
   update:

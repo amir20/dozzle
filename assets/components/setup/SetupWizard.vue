@@ -287,6 +287,9 @@ async function save(): Promise<boolean> {
     return true;
   } catch (e) {
     error.value = t(setupSaveErrorKey(e));
+    // The window may have closed, or the account was saved but its answer was lost: a stale
+    // form would be refused on every retry and never reach the restart.
+    await fetchStatus();
     return false;
   } finally {
     saving.value = false;

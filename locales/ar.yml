@@ -1146,7 +1146,6 @@ setup:
     private-error: "تعذّر إنشاء شهادة خاصة، لذلك تُستخدم الشهادة المشتركة. {reason}"
     private-missing: "لا توجد لدى هذا Dozzle شهادة خاصة بعد. فعّل «شهادة خاصة» ثم حاول مرة أخرى."
   cloud:
-    title: "ربط Dozzle Cloud"
     subtitle: "اعرف متى يتعطل شيء دون أن تُبقي علامة تبويب مفتوحة."
     connect: "ربط Dozzle Cloud"
   update:

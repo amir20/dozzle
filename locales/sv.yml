@@ -1140,7 +1140,6 @@ setup:
     private-error: "Kunde inte skapa ett privat certifikat, så det delade används i stället. {reason}"
     private-missing: "Den här Dozzle-instansen har inget privat certifikat ännu. Slå på Privat certifikat igen och försök på nytt."
   cloud:
-    title: "Anslut Dozzle Cloud"
     subtitle: "Få veta när något går sönder utan att behöva ha en flik öppen."
     connect: "Anslut Dozzle Cloud"
   update:

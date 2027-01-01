@@ -1145,7 +1145,6 @@ setup:
     private-error: "Özel sertifika oluşturulamadı, bu yüzden ortak sertifika kullanılıyor. {reason}"
     private-missing: "Bu Dozzle'ın henüz özel sertifikası yok. Özel sertifikayı yeniden açıp tekrar deneyin."
   cloud:
-    title: Dozzle Cloud'a bağlan
     subtitle: Bir sekmeyi açık tutmadan bir şeyler bozulduğunda haberdar olun.
     connect: Dozzle Cloud'a bağlan
   update:
