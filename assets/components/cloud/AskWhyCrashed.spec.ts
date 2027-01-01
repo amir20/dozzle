@@ -3,6 +3,7 @@
  */
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { reactive } from "vue";
 import { createI18n } from "vue-i18n";
 import type { Container } from "@/models/Container";
 import { useToast } from "@/composable/app/toast";
@@ -43,6 +44,33 @@ describe("<AskWhyCrashed />", () => {
 
   test.each([0, 130, 137, 143])("exit %i was on purpose, so it isn't called a crash", async (exitCode) => {
     expect((await render({ exitCode, oomKilled: false })).find("[data-testid=ask-crash]").exists()).toBe(false);
+  });
+
+  test("a restart loop caught while it runs is asked about once it crashes, and keeps the question", async () => {
+    let exitCode = 0;
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ exitCode, oomKilled: false })));
+    vi.stubGlobal("fetch", fetch);
+    const container = reactive({ id: "c1", name: "db", host: "local", state: "running" }) as Container;
+    const wrapper = mount(AskWhyCrashed, {
+      props: { container },
+      global: {
+        plugins: [createI18n({ legacy: false, locale: "en", missingWarn: false, fallbackWarn: false })],
+      },
+    });
+    const offered = async () => {
+      await flushPromises();
+      return wrapper.find("[data-testid=ask-crash]").exists();
+    };
+    expect(await offered()).toBe(false);
+
+    exitCode = 3;
+    container.state = "restarting";
+    expect(await offered()).toBe(true);
+
+    exitCode = 0;
+    container.state = "running";
+    expect(await offered()).toBe(true);
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   test("an unknown exit isn't called a crash", async () => {

@@ -22,7 +22,10 @@ const { cloudConfig } = useCloudConfig();
 
 const render = () =>
   shallowMount(ContainerLogHeader, {
-    props: { container: containerFixture({ id: "c1", name: "backup", state: "exited", exitCode: 1 }), timeRange: {} },
+    props: {
+      container: containerFixture({ id: "c1", name: "backup", state: "exited", exitCode: 1 }),
+      timeRange: { kind: "live" },
+    },
     global: {
       stubs: { RouterLink: RouterLinkStub },
       plugins: [createI18n({ legacy: false, locale: "en", missingWarn: false, fallbackWarn: false })],
