@@ -1,7 +1,7 @@
 ---
 title: MCP-Integration
 description: Aktiviere Dozzles MCP-Server, damit KI-Assistenten wie Claude und Copilot Logs und Statistiken deiner Docker-Container lesen können, und richte Clients und Authentifizierung ein.
-sourceHash: f03983a15776
+sourceHash: 1662f8aa9b3a
 ---
 
 # MCP-Integration

@@ -1,7 +1,7 @@
 ---
 title: Preguntas frecuentes
 description: Soluciones a problemas comunes de Dozzle, como actualizar, hacer copia de /data, logs que nunca cargan detrás de nginx o Traefik e IDs de host duplicados.
-sourceHash: 87448e515f47
+sourceHash: bdc4d90494a6
 ---
 
 # Preguntas frecuentes

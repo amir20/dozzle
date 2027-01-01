@@ -1,7 +1,7 @@
 ---
 title: Intégration MCP
 description: Activez le serveur MCP de Dozzle pour que des assistants IA comme Claude et Copilot lisent les logs et statistiques de vos conteneurs Docker, et configurez clients et authentification.
-sourceHash: f03983a15776
+sourceHash: 1662f8aa9b3a
 ---
 
 # Intégration MCP
