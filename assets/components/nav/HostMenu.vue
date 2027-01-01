@@ -143,7 +143,8 @@
                   />
                 </template>
               </NavItem>
-              <Popup v-else>
+              <!-- The card is about one container, so a row that stands for several has none. -->
+              <Popup v-else :disabled="entry.item.count > 1">
                 <NavItem
                   :to="appHref(entry.item.app.path)"
                   :label="entry.item.label"
@@ -504,10 +505,6 @@ const toggleShowAllContainers = () => (showAllContainers.value = !showAllContain
 
 .containers :deep(.exited) {
   @apply opacity-60;
-}
-
-.containers :deep(.deleted) {
-  @apply hidden;
 }
 
 /* The copies toggle always shows and is wider than the row actions NavItem makes room for. */

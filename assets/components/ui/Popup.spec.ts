@@ -21,8 +21,9 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers());
 
-function mountPopup() {
+function mountPopup(props = {}) {
   return mount(Popup, {
+    props,
     slots: {
       default: () => h("button", { class: "row" }, "row"),
       content: () => h("div", { class: "panel-content" }, "details"),
@@ -53,6 +54,12 @@ describe("<Popup />", () => {
     const wrapper = mountPopup();
     await hoverRow(wrapper);
     expect(wrapper.find(".panel-content").exists()).toBe(true);
+  });
+
+  test("does not open when disabled", async () => {
+    const wrapper = mountPopup({ disabled: true });
+    await hoverRow(wrapper);
+    expect(contentAtShow).toEqual([]);
   });
 
   // The panel is measured and positioned immediately after showPopover(), so an
