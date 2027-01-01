@@ -1,6 +1,13 @@
 <template>
   <PageWithLinks>
     <AllGood v-if="allGood" :reviewed="allGood" @click="trackUsage('home.attention')" />
+    <!-- Its room while Cloud is asked, so the page does not move once it answers. -->
+    <div
+      v-else-if="waiting && !broken.length"
+      class="rounded-box border-base-content/10 bg-base-100 h-13 animate-pulse border"
+      aria-hidden="true"
+      data-testid="findings-waiting"
+    ></div>
     <CollapsibleSection
       v-if="broken.length"
       :title="$t('label.needs-attention')"
@@ -113,7 +120,7 @@ const updates = computed(() =>
 );
 
 const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 10_000) });
-const { findings, clearSince } = useHomeFindings();
+const { findings, clearSince, waiting } = useHomeFindings();
 const broken = computed(() =>
   withFindings(attention(apps.value, Object.values(hosts.value), +now.value), apps.value, findings.value),
 );

@@ -46,6 +46,12 @@ export function shareBefore(h: LogHistogram, now: Date, at: Date): number {
   return 1;
 }
 
+/** The bars with far more errors than the rest, by the time in the middle of each. An app that always logs some has none. */
+export function errorBursts(h: LogHistogram): Date[] {
+  const usual = h.errors.reduce((sum, n) => sum + n, 0) / h.errors.length;
+  return h.errors.flatMap((n, i) => (n > usual * 3 ? [new Date(h.start.getTime() + (i + 0.5) * h.width)] : []));
+}
+
 /** The moment with that share of the lines before it. Never within a quiet stretch. */
 export function timeAtShare(h: LogHistogram, now: Date, share: number): Date {
   let left = share * h.total.reduce((sum, n) => sum + n, 0);

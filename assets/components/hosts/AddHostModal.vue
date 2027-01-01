@@ -24,7 +24,7 @@
 </template>
 
 <script lang="ts" setup>
-import type AddHostPanel from "@/components/hosts/AddHostPanel.vue";
+const AddHostPanel = defineAsyncComponent(() => import("@/components/hosts/AddHostPanel.vue"));
 
 const { status, loading, fetchStatus } = useSetup();
 

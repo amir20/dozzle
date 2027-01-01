@@ -69,8 +69,10 @@ describe("useHomeFindings", () => {
   test("calls the logs clear only while Cloud receives them", async () => {
     const { cloudConfig } = useCloudConfig();
     cloudConfig.value = { prefix: "x", linked: true, streamLogs: true };
-    const { clearSince } = scope.run(useHomeFindings)!;
+    const { clearSince, waiting } = scope.run(useHomeFindings)!;
+    expect(waiting.value).toBe(true);
     await flushPromises();
+    expect(waiting.value).toBe(false);
     expect(clearSince.value).toBeInstanceOf(Date);
 
     cloudConfig.value.streamLogs = false;

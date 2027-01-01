@@ -35,6 +35,7 @@
       v-if="counted"
       :volume="counted"
       :now="page!.now.value"
+      :deploys="page!.deploys.value"
       :moving="isScrolling"
       :top="Math.max(headerBounds.bottom.value, 0)"
       :right="mainBounds.right.value"

@@ -266,7 +266,7 @@ const {
 import type { Component } from "vue";
 import { RouterLink } from "vue-router";
 import { Container } from "@/models/Container";
-import ContainerUpdatesDrawer from "@/components/containers/ContainerUpdatesDrawer.vue";
+import { ContainerUpdatesDrawer } from "@/components/shell/drawers";
 import { useAnnouncements } from "@/stores/announcements";
 import { undecidedRegression, updateKind, updateLabels } from "@/models/ContainerUpdate";
 import { mergeRecentDeploys, useRecentDeploys, type RecentDeploy } from "@/composable/cloud/recentDeploys";

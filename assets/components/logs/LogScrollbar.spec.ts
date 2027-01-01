@@ -17,11 +17,11 @@ const at = (minutes: number) => new Date(Date.UTC(2026, 11, 30, 12, 0) + minutes
 // 100 lines a minute for ten minutes.
 const volume = { start: at(0), width: 60_000, total: Array(10).fill(100), errors: Array(10).fill(0) };
 
-function render(from: number, to: number, paused = true) {
+function render(from: number, to: number, paused = true, shown = {}) {
   Object.defineProperty(window, "innerHeight", { value: 1004, configurable: true });
   const visible = ref({ from: at(from), to: at(to) });
   const wrapper = mount(LogScrollbar, {
-    props: { volume, now: at(10), moving: false, top: 0, right: 800 },
+    props: { volume, now: at(10), deploys: [], moving: false, top: 0, right: 800, ...shown },
     global: {
       mocks: { $t: (key: string) => key },
       provide: { [scrollContextKey as symbol]: { visible, paused: ref(paused) } },
@@ -35,7 +35,11 @@ function render(from: number, to: number, paused = true) {
     const { top, height } = wrapper.find<HTMLElement>("[data-testid=log-scrollbar-thumb]").element.style;
     return [parseFloat(top), parseFloat(height)].map(Math.round);
   };
-  return { visible, pointer, thumb };
+  const marks = () =>
+    wrapper
+      .findAll<HTMLElement>("[data-testid=log-scrollbar-mark]")
+      .map((mark) => [mark.classes().find((c) => /^bg-/.test(c)), parseFloat(mark.element.style.top)]);
+  return { visible, pointer, thumb, marks };
 }
 
 beforeEach(() => goTo.mockClear());
@@ -76,4 +80,17 @@ test("a press that moves nothing leaves the log where it is", () => {
   pointer("pointerdown", 450);
   pointer("pointerup", 450);
   expect(goTo).not.toHaveBeenCalled();
+});
+
+test("marks a burst of errors and the updates, once each however many came together", () => {
+  const errors = [1, 1, 1, 1, 90, 1, 1, 1, 1, 1];
+  const deploys = [at(-5), at(1.98), at(2)].map((date) => ({ at: +date }));
+  expect(render(4, 5, true, { volume: { ...volume, errors }, deploys }).marks()).toEqual([
+    ["bg-error", 448],
+    ["bg-info", 196],
+  ]);
+});
+
+test("an app that always logs errors has no marks", () => {
+  expect(render(4, 5, true, { volume: { ...volume, errors: Array(10).fill(40) } }).marks()).toEqual([]);
 });

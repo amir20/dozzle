@@ -44,7 +44,7 @@
 <script lang="ts" setup>
 import { Container } from "@/models/Container";
 import { canUpdate } from "@/composable/containers/imageUpdate";
-import ContainerUpdatesDrawer from "./ContainerUpdatesDrawer.vue";
+import { ContainerUpdatesDrawer } from "@/components/shell/drawers";
 
 // Every container, not just the rows the dashboard filter shows, so the count
 // matches what the drawer lists.

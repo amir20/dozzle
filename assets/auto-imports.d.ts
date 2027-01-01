@@ -170,6 +170,7 @@ declare global {
   const eagerComputed: typeof import('@vueuse/core').eagerComputed
   const effectScope: typeof import('vue').effectScope
   const endedAt: typeof import('./composable/containers/pastContainers').endedAt
+  const errorBursts: typeof import('./composable/logs/volumeWindow').errorBursts
   const errorKey: typeof import('./composable/logs/repeatedError').errorKey
   const escapeHtml: typeof import('./utils/index').escapeHtml
   const extendRef: typeof import('@vueuse/core').extendRef
@@ -930,7 +931,7 @@ declare global {
   export type { TemplateEditorOptions, TemplateVariable, PayloadMode } from './composable/editor/templateEditor'
   import('./composable/editor/templateEditor')
   // @ts-ignore
-  export type { AppPage } from './composable/logs/appPage'
+  export type { Deploy, AppPage } from './composable/logs/appPage'
   import('./composable/logs/appPage')
   // @ts-ignore
   export type { SearchStatus, LogStreamSource } from './composable/logs/eventStreams'
@@ -1162,6 +1163,7 @@ declare module 'vue' {
     readonly eagerComputed: UnwrapRef<typeof import('@vueuse/core')['eagerComputed']>
     readonly effectScope: UnwrapRef<typeof import('vue')['effectScope']>
     readonly endedAt: UnwrapRef<typeof import('./composable/containers/pastContainers')['endedAt']>
+    readonly errorBursts: UnwrapRef<typeof import('./composable/logs/volumeWindow')['errorBursts']>
     readonly errorKey: UnwrapRef<typeof import('./composable/logs/repeatedError')['errorKey']>
     readonly escapeHtml: UnwrapRef<typeof import('./utils/index')['escapeHtml']>
     readonly extendRef: UnwrapRef<typeof import('@vueuse/core')['extendRef']>

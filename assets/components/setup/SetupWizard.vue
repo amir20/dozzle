@@ -456,6 +456,6 @@ onMounted(() => {
   if (shouldOpen) {
     autoOpening = true;
     wizardOpen.value = true;
-  }
+  } else if (wizardOpen.value) open(false); // Asked for before this was loaded.
 });
 </script>

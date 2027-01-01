@@ -13,6 +13,15 @@
     @pointerup="release"
     @pointercancel="held = undefined"
   >
+    <!-- Where to look: a burst of errors, and an update that replaced a container. -->
+    <span
+      v-for="mark in marks"
+      :key="`${mark.kind}/${mark.y}`"
+      class="pointer-events-none absolute right-0.5 h-0.5 w-2 rounded-full transition-opacity duration-300"
+      :class="[mark.kind === 'deploy' ? 'bg-info' : 'bg-error', { 'pointer-coarse:opacity-0': !shown }]"
+      :style="{ top: `${mark.y}px` }"
+      data-testid="log-scrollbar-mark"
+    ></span>
     <!-- On a touch screen the thumb is there while the log moves, and has room around it for a finger. -->
     <div
       class="group/thumb pointer-coarse:before:absolute pointer-coarse:before:-inset-y-2 pointer-coarse:before:right-0 pointer-coarse:before:-left-5 pointer-coarse:before:content-['']"
@@ -41,14 +50,16 @@
 <script lang="ts" setup>
 import type { LogHistogram } from "@/composable/logs/logHistogram";
 import { useMetricsClock, windowClock } from "@/composable/cloud/metricsTime";
+import type { Deploy } from "@/composable/logs/appPage";
 import { momentOf, parseAt } from "@/composable/logs/timeRange";
-import { shareBefore, timeAtShare } from "@/composable/logs/volumeWindow";
+import { errorBursts, shareBefore, timeAtShare } from "@/composable/logs/volumeWindow";
 
-const { volume, now, moving, top, right } = defineProps<{
+const { volume, now, deploys, moving, top, right } = defineProps<{
   /** The lines over everything available. */
   volume: LogHistogram;
   /** What the counts go up to. */
   now: Date;
+  deploys: Pick<Deploy, "at">[];
   /** The log is being scrolled. */
   moving: boolean;
   /** Where the log column starts under its header, and its right edge. */
@@ -76,6 +87,26 @@ const reading = computed(() => {
 const from = computed(() => shareBefore(volume, now, reading.value.from));
 const onScreen = computed(() => shareBefore(volume, now, reading.value.to) - from.value);
 const size = computed(() => Math.min(height.value, Math.max(MIN_SIZE, onScreen.value * height.value)));
+
+// One every few pixels at most, so a dozen in a row stay marks.
+const MARK_PX = 4;
+const marks = computed(() => {
+  const at = (kind: "deploy" | "error", moments: Date[]) =>
+    [
+      ...new Set(
+        moments
+          .filter((moment) => moment >= volume.start)
+          .map((moment) => Math.floor((shareBefore(volume, now, moment) * (height.value - 2)) / MARK_PX) * MARK_PX),
+      ),
+    ].map((y) => ({ kind, y }));
+  return [
+    ...at("error", errorBursts(volume)),
+    ...at(
+      "deploy",
+      deploys.map((deploy) => new Date(deploy.at)),
+    ),
+  ];
+});
 
 const held = ref<{ offset: number; place: number; moved: boolean }>();
 const place = computed(() => {

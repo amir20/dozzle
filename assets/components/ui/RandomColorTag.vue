@@ -1,6 +1,7 @@
 <template>
   <div class="tag grid overflow-hidden rounded-sm text-center text-sm text-white">
-    <div class="random-color col-start-1 row-start-1 brightness-75"></div>
+    <!-- Not v-bind() in CSS: that looks through the whole page for each tag, and every row has one. -->
+    <div class="col-start-1 row-start-1 brightness-75" :style="{ backgroundColor: color }"></div>
     <div class="col-start-1 row-start-1 truncate px-2 brightness-100" :class="truncateRight ? '[direction:rtl]' : ''">
       <slot>{{ value }}</slot>
     </div>
@@ -38,9 +39,3 @@ const { value, truncateRight = false } = defineProps<{
 
 const color = computed(() => colors[Math.abs(hashCode(value)) % colors.length]);
 </script>
-
-<style scoped>
-.random-color {
-  background-color: v-bind(color);
-}
-</style>

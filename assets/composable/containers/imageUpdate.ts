@@ -28,7 +28,11 @@ export type ImageVersionReason = "undeclared" | "rate-limited" | "auth" | "faile
 // Results are shared across every consumer of a container so the toolbar and
 // the notification agree, and so a container is only fetched once no matter
 // how many components ask about it.
-const results = reactive(new Map<string, ImageUpdateResult>());
+// The updates found last time are there from the start: the home page lists them above everything
+// else, and would push it all down once the check is in.
+type Checked = { host: string; id: string; result: ImageUpdateResult };
+const lastFound = useLocalStorage<Checked[]>("DOZZLE_IMAGE_UPDATES", []);
+const results = reactive(new Map(lastFound.value.map(({ host, id, result }) => [`${host}/${id}`, result])));
 const checkingKeys = reactive(new Set<string>());
 const inflight = new Map<string, Promise<void>>();
 
@@ -166,10 +170,11 @@ async function checkAll(force = false) {
   try {
     const response = await fetch(withBase(force ? "/api/image/check?force=true" : "/api/image/check"));
     if (!response.ok) return;
-    const checks = (await response.json()) as { host: string; id: string; result: ImageUpdateResult }[];
+    const checks = (await response.json()) as Checked[];
     for (const { host, id, result } of checks) {
       results.set(`${host}/${id}`, result);
     }
+    lastFound.value = checks.filter(({ result }) => result.status === "update-available").slice(-MAX_TRACKED);
     trim(results);
     checkedAllAt = Date.now();
   } catch {

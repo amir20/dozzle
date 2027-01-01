@@ -62,7 +62,7 @@ const storedFrom = (minutesAgo: number, stepMinutes: number) => () => {
 function render(ageMinutes: number, shownApp = app(ageMinutes)) {
   const wrapper = mount(AppPage, {
     props: { app: shownApp },
-    slots: { default: () => h(LogVolumeStrip, { app: shownApp }) },
+    slots: { default: () => h(LogVolumeStrip) },
     global: {
       plugins: [createI18n({ legacy: false, locale: "en", missingWarn: false, fallbackWarn: false })],
       stubs: { LogVolumeChart: true },

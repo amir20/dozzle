@@ -77,7 +77,7 @@
         />
       </div>
       <GoToTimeDialog />
-      <LogVolumeStrip v-if="showLogVolume && fitsVolumeStrip" :app />
+      <LogVolumeStrip v-if="showLogVolume && fitsVolumeStrip" />
     </template>
     <template #default>
       <ViewerWithSource

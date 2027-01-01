@@ -100,6 +100,7 @@ declare module 'vue' {
     EventSource: typeof import('./components/logs/EventSource.vue')['default']
     ExpressionField: typeof import('./components/notifications/ExpressionField.vue')['default']
     FindButton: typeof import('./components/search/FindButton.vue')['default']
+    FirstRun: typeof import('./components/shell/FirstRun.vue')['default']
     FormStepHeading: typeof import('./components/ui/FormStepHeading.vue')['default']
     FuzzySearchModal: typeof import('./components/search/FuzzySearchModal.vue')['default']
     GoToTimeDialog: typeof import('./components/logs/GoToTimeDialog.vue')['default']

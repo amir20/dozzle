@@ -6,8 +6,9 @@
 import type { App } from "@/models/appKey";
 import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
 import { fetchStoredVolume, MAX_COUNTED, type StoredVolume } from "@/composable/cloud/storedVolume";
-import { usePastContainers } from "@/composable/containers/pastContainers";
+import { partsOf, usePastContainers } from "@/composable/containers/pastContainers";
 import { fillsTooLittle, fromFirstLine, stripStart } from "@/composable/logs/volumeWindow";
+import { deployMarks } from "@/composable/logs/replacedContainers";
 import { appPageKey, hiddenContainers } from "@/composable/logs/appPage";
 import { showLogVolume } from "@/stores/settings";
 
@@ -127,6 +128,15 @@ useIntervalFn(() => {
 
 const hidden = computed(() => !volume.value && (unsupported.value || failed.value || (uncounted.value && asked.value)));
 
+const starts = computed(() => stored.value?.starts);
+const deploys = computed(() =>
+  partsOf(app, past.value)
+    .flatMap((part) =>
+      deployMarks(part.app, part.past, starts.value).map((mark) => ({ ...mark, name: app.group && part.app.name })),
+    )
+    .sort((a, b) => a.at - b.at),
+);
+
 const hiddenCopies = ref<ReadonlySet<string>>(new Set());
 const hiddenIds = computed(() => hiddenContainers(app, hiddenCopies.value, past.value));
 
@@ -135,7 +145,8 @@ provide(appPageKey, {
   hidden,
   now,
   past,
-  starts: computed(() => stored.value?.starts),
+  starts,
+  deploys,
   filters: undefined,
   hiddenCopies,
   hiddenIds,

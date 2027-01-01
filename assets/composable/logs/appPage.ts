@@ -6,6 +6,8 @@ import type { Container } from "@/models/Container";
 import { type App, spansHosts } from "@/models/appKey";
 import { baseContainerName } from "@/composable/containers/baseContainerName";
 
+export type Deploy = { at: number; from: string; to: string; name?: string };
+
 /** What an app's page holds on to while its log is opened on one moment after another. */
 export type AppPage = {
   /** The lines over everything available. Undefined while counting. */
@@ -17,6 +19,8 @@ export type AppPage = {
   past: Ref<RemovedContainer[]>;
   /** When the removed containers first logged, which only Dozzle Cloud knows. */
   starts: Ref<Map<string, number> | undefined>;
+  /** When an update replaced a container, oldest first. Among several apps with whose it was. */
+  deploys: Ref<Deploy[]>;
   filters?: Pick<LogContext, "streamConfig" | "levels">;
   /** The copies the reader left out of the log, by `copyName`. */
   hiddenCopies: Ref<ReadonlySet<string>>;
