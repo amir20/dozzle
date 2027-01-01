@@ -478,7 +478,8 @@ cloud-search:
   pin-shortcut: "fäst kolumn"
   merge-shortcut: "slå ihop till ström"
   unmerge-shortcut: "ta bort från ström"
-  search-logs-for: 'Sök i loggar efter "{query}"'
+  find-in-log: 'Hitta "{query}" i den här loggen'
+  search-logs-for: 'Sök efter "{query}" i alla loggar'
   across-containers: "indexerat över alla dina containrar"
   connect-to-enable: "Anslut Dozzle Cloud för att söka i loggar"
   enable-streaming-to-search: "Aktivera strömning av loggar till molnet för att söka"

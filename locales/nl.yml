@@ -988,7 +988,8 @@ cloud-search:
   pin-shortcut: "kolom vastzetten"
   merge-shortcut: "samenvoegen in stream"
   unmerge-shortcut: "uit stream verwijderen"
-  search-logs-for: 'Logs zoeken op "{query}"'
+  find-in-log: '"{query}" zoeken in deze log'
+  search-logs-for: '"{query}" zoeken in alle logs'
   across-containers: "geïndexeerd over al je containers"
   connect-to-enable: "Dozzle Cloud verbinden om logs te zoeken"
   enable-streaming-to-search: "Schakel logstreaming naar Cloud in"

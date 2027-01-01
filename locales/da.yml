@@ -987,7 +987,8 @@ cloud-search:
   pin-shortcut: "fastgør kolonne"
   merge-shortcut: "flet ind i strømmen"
   unmerge-shortcut: "fjern fra strømmen"
-  search-logs-for: 'Søg logs efter "{query}"'
+  find-in-log: 'Find "{query}" i denne log'
+  search-logs-for: 'Søg efter "{query}" i alle logs'
   across-containers: "indekseret på tværs af alle dine containere"
   connect-to-enable: "Tilslut Dozzle Cloud for at søge i logs"
   enable-streaming-to-search: "Aktiver log-streaming til Cloud"

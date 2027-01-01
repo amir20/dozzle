@@ -987,7 +987,8 @@ cloud-search:
   pin-shortcut: "закрепить столбец"
   merge-shortcut: "объединить в поток"
   unmerge-shortcut: "убрать из потока"
-  search-logs-for: 'Поиск логов по "{query}"'
+  find-in-log: 'Найти "{query}" в этом логе'
+  search-logs-for: 'Искать "{query}" во всех логах'
   across-containers: "проиндексированных по всем вашим контейнерам"
   connect-to-enable: "Подключите Dozzle Cloud, чтобы искать в логах"
   enable-streaming-to-search: "Включите стриминг логов в Cloud"

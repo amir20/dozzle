@@ -5,7 +5,7 @@ import FuzzySearchModal from "./FuzzySearchModal.vue";
 
 import { Container } from "@/models/Container";
 import { lightTheme } from "@/stores/settings";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { router } from "@/modules/router";
@@ -13,6 +13,8 @@ import { router } from "@/modules/router";
 import EventSource from "@/testing/eventSourceMock";
 import { useCloudConfig } from "@/composable/cloud/cloudConfig";
 import { useCloudRail } from "@/composable/cloud/cloudRail";
+import { useSearchFilter } from "@/composable/logs/search";
+import { publishViewContext, type ViewContext } from "@/composable/logs/viewContext";
 import { useImageUpdates } from "@/composable/containers/imageUpdate";
 import config from "@/stores/config";
 import { compact } from "@/stores/settings";
@@ -168,7 +170,7 @@ describe("<FuzzySearchModal />", () => {
     }
   });
 
-  test("a question puts Ask first, a name keeps it last", async () => {
+  test("a question puts Ask first, a name keeps it after the results", async () => {
     useCloudConfig().cloudConfig.value = { linked: true, streamLogs: true } as never;
     try {
       const wrapper = createFuzzySearchModal();
@@ -179,7 +181,7 @@ describe("<FuzzySearchModal />", () => {
 
       await wrapper.find("input").setValue("foo");
       expect(order()[0]).toBe("containers");
-      expect(order().at(-1)).toBe("ask");
+      expect(order().slice(-2)).toEqual(["ask", "logs"]);
     } finally {
       useCloudConfig().cloudConfig.value = null;
     }
@@ -215,6 +217,55 @@ describe("<FuzzySearchModal />", () => {
     await wrapper.find("input").trigger("keydown.enter");
     expect(useRouter().push).toHaveBeenCalledWith("/app/host/baz");
     expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
+  describe("on a page that shows a log", () => {
+    const find = useSearchFilter();
+    const scope = effectScope();
+    beforeEach(() => {
+      find.resetSearch();
+      const containers = [{ id: "567", name: "baz", host: "host" }];
+      scope.run(() => publishViewContext(computed(() => ({ containers }) as unknown as ViewContext)));
+    });
+    afterAll(() => scope.stop());
+
+    const search = async (text: string) => {
+      const wrapper = createFuzzySearchModal([containerFixture({ id: "789", name: "qux", host: "localhost" })]);
+      await wrapper.find("input").setValue(text);
+      return wrapper;
+    };
+
+    test("enter finds text that names no app in this log", async () => {
+      find.inverseFilter.value = true;
+      // "teat" is a fuzzy match for the app "test", and "localhost" is where an app runs: neither names one.
+      for (const text of ["timeout", "teat", "localhost"]) {
+        find.searchQueryFilter.value = "";
+        const wrapper = await search(text);
+        await wrapper.find("input").trigger("keydown.enter");
+        expect(find.searchQueryFilter.value).toBe(text);
+        expect(wrapper.emitted("close")).toHaveLength(1);
+      }
+      expect(find.showSearch.value).toBe(true);
+      expect(find.inverseFilter.value).toBe(false);
+      expect(useRouter().push).not.toHaveBeenCalled();
+    });
+
+    test("enter still opens an app that is named, with find one row above it", async () => {
+      const wrapper = await search("foo b");
+      expect(wrapper.find("[data-testid=find-in-log]").exists()).toBe(true);
+      await wrapper.find("input").trigger("keydown.enter");
+      expect(useRouter().push).toHaveBeenCalledWith("/app/host/foo%20bar");
+
+      const again = await search("foo b");
+      await again.find("input").trigger("keydown.up");
+      await again.find("input").trigger("keydown.enter");
+      expect(find.searchQueryFilter.value).toBe("foo b");
+    });
+
+    test("a range of time has no find box, so find is not offered", async () => {
+      route.name = "/container/[id].time.[datetime]";
+      expect((await search("timeout")).find("[data-testid=find-in-log]").exists()).toBe(false);
+    });
   });
 
   test("lists an app with several copies once, found by what a copy is called", async () => {

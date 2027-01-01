@@ -482,7 +482,8 @@ cloud-search:
   pin-shortcut: 列を固定
   merge-shortcut: ストリームに統合
   unmerge-shortcut: ストリームから外す
-  search-logs-for: '"{query}" のログを検索'
+  find-in-log: 'このログで "{query}" を検索'
+  search-logs-for: 'すべてのログで "{query}" を検索'
   across-containers: すべてのコンテナを横断してインデックス済み
   connect-to-enable: ログを検索するには Dozzle Cloud に接続してください
   enable-streaming-to-search: 検索するには「ログを Cloud にストリーム」を有効にしてください

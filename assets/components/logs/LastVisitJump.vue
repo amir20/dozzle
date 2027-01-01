@@ -3,7 +3,7 @@
   <button
     v-if="above"
     type="button"
-    class="btn btn-ghost btn-sm text-primary ms-auto h-7 min-h-7 shrink-0 gap-1 px-2 text-xs font-normal whitespace-nowrap pointer-coarse:h-11 [&+*]:ms-0 max-sm:[&+*]:hidden"
+    class="btn btn-ghost btn-sm text-primary ms-auto h-7 min-h-7 shrink-0 gap-1 px-2 text-xs font-normal whitespace-nowrap pointer-coarse:h-11 max-sm:[&+*]:hidden [&~*]:ms-0!"
     :title="label"
     :aria-label="label"
     data-testid="last-visit"

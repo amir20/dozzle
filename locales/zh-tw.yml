@@ -988,7 +988,8 @@ cloud-search:
   pin-shortcut: "釘選為欄位"
   merge-shortcut: "合併到日誌串流"
   unmerge-shortcut: "從日誌串流中移除"
-  search-logs-for: '搜尋日誌 "{query}"'
+  find-in-log: '在此日誌中尋找 "{query}"'
+  search-logs-for: '在所有日誌中搜尋 "{query}"'
   across-containers: "已在所有容器中建立索引"
   connect-to-enable: "連接 Dozzle Cloud 以搜尋日誌"
   enable-streaming-to-search: "啟用日誌串流到 Cloud"

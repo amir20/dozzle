@@ -74,15 +74,11 @@
           <mdi:close class="size-3.5 opacity-60" />
         </button>
         <LastVisitJump />
-        <!-- On a phone the name, and what is wrong, need the room more. -->
-        <MultiContainerStat
-          class="ms-auto"
-          :class="{ 'max-sm:hidden': hiddenCount || about?.trouble }"
-          :containers="app.copies"
-        />
+        <!-- On a phone the name needs the room more, as with one copy. -->
+        <MultiContainerStat class="ms-auto max-sm:hidden" :containers="app.copies" />
         <LogFilterMenu v-if="!isMobile" />
+        <FindButton class="max-sm:ms-auto" />
         <MultiContainerActionToolbar
-          :class="{ 'max-sm:ms-auto': about?.trouble }"
           :name="app.group ? app.name : appFileName(app)"
           :pin="app.group ? undefined : app.copies[0]"
           :service
