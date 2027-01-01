@@ -215,7 +215,7 @@
 
                 <!-- Ask the assistant -->
                 <template v-else-if="entry.kind === 'ask'">
-                  <mdi:message-outline class="text-primary size-5 shrink-0" />
+                  <mdi:cloud-outline class="text-info size-5 shrink-0" />
                   <div class="flex min-w-0 flex-1 flex-col">
                     <span class="text-primary truncate text-sm">
                       <i18n-t scope="global" keypath="cloud-chat.ask-for">
@@ -339,15 +339,16 @@
           class="size-3.5"
           :class="cloudStatusError === 'unavailable' ? 'text-warning' : 'text-error'"
         />
-        <RouterLink to="/settings/cloud" class="link link-hover" @click.stop>
+        <RouterLink v-if="canLinkCloud" to="/settings/cloud" class="link link-hover" @click.stop>
           {{ $t("cloud-search.cloud-error") }}
         </RouterLink>
+        <template v-else>{{ $t("cloud-search.cloud-error") }}</template>
       </span>
       <span v-else-if="cloudSearchAvailable" class="ms-auto flex shrink-0 items-center gap-1.5">
         <mdi:cloud-check-outline class="text-primary size-3.5" />
         {{ $t("cloud-search.cloud-connected") }}
       </span>
-      <template v-else-if="logSearchVisible"></template>
+      <template v-else-if="logSearchVisible || !canLinkCloud"></template>
       <span v-else-if="cloudConfig?.linked" class="ms-auto flex shrink-0 items-center gap-1.5">
         <mdi:cloud-off-outline class="size-3.5" />
         <RouterLink to="/settings/cloud" class="link link-hover" @click.stop>
@@ -383,7 +384,7 @@ const emit = defineEmits<{ close: [] }>();
 const close = () => emit("close");
 
 const { ask, openPane } = useCloudChat();
-const { linked: cloudLinked } = useCloudSurface();
+const { linked: cloudLinked, canLink: canLinkCloud } = useCloudSurface();
 const view = useViewContext();
 
 const router = useRouter();
@@ -437,7 +438,14 @@ const scope = computed<Scope>(() => {
 const trimmedQuery = computed(() =>
   scope.value === "all" ? query.value.trim() : query.value.trimStart().slice(1).trim(),
 );
-const logSearchVisible = computed(() => scope.value === "all" && !drilled.value && trimmedQuery.value.length > 0);
+// Without log search, the row only says how to turn it on, so it is for someone who can.
+const logSearchVisible = computed(
+  () =>
+    (cloudSearchAvailable.value || canLinkCloud.value) &&
+    scope.value === "all" &&
+    !drilled.value &&
+    trimmedQuery.value.length > 0,
+);
 
 const { t } = useI18n();
 const placeholderCopy = computed(() =>
@@ -1091,6 +1099,7 @@ function runLogSearch() {
   // Not linked (or not streaming) yet: send the user where they can turn it on
   // rather than silently doing nothing.
   if (!cloudSearchAvailable.value) {
+    if (!canLinkCloud.value) return;
     router.push("/settings/cloud");
     close();
     return;

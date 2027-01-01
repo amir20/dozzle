@@ -1412,7 +1412,6 @@ removed-container:
   no-logs: "Der blev ikke sendt nogen logs til Dozzle Cloud for denne container."
   no-logs-docs: "Vælg hvad der sendes"
   local-only: "{name} blev fjernet {time}."
-  cloud-keeps: "Dozzle Cloud gemmer logs fra fjernede containere."
   loading-from-cloud: "Henter ældre logs fra Dozzle Cloud"
   above-from-cloud: "Logs herover kommer fra Dozzle Cloud"
   load-failed: "Kunne ikke hente logs fra Dozzle Cloud."

@@ -65,10 +65,16 @@
 
     <div v-if="!cloud" class="text-base-content/60 p-4 text-sm" data-testid="removed-local">
       <p>{{ $t("removed-container.local-only", { name: isolate(name), time: removedAgo }) }}</p>
-      <p class="mt-1">
-        {{ $t("removed-container.cloud-keeps") }}
-        <router-link to="/settings/cloud" class="link">{{ $t("cloud-search.cta-settings") }}</router-link>
-      </p>
+      <!-- Linking now can't bring this one back, so the offer is for the next removal. -->
+      <RouterLink
+        v-if="canLink"
+        to="/settings/cloud"
+        class="link link-hover mt-2 flex items-center gap-1 text-xs"
+        data-testid="removed-connect"
+      >
+        <mdi:cloud-outline class="text-info size-3.5 shrink-0" />
+        {{ linked ? $t("error.removed-logs-stream") : $t("error.removed-logs-connect") }}
+      </RouterLink>
     </div>
 
     <div v-else-if="logs.loading.value" class="text-base-content/60 flex items-center gap-2 p-4 text-xs">
@@ -145,6 +151,7 @@ const emit = defineEmits<{ loaded: [found: boolean] }>();
 const { t } = useI18n();
 const route = useRoute();
 const logs = useRemovedContainerLogs(toRef(() => id));
+const { linked, canLink } = useCloudSurface();
 
 const minLevelDocs = "https://dozzle.dev/guide/dozzle-cloud/your-data#dev-dozzle-cloud-min-level";
 

@@ -52,7 +52,7 @@
       </li>
       <li v-else-if="cloudLinked">
         <a @click="openRail('chat')">
-          <mdi:message-outline /> {{ $t("cloud-chat.title") }}
+          <mdi:cloud-outline class="text-info opacity-100!" /> {{ $t("cloud-chat.title") }}
           <KeyShortcut v-if="isMainView" char="." />
         </a>
       </li>

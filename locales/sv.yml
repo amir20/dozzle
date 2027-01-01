@@ -1409,7 +1409,6 @@ removed-container:
   no-logs: "Inga loggar skickades till Dozzle Cloud för den här containern."
   no-logs-docs: "Välja vad som skickas"
   local-only: "{name} togs bort {time}."
-  cloud-keeps: "Dozzle Cloud behåller loggar från borttagna containrar."
   loading-from-cloud: "Läser in äldre loggar från Dozzle Cloud"
   above-from-cloud: "Loggarna ovanför kommer från Dozzle Cloud"
   load-failed: "Kunde inte läsa in loggarna från Dozzle Cloud."

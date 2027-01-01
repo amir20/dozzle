@@ -1412,7 +1412,6 @@ removed-container:
   no-logs: "Для этого контейнера логи в Dozzle Cloud не отправлялись."
   no-logs-docs: "Выбор того, что отправляется"
   local-only: "{name} удалён {time}."
-  cloud-keeps: "Dozzle Cloud хранит логи удалённых контейнеров."
   loading-from-cloud: "Загрузка более старых логов из Dozzle Cloud"
   above-from-cloud: "Логи выше — из Dozzle Cloud"
   load-failed: "Не удалось загрузить логи из Dozzle Cloud."

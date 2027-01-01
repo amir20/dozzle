@@ -22,7 +22,13 @@ vi.mock("vue-router");
 
 vi.mock("@/stores/config", () => ({
   __esModule: true,
-  default: { base: "", hosts: [{ name: "localhost", id: "localhost" }], enableActions: true },
+  default: {
+    base: "",
+    hosts: [{ name: "localhost", id: "localhost" }],
+    enableActions: true,
+    enableCloud: true,
+    canLinkCloud: true,
+  },
   withBase: (path: string) => path,
 }));
 
@@ -123,6 +129,24 @@ describe("<FuzzySearchModal />", () => {
     await wrapper.find("input").setValue("nothing-matches-this");
     await wrapper.find("input").trigger("keydown.enter");
     expect(useRouter().push).toHaveBeenCalledWith("/settings/cloud");
+  });
+
+  test.each([false, true])("someone who can't set up log search is not offered it (linked: %s)", async (linked) => {
+    const { cloudConfig } = useCloudConfig();
+    cloudConfig.value = linked ? { prefix: "", linked, streamLogs: false } : null;
+    Object.assign(config, { canLinkCloud: false });
+    try {
+      const wrapper = createFuzzySearchModal();
+      expect(wrapper.html()).not.toContain("/settings/cloud");
+      expect(wrapper.text()).not.toContain("cloud-search.connect-to-enable");
+      await wrapper.find("input").setValue("nothing-matches-this");
+      expect(wrapper.text()).not.toContain("cloud-search.search-logs-for");
+      await wrapper.find("input").trigger("keydown.enter", { shiftKey: true });
+      expect(useRouter().push).not.toHaveBeenCalled();
+    } finally {
+      cloudConfig.value = null;
+      Object.assign(config, { canLinkCloud: true });
+    }
   });
 
   test("typing does not run a cloud search behind the palette", async () => {

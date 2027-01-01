@@ -1416,7 +1416,6 @@ removed-container:
   no-logs: "Za ta vsebnik v Dozzle Cloud ni bil poslan noben dnevnik."
   no-logs-docs: "Izbira, kaj se pošilja"
   local-only: "{name} je bil odstranjen {time}."
-  cloud-keeps: "Dozzle Cloud hrani dnevnike odstranjenih vsebnikov."
   loading-from-cloud: "Nalaganje starejših dnevnikov iz Dozzle Cloud"
   above-from-cloud: "Zgornji dnevniki so iz Dozzle Cloud"
   load-failed: "Dnevnikov iz Dozzle Cloud ni bilo mogoče naložiti."

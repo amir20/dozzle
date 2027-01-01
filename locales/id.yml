@@ -1424,7 +1424,6 @@ removed-container:
   no-logs: "Tidak ada log yang dikirim ke Dozzle Cloud untuk container ini."
   no-logs-docs: "Memilih apa yang dikirim"
   local-only: "{name} dihapus {time}."
-  cloud-keeps: "Dozzle Cloud menyimpan log container yang sudah dihapus."
   loading-from-cloud: "Memuat log lama dari Dozzle Cloud"
   above-from-cloud: "Log di atas berasal dari Dozzle Cloud"
   load-failed: "Gagal memuat log dari Dozzle Cloud."

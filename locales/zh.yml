@@ -1412,7 +1412,6 @@ removed-container:
   no-logs: "此容器没有任何日志发送到 Dozzle Cloud。"
   no-logs-docs: "选择要发送的内容"
   local-only: "{name} 已于{time}移除。"
-  cloud-keeps: "Dozzle Cloud 会保留已移除容器的日志。"
   loading-from-cloud: "正在从 Dozzle Cloud 加载更早的日志"
   above-from-cloud: "以上日志来自 Dozzle Cloud"
   load-failed: "无法从 Dozzle Cloud 加载日志。"
