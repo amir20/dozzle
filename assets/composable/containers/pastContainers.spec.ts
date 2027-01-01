@@ -248,6 +248,10 @@ describe("usePastContainers", () => {
 
     store.rememberRemoved([record("5", `web.1.${"a".repeat(25)}`, 6, { host: "h2" })]);
     expect(usePastContainers(app("swarm/web", "web.1")).past.value.map((r) => r.id)).toEqual(["5"]);
+
+    // A global service has the node's id where the slot would be, and all its copies go by the service's name.
+    store.rememberRemoved([record("6", `agent.${"n".repeat(25)}.${"t".repeat(25)}`, 7, { host: "h2" })]);
+    expect(usePastContainers(app("swarm/agent", "agent")).past.value.map((r) => r.id)).toEqual(["6"]);
   });
 
   describe("of a group", () => {
