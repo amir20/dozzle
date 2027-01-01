@@ -308,7 +308,6 @@ button:
   logout: Logout
   login: Login
   login-with: Fortsæt med {provider}
-  settings: Indstillinger
   cancel: Annuller
   close: "Luk"
   retry: Prøv igen
@@ -527,7 +526,6 @@ notifications:
   add-alert: Tilføj alarm
   prefill-name: Fejlalarmer
   prefill-expression: level == "error"
-  add: Tilføj
   filter:
     all: Alle ({count})
     enabled: Aktiveret ({count})
@@ -542,9 +540,6 @@ notifications:
     log-filter: Log filter
     metric-filter: Metrik
     event-filter: Hændelse
-    cooldown: Afkøling
-    sample-window: Prøvevindue
-    destination: Destination
     dispatcher-deleted: Dispatcher slettet
     containers-count: "i 1 container | i {count} containere"
     triggered-count: "Udløst én gang | Udløst {count} gange"
@@ -712,11 +707,6 @@ notifications:
   empty-state:
     title: Kom i gang med notifikationer
     description: Vælg hvordan du vil modtage alarmer, når dine containere kræver opmærksomhed.
-    cloud-subtitle: AI-resuméer, fjernstyring og mere
-    webhook-subtitle: Send alarmer til ethvert endpoint
-  cloud-link-success:
-    title: Dozzle Cloud Linket
-    message: Din instans er blevet tilsluttet. Du kan fjerne tilknytningen i indstillinger eller tjekke dit forbrug når som helst.
 cloud:
   title: Dozzle Cloud
   ask:
@@ -743,7 +733,6 @@ cloud:
   relink-instance: Gentilknyt instans
   connected: Tilsluttet
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Tilgængelig med Dozzle Cloud Pro
   plan: Plan
   account: Konto
   usage: Begivenheder

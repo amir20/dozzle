@@ -51,7 +51,6 @@
         </div>
 
         <div class="border-base-content/10 bg-base-100 flex items-center gap-2 border-t px-8 py-4 max-md:px-5">
-          <slot name="footer-start"></slot>
           <div class="ms-auto flex items-center gap-2">
             <slot name="footer-end"></slot>
           </div>

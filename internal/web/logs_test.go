@@ -9,6 +9,8 @@ import (
 	"io"
 	"net/url"
 	"regexp"
+	"slices"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -836,4 +838,97 @@ func Test_logFilter_keeps(t *testing.T) {
 	inverse := logFilter{levels: map[string]struct{}{}, regex: regex, inverse: true}
 	assert.False(t, inverse.keeps(hit))
 	assert.True(t, inverse.keeps(miss))
+}
+
+// startingHostService lists what was there when it was asked, then takes a while to
+// answer, as many hosts do. What starts meanwhile is only on the channel.
+type startingHostService struct {
+	HostService
+	listed   []container.Container
+	starting []container.Container
+	delay    time.Duration
+	lines    string
+
+	mu      sync.Mutex
+	started chan<- container.Container
+}
+
+func (s *startingHostService) ListAllContainersFiltered(_ container.ContainerLabels, filter container.ContainerFilter) ([]container.Container, []error) {
+	s.mu.Lock()
+	started := s.started
+	s.mu.Unlock()
+	if started != nil {
+		for _, c := range s.starting {
+			started <- c
+		}
+	}
+	time.Sleep(s.delay)
+	var out []container.Container
+	for _, c := range s.listed {
+		if filter(&c) {
+			out = append(out, c)
+		}
+	}
+	return out, nil
+}
+
+func (s *startingHostService) SubscribeContainersStarted(_ context.Context, started chan<- container.Container, _ container.ContainerFilter) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.started = started
+}
+
+func (s *startingHostService) FindContainer(host, id string, _ container.ContainerLabels) (*container.ContainerService, error) {
+	for _, c := range append(slices.Clone(s.listed), s.starting...) {
+		if c.Host == host && c.ID == id {
+			return container.NewContainerService(&openLogClient{lines: s.lines}, c), nil
+		}
+	}
+	return nil, errors.New("not found")
+}
+
+// openLogClient sends one line and stays open, as a running container's log does.
+type openLogClient struct {
+	container.ClientService
+	lines string
+}
+
+func (c *openLogClient) StreamLogs(ctx context.Context, target container.Container, _ time.Time, _ container.StdType, logs chan<- *container.LogEvent) error {
+	select {
+	case logs <- &container.LogEvent{Message: target.ID + ": " + c.lines, ContainerID: target.ID, Level: "info", Type: container.LogTypeSingle, Timestamp: time.Now().UnixMilli()}:
+	case <-ctx.Done():
+	}
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+// A container that starts while the hosts are still answering joins the stream,
+// and one that is on the list as well is followed once.
+func Test_streamLogs_follows_what_starts_while_listing(t *testing.T) {
+	copyOf := func(id string) container.Container {
+		return container.Container{ID: id, Name: "web.1." + id, Host: "one", State: "running", StartedAt: time.Now(),
+			Labels: map[string]string{"com.docker.swarm.service.name": "web"}}
+	}
+	old, both, late := copyOf("old"), copyOf("both"), copyOf("late")
+	h := &handler{
+		hostService: &startingHostService{
+			listed:   []container.Container{old, both},
+			starting: []container.Container{both, late},
+			delay:    50 * time.Millisecond,
+			lines:    "hello",
+		},
+		config: &Config{Base: "/", Authorization: Authorization{Provider: NONE}},
+	}
+	req := httptest.NewRequest(http.MethodGet, "/api/apps/logs/stream?app=swarm/web&stdout=true&stderr=true", nil)
+	q := req.URL.Query()
+	addAllLogLevels(q)
+	req.URL.RawQuery = q.Encode()
+	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
+	defer cancel()
+	rr := httptest.NewRecorder()
+	h.streamAppLogs(rr, req.WithContext(ctx))
+
+	for _, id := range []string{"old", "both", "late"} {
+		assert.Equal(t, 1, strings.Count(rr.Body.String(), id+": hello"), id)
+	}
 }

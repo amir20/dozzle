@@ -45,7 +45,11 @@ export function useMomentLogs(options: MomentOptions) {
   let readTo = at;
   // Bumped by each open and on the way out, so a page still loading is dropped.
   let turn = 0;
-  onScopeDispose(() => turn++);
+  const leaving = new AbortController();
+  onScopeDispose(() => {
+    turn++;
+    leaving.abort();
+  });
 
   // Opening, the lines still here are shown even while Dozzle Cloud cannot answer.
   let down = false;
@@ -65,7 +69,10 @@ export function useMomentLogs(options: MomentOptions) {
     while (true) {
       const from = readTo;
       const [{ logs: here, signal }, gone] = await Promise.all([
-        loadBetween(containers.value, params, from, new Date(Date.now() + AHEAD_MS), { maxStart: asked }),
+        loadBetween(containers.value, params, from, new Date(Date.now() + AHEAD_MS), {
+          maxStart: asked,
+          leaving: leaving.signal,
+        }),
         opening ? unlessDown(past?.onFrom(from)) : past?.onFrom(from),
       ]);
       if (signal.aborted || mine !== turn) return undefined;
@@ -98,7 +105,10 @@ export function useMomentLogs(options: MomentOptions) {
     try {
       const min = Math.max(1, Math.ceil(PAGE / containers.value.length));
       const [older, newer] = await Promise.all([
-        loadBetween(containers.value, params, new Date(at.getTime() - 5 * 60_000), at, { min }),
+        loadBetween(containers.value, params, new Date(at.getTime() - 5 * 60_000), at, {
+          min,
+          leaving: leaving.signal,
+        }),
         readForward(true),
       ]);
       if (opened !== turn || older.signal.aborted || !newer) return;
@@ -119,8 +129,9 @@ export function useMomentLogs(options: MomentOptions) {
       messages.value = [new LoadMoreLogEntry(new Date(now), loadOlderLogs), ...lines, ...bottom];
       if (newer.reachedNow) goLive(newer.from);
     } catch (error) {
+      if (opened !== turn) return;
       console.error(error);
-      if (opened === turn) goLive();
+      goLive();
     } finally {
       if (opened === turn) loadingMore.value = false;
     }
@@ -136,15 +147,18 @@ export function useMomentLogs(options: MomentOptions) {
       if (!newer) return false;
       const lines = newer.reachedNow ? newer.lines : await withAlerts(newer.lines);
       if (opened !== turn || messages.value.at(-1) !== entry) return false;
+      // mergeByTime puts its second list first within a millisecond, and these go on from what is shown.
       // By time, not just below: a removed container's lines above can be newer than these.
       const above = messages.value.slice(0, -1);
       const top = above[0] instanceof LoadMoreLogEntry ? above.splice(0, 1) : [];
-      messages.value = [...top, ...mergeByTime(above, lines), ...(newer.reachedNow ? [] : [entry])];
+      messages.value = [...top, ...mergeByTime(lines, above), ...(newer.reachedNow ? [] : [entry])];
       if (newer.reachedNow) goLive(newer.from);
       if (newer.stopped) entry.past = "stopped";
       return !newer.reachedNow && !newer.stopped;
     } catch (error) {
+      if (opened !== turn) return false;
       console.error(error);
+      entry.past = "failed";
       return false;
     } finally {
       if (opened === turn) loadingMore.value = false;

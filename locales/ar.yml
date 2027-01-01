@@ -311,7 +311,6 @@ button:
   logout: "تسجيل الخروج"
   login: "تسجيل الدخول"
   login-with: "المتابعة باستخدام {provider}"
-  settings: "الإعدادات"
   cancel: "إلغاء"
   close: "إغلاق"
   retry: "إعادة المحاولة"
@@ -769,7 +768,6 @@ notifications:
   destinations: "الوجهات"
   add-destination: "إضافة وجهة"
   alerts: "التنبيهات"
-  add: "إضافة"
   add-alert: "إضافة تنبيه"
   prefill-name: "تنبيهات الأخطاء"
   prefill-expression: level == "error"
@@ -787,9 +785,6 @@ notifications:
     log-filter: "مرشّح السجلات"
     metric-filter: "المقياس"
     event-filter: "الحدث"
-    cooldown: "فترة الهدوء"
-    sample-window: "نافذة العينة"
-    destination: "الوجهة"
     dispatcher-deleted: "تم حذف جهة الإرسال"
     containers-count: "في {count} حاويات | في حاوية واحدة | في حاويتين | في {count} حاويات | في {count} حاوية | في {count} حاوية"
     triggered-count: "أُطلق {count} مرات | أُطلق مرة واحدة | أُطلق مرتين | أُطلق {count} مرات | أُطلق {count} مرة | أُطلق {count} مرة"
@@ -957,11 +952,6 @@ notifications:
   empty-state:
     title: "ابدأ مع الإشعارات"
     description: "اختر الطريقة التي تريد أن تصلك بها التنبيهات عندما تحتاج حاوياتك إلى انتباهك."
-    cloud-subtitle: "ملخصات بالذكاء الاصطناعي، وتحكم عن بُعد، والمزيد"
-    webhook-subtitle: "أرسل التنبيهات إلى أي نقطة نهاية"
-  cloud-link-success:
-    title: "تم ربط Dozzle Cloud"
-    message: "تم ربط نسختك بنجاح. يمكنك فك الربط من الإعدادات، أو مراجعة استخدامك في أي وقت."
 cloud:
   title: "Dozzle Cloud"
   ask:
@@ -988,7 +978,6 @@ cloud:
   relink-instance: "إعادة ربط النسخة"
   connected: "متصل"
   pro-badge: "Dozzle Cloud Pro"
-  locked-on-this-plan: "متاح في Dozzle Cloud Pro"
   plan: "الخطة"
   account: "الحساب"
   usage: "الأحداث"

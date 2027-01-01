@@ -177,6 +177,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
       anchor: () => (anchored ? at : undefined),
       markersTrimmed: (markers) => {
         anchored = false;
+        olderThanMoment = undefined;
         pendingMarkers.push(...markers);
       },
       startEdge: () => {
@@ -270,7 +271,9 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     // A Swarm node that comes back sends what its tasks wrote while it was not known, and a copy
     // can answer after the log opened with the others. Both belong between the lines on screen.
     if (!wasInitial && history && history.containers.value.length > 1 && !scrollingPaused.value) {
-      const before = newestOnScreen(messages.value) - (Date.now() - openedAt < OPENING_MS ? 0 : LATE_MS);
+      // A host whose clock is ahead must not make every line of the others late.
+      const newest = Math.min(newestOnScreen(messages.value), Date.now());
+      const before = newest - (Date.now() - openedAt < OPENING_MS ? 0 : LATE_MS);
       const late = batch.filter((l) => l.date.getTime() < before);
       if (late.length > 0) {
         batch = batch.filter((l) => l.date.getTime() >= before);
@@ -351,6 +354,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     messages.value = [];
     buffer = [];
     pendingMarkers = [];
+    olderThanMoment = undefined;
   }
 
   const urlWithParams = computed(() => {
@@ -491,7 +495,8 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
           flushBuffer();
         }
       }
-      if (logs.length === 0) return;
+      // Older matches may be there even when all of these are from a copy left out.
+      if (data.length === 0) return;
       // A narrowed stream's history arrives only here, so on a quiet container no
       // live line ever flushes to put the load-more row on top.
       messages.value = repositionMarkers(withLoader(messages.value, (lines) => mergeByTime(lines, logs)));
@@ -572,6 +577,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
   onScopeDispose(() => {
     reconnect.dispose();
     close();
+    flushBuffer.cancel();
   });
 
   watch(messages, () => {

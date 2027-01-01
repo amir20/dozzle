@@ -305,7 +305,6 @@ button:
   logout: "Logga ut"
   login: "Logga in"
   login-with: "Fortsätt med {provider}"
-  settings: "Inställningar"
   cancel: "Avbryt"
   close: "Stäng"
   retry: "Försök igen"
@@ -763,7 +762,6 @@ notifications:
   destinations: "Mottagare"
   add-destination: "Lägg till mottagare"
   alerts: "Larm"
-  add: "Lägg till"
   add-alert: "Lägg till larm"
   prefill-name: "Fellarm"
   prefill-expression: 'level == "error"'
@@ -781,9 +779,6 @@ notifications:
     log-filter: "Loggfilter"
     metric-filter: "Mätvärde"
     event-filter: "Händelse"
-    cooldown: "Viloperiod"
-    sample-window: "Mätfönster"
-    destination: "Mottagare"
     dispatcher-deleted: "Mottagare borttagen"
     containers-count: "i 1 container | i {count} containrar"
     triggered-count: "Utlöst en gång | Utlöst {count} gånger"
@@ -951,11 +946,6 @@ notifications:
   empty-state:
     title: "Kom igång med aviseringar"
     description: "Välj hur du vill få larm när dina containrar behöver uppmärksamhet."
-    cloud-subtitle: "AI-sammanfattningar, fjärrstyrning med mera"
-    webhook-subtitle: "Skicka larm till valfri slutpunkt"
-  cloud-link-success:
-    title: "Dozzle Cloud kopplat"
-    message: "Din instans har anslutits. Du kan koppla bort den i inställningarna eller kontrollera din användning när som helst."
 cloud:
   title: "Dozzle Cloud"
   ask:
@@ -982,7 +972,6 @@ cloud:
   relink-instance: "Koppla instans igen"
   connected: "Ansluten"
   pro-badge: "Dozzle Cloud Pro"
-  locked-on-this-plan: "Tillgängligt med Dozzle Cloud Pro"
   plan: "Plan"
   account: "Konto"
   usage: "Händelser"

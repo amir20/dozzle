@@ -47,6 +47,37 @@ describe("attention", () => {
     expect(keys(items)).toEqual(["localhost/api"]);
   });
 
+  test("a pod that keeps crashing shows beside copies that run, without asking for stopped ones", () => {
+    const pod = (id: string, state: ContainerInit["state"]) =>
+      containerFixture({
+        id: `prod:${id}:web`,
+        name: id,
+        state,
+        labels: { "@k8s.namespace": "prod", "@k8s.workload.kind": "Deployment", "@k8s.workload.name": "web" },
+      });
+    const grouped = groupApps(
+      [pod("a", "running"), pod("b", "running"), pod("c", "restarting"), pod("old", "exited")],
+      {
+        hostName: () => "host",
+      },
+    );
+    expect(grouped[0].copies.map((c) => c.name)).toEqual(["a", "b", "c"]);
+    expect(attention(grouped, [], now)).toMatchObject([{ trouble: "restarting", count: 1 }]);
+  });
+
+  test("a copy that failed long ago does not hide one that is unhealthy now", () => {
+    const labels = { "com.docker.compose.project": "shop", "com.docker.compose.service": "api" };
+    const items = attention(
+      apps(
+        { name: "api-1", labels, health: "unhealthy", startedAt: daysAgo(30) },
+        { name: "api-2", labels, state: "exited", exitCode: 1, finishedAt: daysAgo(8) },
+      ),
+      [],
+      now,
+    );
+    expect(items).toMatchObject([{ trouble: "unhealthy" }]);
+  });
+
   test("an app in a crash loop stays while it runs between two crashes, until it has been up for a minute", () => {
     const at = (seconds: number, init: Partial<ContainerInit>) =>
       attention(apps({ name: "relay", startedAt: new Date(now), ...init }), [], now + seconds * 1000);

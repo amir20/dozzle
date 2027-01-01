@@ -69,7 +69,7 @@ let clears = 0;
 let clearsSent = 0;
 
 export function useCloudChat() {
-  const { openRail, closeRail } = useCloudRail();
+  const { openRail } = useCloudRail();
 
   function openPane() {
     openRail("chat");
@@ -93,12 +93,6 @@ export function useCloudChat() {
     focused.value = undefined;
     status.value = "";
     activity.value = "";
-  }
-
-  function closePane() {
-    // The thread survives. Reopening into a blank box loses whatever you were
-    // half way through.
-    closeRail();
   }
 
   async function ask(message: string, context: ViewContext) {
@@ -188,5 +182,5 @@ export function useCloudChat() {
     }
   }
 
-  return { messages, status, activity, streaming, focused, ask, askAboutLine, clearFocus, reset, openPane, closePane };
+  return { messages, status, activity, streaming, focused, ask, askAboutLine, clearFocus, reset, openPane };
 }

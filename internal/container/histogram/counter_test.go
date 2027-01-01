@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
@@ -398,4 +399,35 @@ func TestLineSeconds(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 10, 2, 13, 4, 12, 0, time.UTC).Unix(), got)
 	_, ok = lineSeconds("not a timestamp")
 	assert.False(t, ok)
+}
+
+// Two tabs ask for the same bars and share one read. Closing the first must not fail the second.
+func TestCountOutlivesTheCallerThatBeganTheRead(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		log := &fakeLog{}
+		log.every(base.Add(-time.Hour), base, time.Second)
+		slow := func(ctx context.Context, n int) (LineReader, io.Closer, error) {
+			select {
+			case <-time.After(time.Second):
+				return log.tail(ctx, n)
+			case <-ctx.Done():
+				return nil, nil, ctx.Err()
+			}
+		}
+		c := newTestCounter(base)
+		count := func(ctx context.Context) error {
+			_, err := c.Count(ctx, "a", base.Add(-time.Minute), base, time.Second, slow)
+			return err
+		}
+		first, leave := context.WithCancel(t.Context())
+		errs := make(chan error, 1)
+		go func() { errs <- count(first) }()
+		synctest.Wait()
+		second := make(chan error, 1)
+		go func() { second <- count(t.Context()) }()
+		synctest.Wait()
+		leave()
+		require.ErrorIs(t, <-errs, context.Canceled)
+		require.NoError(t, <-second)
+	})
 }

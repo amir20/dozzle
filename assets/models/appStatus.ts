@@ -60,7 +60,8 @@ export function appStatus({ key, copies }: Pick<App, "key" | "copies">): AppStat
   const isPast = (c: Container) => spansHosts(key) && isStopped(c) && (someUp || c !== newest);
   const troubleNow = (c: Container) => (isPast(c) ? undefined : troubleOf(c));
 
-  const rank = (c: Container) => (troubleNow(c) ? 0 : isStopped(c) ? 2 : 1);
+  // What is up and in trouble goes before what failed, which may have been long ago.
+  const rank = (c: Container) => (troubleNow(c) ? 0 : 2) + (isStopped(c) ? 1 : 0);
   const lead = copies.reduce((a, b) => ((rank(b) - rank(a) || +lastTransition(a) - +lastTransition(b)) < 0 ? b : a));
   const trouble = troubleNow(lead);
   return { lead, trouble, count: trouble ? copies.filter((c) => troubleNow(c) === trouble).length : 0 };

@@ -68,3 +68,25 @@ func Test_streamAppLogs_respects_user_labels(t *testing.T) {
 	assert.Contains(t, stream(auth.User{}), "prod456")
 	assert.NotContains(t, stream(auth.User{ContainerLabels: devLabels}), "prod456")
 }
+
+// A pod between two crashes is a copy, and its last run says why it crashed.
+func Test_streamAppLogs_keeps_a_crashing_pod_and_drops_replaced_ones(t *testing.T) {
+	stream := func(state string) string {
+		c := container.Container{
+			ID: "prod:web-1:web", Name: "web-1", Host: "one", State: state, StartedAt: time.Now(),
+			Labels: map[string]string{"@k8s.namespace": "prod", "@k8s.workload.kind": "Deployment", "@k8s.workload.name": "web"},
+		}
+		h := &handler{hostService: &startingHostService{listed: []container.Container{c}, lines: "why it crashed"}, config: &Config{Base: "/", Authorization: Authorization{Provider: NONE}}}
+		req := httptest.NewRequest(http.MethodGet, "/api/apps/logs/stream?app=k8s/prod/web~deployment&stdout=true&stderr=true", nil)
+		addLevels := req.URL.Query()
+		addAllLogLevels(addLevels)
+		req.URL.RawQuery = addLevels.Encode()
+		ctx, cancel := context.WithTimeout(t.Context(), 300*time.Millisecond)
+		defer cancel()
+		rr := httptest.NewRecorder()
+		h.streamAppLogs(rr, req.WithContext(ctx))
+		return rr.Body.String()
+	}
+	assert.Contains(t, stream("restarting"), "why it crashed")
+	assert.NotContains(t, stream("exited"), "why it crashed")
+}

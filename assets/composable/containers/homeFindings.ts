@@ -52,6 +52,7 @@ export function useHomeFindings() {
   const { panel } = useCloudRail();
   const { ready } = storeToRefs(useContainerStore());
   const scope = useFindingsScope();
+  const { hosts } = useHosts();
 
   let request = 0;
   async function load() {
@@ -74,6 +75,8 @@ export function useHomeFindings() {
   /** When the logs were last reviewed, if that review covered everything and left nothing open. */
   const clearSince = computed(() => {
     const { findings, truncated, lastScanAt } = result.value ?? {};
+    // A host that is away may have anything wrong with it.
+    if (!Object.values(hosts.value).every((host) => host.available)) return undefined;
     // With streaming off, nothing logged since then was read.
     if (!cloudConfig.value?.streamLogs || !lastScanAt || truncated || findings?.length) return undefined;
     const at = new Date(lastScanAt / 1e6);

@@ -315,7 +315,6 @@ button:
   logout: Logout
   login: Login
   login-with: Continue with {provider}
-  settings: Settings
   cancel: Cancel
   close: "Close"
   retry: Retry
@@ -773,7 +772,6 @@ notifications:
   destinations: Destinations
   add-destination: Add destination
   alerts: Alerts
-  add: Add
   add-alert: Add alert
   prefill-name: Error alerts
   prefill-expression: level == "error"
@@ -791,9 +789,6 @@ notifications:
     log-filter: Log filter
     metric-filter: Metric
     event-filter: Event
-    cooldown: Cooldown
-    sample-window: Sample window
-    destination: Destination
     dispatcher-deleted: Dispatcher deleted
     containers-count: "in 1 container | in {count} containers"
     triggered-count: "Triggered once | Triggered {count} times"
@@ -961,11 +956,6 @@ notifications:
   empty-state:
     title: Get started with notifications
     description: Choose how you want to receive alerts when your containers need attention.
-    cloud-subtitle: AI summaries, remote control & more
-    webhook-subtitle: Send alerts to any endpoint
-  cloud-link-success:
-    title: Dozzle Cloud Linked
-    message: Your instance has been connected successfully. You can unlink it in settings or check your usage anytime.
 cloud:
   title: Dozzle Cloud
   ask:
@@ -992,7 +982,6 @@ cloud:
   relink-instance: Re-link instance
   connected: Connected
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Available on Dozzle Cloud Pro
   plan: Plan
   account: Account
   usage: Events

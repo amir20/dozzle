@@ -1,11 +1,12 @@
 import type { Component } from "vue";
-import type { Container } from "@/models/Container";
+import { isStopped, type Container } from "@/models/Container";
 import { nameBeforeUpdate } from "@/composable/containers/baseContainerName";
 
 type Keyed = Pick<Container, "id" | "name" | "host" | "labels">;
 
 /**
  * Names the app a container is a copy of, which outlives every container that runs it.
+ * shortcut: a service of the same name on two separate swarms is one app, tell them apart once hosts send their cluster id.
  * The server works out the same key in internal/container/app_key.go; app_key_cases.json
  * holds both to it.
  */
@@ -100,7 +101,8 @@ export function groupApps(
 
   return [...byKey].map(([key, all]) => {
     const short = shortPath(key, hostName);
-    const running = spansHosts(key) && !stopped ? all.filter((c) => c.state === "running") : all;
+    // One waiting between two crashes is a copy too, and the one to hear about.
+    const running = spansHosts(key) && !stopped ? all.filter((c) => !isStopped(c)) : all;
     // With nothing running, as between two runs of a crash loop, what each slot ran last stands for the app.
     const live = running.length ? running : key.startsWith("swarm/") ? lastOfEachSlot(all) : all;
     // A swarm task's name always carries its task id, so only its state says it is new.

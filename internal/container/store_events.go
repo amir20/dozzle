@@ -259,6 +259,7 @@ func (s *Store) handleEvent(event ContainerEvent) {
 		s.containers.Delete(id)
 		delete(s.announced, id)
 		s.sizeMonitor.forget(id)
+		s.volumeMonitor.forget(id)
 
 	case "update":
 		s.handleUpdate(event)

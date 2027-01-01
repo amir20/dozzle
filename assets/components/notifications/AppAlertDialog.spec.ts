@@ -122,6 +122,14 @@ describe("<AppAlertDialog />", () => {
     ]);
   });
 
+  test("a paused rule beside one that is on stays paused", async () => {
+    rules = [rule(3, crash), rule(4, crash, { enabled: false, dispatcher: hook })];
+    const { ticked, save } = await openPanel();
+    expect(ticked()).toEqual(["crash"]);
+    await save();
+    expect(calls).toEqual([]);
+  });
+
   test("has nothing to save without a destination", async () => {
     dispatchers = [];
     const { saveButton, box } = await openPanel();

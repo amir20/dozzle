@@ -33,7 +33,7 @@ func (h *handler) streamAppLogs(w http.ResponseWriter, r *http.Request) {
 	stopped := !container.AppSpansHosts(key) || r.URL.Query().Get("all") == "1"
 
 	h.streamLogsForContainers(w, r, func(c *container.Container) bool {
-		if c.State == "created" || (c.State != "running" && !stopped) {
+		if c.State == "created" || (c.State != "running" && c.State != "restarting" && !stopped) {
 			return false
 		}
 		return container.AppKey(*c) == key

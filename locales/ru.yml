@@ -308,7 +308,6 @@ button:
   logout: Выйти
   login: Войти
   login-with: Продолжить с {provider}
-  settings: Настройки
   cancel: Отмена
   close: "Закрыть"
   retry: Повторить
@@ -527,7 +526,6 @@ notifications:
   add-alert: Добавить оповещение
   prefill-name: Оповещения об ошибках
   prefill-expression: level == "error"
-  add: Добавить
   filter:
     all: Все ({count})
     enabled: Включены ({count})
@@ -542,9 +540,6 @@ notifications:
     log-filter: Фильтр логов
     metric-filter: Метрика
     event-filter: Событие
-    cooldown: Период ожидания
-    sample-window: Окно выборки
-    destination: Назначение
     dispatcher-deleted: Диспетчер удалён
     containers-count: "в 1 контейнере | в {count} контейнерах"
     triggered-count: "Сработало 1 раз | Сработало {count} раз"
@@ -712,11 +707,6 @@ notifications:
   empty-state:
     title: Начните с уведомлений
     description: Выберите, как вы хотите получать оповещения, когда ваши контейнеры требуют внимания.
-    cloud-subtitle: Сводки на основе ИИ, удалённое управление и многое другое
-    webhook-subtitle: Отправляйте оповещения на любую конечную точку
-  cloud-link-success:
-    title: Dozzle Cloud Связан
-    message: Ваш экземпляр успешно подключён. Вы можете отвязать его в настройках или проверить использование в любое время.
 cloud:
   title: Dozzle Cloud
   ask:
@@ -743,7 +733,6 @@ cloud:
   relink-instance: Привязать повторно
   connected: Подключён
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Доступно в Dozzle Cloud Pro
   plan: План
   account: Аккаунт
   usage: События

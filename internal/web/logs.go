@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/amir20/dozzle/internal/analytics"
@@ -234,6 +235,12 @@ func (h *handler) streamLogsForContainers(w http.ResponseWriter, r *http.Request
 
 	ctx := r.Context()
 	userLabels := h.resolveLabels(r)
+
+	// Before the list, which can take seconds over many hosts: one that starts
+	// meanwhile is in the list, on this channel, or both. The buffer keeps the
+	// store from waiting on that list.
+	newContainers := make(chan container.Container, 64)
+	h.hostService.SubscribeContainersStarted(ctx, newContainers, containerFilter)
 	refs := h.listStreamContainers(scope, userLabels, containerFilter)
 
 	liveLogs := make(chan *container.LogEvent)
@@ -248,22 +255,39 @@ func (h *handler) streamLogsForContainers(w http.ResponseWriter, r *http.Request
 		since = time.Now()
 	}
 
+	// tail follows one run of a container, and says no when that run is being
+	// followed already. A run is forgotten when its tail ends, so a host that
+	// drops and comes back is followed again.
+	type run struct {
+		containerRef
+		startedAt int64
+	}
+	var tails sync.Map
+	tail := func(s *container.ContainerService) bool {
+		key := run{containerRef{s.Container.Host, s.Container.ID}, s.Container.StartedAt.UnixNano()}
+		if _, following := tails.LoadOrStore(key, struct{}{}); following {
+			return false
+		}
+		go func() {
+			defer tails.Delete(key)
+			tailContainerLogs(ctx, s, since, stdTypes, liveLogs, events)
+		}()
+		return true
+	}
+
 	// Each container is resolved once and shared by its tail and the backfill
 	// walk: for an agent host FindContainer is a gRPC round-trip. A tail starts as
 	// soon as its own container resolves, so one slow host doesn't hold up the rest.
 	opened := make(chan []*container.ContainerService, 1)
 	go func() {
 		services, _ := h.resolveContainers(refs, userLabels, func(s *container.ContainerService) {
-			go tailContainerLogs(ctx, s, since, stdTypes, liveLogs, events)
+			tail(s)
 		})
 		opened <- services
 		if filter.narrowing() {
 			searchBackfill(ctx, services, since, floor, stdTypes, filter, backfill, searchStatusCh)
 		}
 	}()
-
-	newContainers := make(chan container.Container)
-	h.hostService.SubscribeContainersStarted(ctx, newContainers, containerFilter)
 
 	// Update markers: the update that created a container this stream shows,
 	// so the viewer can put "1.4.1 → 1.4.2" above its first lines. An update
@@ -299,7 +323,8 @@ loop:
 		case c := <-newContainers:
 			// The lookup doubles as the ACL check, so hand the resolved service
 			// straight to the streamer instead of resolving the same container twice.
-			if containerService, err := h.hostService.FindContainer(c.Host, c.ID, userLabels); err == nil {
+			if containerService, err := h.hostService.FindContainer(c.Host, c.ID, userLabels); err == nil && tail(containerService) {
+				// Its lines wait on this goroutine too, so the event goes out first.
 				// Written straight to the client instead of pushed through `events`.
 				// This case runs on the same goroutine that drains `events`, so a send
 				// here waits on a reader that is this very statement: with the buffer
@@ -316,7 +341,6 @@ loop:
 						log.Error().Err(err).Msg("error encoding container update")
 					}
 				}
-				go tailContainerLogs(ctx, containerService, since, stdTypes, liveLogs, events)
 			}
 
 		case u := <-updates:

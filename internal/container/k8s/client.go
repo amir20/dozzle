@@ -222,6 +222,10 @@ func (k *Client) podToContainers(ctx context.Context, pod *corev1.Pod) []contain
 		workload := owners[len(owners)-1]
 		labels["@k8s.workload.kind"] = workload.Kind
 		labels["@k8s.workload.name"] = workload.Name
+	} else {
+		// Nothing makes it again, so it is its own workload, in its own namespace.
+		labels["@k8s.workload.kind"] = "Pod"
+		labels["@k8s.workload.name"] = pod.Name
 	}
 	for i, owner := range owners {
 		prefix := fmt.Sprintf("@k8s.owner.%d.", i)

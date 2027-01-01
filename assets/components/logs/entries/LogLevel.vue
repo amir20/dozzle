@@ -24,23 +24,17 @@
     <div
       :data-level="level"
       class="rounded-full"
-      :class="[rail ? 'h-full w-[3px]' : 'size-[0.45em] min-h-1 min-w-1', { 'show-unknown': showUnknown }]"
+      :class="rail ? 'h-full w-[3px]' : 'size-[0.45em] min-h-1 min-w-1'"
     ></div>
   </div>
 </template>
 <script lang="ts" setup>
 import { Position, Level, type MatchedEvent } from "@/models/LogEntry";
 
-const {
-  level,
-  position,
-  event,
-  showUnknown = false,
-} = defineProps<{
+const { level, position, event } = defineProps<{
   level?: Level;
   position?: Position;
   event?: MatchedEvent;
-  showUnknown?: boolean;
 }>();
 
 // A single error line gets the rail a grouped entry gets rather than a 4px dot:
@@ -116,9 +110,5 @@ const rail = computed(() => !!position || level === "error" || level === "fatal"
 
 [data-level="warn"] {
   @apply !bg-orange;
-}
-
-[data-level="unknown"].show-unknown {
-  @apply !bg-base-300;
 }
 </style>

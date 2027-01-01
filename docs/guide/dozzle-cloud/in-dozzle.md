@@ -51,14 +51,14 @@ What fired on the containers currently in view. The [notifications](/guide/alert
 Once alerts are remembered, they show up in three more places:
 
 - **On the rule that fired them**, so a rule you wrote months ago can be judged by what it actually caught.
-- **As a dot on the container row** in the container table, coloured by severity. Clicking it opens a small panel with the headline, the level, when it fired, how many events folded into it, and a one-line summary.
+- **As a dot on the app's row** in the list on the home page, coloured by severity. Clicking it opens a small panel with the headline, the level, when it fired, how many events folded into it, and a one-line summary.
 - **In the activity list** on the notifications page, filterable and readable long after the toast is gone.
 
 ## Show me the lines
 
 Every one of those surfaces ends in the same action, and it is always the primary one.
 
-**Show me the lines** opens the historical view of that container, scrolled to the moment the alert or finding describes, with the exact line highlighted and the search term already filled in. Metric and event alerts carry no log line, so those land on the moment rather than on a row.
+**Show me the lines** opens the app's page at the moment the alert or finding describes, with the exact line highlighted and the search term already filled in. Metric and event alerts carry no log line, so those land on the moment rather than on a row.
 
 This is the one move Dozzle can make that Cloud cannot, which is why these panels live in Dozzle at all. Linking out is kept for the things Cloud genuinely does better: billing and API keys, the report archive, cross-instance rollups, and full investigation transcripts.
 

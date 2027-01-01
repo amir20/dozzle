@@ -116,7 +116,7 @@ func (c *Counter) Count(ctx context.Context, id string, from, to time.Time, widt
 	}
 
 	key := fmt.Sprintf("%s|%d|%d|%d", id, width, from.Unix(), to.Unix())
-	v, err, _ := c.flight.Do(key, func() (any, error) {
+	read := func() (any, error) {
 		h, err := c.count(ctx, seriesKey{id, width}, from, to, tail)
 		if err != nil || !h.ScannedFrom.IsZero() || !empty(h) || !from.Before(c.now()) {
 			return h, err
@@ -125,7 +125,13 @@ func (c *Counter) Count(ctx context.Context, id string, from, to time.Time, widt
 		// is what lets the view offer a way to them. Rare, so never cached.
 		h.Before, h.After, err = c.nearest(ctx, from, to, tail)
 		return h, err
-	})
+	}
+	v, err, _ := c.flight.Do(key, read)
+	// The shared read stops when the caller that began it leaves. The others are
+	// still here, so one of them begins it again.
+	for errors.Is(err, context.Canceled) && ctx.Err() == nil {
+		v, err, _ = c.flight.Do(key, read)
+	}
 	if err != nil {
 		return container.LogHistogram{}, err
 	}

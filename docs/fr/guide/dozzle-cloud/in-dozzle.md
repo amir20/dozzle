@@ -1,7 +1,7 @@
 ---
 title: Dans votre Dozzle
 description: Ce qui change dans votre propre Dozzle une fois relié à Dozzle Cloud, notamment les questions sur vos logs, l'historique des métriques et les alertes qui survivent à un rechargement.
-sourceHash: 65c13f58b9b5
+sourceHash: 7ac47dedf82c
 ---
 
 # Dans votre Dozzle
@@ -52,14 +52,14 @@ Ce qui s'est déclenché sur les conteneurs actuellement dans la vue. La page [n
 Une fois les alertes mémorisées, elles apparaissent à trois endroits de plus :
 
 - **Sur la règle qui les a déclenchées**, de sorte qu'une règle écrite il y a des mois se juge à ce qu'elle a réellement attrapé.
-- **En pastille sur la ligne du conteneur** dans le tableau, colorée selon la gravité. Un clic ouvre un petit panneau avec le titre, le niveau, l'heure de déclenchement, le nombre d'événements regroupés et un résumé d'une ligne.
+- **En pastille sur la ligne de l'application** dans la liste de la page d'accueil, colorée selon la gravité. Un clic ouvre un petit panneau avec le titre, le niveau, l'heure de déclenchement, le nombre d'événements regroupés et un résumé d'une ligne.
 - **Dans la liste d'activité** de la page notifications, filtrable et lisible longtemps après la disparition de la notification éphémère.
 
 ## « Montre-moi les lignes »
 
 Chacune de ces surfaces se termine par la même action, et elle y est toujours l'action principale.
 
-**Montre-moi les lignes** ouvre la vue historique du conteneur, positionnée sur le moment décrit par l'alerte ou le constat, la ligne exacte surlignée et le terme de recherche déjà rempli. Les alertes de métrique et d'événement ne portent aucune ligne de log : elles arrivent donc sur le moment plutôt que sur une ligne.
+**Montre-moi les lignes** ouvre la page de l'application au moment décrit par l'alerte ou le constat, la ligne exacte surlignée et le terme de recherche déjà rempli. Les alertes de métrique et d'événement ne portent aucune ligne de log : elles arrivent donc sur le moment plutôt que sur une ligne.
 
 C'est le seul geste que Dozzle peut faire et que Cloud ne peut pas, et c'est bien pour cela que ces panneaux vivent dans Dozzle. Les liens sortants restent réservés à ce que Cloud fait vraiment mieux : facturation et clés d'API, archive des rapports, synthèses entre instances, et transcriptions d'enquêtes complètes.
 

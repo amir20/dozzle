@@ -253,7 +253,6 @@ export function useAlertForm(options: AlertFormOptions) {
     containerExpression,
     dispatcherId,
     destinations,
-    fetchDestinations,
     selectedDestination,
     containerResult,
     containerHints,

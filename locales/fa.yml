@@ -315,7 +315,6 @@ button:
   logout: "خروج"
   login: "ورود"
   login-with: "ادامه با {provider}"
-  settings: "تنظیمات"
   cancel: "لغو"
   close: "بستن"
   retry: "تلاش دوباره"
@@ -773,7 +772,6 @@ notifications:
   destinations: "مقصدها"
   add-destination: "افزودن مقصد"
   alerts: "هشدارها"
-  add: "افزودن"
   add-alert: "افزودن هشدار"
   prefill-name: "هشدارهای خطا"
   prefill-expression: level == "error"
@@ -791,9 +789,6 @@ notifications:
     log-filter: "فیلتر لاگ"
     metric-filter: "معیار"
     event-filter: "رویداد"
-    cooldown: "زمان استراحت"
-    sample-window: "بازه نمونه‌برداری"
-    destination: "مقصد"
     dispatcher-deleted: "ارسال‌کننده حذف شد"
     containers-count: "در 1 کانتینر | در {count} کانتینر"
     triggered-count: "یک بار فعال شد | {count} بار فعال شد"
@@ -961,11 +956,6 @@ notifications:
   empty-state:
     title: "شروع کار با اعلان‌ها"
     description: "انتخاب کنید وقتی کانتینرهایتان نیاز به توجه دارند هشدارها را چگونه دریافت کنید."
-    cloud-subtitle: "خلاصه‌های هوش مصنوعی، کنترل از راه دور و بیشتر"
-    webhook-subtitle: "ارسال هشدار به هر نقطه پایانی"
-  cloud-link-success:
-    title: "Dozzle Cloud متصل شد"
-    message: "نمونه شما با موفقیت متصل شد. می‌توانید آن را در تنظیمات قطع کنید یا هر زمان میزان مصرفتان را بررسی کنید."
 cloud:
   title: "Dozzle Cloud"
   ask:
@@ -992,7 +982,6 @@ cloud:
   relink-instance: "اتصال دوباره نمونه"
   connected: "متصل"
   pro-badge: "Dozzle Cloud Pro"
-  locked-on-this-plan: "در Dozzle Cloud Pro در دسترس است"
   plan: "طرح"
   account: "حساب"
   usage: "رویدادها"

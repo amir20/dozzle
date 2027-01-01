@@ -309,7 +309,6 @@ button:
   logout: ログアウト
   login: ログイン
   login-with: "{provider} で続行"
-  settings: 設定
   cancel: キャンセル
   close: "閉じる"
   retry: 再試行
@@ -767,7 +766,6 @@ notifications:
   destinations: 送信先
   add-destination: 送信先を追加
   alerts: アラート
-  add: 追加
   add-alert: アラートを追加
   prefill-name: エラーアラート
   prefill-expression: level == "error"
@@ -785,9 +783,6 @@ notifications:
     log-filter: ログフィルタ
     metric-filter: メトリクス
     event-filter: イベント
-    cooldown: クールダウン
-    sample-window: サンプル期間
-    destination: 送信先
     dispatcher-deleted: 送信先が削除されました
     containers-count: "コンテナ 1 件で | コンテナ {count} 件で"
     triggered-count: "1 回発生 | {count} 回発生"
@@ -955,11 +950,6 @@ notifications:
   empty-state:
     title: 通知を始めましょう
     description: コンテナに対応が必要なときのアラートの受け取り方を選んでください。
-    cloud-subtitle: AI による要約、リモート操作など
-    webhook-subtitle: 任意のエンドポイントにアラートを送信
-  cloud-link-success:
-    title: Dozzle Cloud をリンクしました
-    message: インスタンスを接続しました。リンクは設定でいつでも解除でき、使用状況も確認できます。
 cloud:
   title: Dozzle Cloud
   ask:
@@ -986,7 +976,6 @@ cloud:
   relink-instance: インスタンスを再リンク
   connected: 接続済み
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Dozzle Cloud Pro で利用できます
   plan: プラン
   account: アカウント
   usage: イベント

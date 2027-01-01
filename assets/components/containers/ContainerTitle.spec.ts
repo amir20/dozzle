@@ -114,9 +114,7 @@ describe("ContainerTitle menu", () => {
 
   test("shows the newest five of Cloud's, and the rest on demand", async () => {
     const ids = ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"];
-    const fetch = vi.fn(
-      async () => new Response(JSON.stringify({ containers: ids.map(gone), total: ids.length, windowNs: 1 })),
-    );
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ containers: ids.map(gone), total: ids.length })));
     vi.stubGlobal("fetch", fetch);
     const store = useContainerStore();
     store.containers.push(containerFixture({ id: "live1", name: "shop_api.1", host: "localhost" }));

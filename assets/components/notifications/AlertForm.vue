@@ -112,7 +112,6 @@
             :alert="alert"
             :prefill="prefill"
             :container-expression="containerExpression"
-            :has-containers="hasContainers"
             :is-loading="isLoading"
             :validate-preview="validatePreview"
           />

@@ -124,10 +124,7 @@ const { findings, clearSince, waiting } = useHomeFindings();
 const broken = computed(() =>
   withFindings(attention(apps.value, Object.values(hosts.value), +now.value), apps.value, findings.value),
 );
-// A host that is away may have anything wrong with it.
-const allGood = computed(() =>
-  !broken.value.length && Object.values(hosts.value).every((host) => host.available) ? clearSince.value : undefined,
-);
+const allGood = computed(() => (broken.value.length ? undefined : clearSince.value));
 
 // Which parts of the page people use. Only a press on something counts, not a click beside it.
 function track(key: UsageKey, { target }: MouseEvent) {

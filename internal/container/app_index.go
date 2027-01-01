@@ -16,8 +16,9 @@ import (
 const (
 	// About 1 MB on disk. The oldest ids go first.
 	appIndexLimit = 10_000
-	// A deploy starts many containers at once, and they share one write.
-	appIndexSaveDelay = 5 * time.Second
+	// Every write is the whole file, so containers that come and go share one a
+	// minute. What is left is saved on the way out.
+	appIndexSaveDelay = time.Minute
 )
 
 // AppIndex remembers which app each container id belonged to, so a link to a

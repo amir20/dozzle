@@ -75,7 +75,6 @@ const props = defineProps<{
   alert?: NotificationRule;
   prefill?: { eventExpression?: string; cooldown?: number };
   containerExpression: string;
-  hasContainers: boolean;
   isLoading: boolean;
   validatePreview: (extra: Record<string, unknown>) => Promise<{ data: PreviewResult | null }>;
 }>();

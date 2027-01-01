@@ -1,7 +1,7 @@
 ---
 title: 容器名称
 description: 用 dev.dozzle.name 标签覆盖 Dozzle 为 Docker 容器显示的名称，并了解 Kubernetes pod 和 Coolify 部署中的命名方式。
-sourceHash: 4a92e8026a59
+sourceHash: 537cd7562384
 ---
 
 # 容器名称
@@ -30,7 +30,7 @@ services:
 
 :::
 
-侧边栏中固定的是应用，而不是某个容器。重新部署替换容器时（例如 `app-web-1` 变为 `app-web-2`），Compose 服务、Swarm 服务或 Kubernetes 工作负载会保持固定，并涵盖所有副本。其他容器按名称固定。
+侧边栏中固定的是应用，而不是某个容器。重新部署替换容器时（例如 `app-web-1` 变为 `app-web-2`），Compose 服务、Swarm 服务或 Kubernetes 工作负载会保持固定，并涵盖所有副本。其他容器按名称固定。同一主机上自定义名称相同的容器会显示为一个应用。
 
 ## Kubernetes
 
