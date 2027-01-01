@@ -193,12 +193,35 @@ func TestWithVersionsIgnoresLabelForAnnotatedLatest(t *testing.T) {
 
 // One caller giving up does not fail, or poison, the lookup for the others.
 func TestVersionIgnoresCallerCancel(t *testing.T) {
-	checker, _, host := newTestChecker(t, time.Minute, withVersionsRegistry(""))
+	arrived := make(chan struct{}, 1)
+	release := make(chan struct{})
+	registry := withVersionsRegistry("")
+	checker, _, host := newTestChecker(t, time.Minute, func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case arrived <- struct{}{}:
+		default:
+		}
+		<-release
+		registry(w, r)
+	})
+
 	ctx, cancel := context.WithCancel(context.Background())
+	left := make(chan error, 1)
+	go func() {
+		_, _, err := checker.version(ctx, host+"/app:latest", "sha256:new")
+		left <- err
+	}()
+	<-arrived
 	cancel()
+	select {
+	case err := <-left:
+		assert.ErrorIs(t, err, context.Canceled)
+	case <-time.After(2 * time.Second):
+		t.Error("the cancelled caller was still waiting for the registry")
+	}
+	close(release)
 
-	version, _, err := checker.version(ctx, host+"/app:latest", "sha256:new")
-
+	version, _, err := checker.version(context.Background(), host+"/app:latest", "sha256:new")
 	require.NoError(t, err)
 	assert.Equal(t, "1.1", version)
 }

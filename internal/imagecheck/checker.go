@@ -301,43 +301,59 @@ func (c *Checker) remoteDigest(ctx context.Context, image string, ref Reference,
 		}
 	}
 
-	// Every caller caches the answer: Do's shared flag is also true for the one
-	// that ran the lookup, so it cannot say which caller should.
-	fetched, err, _ := c.group.Do(image, func() (any, error) {
-		// Shared by every caller, so it must not end when the first one goes away.
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), digestTimeout)
-		defer cancel()
-		return c.registry.Digest(ctx, ref)
+	fetched, err := c.shared(ctx, image, digestTimeout, func(ctx context.Context) (any, error) {
+		digest, err := c.registry.Digest(ctx, ref)
+
+		// A cancelled or timed out lookup says nothing about the registry.
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return digest, err
+		}
+
+		// Cache failures too, so an unreachable or private registry is not retried
+		// on every page view.
+		// A private registry will keep refusing us, so that answer is worth
+		// keeping. Anything else may well be temporary.
+		ttl := c.ttl
+		if err != nil && !errors.Is(err, ErrAuthRequired) {
+			ttl = min(errorTTL, c.ttl)
+		}
+
+		c.mu.Lock()
+		c.evictLocked()
+		c.cache[image] = digestEntry{digest: digest, err: err, fetchedAt: time.Now(), ttl: ttl}
+		c.mu.Unlock()
+
+		log.Debug().
+			Err(err).
+			Str("image", image).
+			Str("digest", digest).
+			Dur("ttl", ttl).
+			Msg("image update check: cached remote digest")
+
+		return digest, err
 	})
 	digest, _ := fetched.(string)
-
-	// A cancelled or timed out lookup says nothing about the registry.
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		return digest, err
-	}
-
-	// Cache failures too, so an unreachable or private registry is not retried
-	// on every page view.
-	// A private registry will keep refusing us, so that answer is worth
-	// keeping. Anything else may well be temporary.
-	ttl := c.ttl
-	if err != nil && !errors.Is(err, ErrAuthRequired) {
-		ttl = min(errorTTL, c.ttl)
-	}
-
-	c.mu.Lock()
-	c.evictLocked()
-	c.cache[image] = digestEntry{digest: digest, err: err, fetchedAt: time.Now(), ttl: ttl}
-	c.mu.Unlock()
-
-	log.Debug().
-		Err(err).
-		Str("image", image).
-		Str("digest", digest).
-		Dur("ttl", ttl).
-		Msg("image update check: cached remote digest")
-
 	return digest, err
+}
+
+// shared merges concurrent lookups of key into one call to fn. ctx only bounds how
+// long this caller waits: fn runs apart from it, so a caller that leaves fails
+// nobody else. fn caches its own answer, as every caller may be gone by then.
+func (c *Checker) shared(ctx context.Context, key string, timeout time.Duration, fn func(context.Context) (any, error)) (any, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	result := c.group.DoChan(key, func() (any, error) {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), timeout)
+		defer cancel()
+		return fn(ctx)
+	})
+	select {
+	case r := <-result:
+		return r.Val, r.Err
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 var (

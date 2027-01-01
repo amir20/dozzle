@@ -24,6 +24,9 @@ import (
 // turns one API call per container into one per refresh.
 const serviceLabelTTL = 30 * time.Second
 
+// serviceLabelTimeout bounds one list, which runs apart from the caller's context.
+const serviceLabelTimeout = 10 * time.Second
+
 type serviceLabelCache struct {
 	mu      sync.Mutex
 	labels  map[string]map[string]string
@@ -43,6 +46,10 @@ func (s *serviceLabelCache) all(ctx context.Context, cli CLI) map[string]map[str
 		return s.labels
 	}
 
+	// Every container shares the answer, so a request cancelled midway must not be
+	// remembered as a failed attempt for the whole window.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), serviceLabelTimeout)
+	defer cancel()
 	result, err := cli.ServiceList(ctx, client.ServiceListOptions{})
 	if err != nil {
 		log.Debug().Err(err).Msg("could not list swarm services for labels")

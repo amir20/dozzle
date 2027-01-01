@@ -466,6 +466,43 @@ func TestFirstCallerLeavingDoesNotCancelTheLookup(t *testing.T) {
 	assert.EqualValues(t, 1, calls.Load())
 }
 
+// A caller that leaves stops waiting at once, and the answer is still cached even
+// though nobody is left to receive it.
+func TestLeavingCallerStopsWaiting(t *testing.T) {
+	arrived := make(chan struct{}, 1)
+	release := make(chan struct{})
+	checker, calls, host := newTestChecker(t, time.Minute, func(w http.ResponseWriter, r *http.Request) {
+		arrived <- struct{}{}
+		<-release
+		w.Header().Set("Docker-Content-Digest", "sha256:aaa")
+		w.WriteHeader(http.StatusOK)
+	})
+	image := host + "/app:latest"
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		checker.Check(ctx, image, []string{host + "/app@sha256:aaa"}, false)
+	}()
+	<-arrived
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		close(release)
+		t.Fatal("the cancelled caller was still waiting for the registry")
+	}
+
+	close(release)
+	require.Eventually(t, func() bool {
+		checker.mu.Lock()
+		defer checker.mu.Unlock()
+		return checker.cache[image].digest == "sha256:aaa"
+	}, 2*time.Second, 5*time.Millisecond)
+	assert.EqualValues(t, 1, calls.Load())
+}
+
 // A timeout says nothing about the registry, so the next check tries again.
 func TestTimeoutsAreNotCached(t *testing.T) {
 	var slow atomic.Bool
