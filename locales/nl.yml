@@ -1260,6 +1260,10 @@ update-marker:
   decision:
     rolled_back: "Teruggezet"
     kept: "Behouden"
+last-visit:
+  marker: "Nieuw sinds je laatste bezoek · {time}"
+  count: "{count} nieuw sinds {time}"
+  since: "Nieuw sinds {time}"
 auto-update:
   which-label: "Welke containers"
   mode-off: "Alleen Dozzle"

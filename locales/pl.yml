@@ -1260,6 +1260,10 @@ update-marker:
   decision:
     rolled_back: "Przywrócono"
     kept: "Zachowano"
+last-visit:
+  marker: "Nowe od ostatniej wizyty · {time}"
+  count: "Nowe: {count} · od {time}"
+  since: "Nowe od {time}"
 auto-update:
   which-label: "Które kontenery"
   mode-off: "Tylko Dozzle"

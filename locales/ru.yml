@@ -1259,6 +1259,10 @@ update-marker:
   decision:
     rolled_back: "Откачено"
     kept: "Оставлено"
+last-visit:
+  marker: "Новое с вашего последнего визита · {time}"
+  count: "Новых: {count} · с {time}"
+  since: "Новое с {time}"
 auto-update:
   which-label: "Какие контейнеры"
   mode-off: "Только Dozzle"

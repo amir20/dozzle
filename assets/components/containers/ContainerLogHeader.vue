@@ -1,6 +1,7 @@
 <template>
   <div class="@container mx-2 flex items-center gap-1 md:ms-4 md:gap-2">
     <ContainerTitle :container="container" />
+    <LastVisitJump />
     <MultiContainerStat
       class="ms-auto hidden max-lg:@xl:flex lg:@3xl:flex"
       :containers="[container]"

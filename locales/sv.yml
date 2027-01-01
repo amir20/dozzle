@@ -1256,6 +1256,10 @@ update-marker:
   decision:
     rolled_back: "Återställd"
     kept: "Behållen"
+last-visit:
+  marker: "Nytt sedan ditt senaste besök · {time}"
+  count: "{count} ny sedan {time} | {count} nya sedan {time}"
+  since: "Nytt sedan {time}"
 auto-update:
   which-label: "Vilka containrar"
   mode-off: "Endast Dozzle"

@@ -1256,6 +1256,10 @@ update-marker:
   decision:
     rolled_back: "Đã khôi phục bản trước"
     kept: "Đã giữ lại"
+last-visit:
+  marker: "Mới từ lần truy cập trước · {time}"
+  count: "{count} dòng mới từ {time}"
+  since: "Mới từ {time}"
 auto-update:
   which-label: "Những container nào"
   mode-off: "Chỉ Dozzle"

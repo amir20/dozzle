@@ -1256,6 +1256,10 @@ update-marker:
   decision:
     rolled_back: "रोल बैक हुआ"
     kept: "रखा गया"
+last-visit:
+  marker: "आपकी पिछली विज़िट के बाद नया · {time}"
+  count: "{time} के बाद {count} नई"
+  since: "{time} के बाद नया"
 auto-update:
   which-label: "कौन-से कंटेनर"
   mode-off: "सिर्फ़ Dozzle"

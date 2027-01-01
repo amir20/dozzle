@@ -1263,6 +1263,10 @@ update-marker:
   decision:
     rolled_back: "Povrnjeno"
     kept: "Obdržano"
+last-visit:
+  marker: "Novo od zadnjega obiska · {time}"
+  count: "Novih: {count} · od {time}"
+  since: "Novo od {time}"
 auto-update:
   which-label: "Kateri vsebniki"
   mode-off: "Samo Dozzle"

@@ -1,3 +1,4 @@
+import type { LastVisit } from "./lastVisit";
 import type { LogContext } from "./logContext";
 import type { LogHistogram } from "./logHistogram";
 import type { RemovedContainer } from "@/types/generated/container";
@@ -21,6 +22,8 @@ export type AppPage = {
   hiddenCopies: Ref<ReadonlySet<string>>;
   /** Their containers, as `hiddenContainers` has them. */
   hiddenIds: Ref<ReadonlySet<string>>;
+  /** Where the reader left off. Not for a group. */
+  visit?: LastVisit;
 };
 
 /** What a copy goes by: its name, which the container that replaces it takes over, or its id when copies share one. */

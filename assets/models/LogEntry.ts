@@ -12,6 +12,7 @@ import RangeEdgeLogItem from "@/components/logs/entries/RangeEdgeLogItem.vue";
 import AlertLogItem from "@/components/logs/entries/AlertLogItem.vue";
 import CloudEventLogItem from "@/components/logs/entries/CloudEventLogItem.vue";
 import DeployLogItem from "@/components/logs/entries/DeployLogItem.vue";
+import LastVisitLogItem from "@/components/logs/entries/LastVisitLogItem.vue";
 import ReplacedLogItem from "@/components/logs/entries/ReplacedLogItem.vue";
 import type { ContainerUpdate, DeployVerdict } from "@/models/ContainerUpdate";
 
@@ -253,6 +254,20 @@ export class ReplacedLogEntry extends LogEntry<string> {
   }
   getComponent(): Component {
     return ReplacedLogItem;
+  }
+}
+
+/** Where the reader's last visit ended, above the first line written since. */
+export class LastVisitLogEntry extends LogEntry<string> {
+  constructor(
+    public readonly since: Date,
+    date: Date,
+  ) {
+    // There is only ever one, and log ids are unsigned.
+    super("", "", -1, date, "stderr", "");
+  }
+  getComponent(): Component {
+    return LastVisitLogItem;
   }
 }
 

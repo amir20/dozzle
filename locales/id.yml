@@ -1271,6 +1271,10 @@ update-marker:
   decision:
     rolled_back: "Dikembalikan"
     kept: "Dipertahankan"
+last-visit:
+  marker: "Baru sejak kunjungan terakhir Anda · {time}"
+  count: "{count} baru sejak {time}"
+  since: "Baru sejak {time}"
 auto-update:
   which-label: "Kontainer mana"
   mode-off: "Hanya Dozzle"

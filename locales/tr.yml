@@ -1261,6 +1261,10 @@ update-marker:
   decision:
     rolled_back: "Geri alındı"
     kept: "Tutuldu"
+last-visit:
+  marker: "Son ziyaretten beri yeni · {time}"
+  count: "{count} yeni · {time} sonrası"
+  since: "Yeni · {time} sonrası"
 auto-update:
   which-label: "Hangi konteynerler"
   mode-off: "Yalnızca Dozzle"
