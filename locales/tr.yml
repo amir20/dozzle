@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "Sağlıksız"
   restarting: "Yeniden başlatılıyor"
   failed: "Çıkış kodu {code}"
+app-alert:
+  title: "{name} için beni uyar"
+  subtitle: "Her kopyayı kapsar ve güncellemeden sonra da çalışmaya devam eder."
+  crash: "Çökerse"
+  crash-hint: "Kendiliğinden durur veya belleği biter"
+  crash-rule: "{name} çöktü"
+  unhealthy: "Sağlıksız hale gelirse"
+  unhealthy-hint: "Sağlık kontrolü başarısız olur"
+  unhealthy-rule: "{name} sağlıksız hale geldi"
+  error: "Hata kaydederse"
+  error-hint: "Saatte en fazla bir kez"
+  error-rule: "{name} bir hata kaydetti"
+  send-to: "Gönderilecek yer"
 hint:
   learn-more: Daha fazla bilgi
   dismiss: Bir daha gösterme

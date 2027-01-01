@@ -3,6 +3,8 @@ import type { ContainerJson } from "@/types/Container";
 import type { Dispatcher, NotificationRule, PreviewResult } from "@/types/notifications";
 import { createContainerHints } from "@/composable/editor/exprEditor";
 import { ComplexLogEntry, type JSONObject, type LogEntry } from "@/models/LogEntry";
+import { STOP_CODES } from "@/models/appStatus";
+import { nameBeforeUpdate } from "@/composable/containers/baseContainerName";
 import { messageKeyOf, similarSearch, similarSource } from "@/composable/logs/similarSearch";
 
 export type AlertType = "log" | "metric" | "event";
@@ -37,48 +39,74 @@ export interface ContainerResult {
   containers?: Container[];
 }
 
-/**
- * What an alert written from one container should match. A k8s pod and a Swarm task
- * are renamed on every run or redeploy, so matching the name would only ever catch
- * the one that is already on screen. Those key on what outlives them instead.
- */
-export function alertTargetFor(container: Pick<Container, "name" | "labels">): { name: string; expression: string } {
-  const { labels } = container;
-  const q = (value: string) => JSON.stringify(value);
+type AlertTarget = Pick<Container, "id" | "name" | "host" | "labels">;
 
-  const workload = labels["@k8s.workload.name"];
-  if (workload) {
-    // The pod part changes every run; the container part does not, and keeps the
-    // alert off the pod's sidecars.
-    const containerName = container.name.slice(container.name.lastIndexOf("/") + 1);
-    // A dev.dozzle.name has no pod part, and stays the same across rollouts.
-    const nameMatch =
-      containerName === container.name ? `name == ${q(containerName)}` : `name endsWith ${q("/" + containerName)}`;
+/**
+ * What an alert written from one container should match: every copy of its app and what
+ * replaces them, as appKey tells apps apart. app_key_cases.json holds both to the same cases.
+ */
+export function alertTargetFor({ id, name, host, labels }: AlertTarget): { name: string; expression: string } {
+  const q = (value: string) => JSON.stringify(value);
+  const label = (key: string) => `labels[${q(key)}] == ${q(labels[key] ?? "")}`;
+
+  const swarmService = labels["com.docker.swarm.service.name"];
+  if (swarmService) return { name: swarmService, expression: label("com.docker.swarm.service.name") };
+
+  const kind = labels["@k8s.workload.kind"];
+  if (kind) {
     return {
-      name: `${labels["@k8s.workload.kind"] ?? "workload"}/${workload}`,
+      name: `${kind}/${labels["@k8s.workload.name"]}`,
       expression: [
-        `labels["@k8s.namespace"] == ${q(labels["@k8s.namespace"] ?? "")}`,
+        label("@k8s.namespace"),
         // A Deployment and a CronJob may share a name in one namespace.
-        `labels["@k8s.workload.kind"] == ${q(labels["@k8s.workload.kind"] ?? "")}`,
-        `labels["@k8s.workload.name"] == ${q(workload)}`,
-        nameMatch,
+        label("@k8s.workload.kind"),
+        label("@k8s.workload.name"),
+        // The container in the pod, which keeps the alert off the pod's sidecars.
+        `id endsWith ${q(id.slice(id.lastIndexOf(":")))}`,
       ].join(" && "),
     };
   }
 
-  const service = labels["com.docker.swarm.service.name"];
-  if (service) {
-    return { name: service, expression: `labels["com.docker.swarm.service.name"] == ${q(service)}` };
+  const ownName = nameBeforeUpdate(name.replace(/^\//, ""));
+  const onHost = `hostId == ${q(host)}`;
+  const project = labels["com.docker.compose.project"];
+  const service = labels["com.docker.compose.service"];
+  if (project && service && labels["com.docker.compose.oneoff"]?.toLowerCase() !== "true") {
+    // Compose numbers the copies, and a name given by hand has no number to drop.
+    const unnumbered = ownName.replace(/[-_]\d+$/, "");
+    return {
+      name: [`${project}-${service}`, `${project}_${service}`].includes(unnumbered) ? unnumbered : ownName,
+      expression: [
+        onHost,
+        label("com.docker.compose.project"),
+        label("com.docker.compose.service"),
+        // A `compose run` job has the service's labels too.
+        'lower(labels["com.docker.compose.oneoff"]) != "true"',
+      ].join(" && "),
+    };
   }
 
-  return { name: container.name, expression: `name contains ${q(container.name)}` };
+  return { name: ownName, expression: `${onHost} && name == ${q(ownName)}` };
 }
 
+// A stop someone asked for is not a crash, and out of memory is its own event.
+export const EXITED_WITH_ERROR = `name == "die" && !(attributes["exitCode"] in ${JSON.stringify([0, ...STOP_CODES].map(String)).replaceAll(",", ", ")})`;
+export const BECAME_UNHEALTHY = 'name == "health_status" && attributes["healthStatus"] == "unhealthy"';
+
+/** What an app's alert panel offers, one rule each. */
+export const APP_ALERTS = [
+  // The cooldown makes one alert of a container that runs out of memory and then exits.
+  { id: "crash", eventExpression: `name == "oom" || (${EXITED_WITH_ERROR})`, logExpression: "", cooldown: 10 },
+  { id: "unhealthy", eventExpression: BECAME_UNHEALTHY, logExpression: "", cooldown: 10 },
+  { id: "error", eventExpression: "", logExpression: 'level in ["error", "fatal"]', cooldown: 3600 },
+] as const;
+
+/** Whether the app's alert panel has anything to offer: alerts skip Dozzle itself, whose log they would feed. */
+export const canAlertOn = ({ image }: Pick<Container, "image">) =>
+  config.enableNotifications && !image.includes("amir20/dozzle");
+
 /** An alert for one error coming back, not for every error its container logs. */
-export function alertForError(
-  container: Pick<Container, "name" | "labels">,
-  entry: LogEntry<string | JSONObject>,
-): AlertPrefill {
+export function alertForError(container: AlertTarget, entry: LogEntry<string | JSONObject>): AlertPrefill {
   const target = alertTargetFor(container);
   // Already decoded to what the container wrote. Decoding again would drop a literal <EOF>.
   const text = similarSource(entry)?.text;

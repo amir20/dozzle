@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "不健康"
   restarting: "正在重新啟動"
   failed: "結束代碼 {code}"
+app-alert:
+  title: "{name} 出問題時提醒我"
+  subtitle: "涵蓋所有副本，更新後依然有效。"
+  crash: "當機時"
+  crash-hint: "自行停止或記憶體不足"
+  crash-rule: "{name} 已當機"
+  unhealthy: "變為不健康時"
+  unhealthy-hint: "健康檢查失敗"
+  unhealthy-rule: "{name} 變為不健康"
+  error: "記錄錯誤時"
+  error-hint: "每小時最多一次"
+  error-rule: "{name} 記錄了錯誤"
+  send-to: "傳送到"
 hint:
   learn-more: 瞭解更多
   dismiss: 不再顯示

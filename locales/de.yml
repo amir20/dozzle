@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "Fehlerhaft"
   restarting: "Startet neu"
   failed: "Exit-Code {code}"
+app-alert:
+  title: "Über {name} benachrichtigen"
+  subtitle: "Gilt für jede Kopie und funktioniert auch nach einem Update."
+  crash: "Bei einem Absturz"
+  crash-hint: "Stoppt von selbst oder hat keinen Speicher mehr"
+  crash-rule: "{name} ist abgestürzt"
+  unhealthy: "Wenn der Zustand fehlerhaft wird"
+  unhealthy-hint: "Die Zustandsprüfung schlägt fehl"
+  unhealthy-rule: "{name} ist fehlerhaft"
+  error: "Bei einem Fehler im Log"
+  error-hint: "Höchstens einmal pro Stunde"
+  error-rule: "{name} hat einen Fehler protokolliert"
+  send-to: "Senden an"
 hint:
   learn-more: Mehr erfahren
   dismiss: Nicht mehr anzeigen

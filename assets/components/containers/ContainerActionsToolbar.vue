@@ -34,6 +34,12 @@
           <KeyShortcut v-if="isMainView" char="p" />
         </a>
       </li>
+      <li v-if="!historical && canAlertOn(container)">
+        <a @click="alertDialog?.open(container)" data-testid="app-alert">
+          <mdi:bell-outline />
+          <span class="max-w-64 truncate">{{ $t("app-alert.title", { name: alertTargetFor(container).name }) }}</span>
+        </a>
+      </li>
       <li v-if="!historical">
         <a @click="clear()">
           <mdi:trash-can-outline /> {{ $t("toolbar.clear") }}
@@ -187,6 +193,7 @@
     </Teleport>
     <ContainerActionConfirm v-model:plan="pending" skip-hint @confirm="confirm" />
     <UpdateToTagDialog ref="tagDialog" @confirm="(tag, target) => update({ tag, target, self: isSelf(target) })" />
+    <AppAlertDialog ref="alertDialog" />
   </Popover>
 </template>
 
@@ -200,6 +207,8 @@ import { canUpdateToTag, isSelf } from "@/composable/containers/imageUpdate";
 import UpdateToTagDialog from "./UpdateToTagDialog.vue";
 // Drawer-only, and it drags in apache-arrow; loading it eagerly put both on every log view.
 const LogAnalytics = defineAsyncComponent(() => import("@/components/logs/LogAnalytics.vue"));
+import { alertTargetFor, canAlertOn } from "@/composable/notifications/alertForm";
+import AppAlertDialog from "@/components/notifications/AppAlertDialog.vue";
 import Terminal from "./Terminal.vue";
 import ContainerInspect from "./ContainerInspect.vue";
 import MdiChartBoxOutline from "~icons/mdi/chart-box-outline";
@@ -228,6 +237,7 @@ const emit = defineEmits<{ clear: [] }>();
 const clear = () => emit("clear");
 const { actionStates, pending, ask, confirm, start, update } = useContainerActions(toRef(() => container));
 const tagDialog = useTemplateRef<InstanceType<typeof UpdateToTagDialog>>("tagDialog");
+const alertDialog = useTemplateRef<InstanceType<typeof AppAlertDialog>>("alertDialog");
 const canStartStop = config.mode !== "k8s";
 // Shift+click skips the confirm, so the menu says so while shift is down.
 const shift = useKeyModifier("Shift");

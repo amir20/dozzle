@@ -240,6 +240,19 @@ app-trouble:
   unhealthy: "Tidak sehat"
   restarting: "Memulai ulang"
   failed: "Kode keluar {code}"
+app-alert:
+  title: "Beri tahu saya tentang {name}"
+  subtitle: "Mencakup setiap salinan dan tetap berfungsi setelah pembaruan."
+  crash: "Saat mogok"
+  crash-hint: "Berhenti sendiri atau kehabisan memori"
+  crash-rule: "{name} mogok"
+  unhealthy: "Saat menjadi tidak sehat"
+  unhealthy-hint: "Pemeriksaan kesehatannya gagal"
+  unhealthy-rule: "{name} menjadi tidak sehat"
+  error: "Saat mencatat error"
+  error-hint: "Paling banyak sekali per jam"
+  error-rule: "{name} mencatat error"
+  send-to: "Kirim ke"
 hint:
   learn-more: Pelajari lebih lanjut
   dismiss: Jangan tampilkan lagi

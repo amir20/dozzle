@@ -4,7 +4,10 @@ import { describe, expect, test, vi } from "vitest";
 
 import { Container } from "@/models/Container";
 import { ComplexLogEntry, GroupedLogEntry, SimpleLogEntry } from "@/models/LogEntry";
+import cases from "../../../internal/container/app_key_cases.json";
 import { alertForError, alertTargetFor, useAlertForm } from "./alertForm";
+
+type AlertTarget = Parameters<typeof alertTargetFor>[0];
 
 vi.mock("@/stores/config", () => ({
   __esModule: true,
@@ -13,47 +16,23 @@ vi.mock("@/stores/config", () => ({
 }));
 
 describe("alertTargetFor", () => {
-  test("keys a k8s pod on its workload so the next CronJob run matches", () => {
-    const target = alertTargetFor({
-      name: "hello-29824580-tznrr/hello",
-      labels: {
-        "@k8s.namespace": "default",
-        "@k8s.workload.kind": "CronJob",
-        "@k8s.workload.name": "hello",
-      },
-    });
-
-    expect(target).toEqual({
-      name: "CronJob/hello",
-      expression:
-        'labels["@k8s.namespace"] == "default" && labels["@k8s.workload.kind"] == "CronJob" && labels["@k8s.workload.name"] == "hello" && name endsWith "/hello"',
-    });
+  // What these match is checked in internal/notification/app_alert_test.go.
+  test.each(cases)("$why", ({ alert, container }) => {
+    expect(alertTargetFor({ labels: {}, ...container } as AlertTarget).expression).toBe(alert);
   });
 
-  test("matches a pod's custom name whole", () => {
-    const labels = { "@k8s.namespace": "shop", "@k8s.workload.kind": "StatefulSet", "@k8s.workload.name": "db" };
-    expect(alertTargetFor({ name: "Main DB", labels }).expression).toContain('name == "Main DB"');
-  });
-
-  test("keys a Swarm task on its service", () => {
-    const target = alertTargetFor({
-      name: "web_api.1.x7f3k2",
-      labels: { "com.docker.swarm.service.name": "web_api" },
-    });
-
-    expect(target).toEqual({ name: "web_api", expression: 'labels["com.docker.swarm.service.name"] == "web_api"' });
-  });
-
-  test("keeps the container name for everything else", () => {
-    expect(alertTargetFor({ name: "nginx", labels: {} })).toEqual({
-      name: "nginx",
-      expression: 'name contains "nginx"',
-    });
+  test.each([
+    ["shop-web-2", "shop-web"],
+    ["storefront", "storefront"],
+    ["storefront-2", "storefront-2"],
+  ])("calls the compose container %s %s", (name, expected) => {
+    const labels = { "com.docker.compose.project": "shop", "com.docker.compose.service": "web" };
+    expect(alertTargetFor({ id: "a", host: "h1", name, labels }).name).toBe(expected);
   });
 });
 
 describe("alertForError", () => {
-  const container = { name: "api", labels: {} };
+  const container = { id: "a", host: "h1", name: "api", labels: {} };
   const at = new Date(1);
 
   test.each([
@@ -95,7 +74,7 @@ describe("alertForError", () => {
   ])("matches %s", (_, entry, expression) => {
     const alert = alertForError(container, entry as never);
     expect(alert.logExpression).toBe(expression);
-    expect(alert.containerExpression).toBe('name contains "api"');
+    expect(alert.containerExpression).toBe('hostId == "h1" && name == "api"');
   });
 });
 

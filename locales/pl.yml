@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "Niesprawny"
   restarting: "Ponowne uruchamianie"
   failed: "Kod wyjścia {code}"
+app-alert:
+  title: "Powiadamiaj mnie o {name}"
+  subtitle: "Obejmuje każdą kopię i działa dalej po aktualizacji."
+  crash: "Gdy ulegnie awarii"
+  crash-hint: "Zatrzyma się samo lub zabraknie mu pamięci"
+  crash-rule: "{name}: awaria"
+  unhealthy: "Gdy stanie się niesprawne"
+  unhealthy-hint: "Kontrola stanu się nie powiedzie"
+  unhealthy-rule: "{name}: stan niesprawny"
+  error: "Gdy zapisze błąd w logach"
+  error-hint: "Najwyżej raz na godzinę"
+  error-rule: "{name}: błąd w logach"
+  send-to: "Wyślij do"
 hint:
   learn-more: Dowiedz się więcej
   dismiss: Nie pokazuj ponownie

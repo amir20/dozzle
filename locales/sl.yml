@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "Nezdrav"
   restarting: "Se znova zaganja"
   failed: "Izhodna koda {code}"
+app-alert:
+  title: "Opozori me na {name}"
+  subtitle: "Zajema vse kopije in deluje tudi po posodobitvi."
+  crash: "Ko se sesuje"
+  crash-hint: "Ustavi se sam ali mu zmanjka pomnilnika"
+  crash-rule: "{name}: sesutje"
+  unhealthy: "Ko postane nezdrav"
+  unhealthy-hint: "Preverjanje zdravja ne uspe"
+  unhealthy-rule: "{name}: nezdravo stanje"
+  error: "Ko zabeleži napako"
+  error-hint: "Največ enkrat na uro"
+  error-rule: "{name}: napaka v dnevniku"
+  send-to: "Pošlji na"
 hint:
   learn-more: Več o tem
   dismiss: Ne prikaži več

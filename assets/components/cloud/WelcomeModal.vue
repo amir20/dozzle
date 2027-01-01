@@ -285,6 +285,7 @@
 import MdiBellRingOutline from "~icons/mdi/bell-ring-outline";
 import MdiChartLine from "~icons/mdi/chart-line";
 import MdiTextBoxOutline from "~icons/mdi/text-box-outline";
+import { BECAME_UNHEALTHY, EXITED_WITH_ERROR } from "@/composable/notifications/alertForm";
 import type StepModal from "@/components/ui/StepModal.vue";
 import type { StepModalState } from "@/components/ui/StepModal.vue";
 
@@ -375,7 +376,7 @@ function buildCategories(): Category[] {
           // Ignore clean/graceful shutdowns: 0 (success), 130 (SIGINT), 143 (SIGTERM), 137 (SIGKILL).
           // These commonly fire on `docker stop`, Ctrl+C, and Watchtower update cycles, which are
           // not errors. Still alerts on genuine error exits (1, 2, 125, ...) and crash-loops.
-          expression: 'name == "die" && !(attributes["exitCode"] in ["0", "130", "143", "137"])',
+          expression: EXITED_WITH_ERROR,
           enabled: true,
           cooldown: 0,
           sampleWindow: 0,
@@ -385,7 +386,7 @@ function buildCategories(): Category[] {
           kind: "event",
           label: t("cloud.welcome.signals.unhealthy"),
           ruleName: "Container became unhealthy",
-          expression: 'name == "health_status" && attributes["healthStatus"] == "unhealthy"',
+          expression: BECAME_UNHEALTHY,
           enabled: true,
           cooldown: 0,
           sampleWindow: 0,

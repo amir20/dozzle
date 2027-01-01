@@ -9,6 +9,8 @@
 export {}
 declare global {
   const AIM_IDLE: typeof import('./composable/ui/pointerAim').AIM_IDLE
+  const APP_ALERTS: typeof import('./composable/notifications/alertForm').APP_ALERTS
+  const BECAME_UNHEALTHY: typeof import('./composable/notifications/alertForm').BECAME_UNHEALTHY
   const BULK_CONCURRENCY: typeof import('./composable/containers/bulkContainerActions').BULK_CONCURRENCY
   const COMPACT_OFFSET_PX: typeof import('./composable/ui/compactOnScroll').COMPACT_OFFSET_PX
   const COOLDOWN_STOPS: typeof import('./composable/notifications/alertForm').COOLDOWN_STOPS
@@ -16,6 +18,7 @@ declare global {
   const DEFAULT_MENU_WIDTH: typeof import('./stores/settings').DEFAULT_MENU_WIDTH
   const DEFAULT_SETTINGS: typeof import('./stores/settings').DEFAULT_SETTINGS
   const DEFAULT_UPDATE_CONTAINERS_MODE: typeof import('./composable/containers/updatePolicy').DEFAULT_UPDATE_CONTAINERS_MODE
+  const EXITED_WITH_ERROR: typeof import('./composable/notifications/alertForm').EXITED_WITH_ERROR
   const EffectScope: typeof import('vue').EffectScope
   const FETCH_PAGE: typeof import('./composable/logs/logLoader').FETCH_PAGE
   const K8sNamespace: typeof import('./stores/k8s').K8sNamespace
@@ -81,6 +84,7 @@ declare global {
   const bulkPlan: typeof import('./composable/containers/bulkContainerActions').bulkPlan
   const bulkReplan: typeof import('./composable/containers/bulkContainerActions').bulkReplan
   const byRunningThenLabel: typeof import('./composable/nav/sidebarApps').byRunningThenLabel
+  const canAlertOn: typeof import('./composable/notifications/alertForm').canAlertOn
   const canHover: typeof import('./composable/ui/media').canHover
   const canSelfUpdate: typeof import('./composable/setup/selfUpdate').canSelfUpdate
   const canUpdate: typeof import('./composable/containers/imageUpdate').canUpdate
@@ -994,11 +998,14 @@ declare module 'vue' {
   interface GlobalComponents {}
   interface ComponentCustomProperties {
     readonly AIM_IDLE: UnwrapRef<typeof import('./composable/ui/pointerAim')['AIM_IDLE']>
+    readonly APP_ALERTS: UnwrapRef<typeof import('./composable/notifications/alertForm')['APP_ALERTS']>
+    readonly BECAME_UNHEALTHY: UnwrapRef<typeof import('./composable/notifications/alertForm')['BECAME_UNHEALTHY']>
     readonly BULK_CONCURRENCY: UnwrapRef<typeof import('./composable/containers/bulkContainerActions')['BULK_CONCURRENCY']>
     readonly COMPACT_OFFSET_PX: UnwrapRef<typeof import('./composable/ui/compactOnScroll')['COMPACT_OFFSET_PX']>
     readonly COOLDOWN_STOPS: UnwrapRef<typeof import('./composable/notifications/alertForm')['COOLDOWN_STOPS']>
     readonly DEFAULT_SETTINGS: UnwrapRef<typeof import('./stores/settings')['DEFAULT_SETTINGS']>
     readonly DEFAULT_UPDATE_CONTAINERS_MODE: UnwrapRef<typeof import('./composable/containers/updatePolicy')['DEFAULT_UPDATE_CONTAINERS_MODE']>
+    readonly EXITED_WITH_ERROR: UnwrapRef<typeof import('./composable/notifications/alertForm')['EXITED_WITH_ERROR']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
     readonly FETCH_PAGE: UnwrapRef<typeof import('./composable/logs/logLoader')['FETCH_PAGE']>
     readonly K8sNamespace: UnwrapRef<typeof import('./stores/k8s')['K8sNamespace']>
@@ -1063,6 +1070,7 @@ declare module 'vue' {
     readonly bulkPlan: UnwrapRef<typeof import('./composable/containers/bulkContainerActions')['bulkPlan']>
     readonly bulkReplan: UnwrapRef<typeof import('./composable/containers/bulkContainerActions')['bulkReplan']>
     readonly byRunningThenLabel: UnwrapRef<typeof import('./composable/nav/sidebarApps')['byRunningThenLabel']>
+    readonly canAlertOn: UnwrapRef<typeof import('./composable/notifications/alertForm')['canAlertOn']>
     readonly canHover: UnwrapRef<typeof import('./composable/ui/media')['canHover']>
     readonly canSelfUpdate: UnwrapRef<typeof import('./composable/setup/selfUpdate')['canSelfUpdate']>
     readonly canUpdate: UnwrapRef<typeof import('./composable/containers/imageUpdate')['canUpdate']>

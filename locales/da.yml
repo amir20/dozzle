@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "Usund"
   restarting: "Genstarter"
   failed: "Afslutningskode {code}"
+app-alert:
+  title: "Giv mig besked om {name}"
+  subtitle: "Dækker alle kopier og virker stadig efter en opdatering."
+  crash: "Den går ned"
+  crash-hint: "Stopper af sig selv eller løber tør for hukommelse"
+  crash-rule: "{name} gik ned"
+  unhealthy: "Den bliver usund"
+  unhealthy-hint: "Dens sundhedstjek fejler"
+  unhealthy-rule: "{name} blev usund"
+  error: "Den logger en fejl"
+  error-hint: "Højst én gang i timen"
+  error-rule: "{name} loggede en fejl"
+  send-to: "Send til"
 hint:
   learn-more: Læs mere
   dismiss: Vis ikke igen

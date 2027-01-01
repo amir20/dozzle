@@ -237,6 +237,19 @@ app-trouble:
   unhealthy: "Unhealthy"
   restarting: "Restarting"
   failed: "Exit code {code}"
+app-alert:
+  title: "Alert me about {name}"
+  subtitle: "Covers every copy and keeps working after an update."
+  crash: "It crashes"
+  crash-hint: "Stops on its own or runs out of memory"
+  crash-rule: "{name} crashed"
+  unhealthy: "It becomes unhealthy"
+  unhealthy-hint: "Its health check fails"
+  unhealthy-rule: "{name} became unhealthy"
+  error: "It logs an error"
+  error-hint: "At most once an hour"
+  error-rule: "{name} logged an error"
+  send-to: "Send to"
 hint:
   learn-more: Learn more
   dismiss: Don't show again
