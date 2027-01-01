@@ -195,9 +195,10 @@ label:
     empty-hint: "Semua log sudah dicari. Coba kata lain atau hapus pencarian."
   show-all-containers: Tampilkan semua kontainer
   collapse-all: Tutup semua
-  collapse-group: Tutup grup
   expand-all: Buka semua
   more-options: Opsi lainnya
+  usage-over-time: "Penggunaan dari waktu ke waktu"
+  current-usage: "Penggunaan saat ini"
   groups: Grup
 
 tooltip:
@@ -305,7 +306,6 @@ button:
   settings: Pengaturan
   cancel: Batal
   close: "Tutup"
-  redirect: Alihkan
   retry: Coba lagi
   refresh: Muat Ulang
   load-older: Muat log yang lebih lama
@@ -534,7 +534,7 @@ notifications:
     paused: Dijeda ({count})
   no-alerts: Belum ada peringatan yang dikonfigurasi. Buat satu untuk memulai.
   no-alerts-in-filter: Tidak ada peringatan yang cocok dengan filter ini.
-  default-alert-created: Kami membuat peringatan bawaan untuk Anda. Anda akan diberi tahu saat sebuah kontainer berhenti dengan kesalahan. Ubah atau jeda kapan saja.
+  default-alert-created: Peringatan bawaan telah dibuat untuk Anda. Anda akan diberi tahu saat sebuah kontainer berhenti dengan kesalahan. Ubah atau jeda kapan saja.
   default-alert-failed: Peringatan tidak bisa dibuat otomatis. Silakan gunakan formulir ini.
   alert:
     paused: Dijeda
@@ -1011,7 +1011,7 @@ cloud-search:
   across-containers: "diindeks di semua kontainer Anda"
   connect-to-enable: "Hubungkan Dozzle Cloud untuk mencari log"
   enable-streaming-to-search: "Aktifkan streaming log ke Cloud"
-  open-container: "buka kontainer"
+  open-container: "buka"
   search-logs-shortcut: "cari log"
   cloud-connected: "Cloud terhubung"
   cloud-error: "Kesalahan koneksi Cloud"
@@ -1022,11 +1022,11 @@ cloud-search:
   searching: "Mencari…"
   hits-count: "{n} hasil"
   window-since: "sejak {time}"
-  hero-title-cloud: "Cari kontainer, log, atau ajukan pertanyaan"
-  hero-title-plain: "Cari kontainer"
+  hero-title-cloud: "Cari aplikasi, log, atau ajukan pertanyaan"
+  hero-title-plain: "Cari aplikasi"
   hero-pill-indexed: "Indeks Cloud"
-  modal-placeholder-cloud: "Cari kontainer, log, atau tanya…"
-  modal-placeholder-plain: "Cari kontainer…"
+  modal-placeholder-cloud: "Cari aplikasi, log, atau tanya…"
+  modal-placeholder-plain: "Cari aplikasi…"
   container-removed: "Kontainer telah dihapus"
   cta-settings: "Pengaturan Cloud"
   container-removed-pill: "dihapus"

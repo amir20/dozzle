@@ -15,6 +15,7 @@ describe("troubleOf", () => {
     [{ state: "exited" }, undefined],
     [{ state: "exited", exitCode: 1 }, "failed"],
     [{ state: "dead", exitCode: 139 }, "failed"],
+    [{ state: "exited", exitCode: 130 }, undefined],
     [{ state: "exited", exitCode: 137 }, undefined],
     [{ state: "exited", exitCode: 143 }, undefined],
     [{ state: "running", exitCode: 1 }, undefined],

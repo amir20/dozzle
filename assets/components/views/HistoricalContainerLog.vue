@@ -57,7 +57,6 @@
     </template>
     <template #default>
       <ViewerWithSource
-        ref="viewer"
         :stream-source="useHistoricalContainerLog"
         :entity="historicalContainer"
         :visible-keys="visibleKeys"
@@ -69,7 +68,6 @@
 <script lang="ts" setup>
 import ViewerWithSource from "@/components/logs/ViewerWithSource.vue";
 import { HistoricalContainer } from "@/models/Container";
-import { ComponentExposed } from "vue-component-type-helpers";
 import { timeRangeRoute, type TimeRange } from "@/composable/logs/timeRange";
 import { isEmptyHistogram } from "@/composable/logs/logHistogram";
 
@@ -121,8 +119,6 @@ const { data: volume, unsupported: volumeUnsupported } = useLogHistogram(
   90,
 );
 const visibleKeys = persistentVisibleKeysForContainer(container);
-
-useTemplateRef<ComponentExposed<typeof ViewerWithSource>>("viewer");
 
 provideLoggingContext(
   toRef(() => [container.value]),

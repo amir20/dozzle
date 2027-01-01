@@ -194,9 +194,10 @@ label:
     empty-hint: "Searched all logs. Try a different term or clear the search."
   show-all-containers: Show all containers
   collapse-all: Collapse all
-  collapse-group: Collapse group
   expand-all: Expand all
   more-options: More options
+  usage-over-time: "Usage over time"
+  current-usage: "Current usage"
   groups: Groups
 tooltip:
   fold-repeats: "Fold these lines"
@@ -306,7 +307,6 @@ button:
   settings: Settings
   cancel: Cancel
   close: "Close"
-  redirect: Redirect
   retry: Retry
   refresh: Refresh
   load-older: Load older logs
@@ -494,7 +494,7 @@ cloud-search:
   across-containers: indexed across all your containers
   connect-to-enable: Connect Dozzle Cloud to search logs
   enable-streaming-to-search: Enable Stream Logs to Cloud to search
-  open-container: open container
+  open-container: open
   search-logs-shortcut: search logs
   cloud-connected: Cloud connected
   cloud-error: Cloud connection error
@@ -505,11 +505,11 @@ cloud-search:
   searching: Searching…
   hits-count: "{n} hits"
   window-since: "since {time}"
-  hero-title-cloud: Search containers, logs or ask a question
-  hero-title-plain: Search containers
+  hero-title-cloud: Search apps, logs or ask a question
+  hero-title-plain: Search apps
   hero-pill-indexed: Cloud index
-  modal-placeholder-cloud: Search containers, logs or ask…
-  modal-placeholder-plain: Search containers…
+  modal-placeholder-cloud: Search apps, logs or ask…
+  modal-placeholder-plain: Search apps…
   container-removed: Container has been deleted
   cta-settings: "Cloud settings"
   container-removed-pill: removed
@@ -765,7 +765,7 @@ notifications:
   add-alert: Add alert
   prefill-name: Error alerts
   prefill-expression: level == "error"
-  default-alert-created: "We created a default alert for you. You'll get notified when any container exits with an error. Edit or pause it anytime."
+  default-alert-created: "A default alert was created for you. You'll get notified when any container exits with an error. Edit or pause it anytime."
   default-alert-failed: "Couldn't auto-create your alert — here's the form instead."
   filter:
     all: All ({count})

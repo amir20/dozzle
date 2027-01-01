@@ -156,9 +156,10 @@ label:
   group-menu: Skupine po meri
   show-all-containers: Prikaži vse zabojnike
   collapse-all: Strni vse
-  collapse-group: Strni skupino
   expand-all: Razširi vse
   more-options: Več možnosti
+  usage-over-time: "Poraba skozi čas"
+  current-usage: "Trenutna poraba"
   groups: Skupine
   container-name: Ime zabojnika
   container: Ni zabojnikov | 1 zabojnik | {count} zabojnikov
@@ -297,7 +298,6 @@ button:
   logout: Odjava
   cancel: Prekliči
   close: "Zapri"
-  redirect: Preusmeritev
   retry: Poskusi znova
   login: Prijava
   login-with: Nadaljuj z {provider}
@@ -526,7 +526,7 @@ notifications:
     paused: Ustavljeni ({count})
   no-alerts: Opozorila še niso nastavljena. Ustvarite enega za začetek.
   no-alerts-in-filter: Nobeno opozorilo ne ustreza temu filtru.
-  default-alert-created: Za vas smo ustvarili privzeto opozorilo. Obvestili vas bomo, ko se zabojnik konča z napako. Kadar koli ga lahko uredite ali začasno ustavite.
+  default-alert-created: Za vas je bilo ustvarjeno privzeto opozorilo. Ko se zabojnik konča z napako, boste prejeli obvestilo. Kadar koli ga lahko uredite ali začasno ustavite.
   default-alert-failed: Opozorila ni bilo mogoče ustvariti samodejno. Uporabite spodnji obrazec.
   alert:
     paused: Ustavljeno
@@ -1003,7 +1003,7 @@ cloud-search:
   across-containers: "indeksirano po vseh vaših vsebnikih"
   connect-to-enable: "Povežite Dozzle Cloud za iskanje po dnevnikih"
   enable-streaming-to-search: "Omogoči pretakanje dnevnikov v Cloud"
-  open-container: "odpri vsebnik"
+  open-container: "odpri"
   search-logs-shortcut: "išči po dnevnikih"
   cloud-connected: "Cloud povezan"
   cloud-error: "Napaka povezave s Cloud"
@@ -1014,11 +1014,11 @@ cloud-search:
   searching: "Iskanje…"
   hits-count: "{n} zadetkov"
   window-since: "od {time}"
-  hero-title-cloud: "Iščite vsebnike, dnevnike ali postavite vprašanje"
-  hero-title-plain: "Iskanje vsebnikov"
+  hero-title-cloud: "Iščite aplikacije, dnevnike ali postavite vprašanje"
+  hero-title-plain: "Iskanje aplikacij"
   hero-pill-indexed: "Cloud indeks"
-  modal-placeholder-cloud: "Iščite vsebnike, dnevnike ali vprašajte…"
-  modal-placeholder-plain: "Iskanje vsebnikov…"
+  modal-placeholder-cloud: "Iščite aplikacije, dnevnike ali vprašajte…"
+  modal-placeholder-plain: "Iskanje aplikacij…"
   container-removed: "Vsebnik je bil izbrisan"
   cta-settings: "Nastavitve Cloud"
   container-removed-pill: "izbrisano"

@@ -194,9 +194,10 @@ label:
     empty-hint: "Alle logs doorzocht. Probeer een andere zoekterm of wis de zoekopdracht."
   show-all-containers: Toon alle containers
   collapse-all: Alles inklappen
-  collapse-group: Groep inklappen
   expand-all: Alles uitklappen
   more-options: Meer opties
+  usage-over-time: "Gebruik in de loop van de tijd"
+  current-usage: "Huidig gebruik"
   groups: Groepen
 tooltip:
   fold-repeats: "Deze regels samenvouwen"
@@ -300,7 +301,6 @@ button:
   settings: Instellingen
   cancel: Annuleren
   close: "Sluiten"
-  redirect: Doorsturen
   retry: Opnieuw proberen
   refresh: Vernieuwen
   load-older: Oudere logs laden
@@ -523,7 +523,7 @@ notifications:
     paused: Gepauzeerd ({count})
   no-alerts: Nog geen waarschuwingen geconfigureerd. Maak er een om te beginnen.
   no-alerts-in-filter: Geen meldingen komen overeen met dit filter.
-  default-alert-created: We hebben een standaardwaarschuwing voor je aangemaakt. Je krijgt bericht wanneer een container met een fout stopt. Je kunt deze altijd aanpassen of pauzeren.
+  default-alert-created: Er is een standaardwaarschuwing voor je aangemaakt. Je krijgt bericht wanneer een container met een fout stopt. Je kunt deze altijd aanpassen of pauzeren.
   default-alert-failed: Je waarschuwing kon niet automatisch worden aangemaakt. Gebruik in plaats daarvan dit formulier.
   alert:
     paused: Gepauzeerd
@@ -1000,7 +1000,7 @@ cloud-search:
   across-containers: "geïndexeerd over al je containers"
   connect-to-enable: "Dozzle Cloud verbinden om logs te zoeken"
   enable-streaming-to-search: "Schakel logstreaming naar Cloud in"
-  open-container: "container openen"
+  open-container: "openen"
   search-logs-shortcut: "logs zoeken"
   cloud-connected: "Cloud verbonden"
   cloud-error: "Cloud-verbindingsfout"
@@ -1011,11 +1011,11 @@ cloud-search:
   searching: "Zoeken…"
   hits-count: "{n} treffers"
   window-since: "sinds {time}"
-  hero-title-cloud: "Zoek containers, logs of stel een vraag"
-  hero-title-plain: "Containers zoeken"
+  hero-title-cloud: "Zoek apps, logs of stel een vraag"
+  hero-title-plain: "Apps zoeken"
   hero-pill-indexed: "Cloud-index"
-  modal-placeholder-cloud: "Containers, logs zoeken of vragen…"
-  modal-placeholder-plain: "Containers zoeken…"
+  modal-placeholder-cloud: "Apps, logs zoeken of vragen…"
+  modal-placeholder-plain: "Apps zoeken…"
   container-removed: "Container is verwijderd"
   cta-settings: "Cloud-instellingen"
   container-removed-pill: "verwijderd"

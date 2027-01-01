@@ -194,9 +194,10 @@ label:
     empty-hint: "すべてのログを検索しました。別の語句を試すか、検索をクリアしてください。"
   show-all-containers: すべてのコンテナを表示
   collapse-all: すべて折りたたむ
-  collapse-group: グループを折りたたむ
   expand-all: すべて展開
   more-options: その他のオプション
+  usage-over-time: "使用量の推移"
+  current-usage: "現在の使用量"
   groups: グループ
 tooltip:
   fold-repeats: "これらの行をまとめる"
@@ -300,7 +301,6 @@ button:
   settings: 設定
   cancel: キャンセル
   close: "閉じる"
-  redirect: リダイレクト
   retry: 再試行
   refresh: 再読み込み
   load-older: 古いログを読み込む
@@ -488,7 +488,7 @@ cloud-search:
   across-containers: すべてのコンテナを横断してインデックス済み
   connect-to-enable: ログを検索するには Dozzle Cloud に接続してください
   enable-streaming-to-search: 検索するには「ログを Cloud にストリーム」を有効にしてください
-  open-container: コンテナを開く
+  open-container: 開く
   search-logs-shortcut: ログを検索
   cloud-connected: Cloud に接続済み
   cloud-error: Cloud 接続エラー
@@ -499,11 +499,11 @@ cloud-search:
   searching: 検索中…
   hits-count: "{n} 件ヒット"
   window-since: "{time} 以降"
-  hero-title-cloud: コンテナやログを検索、または質問
-  hero-title-plain: コンテナを検索
+  hero-title-cloud: アプリやログを検索、または質問
+  hero-title-plain: アプリを検索
   hero-pill-indexed: Cloud インデックス
-  modal-placeholder-cloud: コンテナやログを検索、または質問…
-  modal-placeholder-plain: コンテナを検索…
+  modal-placeholder-cloud: アプリやログを検索、または質問…
+  modal-placeholder-plain: アプリを検索…
   container-removed: コンテナは削除されました
   cta-settings: "Cloud 設定"
   container-removed-pill: 削除済み
@@ -759,7 +759,7 @@ notifications:
   add-alert: アラートを追加
   prefill-name: エラーアラート
   prefill-expression: level == "error"
-  default-alert-created: "デフォルトのアラートを作成しました。コンテナがエラーで終了すると通知されます。編集や一時停止はいつでもできます。"
+  default-alert-created: "デフォルトのアラートが作成されました。コンテナがエラーで終了すると通知されます。編集や一時停止はいつでもできます。"
   default-alert-failed: "アラートを自動作成できませんでした。代わりにフォームを表示します。"
   filter:
     all: すべて ({count})

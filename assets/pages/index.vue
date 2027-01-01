@@ -52,6 +52,8 @@
             class="icon-btn btn join-item btn-xs"
             :class="statMode === 'chart' ? 'btn-active' : 'btn-ghost'"
             :aria-pressed="statMode === 'chart'"
+            :title="$t('label.usage-over-time')"
+            :aria-label="$t('label.usage-over-time')"
             @click="statMode = 'chart'"
           >
             <ph:chart-bar />
@@ -60,6 +62,8 @@
             class="icon-btn btn join-item btn-xs"
             :class="statMode === 'progress' ? 'btn-active' : 'btn-ghost'"
             :aria-pressed="statMode === 'progress'"
+            :title="$t('label.current-usage')"
+            :aria-label="$t('label.current-usage')"
             @click="statMode = 'progress'"
           >
             <!-- Drawn horizontal rather than rotated: icon-btn owns the glyph's

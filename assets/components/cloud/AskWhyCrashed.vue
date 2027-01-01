@@ -14,13 +14,11 @@
 <script lang="ts" setup>
 import type { ContainerInspect } from "@/types/Container";
 import type { Container } from "@/models/Container";
+import { STOP_CODES } from "@/models/appStatus";
 
 const { container } = defineProps<{ container: Container }>();
 const { t } = useI18n();
 const { showToast } = useToast();
-
-// Exits that mean someone stopped it, the same list as the starter alert's rule.
-const STOPPED_ON_PURPOSE = [0, 130, 143, 137];
 
 const crashed = ref(false);
 
@@ -29,7 +27,7 @@ onMounted(async () => {
     const res = await fetch(withBase(`/api/hosts/${container.host}/containers/${container.id}/inspect`));
     if (!res.ok) return;
     const { exitCode, oomKilled }: ContainerInspect = await res.json();
-    crashed.value = oomKilled || !STOPPED_ON_PURPOSE.includes(exitCode);
+    crashed.value = oomKilled || (exitCode !== 0 && !STOP_CODES.includes(exitCode));
   } catch {
     // Unknown exit: nothing to offer.
   }

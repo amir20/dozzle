@@ -1,8 +1,9 @@
 <template>
+  <!-- Gives way before the name does: at a smaller shrink the name still loses a fraction of a pixel and ellipsizes. -->
   <Popover
     hover
     sheet
-    class="min-w-0"
+    class="min-w-0 shrink-[99999]"
     panel-class="rounded-box border-base-content/10 bg-base-200 w-88 border shadow-lg"
     :close-on-select="false"
   >
@@ -17,11 +18,11 @@
         </span>
         <span
           v-if="showAlert"
-          class="bg-warning/15 text-warning shrink-0 rounded-full px-2 py-0.5 font-sans font-medium"
+          class="bg-warning/15 text-base-content shrink-0 rounded-full px-2 py-0.5 font-sans font-medium"
           data-testid="update-chip"
         >
-          <span class="max-sm:hidden">{{ updateLabel }}</span>
-          <span class="sm:hidden">{{ $t("toolbar.update") }}</span>
+          <span class="hidden @lg:inline">{{ updateLabel }}</span>
+          <span class="@lg:hidden">{{ $t("toolbar.update") }}</span>
         </span>
       </button>
     </template>
@@ -61,11 +62,11 @@
           </template>
         </dl>
 
-        <!-- The bar has no room for these on a phone. -->
+        <!-- A narrow bar has no room for these. -->
         <MultiContainerStat
           v-if="container.state === 'running'"
           inline
-          class="border-base-content/10 border-t sm:hidden"
+          class="border-base-content/10 border-t @lg:hidden"
           :containers="[container]"
         />
 

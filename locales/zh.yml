@@ -160,9 +160,10 @@ label:
     empty-hint: "已搜索所有日志。请尝试其他关键词或清除搜索。"
   show-all-containers: 显示所有容器
   collapse-all: 折叠全部
-  collapse-group: 折叠组
   expand-all: 展开全部
   more-options: 更多选项
+  usage-over-time: "一段时间内的用量"
+  current-usage: "当前用量"
   groups: 组
   host: 主机
   hosts: 主机
@@ -299,7 +300,6 @@ button:
   settings: 设置
   cancel: 取消
   close: "关闭"
-  redirect: 重定向
   retry: 重试
   refresh: 刷新
   load-older: 加载更早的日志
@@ -522,7 +522,7 @@ notifications:
     paused: 已暂停 ({count})
   no-alerts: 尚未配置任何警报。创建一个以开始使用。
   no-alerts-in-filter: 没有符合此筛选条件的告警。
-  default-alert-created: 我们已为您创建默认警报。当容器以错误退出时，您会收到通知。您可以随时编辑或暂停。
+  default-alert-created: 已为您创建默认警报。当容器以错误退出时，您会收到通知。您可以随时编辑或暂停。
   default-alert-failed: 无法自动创建警报，请改用下方的表单。
   alert:
     paused: 已暂停
@@ -999,7 +999,7 @@ cloud-search:
   across-containers: "已在所有容器中建立索引"
   connect-to-enable: "连接 Dozzle Cloud 以搜索日志"
   enable-streaming-to-search: "启用日志流式传输到 Cloud"
-  open-container: "打开容器"
+  open-container: "打开"
   search-logs-shortcut: "搜索日志"
   cloud-connected: "Cloud 已连接"
   cloud-error: "Cloud 连接错误"
@@ -1010,11 +1010,11 @@ cloud-search:
   searching: "搜索中…"
   hits-count: "{n} 条结果"
   window-since: "自 {time} 起"
-  hero-title-cloud: "搜索容器、日志或提个问题"
-  hero-title-plain: "搜索容器"
+  hero-title-cloud: "搜索应用、日志或提个问题"
+  hero-title-plain: "搜索应用"
   hero-pill-indexed: "Cloud 索引"
-  modal-placeholder-cloud: "搜索容器、日志或提问…"
-  modal-placeholder-plain: "搜索容器…"
+  modal-placeholder-cloud: "搜索应用、日志或提问…"
+  modal-placeholder-plain: "搜索应用…"
   container-removed: "容器已被删除"
   cta-settings: "Cloud 设置"
   container-removed-pill: "已删除"

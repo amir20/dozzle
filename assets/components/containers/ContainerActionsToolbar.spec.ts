@@ -63,6 +63,10 @@ const dialog = () => document.body.querySelector("dialog")!;
 const actionUrl = (action: string) => `/api/hosts/localhost/containers/abc/actions/${action}`;
 
 describe("ContainerActionsToolbar actions", () => {
+  test("the menu button has a name", () => {
+    expect(mountToolbar().get("[data-testid=log-actions]").attributes("aria-label")).toBe("label.more-options");
+  });
+
   test.each(["stop", "restart"])("%s asks first, and runs once confirmed", async (action) => {
     const wrapper = mountToolbar();
     await row(wrapper, action).trigger("click");

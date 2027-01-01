@@ -4,9 +4,9 @@ import { spansHosts, type App } from "@/models/appKey";
 
 export type Trouble = "unhealthy" | "restarting" | "failed";
 
-// What a plain `docker stop` leaves behind: SIGKILL and SIGTERM.
+// What a container someone stopped leaves behind: Ctrl+C, SIGKILL and SIGTERM.
 // shortcut: an out-of-memory kill is 137 too and goes unmarked, tell them apart once the page gets OOMKilled.
-const STOP_CODES = [137, 143];
+export const STOP_CODES = [130, 137, 143];
 
 /** What is wrong with a container right now, going by its state, health and exit code alone. */
 export function troubleOf(c: Pick<Container, "state" | "health" | "exitCode">): Trouble | undefined {

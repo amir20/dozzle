@@ -78,6 +78,16 @@ describe("ContainerAbout", () => {
     const wrapper = await render({ ...waiting, latestVersion: "2.9.0" });
     expect(about(wrapper)).toContain("2.8.1");
     expect(chip(wrapper).text()).toContain("Update to 2.9.0");
+    // Orange on its own pale tint can't be read in light mode, and a narrow title gets the short label.
+    expect(chip(wrapper).classes()).not.toContain("text-warning");
+    expect(
+      chip(wrapper)
+        .findAll("span")
+        .map((s) => [s.text(), s.classes()]),
+    ).toEqual([
+      ["Update to 2.9.0", ["hidden", "@lg:inline"]],
+      ["Update", ["@lg:hidden"]],
+    ]);
     expect(wrapper.get(".btn-warning").text()).toBe("Update to 2.9.0");
     expect(wrapper.get("[data-testid=container-about]").find(".btn-warning").exists()).toBe(false);
 

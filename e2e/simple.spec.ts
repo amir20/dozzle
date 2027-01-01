@@ -67,5 +67,5 @@ test("container search stays available without the cloud role", async ({ page })
 
   const search = page.getByTestId("search");
   await expect(search).toBeVisible();
-  await expect(search).toContainText("Search containers");
+  await expect(search).toContainText("Search apps");
 });
