@@ -69,9 +69,11 @@ func Test_cloudCallback_requires_state_from_same_browser(t *testing.T) {
 	// themselves, against a browser with no link and one with its own.
 	attackerState, _ := start()
 	for _, c := range []*http.Cookie{nil, cookie, {Name: cloudLinkCookieName, Value: ""}} {
-		assert.Equal(t, http.StatusForbidden, callback("token=attacker", c).Code)
-		assert.Equal(t, http.StatusForbidden, callback("token=attacker&state=", c).Code)
-		assert.Equal(t, http.StatusForbidden, callback("token=attacker&state="+attackerState, c).Code)
+		for _, query := range []string{"", "&state=", "&state=" + attackerState, "&from=//evil.example"} {
+			rr := callback("token=attacker"+query, c)
+			assert.Equal(t, http.StatusFound, rr.Code)
+			assert.Equal(t, "/dozzle/#cloudLinkFailed", rr.Header().Get("Location"))
+		}
 	}
 	assert.Nil(t, rec.linked)
 	assert.Zero(t, exchanges.Load(), "a refused callback must not reach the cloud")
@@ -86,4 +88,35 @@ func Test_cloudCallback_requires_state_from_same_browser(t *testing.T) {
 	assert.Equal(t, cloudLinkCookieName, cleared[0].Name)
 	assert.Equal(t, cookie.Path, cleared[0].Path)
 	assert.Negative(t, cleared[0].MaxAge)
+}
+
+// A person coming back from Cloud lands in Dozzle whatever went wrong, at a fixed
+// address that carries nothing from the request or from Cloud's answer.
+func Test_cloudCallback_failed_exchange_returns_to_dozzle(t *testing.T) {
+	for name, answer := range map[string]http.HandlerFunc{
+		"refused":   func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "secret detail", http.StatusBadRequest) },
+		"malformed": func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("<html>")) },
+		"no key":    func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("{}")) },
+		"no answer": func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			cloud := httptest.NewServer(answer)
+			defer cloud.Close()
+			t.Setenv("DOLIGENCE_URL", cloud.URL)
+
+			h := restrictedHandler(t)
+			h.config.Base = "/"
+			rec := &cloudLinkRecorder{HostService: h.hostService}
+			h.hostService = rec
+
+			rr := httptest.NewRecorder()
+			r := httptest.NewRequest(http.MethodGet, "/api/cloud/callback?token=t&state=s&from=notifications", nil)
+			r.AddCookie(&http.Cookie{Name: cloudLinkCookieName, Value: "s"})
+			h.cloudCallback(rr, r)
+
+			assert.Equal(t, http.StatusFound, rr.Code)
+			assert.Equal(t, "/#cloudLinkFailed", rr.Header().Get("Location"))
+			assert.Nil(t, rec.linked)
+		})
+	}
 }

@@ -938,11 +938,8 @@ notifications:
     add: 送信先を追加
     cloud-exists: Dozzle Cloud はすでにリンクされています
     link-cloud: アカウントをリンク
-    link-cloud-button: Dozzle Cloud をリンク
     cloud-settings-link: Dozzle Cloud 設定
     cloud-checking: Cloud の状態を確認しています...
-    cloud-relink: API キーが無効または期限切れです。削除して、アカウントをもう一度リンクしてください。
-    cloud-unavailable: Dozzle Cloud は一時的に利用できません。しばらくしてからもう一度お試しください。
   empty-state:
     title: 通知を始めましょう
     description: コンテナに対応が必要なときのアラートの受け取り方を選んでください。
@@ -953,7 +950,6 @@ notifications:
     message: インスタンスを接続しました。リンクは設定でいつでも解除でき、使用状況も確認できます。
 cloud:
   title: Dozzle Cloud
-  description: コンテナをリモートで操作し、AI でクラスタ全体の問題を調査できます。
   ask:
     crash-link: "クラッシュの原因を Dozzle Cloud に聞く"
     log-link: "Dozzle Cloud に聞く"
@@ -975,7 +971,6 @@ cloud:
     ask: 履歴も含め、どのコンテナについても質問可能
     control: チャットからコンテナを再起動、更新、ロールバック
   learn-more: 詳しく見る
-  link-instance: インスタンスをリンク
   relink-instance: インスタンスを再リンク
   connected: 接続済み
   pro-badge: Dozzle Cloud Pro
@@ -999,7 +994,6 @@ cloud:
     sends-metrics: CPU、メモリ、ネットワーク、ディスクの使用量 (30 秒ごとの平均)
     never-heading: "送信されないもの:"
     never-env: 環境変数
-    off-note: オフにすると、ログとメトリクスはこのインスタンス内にとどまります。設定済みのアラートは引き続き配信され、コンテナへのリモートアクセスも使えます。
     per-container: "特定のコンテナのログだけを止めるには、次のラベルを付けます: dev.dozzle.cloud.min_level=disabled"
     required-for: AI による調査、ログ検索、リソース履歴に必要です。
   welcome:

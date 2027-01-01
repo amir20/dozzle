@@ -427,6 +427,7 @@ declare global {
   const shortcutLabel: typeof import('./composable/ui/keys').shortcutLabel
   const showAllContainers: typeof import('./stores/settings').showAllContainers
   const showAppIcons: typeof import('./stores/settings').showAppIcons
+  const showCloudLinkFailed: typeof import('./composable/cloud/cloudLink').showCloudLinkFailed
   const showImageUpdateAlert: typeof import('./stores/settings').showImageUpdateAlert
   const showLogVolume: typeof import('./stores/settings').showLogVolume
   const showStd: typeof import('./stores/settings').showStd
@@ -470,6 +471,7 @@ declare global {
   const totalLimits: typeof import('./composable/containers/appStats').totalLimits
   const trackUsage: typeof import('./composable/app/usage').trackUsage
   const triggerRef: typeof import('vue').triggerRef
+  const tryCloudLink: typeof import('./composable/cloud/cloudLink').tryCloudLink
   const tryFormatJson: typeof import('./utils/index').tryFormatJson
   const tryOnBeforeMount: typeof import('@vueuse/core').tryOnBeforeMount
   const tryOnBeforeUnmount: typeof import('@vueuse/core').tryOnBeforeUnmount
@@ -1371,6 +1373,7 @@ declare module 'vue' {
     readonly shortcutLabel: UnwrapRef<typeof import('./composable/ui/keys')['shortcutLabel']>
     readonly showAllContainers: UnwrapRef<typeof import('./stores/settings')['showAllContainers']>
     readonly showAppIcons: UnwrapRef<typeof import('./stores/settings')['showAppIcons']>
+    readonly showCloudLinkFailed: UnwrapRef<typeof import('./composable/cloud/cloudLink')['showCloudLinkFailed']>
     readonly showImageUpdateAlert: UnwrapRef<typeof import('./stores/settings')['showImageUpdateAlert']>
     readonly showLogVolume: UnwrapRef<typeof import('./stores/settings')['showLogVolume']>
     readonly showStd: UnwrapRef<typeof import('./stores/settings')['showStd']>
@@ -1411,6 +1414,7 @@ declare module 'vue' {
     readonly totalLimits: UnwrapRef<typeof import('./composable/containers/appStats')['totalLimits']>
     readonly trackUsage: UnwrapRef<typeof import('./composable/app/usage')['trackUsage']>
     readonly triggerRef: UnwrapRef<typeof import('vue')['triggerRef']>
+    readonly tryCloudLink: UnwrapRef<typeof import('./composable/cloud/cloudLink')['tryCloudLink']>
     readonly tryOnBeforeMount: UnwrapRef<typeof import('@vueuse/core')['tryOnBeforeMount']>
     readonly tryOnBeforeUnmount: UnwrapRef<typeof import('@vueuse/core')['tryOnBeforeUnmount']>
     readonly tryOnMounted: UnwrapRef<typeof import('@vueuse/core')['tryOnMounted']>

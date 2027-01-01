@@ -696,11 +696,8 @@ notifications:
     add: 新增目標
     cloud-exists: Dozzle Cloud 已連結
     link-cloud: 連結帳戶
-    link-cloud-button: 連結 Dozzle Cloud
     cloud-settings-link: Dozzle Cloud 設定
     cloud-checking: 正在檢查雲端狀態...
-    cloud-relink: 您的 API 金鑰無效或已過期。請刪除並重新關聯您的帳戶。
-    cloud-unavailable: Dozzle Cloud 暫時無法使用，請稍後再試。
   empty-state:
     title: 開始使用通知
     description: 選擇當您的容器需要關注時，您希望如何接收警報。
@@ -711,7 +708,6 @@ notifications:
     message: 您的實例已成功連線。您可以在設定中取消連結，或隨時查看使用量。
 cloud:
   title: Dozzle Cloud
-  description: 遠端控制您的容器，並使用 AI 調查叢集中的問題。
   ask:
     crash-link: "詢問 Dozzle Cloud 它為何當機"
     log-link: "詢問 Dozzle Cloud"
@@ -733,7 +729,6 @@ cloud:
     ask: 詢問任何容器的狀況，包含歷史紀錄
     control: 在聊天中重新啟動、更新或復原容器
   learn-more: 瞭解更多
-  link-instance: 連結實例
   relink-instance: 重新連結實例
   connected: 已連線
   pro-badge: Dozzle Cloud Pro
@@ -757,7 +752,6 @@ cloud:
     sends-metrics: "CPU、記憶體、網路與磁碟使用量，以 30 秒為區間取平均"
     never-heading: "永不傳送："
     never-env: "環境變數"
-    off-note: "停用後，日誌與指標將保留在此執行個體上。已設定的警示仍會送達，遠端容器存取也仍可使用。"
     per-container: "若要停止單一容器的日誌，請使用標籤：dev.dozzle.cloud.min_level=disabled"
     required-for: "AI 分析、日誌搜尋與資源歷史記錄所需。"
   welcome:

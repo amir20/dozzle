@@ -1,14 +1,18 @@
 /**
  * @vitest-environment jsdom
  */
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ref } from "vue";
 import { createI18n } from "vue-i18n";
 import RailAccount from "./RailAccount.vue";
 import type { CloudStatus } from "@/types/notifications";
 
-vi.mock("@/stores/config", () => ({ __esModule: true, default: { cloudUrl: "https://cloud.example", hosts: [] } }));
+vi.mock("@/stores/config", () => ({
+  __esModule: true,
+  default: { cloudUrl: "https://cloud.example", hosts: [] },
+  withBase: (p: string) => p,
+}));
 const status = ref<CloudStatus | null>(null);
 const error = ref<"auth" | "unavailable" | false>(false);
 const fetchCloudStatus = vi.fn();
@@ -63,6 +67,18 @@ describe("<RailAccount />", () => {
     expect(wrapper.find("[data-error]").text()).toContain("Connection error.");
     expect(wrapper.find("[data-error] .btn-primary").exists()).toBe(true);
     expect(wrapper.find("[data-email]").exists()).toBe(false);
+  });
+
+  test("says so when re-linking can't start", async () => {
+    error.value = "auth";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 500 })),
+    );
+    await mountAccount().find("[data-error] .btn-primary").trigger("click");
+    await flushPromises();
+    vi.unstubAllGlobals();
+    expect(useToast().toasts.value.map(({ toast }) => toast.type)).toEqual(["error"]);
   });
 
   test("while the status loads the panel keeps its shape", () => {

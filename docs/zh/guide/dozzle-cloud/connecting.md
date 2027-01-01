@@ -1,7 +1,7 @@
 ---
 title: 连接你的实例
 description: 无需公网 IP 或开放端口，把自托管的 Dozzle 连接到 Dozzle Cloud，确认它已连上，并在什么都没显示时排查问题。
-sourceHash: a1d28aaf6dfb
+sourceHash: 29c60a811c25
 ---
 
 # 连接你的实例
@@ -11,7 +11,7 @@ sourceHash: a1d28aaf6dfb
 ## 连接一个实例
 
 1. 打开自托管的 Dozzle，点击顶栏的**云**图标。
-2. 点击 **Link instance**。你会被带到 Cloud，用 GitHub 或 Google 登录并确认。
+2. 点击 **Connect Dozzle Cloud**。你会被带到 Cloud，用 GitHub 或 Google 登录并确认。
 3. 几秒后实例就会出现在 Cloud 面板上。
 
 不用创建密码，主机上也不用装任何 agent。

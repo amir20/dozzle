@@ -696,11 +696,8 @@ notifications:
     add: Bestemming toevoegen
     cloud-exists: Dozzle Cloud is al gekoppeld
     link-cloud: Account koppelen
-    link-cloud-button: Dozzle Cloud koppelen
     cloud-settings-link: Dozzle Cloud-instellingen
     cloud-checking: Cloudstatus controleren...
-    cloud-relink: Uw API-sleutel is ongeldig of verlopen. Verwijder en koppel uw account opnieuw.
-    cloud-unavailable: Dozzle Cloud is tijdelijk niet beschikbaar. Probeer het later opnieuw.
   empty-state:
     title: Aan de slag met meldingen
     description: Kies hoe je waarschuwingen wilt ontvangen wanneer je containers aandacht nodig hebben.
@@ -711,7 +708,6 @@ notifications:
     message: Je instantie is succesvol verbonden. Je kunt de koppeling ongedaan maken in de instellingen of je gebruik op elk moment bekijken.
 cloud:
   title: Dozzle Cloud
-  description: Beheer je containers op afstand en gebruik AI om problemen in je cluster te onderzoeken.
   ask:
     crash-link: "Vraag Dozzle Cloud waarom hij crashte"
     log-link: "Vraag Dozzle Cloud"
@@ -733,7 +729,6 @@ cloud:
     ask: Stel vragen over elke container, inclusief de geschiedenis
     control: Herstart, update of rol containers terug vanuit de chat
   learn-more: Meer informatie
-  link-instance: Instantie koppelen
   relink-instance: Instantie opnieuw koppelen
   connected: Verbonden
   pro-badge: Dozzle Cloud Pro
@@ -757,7 +752,6 @@ cloud:
     sends-metrics: "CPU-, geheugen-, netwerk- en schijfgebruik, gemiddeld over 30 seconden"
     never-heading: "Wordt nooit verstuurd:"
     never-env: "Omgevingsvariabelen"
-    off-note: "Schakel dit uit om logs en metrieken op deze instantie te houden. Ingestelde meldingen worden nog steeds bezorgd en toegang tot containers op afstand blijft werken."
     per-container: "Stop de logs van één container met het label: dev.dozzle.cloud.min_level=disabled"
     required-for: "Vereist voor AI-onderzoek, zoeken in logs en resourcegeschiedenis."
   welcome:

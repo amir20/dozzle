@@ -696,11 +696,8 @@ notifications:
     add: 목적지 추가
     cloud-exists: Dozzle Cloud가 이미 연결되어 있습니다
     link-cloud: 계정 연결
-    link-cloud-button: Dozzle Cloud 연결
     cloud-settings-link: Dozzle Cloud 설정
     cloud-checking: 클라우드 상태 확인 중...
-    cloud-relink: API 키가 유효하지 않거나 만료되었습니다. 삭제 후 계정을 다시 연결해 주세요.
-    cloud-unavailable: Dozzle Cloud를 일시적으로 사용할 수 없습니다. 나중에 다시 시도해 주세요.
   empty-state:
     title: 알림 시작하기
     description: 컨테이너에 문제가 생겼을 때 알림을 받을 방법을 선택하세요.
@@ -711,7 +708,6 @@ notifications:
     message: 인스턴스가 성공적으로 연결되었습니다. 설정에서 연결을 해제하거나 사용량을 언제든지 확인할 수 있습니다.
 cloud:
   title: Dozzle Cloud
-  description: 원격으로 컨테이너를 제어하고 AI를 사용하여 클러스터 전반의 문제를 조사하세요.
   ask:
     crash-link: "Dozzle Cloud에 충돌 원인 묻기"
     log-link: "Dozzle Cloud에 묻기"
@@ -733,7 +729,6 @@ cloud:
     ask: 기록을 포함해 모든 컨테이너에 대해 질문
     control: 채팅에서 컨테이너 재시작, 업데이트, 롤백
   learn-more: 자세히 알아보기
-  link-instance: 인스턴스 연결
   relink-instance: 인스턴스 재연결
   connected: 연결됨
   pro-badge: Dozzle Cloud Pro
@@ -757,7 +752,6 @@ cloud:
     sends-metrics: "30초 동안 평균한 CPU, 메모리, 네트워크, 디스크 사용량"
     never-heading: "전송하지 않는 항목:"
     never-env: "환경 변수"
-    off-note: "로그와 메트릭을 이 인스턴스에만 유지하려면 이 설정을 끄세요. 설정한 알림은 계속 전달되며 원격 컨테이너 접근도 그대로 작동합니다."
     per-container: "특정 컨테이너의 로그를 중지하려면 라벨을 사용하세요: dev.dozzle.cloud.min_level=disabled"
     required-for: "AI 분석, 로그 검색, 리소스 기록에 필요합니다."
   welcome:

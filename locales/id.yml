@@ -707,11 +707,8 @@ notifications:
     add: Tambah Tujuan
     cloud-exists: Dozzle Cloud sudah tertaut
     link-cloud: Tautkan Akun
-    link-cloud-button: Tautkan Dozzle Cloud
     cloud-settings-link: Pengaturan Dozzle Cloud
     cloud-checking: Memeriksa status cloud...
-    cloud-relink: Kunci API Anda tidak valid atau kedaluwarsa. Silakan hapus dan hubungkan akun Anda lagi.
-    cloud-unavailable: Dozzle Cloud sedang tidak tersedia. Silakan coba lagi nanti.
   empty-state:
     title: Mulai dengan notifikasi
     description: Pilih cara Anda ingin menerima peringatan saat kontainer Anda membutuhkan perhatian.
@@ -722,7 +719,6 @@ notifications:
     message: Instans Anda telah berhasil terhubung. Anda dapat melepaskan tautan di pengaturan atau memeriksa penggunaan Anda kapan saja.
 cloud:
   title: Dozzle Cloud
-  description: Kendalikan kontainer Anda dari jarak jauh dan gunakan AI untuk menyelidiki masalah di seluruh kluster Anda.
   ask:
     crash-link: "Tanya Dozzle Cloud mengapa ini crash"
     log-link: "Tanya Dozzle Cloud"
@@ -744,7 +740,6 @@ cloud:
     ask: Tanyakan apa saja tentang kontainer, termasuk riwayatnya
     control: Mulai ulang, perbarui, atau rollback kontainer dari chat
   learn-more: Pelajari lebih lanjut
-  link-instance: Tautkan instans
   relink-instance: Tautkan ulang instans
   connected: Terhubung
   pro-badge: Dozzle Cloud Pro
@@ -768,7 +763,6 @@ cloud:
     sends-metrics: "Penggunaan CPU, memori, jaringan, dan disk, dirata-ratakan selama 30 detik"
     never-heading: "Tidak pernah dikirim:"
     never-env: "Variabel lingkungan"
-    off-note: "Nonaktifkan untuk menyimpan log dan metrik di instance ini. Peringatan yang sudah Anda atur tetap dikirim, dan akses kontainer jarak jauh tetap berfungsi."
     per-container: "Hentikan log satu kontainer dengan label: dev.dozzle.cloud.min_level=disabled"
     required-for: "Diperlukan untuk investigasi AI, pencarian log, dan riwayat sumber daya."
   welcome:

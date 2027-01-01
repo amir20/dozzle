@@ -934,11 +934,8 @@ notifications:
     add: "डेस्टिनेशन जोड़ें"
     cloud-exists: "Dozzle Cloud पहले से लिंक है"
     link-cloud: "खाता लिंक करें"
-    link-cloud-button: "Dozzle Cloud लिंक करें"
     cloud-settings-link: "Dozzle Cloud सेटिंग्स"
     cloud-checking: "Cloud की स्थिति जांची जा रही है..."
-    cloud-relink: "आपकी API कुंजी अमान्य है या उसकी अवधि खत्म हो गई है। कृपया इसे हटाकर अपना खाता फिर से लिंक करें।"
-    cloud-unavailable: "Dozzle Cloud अभी कुछ समय के लिए उपलब्ध नहीं है। कृपया बाद में फिर से कोशिश करें।"
   empty-state:
     title: "सूचनाओं के साथ शुरुआत करें"
     description: "चुनें कि जब आपके कंटेनरों को ध्यान देने की ज़रूरत हो, तो आप अलर्ट कैसे पाना चाहते हैं।"
@@ -949,7 +946,6 @@ notifications:
     message: "आपका इंस्टेंस सफलतापूर्वक कनेक्ट हो गया है। आप इसे सेटिंग्स में अनलिंक कर सकते हैं या कभी भी अपना इस्तेमाल देख सकते हैं।"
 cloud:
   title: "Dozzle Cloud"
-  description: "अपने कंटेनरों को दूर से नियंत्रित करें और पूरे क्लस्टर में समस्याओं की जांच के लिए AI इस्तेमाल करें।"
   ask:
     crash-link: "Dozzle Cloud से पूछें कि यह क्रैश क्यों हुआ"
     log-link: "Dozzle Cloud से पूछें"
@@ -971,7 +967,6 @@ cloud:
     ask: "किसी भी कंटेनर के बारे में पूछें, इतिहास समेत"
     control: "चैट से कंटेनर रीस्टार्ट, अपडेट या रोल बैक करें"
   learn-more: "और जानें"
-  link-instance: "इंस्टेंस लिंक करें"
   relink-instance: "इंस्टेंस फिर से लिंक करें"
   connected: "कनेक्ट है"
   pro-badge: "Dozzle Cloud Pro"
@@ -995,7 +990,6 @@ cloud:
     sends-metrics: "CPU, मेमोरी, नेटवर्क और डिस्क इस्तेमाल, 30 सेकंड के औसत के रूप में"
     never-heading: "कभी नहीं भेजा जाता:"
     never-env: "एनवायरनमेंट वेरिएबल"
-    off-note: "लॉग और मेट्रिक्स को इसी इंस्टेंस पर रखने के लिए इसे बंद करें। आपके सेट किए अलर्ट तब भी पहुंचते हैं, और कंटेनर तक रिमोट पहुंच भी काम करती है।"
     per-container: "किसी एक कंटेनर के लॉग इस लेबल से रोकें: dev.dozzle.cloud.min_level=disabled"
     required-for: "AI जांच, लॉग खोज और संसाधन इतिहास के लिए ज़रूरी।"
   welcome:

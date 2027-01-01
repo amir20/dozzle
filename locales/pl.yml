@@ -696,11 +696,8 @@ notifications:
     add: Dodaj Miejsce Docelowe
     cloud-exists: Dozzle Cloud jest już połączony
     link-cloud: Połącz Konto
-    link-cloud-button: Połącz Dozzle Cloud
     cloud-settings-link: Ustawienia Dozzle Cloud
     cloud-checking: Sprawdzanie statusu chmury...
-    cloud-relink: Twój klucz API jest nieprawidłowy lub wygasł. Usuń i połącz swoje konto ponownie.
-    cloud-unavailable: Dozzle Cloud jest chwilowo niedostępny. Spróbuj ponownie później.
   empty-state:
     title: Zacznij korzystać z powiadomień
     description: Wybierz, jak chcesz otrzymywać alerty, gdy Twoje kontenery wymagają uwagi.
@@ -711,7 +708,6 @@ notifications:
     message: Twoja instancja została pomyślnie połączona. Możesz rozłączyć ją w ustawieniach lub sprawdzić swoje użycie w dowolnym momencie.
 cloud:
   title: Dozzle Cloud
-  description: Zarządzaj kontenerami zdalnie i wykorzystuj AI do badania problemów w całym klastrze.
   ask:
     crash-link: "Zapytaj Dozzle Cloud o przyczynę awarii"
     log-link: "Zapytaj Dozzle Cloud"
@@ -733,7 +729,6 @@ cloud:
     ask: Pytaj o dowolny kontener, także o jego historię
     control: Restartuj, aktualizuj i przywracaj kontenery z czatu
   learn-more: Dowiedz się więcej
-  link-instance: Połącz instancję
   relink-instance: Połącz ponownie instancję
   connected: Połączony
   pro-badge: Dozzle Cloud Pro
@@ -757,7 +752,6 @@ cloud:
     sends-metrics: "Zużycie CPU, pamięci, sieci i dysku, uśrednione z 30 sekund"
     never-heading: "Nigdy nie jest wysyłane:"
     never-env: "Zmienne środowiskowe"
-    off-note: "Wyłącz tę opcję, aby logi i metryki pozostały w tej instancji. Skonfigurowane alerty nadal będą dostarczane, a zdalny dostęp do kontenerów nadal działa."
     per-container: "Zatrzymaj logi pojedynczego kontenera etykietą: dev.dozzle.cloud.min_level=disabled"
     required-for: "Wymagane do analiz AI, wyszukiwania w logach i historii zasobów."
   welcome:

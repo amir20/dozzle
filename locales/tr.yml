@@ -697,11 +697,8 @@ notifications:
     add: Hedef Ekle
     cloud-exists: Dozzle Cloud zaten bağlı
     link-cloud: Hesabı Bağla
-    link-cloud-button: Dozzle Cloud'u Bağla
     cloud-settings-link: Dozzle Cloud Ayarları
     cloud-checking: Bulut durumu kontrol ediliyor...
-    cloud-relink: API anahtarınız geçersiz veya süresi dolmuş. Lütfen silin ve hesabınızı tekrar bağlayın.
-    cloud-unavailable: Dozzle Cloud geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.
   empty-state:
     title: Bildirimlerle başlayın
     description: Konteynerleriniz dikkat gerektirdiğinde nasıl uyarı almak istediğinizi seçin.
@@ -712,7 +709,6 @@ notifications:
     message: Örneğiniz başarıyla bağlandı. Ayarlardan bağlantıyı kaldırabilir veya kullanımınızı istediğiniz zaman kontrol edebilirsiniz.
 cloud:
   title: Dozzle Cloud
-  description: Konteynerlerinizi uzaktan kontrol edin ve kümenizde sorunları araştırmak için yapay zeka kullanın.
   ask:
     crash-link: "Neden çöktüğünü Dozzle Cloud'a sor"
     log-link: "Dozzle Cloud'a sor"
@@ -734,7 +730,6 @@ cloud:
     ask: Geçmiş dahil, herhangi bir konteyner hakkında soru sorun
     control: Konteynerleri sohbetten yeniden başlatın, güncelleyin veya geri alın
   learn-more: Daha fazla bilgi
-  link-instance: Örneği bağla
   relink-instance: Örneği yeniden bağla
   connected: Bağlı
   pro-badge: Dozzle Cloud Pro
@@ -758,7 +753,6 @@ cloud:
     sends-metrics: "30 saniyelik ortalamayla CPU, bellek, ağ ve disk kullanımı"
     never-heading: "Asla gönderilmez:"
     never-env: "Ortam değişkenleri"
-    off-note: "Günlükleri ve metrikleri bu örnekte tutmak için bunu kapatın. Kurduğunuz uyarılar yine iletilir ve uzaktan konteyner erişimi çalışmaya devam eder."
     per-container: "Tek bir konteynerin günlüklerini şu etiketle durdurun: dev.dozzle.cloud.min_level=disabled"
     required-for: "Yapay zeka incelemeleri, günlük araması ve kaynak geçmişi için gereklidir."
   welcome:

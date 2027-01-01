@@ -34,7 +34,9 @@ async function fetchCloudConfig() {
 
 async function loadCloudStatus() {
   isLoadingCloudStatus.value = true;
-  cloudStatusError.value = false;
+  // A refused key stays refused until an answer says otherwise, so the notice about it
+  // doesn't blink each time a panel asks again.
+  if (cloudStatusError.value !== "auth") cloudStatusError.value = false;
   try {
     const res = await fetch(withBase("/api/cloud/status"));
     if (!res.ok) {
@@ -42,6 +44,7 @@ async function loadCloudStatus() {
       return;
     }
     cloudStatus.value = await res.json();
+    cloudStatusError.value = false;
   } catch {
     cloudStatusError.value = "unavailable";
   } finally {
