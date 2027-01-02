@@ -18,7 +18,7 @@ const { app } = defineProps<{ app: App }>();
 
 // Two hours each over a month. The strip adds them up to what fits, and a week of them is still bars.
 const BARS = 400;
-// Without Cloud every line on disk is read to count them, two containers at a time on each host. A
+// Without Cloud every line on disk is read to count them, a few containers at a time. A
 // group of more than this, or one that takes longer, has no strip.
 const MAX_GROUP_READ = 25;
 const MAX_GROUP_WAIT_MS = 10_000;

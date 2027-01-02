@@ -22,8 +22,12 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 async function count(...ids: string[]) {
+  return countAll(ids.map((id) => containerFixture({ id })));
+}
+
+async function countAll(containers: ReturnType<typeof containerFixture>[]) {
   const range = ref<HistogramWindow | undefined>(window);
-  const list = shallowRef(ids.map((id) => containerFixture({ id })));
+  const list = shallowRef(containers);
   const result = effectScope().run(() => useLogHistogram(list, range))!;
   await vi.advanceTimersByTimeAsync(200);
   return { ...result, list };
@@ -55,7 +59,10 @@ describe("useLogHistogram", () => {
     expect([none.data.value, none.failed.value]).toEqual([undefined, true]);
   });
 
-  test("asks for two at a time, so the lines themselves don't wait behind it", async () => {
+  test.each([
+    [1, 2],
+    [3, 4],
+  ])("over %i host(s) asks for %i at a time, so the lines themselves don't wait behind it", async (hosts, limit) => {
     let open = 0;
     let most = 0;
     for (const _ of Array(5))
@@ -65,9 +72,11 @@ describe("useLogHistogram", () => {
         open--;
         return counts([1], [0])();
       });
-    const { data } = await count("a", "b", "c", "d", "e");
+    const { data } = await countAll(
+      ["a", "b", "c", "d", "e"].map((id, i) => containerFixture({ id, host: `h${i % hosts}` })),
+    );
     await vi.advanceTimersByTimeAsync(100);
-    expect([data.value?.total, most]).toEqual([[5], 2]);
+    expect([data.value?.total, most]).toEqual([[5], limit]);
   });
 
   test("is left out while any host cannot count", async () => {

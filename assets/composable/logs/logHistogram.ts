@@ -57,11 +57,12 @@ function addHistograms([first, ...rest]: LogHistogram[]): LogHistogram {
 export const isEmptyHistogram = (h: LogHistogram) => h.total.every((n) => n === 0);
 
 // A browser keeps about six connections to a server on plain HTTP. The live streams hold some, and
-// the lines the reader asks for need one while a big log is still being counted.
-const AT_ONCE = 2;
+// the lines the reader asks for need one while a big log is still being counted. A host counts two
+// at a time itself, so more only helps where there are more hosts.
+const atOnce = (hosts: number) => Math.min(4, 2 * hosts);
 
 /** What each answer was, or why there is none, in the same order. */
-async function askEach(urls: string[], signal: AbortSignal) {
+async function askEach(urls: string[], limit: number, signal: AbortSignal) {
   const answers: (Response | Error)[] = [];
   let next = 0;
   const ask = async () => {
@@ -72,7 +73,7 @@ async function askEach(urls: string[], signal: AbortSignal) {
       signal.throwIfAborted();
     }
   };
-  await Promise.all(Array.from({ length: AT_ONCE }, ask));
+  await Promise.all(Array.from({ length: limit }, ask));
   return answers;
 }
 
@@ -116,6 +117,7 @@ export function useLogHistogram(
     try {
       const answers = await askEach(
         list.map(({ host, id }) => withBase(`/api/hosts/${host}/containers/${id}/logs/histogram?${params}`)),
+        atOnce(new Set(list.map((c) => c.host)).size),
         limited,
       );
       if (answers.some((r) => r instanceof Response && r.status === 501)) {
