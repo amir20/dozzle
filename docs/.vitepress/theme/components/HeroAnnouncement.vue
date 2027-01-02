@@ -67,7 +67,7 @@ const items = computed(() => {
       <span
         class="rounded-full bg-(--vp-c-brand-soft) px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-(--vp-c-brand-1)"
       >
-        {{ version.includes("-") ? item.badge : item.badge.split(" ")[0] }}
+        {{ version.startsWith("11.") ? item.badge : item.badge.split(" ")[0] }}
       </span>
       <span class="min-w-0">{{ item.label }}</span>
       <Icon icon="mdi:arrow-right" class="size-4 shrink-0 opacity-60" />

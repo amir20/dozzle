@@ -12,8 +12,6 @@ import { zh } from "./locales/zh";
 
 const require = createRequire(import.meta.url);
 const pkg = require("../../package.json");
-// The code is on a beta before it is released, and the site names what people get.
-const version = pkg.version.includes("-") ? "11.7.0" : pkg.version;
 
 // Same file the app and theme/index.ts use, so the navbar follows Docker's current symbol.
 const dockerSvg = readFileSync(
@@ -38,7 +36,7 @@ const locales = Object.fromEntries(
       label: t.label,
       lang: t.lang,
       description: t.description,
-      themeConfig: buildThemeConfig(base, t, version),
+      themeConfig: buildThemeConfig(base, t, pkg.version),
     },
   ]),
 );
@@ -95,7 +93,7 @@ const softwareJsonLd = (description: string) =>
     url: SITE,
     applicationCategory: "DeveloperApplication",
     operatingSystem: "Docker, Docker Swarm, Kubernetes, Podman",
-    softwareVersion: version,
+    softwareVersion: pkg.version,
     license: "https://opensource.org/licenses/MIT",
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     author: { "@type": "Person", name: "Amir Raminfar", url: "https://github.com/amir20" },
