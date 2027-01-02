@@ -4,7 +4,6 @@ import (
 	"maps"
 	"path"
 	"reflect"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -21,15 +20,6 @@ import (
 // image). Without it the container reads as pinned and never updates again.
 const ImageRefLabel = container.ImageRefLabel
 
-// imageIDRef matches a container created from a bare image id.
-var imageIDRef = regexp.MustCompile(`^(sha256:)?[0-9a-f]{12,64}$`)
-
-// IsImageID reports whether ref is a bare image id rather than a reference a
-// registry could serve.
-func IsImageID(ref string) bool {
-	return imageIDRef.MatchString(ref)
-}
-
 // ImageRef is the image reference cfg's container follows: Config.Image, or the
 // tag remembered by a rollback that recreated it from an image id.
 func ImageRef(cfg *dcontainer.Config) string {
@@ -39,7 +29,7 @@ func ImageRef(cfg *dcontainer.Config) string {
 	if cfg.Labels[container.SwarmServiceNameLabel] != "" {
 		return TaskImageRef(cfg.Image)
 	}
-	if ref := cfg.Labels[ImageRefLabel]; ref != "" && IsImageID(cfg.Image) {
+	if ref := cfg.Labels[ImageRefLabel]; ref != "" && container.IsImageID(cfg.Image) {
 		return ref
 	}
 	return cfg.Image
