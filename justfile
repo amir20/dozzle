@@ -44,6 +44,14 @@ int-k8s: fake-assets certs
     kubectl config set-context --current --user=dozzle
     go test -tags k8s_int -count 1 -timeout 2m -run TestK8sInt ./internal/cli
 
+# Check that a server and its agent each send their own logs and stats to Dozzle Cloud
+int-agent: fake-assets certs
+    #!/usr/bin/env bash
+    set -euo pipefail
+    trap 'docker rm -f dozzle-int-hello' EXIT
+    docker run -d --name dozzle-int-hello busybox:1.37 sh -c 'while true; do echo hello; sleep 1; done'
+    go test -tags agent_int -count 1 -timeout 5m -run TestAgentInt ./internal/cli
+
 # Generate certificates, protobuf code and TypeScript types
 generate: certs
     #!/usr/bin/env bash
