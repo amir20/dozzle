@@ -279,3 +279,40 @@ func TestFromCloud(t *testing.T) {
 	assert.Equal(t, lastLog, unseen.FinishedAt)
 	assert.Nil(t, unseen.ExitCode)
 }
+
+func TestRemovedRecords_Find_does_not_leak_unknown_hosts(t *testing.T) {
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	rr := newTestRemoved(&now)
+
+	for _, host := range []string{"unknown-1", "unknown-2", "unknown-3"} {
+		_, found := rr.Find(host, "missing")
+		assert.False(t, found)
+	}
+	assert.Empty(t, rr.byHost)
+}
+
+func TestRemovedRecords_evicts_empty_host_keys(t *testing.T) {
+	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	rr := newTestRemoved(&now)
+
+	// Expired record evicted on Find
+	rr.Add(removed("a", "app", "one", now))
+	now = now.Add(RemovedKeepFor + time.Minute)
+	_, found := rr.Find("one", "a")
+	assert.False(t, found)
+	assert.NotContains(t, rr.byHost, "one")
+
+	// Expired record evicted on List
+	rr.Add(removed("b", "app", "two", now))
+	now = now.Add(RemovedKeepFor + time.Minute)
+	assert.Empty(t, rr.List())
+	assert.NotContains(t, rr.byHost, "two")
+
+	// Adding or seeding already-expired records must not leave empty host keys
+	staleAt := now.Add(-RemovedKeepFor - time.Hour)
+	rr.Add(removed("stale1", "app", "three", staleAt))
+	rr.Seed([]RemovedContainer{
+		FromCloud("stale2", "batch", "four", "alpine", "", staleAt, nil, false, time.Time{}, time.Time{}),
+	}, nil)
+	assert.Empty(t, rr.byHost)
+}
