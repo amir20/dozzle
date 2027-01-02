@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from "vue";
 import { useRoute, withBase } from "vitepress";
-import { version } from "../../../../package.json";
+import { data as version } from "../../version.data";
 
 // The release notes worth interrupting the hero for, newest product news first.
 // Copy lives here rather than in index.md so the pills do not have to be

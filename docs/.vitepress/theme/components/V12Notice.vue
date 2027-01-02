@@ -9,11 +9,11 @@
 </template>
 
 <script setup lang="ts">
-// Gone by itself once package.json is on v12. Then this file can be deleted,
+// Gone by itself once v12 is released. Then this file can be deleted,
 // and the "What's Coming in v12" titles (guide/whats-new.md and locales/*.ts) go back to "What's New in v12".
 import { computed } from "vue";
 import { useData } from "vitepress";
-import { version } from "../../../../package.json";
+import { data as version } from "../../version.data";
 
 const { page, localeIndex } = useData();
 
