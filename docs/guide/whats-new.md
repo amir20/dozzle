@@ -1,9 +1,9 @@
 ---
-title: What's New in v12
+title: What's Coming in v12
 description: Dozzle v12 gives every app one page and one log that stay the same across updates, and opens on the apps that need attention.
 ---
 
-# <Icon icon="mdi:party-popper" inline /> What's New in v12
+# <Icon icon="mdi:party-popper" inline /> What's Coming in v12
 
 v12 is built around your apps instead of their containers. An app is a Compose service, a Swarm service, a Kubernetes workload or a container you started on its own. It has one row, one page and one log, and they stay the same when an update or a redeploy replaces the container.
 

@@ -1,10 +1,10 @@
 ---
-title: v12 新变化
+title: v12 即将带来的变化
 description: Dozzle v12 让每个应用拥有一个页面和一份日志，更新后依然不变，并在主页首先显示需要关注的应用。
-sourceHash: 72997e695a10
+sourceHash: 489f3df53736
 ---
 
-# <Icon icon="mdi:party-popper" inline /> v12 新变化
+# <Icon icon="mdi:party-popper" inline /> v12 即将带来的变化
 
 v12 围绕你的应用构建，而不是围绕容器。一个应用可以是一个 Compose 服务、一个 Swarm 服务、一个 Kubernetes 工作负载，或一个单独启动的容器。它只有一行、一个页面和一份日志，即使更新或重新部署替换了容器，它们也保持不变。
 

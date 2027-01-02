@@ -27,6 +27,7 @@ declare module 'vue' {
     Supported: typeof import('./.vitepress/theme/components/Supported.vue')['default']
     Testimonials: typeof import('./.vitepress/theme/components/Testimonials.vue')['default']
     TourVideo: typeof import('./.vitepress/theme/components/TourVideo.vue')['default']
+    V12Notice: typeof import('./.vitepress/theme/components/V12Notice.vue')['default']
     WhyDozzle: typeof import('./.vitepress/theme/components/WhyDozzle.vue')['default']
   }
 }

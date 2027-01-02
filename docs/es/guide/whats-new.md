@@ -1,10 +1,10 @@
 ---
-title: Novedades de la v12
+title: Lo que llega en la v12
 description: Dozzle v12 da a cada aplicación una página y un log que se mantienen tras las actualizaciones, y muestra primero las aplicaciones que requieren atención.
-sourceHash: 72997e695a10
+sourceHash: 489f3df53736
 ---
 
-# <Icon icon="mdi:party-popper" inline /> Novedades de la v12
+# <Icon icon="mdi:party-popper" inline /> Lo que llega en la v12
 
 La v12 gira en torno a tus aplicaciones y no a sus contenedores. Una aplicación es un servicio de Compose, un servicio de Swarm, un workload de Kubernetes o un contenedor iniciado por separado. Tiene una fila, una página y un log, y siguen siendo los mismos cuando una actualización o un redespliegue reemplaza el contenedor.
 
