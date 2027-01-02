@@ -23,6 +23,7 @@ import (
 	"github.com/amir20/dozzle/internal/notification"
 	"github.com/amir20/dozzle/internal/notification/dispatcher"
 	"github.com/amir20/dozzle/internal/utils"
+	"github.com/amir20/dozzle/internal/web"
 	"github.com/amir20/dozzle/types"
 	"github.com/rs/zerolog/log"
 )
@@ -175,6 +176,21 @@ func (h *persistingNotificationHandler) ClearCloudDispatcher() {
 	}
 }
 
+// agentToolDeps is what an agent's own cloud connection works with.
+func agentToolDeps(args Args, hs web.HostService) cloud.ToolDeps {
+	return cloud.ToolDeps{
+		EnableActions:  false, // agents don't host action tools today
+		ImageCheckMode: imagecheck.Mode(args.ImageCheckMode),
+		HostService:    hs,
+		Principal:      cloud.APIKeyPrincipal(args.Filter),
+		// The server in front of this agent leaves its containers' configs to it.
+		ConfigHostService: hs,
+		// Its logs and stats too. hs alone can't stream stats: a stat has no host
+		// until cloudHostService stamps one on it.
+		StreamHostService: newStreamHostService("agent", hs),
+	}
+}
+
 func (a *AgentCmd) Run(args Args, embeddedCerts embed.FS) error {
 	if args.Mode != "server" {
 		return fmt.Errorf("agent command is only available in server mode")
@@ -276,14 +292,7 @@ func (a *AgentCmd) Run(args Args, embeddedCerts embed.FS) error {
 		}
 		return ""
 	}
-	cloudClient := cloud.NewClient(apiKeyFunc, instanceID, args.Version(), cloud.ToolDeps{
-		EnableActions:  false, // agents don't host action tools today
-		ImageCheckMode: imagecheck.Mode(args.ImageCheckMode),
-		HostService:    agentHostService,
-		Principal:      cloud.APIKeyPrincipal(args.Filter),
-		// The server in front of this agent leaves its containers' configs to it.
-		ConfigHostService: agentHostService,
-	})
+	cloudClient := cloud.NewClient(apiKeyFunc, instanceID, args.Version(), agentToolDeps(args, agentHostService))
 	// An agent is always an agent, whatever the hub in front of it is running as.
 	cloudClient.SetDeployment("agent", swarmClusterID)
 	cloudClient.SetStreamLogsFunc(func() bool {
