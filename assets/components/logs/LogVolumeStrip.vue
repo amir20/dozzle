@@ -33,8 +33,13 @@
         @pointerup="release"
         @pointercancel="picked = undefined"
       >
-        <!-- All of it is drawn, and slides under this window of a week. -->
-        <div class="-mx-1 -my-2 overflow-hidden px-1 py-2">
+        <!-- All of it is drawn, and slides under this window of a week. Where nothing lies beyond it,
+             there is room for the half of a mark that sticks out. -->
+        <div
+          class="-my-2 overflow-hidden py-2"
+          :class="{ '-ms-1 ps-1': shown?.from === axis?.from, '-me-1 pe-1': shown?.to === axis?.to }"
+          data-testid="volume-window"
+        >
           <div
             class="transition-transform duration-300 ease-out motion-reduce:transition-none"
             :style="slide"

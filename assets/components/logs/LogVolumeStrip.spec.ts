@@ -392,6 +392,18 @@ describe("a month of logs", () => {
     expect(wrapper.find("[data-testid=volume-start]").text()).toBe("Nov 30");
   });
 
+  test("ends where the thin line under it does, but for the room of a mark at the ends of it all", async () => {
+    wide(340);
+    const { wrapper, button } = await open();
+    const room = () => {
+      const classes = wrapper.find("[data-testid=volume-window]").classes();
+      return [classes.includes("ps-1"), classes.includes("pe-1")];
+    };
+    expect(room()).toEqual([false, true]);
+    await button("earlier").trigger("click");
+    expect(room()).toEqual([false, false]);
+  });
+
   test("is a week at a time on a narrow one, from the newest to the oldest", async () => {
     wide(340);
     const { button, daysBack } = await open();

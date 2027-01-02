@@ -801,6 +801,7 @@ declare global {
   const useWindowFocus: typeof import('@vueuse/core').useWindowFocus
   const useWindowScroll: typeof import('@vueuse/core').useWindowScroll
   const useWindowSize: typeof import('@vueuse/core').useWindowSize
+  const versionedNames: typeof import('./composable/logs/logContext').versionedNames
   const visibleKeysForContainer: typeof import('./composable/app/storage').visibleKeysForContainer
   const volumeColumns: typeof import('./composable/cloud/searchVolume').volumeColumns
   const volumeWindow: typeof import('./composable/logs/volumeWindow').volumeWindow
@@ -1461,7 +1462,6 @@ declare module 'vue' {
     readonly stripVersion: UnwrapRef<typeof import('./utils/index')['stripVersion']>
     readonly sumHistory: UnwrapRef<typeof import('./composable/containers/appStats')['sumHistory']>
     readonly sumStats: UnwrapRef<typeof import('./composable/containers/appStats')['sumStats']>
-    readonly swappingNames: UnwrapRef<typeof import('./composable/logs/logContext')['swappingNames']>
     readonly swarmService: UnwrapRef<typeof import('./composable/containers/scaleService')['swarmService']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
     readonly syncRefs: UnwrapRef<typeof import('@vueuse/core')['syncRefs']>
@@ -1772,6 +1772,7 @@ declare module 'vue' {
     readonly useWindowFocus: UnwrapRef<typeof import('@vueuse/core')['useWindowFocus']>
     readonly useWindowScroll: UnwrapRef<typeof import('@vueuse/core')['useWindowScroll']>
     readonly useWindowSize: UnwrapRef<typeof import('@vueuse/core')['useWindowSize']>
+    readonly versionedNames: UnwrapRef<typeof import('./composable/logs/logContext')['versionedNames']>
     readonly visibleKeysForContainer: UnwrapRef<typeof import('./composable/app/storage')['visibleKeysForContainer']>
     readonly volumeColumns: UnwrapRef<typeof import('./composable/cloud/searchVolume')['volumeColumns']>
     readonly waitDays: UnwrapRef<typeof import('./composable/containers/updatePolicy')['waitDays']>
