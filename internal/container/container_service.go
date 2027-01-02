@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"slices"
 	"time"
 
@@ -142,7 +143,20 @@ func (c *ContainerService) Action(ctx context.Context, action ContainerAction) e
 // FollowedImage is the image reference the container follows. A rolled back one
 // runs from a bare image id and keeps its tag in a label.
 func (c Container) FollowedImage() string {
-	return cmp.Or(c.Labels[ImageRefLabel], c.Image)
+	// On any other image the label is stale: a tool that recreates containers copied it.
+	if ref := c.Labels[ImageRefLabel]; ref != "" && IsImageID(c.Image) {
+		return ref
+	}
+	return c.Image
+}
+
+// imageIDRef matches a container created from a bare image id.
+var imageIDRef = regexp.MustCompile(`^(sha256:)?[0-9a-f]{12,64}$`)
+
+// IsImageID reports whether ref is a bare image id rather than a reference a
+// registry could serve.
+func IsImageID(ref string) bool {
+	return imageIDRef.MatchString(ref)
 }
 
 // Update pulls the container's image and, when it changed, swaps the

@@ -339,7 +339,7 @@ func (d *Service) UpdateContainer(ctx context.Context, c container.Container, ta
 		// Swarm replaces a service's tasks, Dozzle's own included.
 		case c.Labels[container.SwarmServiceNameLabel] == "" && mayBeSelf(inspectResp):
 			return fail(fmt.Errorf("%w for Dozzle's own container when it can't be identified", container.ErrTagUnsupported))
-		case swap.IsImageID(currentRef):
+		case container.IsImageID(currentRef):
 			return fail(fmt.Errorf("%w for a container created from an image id", container.ErrTagUnsupported))
 		}
 		if imageName, err = imagecheck.WithTag(currentRef, tag); err != nil {

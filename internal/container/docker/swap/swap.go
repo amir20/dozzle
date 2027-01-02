@@ -205,7 +205,7 @@ func (s *swap) spec(oldImage *image.InspectResponse, image string, labels map[st
 		}
 	}
 	if image != "" {
-		if ref := spec.Config.Image; ref != "" && !IsImageID(ref) {
+		if ref := spec.Config.Image; ref != "" && !container.IsImageID(ref) {
 			if spec.Config.Labels == nil {
 				spec.Config.Labels = map[string]string{}
 			}
