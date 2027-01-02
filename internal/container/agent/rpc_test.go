@@ -650,6 +650,88 @@ func TestStreamRawBytesStopsOnCancel(t *testing.T) {
 	}
 }
 
+type blockingRawLogsService struct {
+	*fakeService
+	continuous bool
+	closed     chan struct{}
+}
+
+func (s *blockingRawLogsService) RawLogs(ctx context.Context, _ container.Container, _, _ time.Time, _ container.StdType) (io.ReadCloser, error) {
+	return &blockingRawReader{
+		ctx:        ctx,
+		continuous: s.continuous,
+		closed:     s.closed,
+	}, nil
+}
+
+type blockingRawReader struct {
+	ctx        context.Context
+	continuous bool
+	sentFirst  bool
+	closeOnce  sync.Once
+	closed     chan struct{}
+}
+
+func (r *blockingRawReader) Read(p []byte) (int, error) {
+	if r.ctx.Err() != nil {
+		return 0, r.ctx.Err()
+	}
+	if !r.sentFirst {
+		r.sentFirst = true
+		return copy(p, "first-log-chunk\n"), nil
+	}
+	if r.continuous {
+		for i := range p {
+			p[i] = 'x'
+		}
+		return len(p), nil
+	}
+	<-r.ctx.Done()
+	return 0, r.ctx.Err()
+}
+
+func (r *blockingRawReader) Close() error {
+	r.closeOnce.Do(func() {
+		close(r.closed)
+	})
+	return nil
+}
+
+func TestStreamRawBytesStopsOnReaderClose(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		continuous bool
+	}{
+		{name: "blocked waiting for next chunk", continuous: false},
+		{name: "draining continuous stream", continuous: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := &blockingRawLogsService{
+				fakeService: &fakeService{},
+				continuous:  tc.continuous,
+				closed:      make(chan struct{}),
+			}
+			rpc := newTestAgent(t, svc, &recordingHandler{})
+
+			r, err := rpc.StreamRawBytes(context.Background(), "abc", time.Time{}, time.Now(), container.STDALL)
+			require.NoError(t, err)
+
+			buf := make([]byte, 16)
+			_, err = io.ReadFull(r, buf)
+			require.NoError(t, err)
+			assert.Equal(t, "first-log-chunk\n", string(buf))
+
+			require.NoError(t, r.Close())
+
+			select {
+			case <-svc.closed:
+			case <-time.After(3 * time.Second):
+				t.Fatal("agent raw log stream kept running after reader was closed")
+			}
+		})
+	}
+}
+
 func TestLogHistogramOverAgent(t *testing.T) {
 	scanned := time.Date(2026, 10, 1, 0, 30, 0, 0, time.UTC)
 	svc := &fakeService{histogram: container.LogHistogram{Total: []uint32{3, 0, 7}, Errors: []uint32{0, 0, 2}, ScannedFrom: scanned}}

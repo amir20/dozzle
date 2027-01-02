@@ -149,3 +149,19 @@ func Test_mergeServiceLabels_survives_a_list_error(t *testing.T) {
 	d.mergeServiceLabels(context.Background(), task("svc1", nil))
 	proxy.AssertExpectations(t)
 }
+
+// A request cancelled midway must not leave every container without its service
+// labels for the rest of the window.
+func Test_serviceLabelCache_ignoresCallerCancel(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	proxy := new(mockedProxy)
+	var listErr error
+	proxy.On("ServiceList", mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
+		cancel()
+		listErr = args.Get(0).(context.Context).Err()
+	}).Return([]swarm.Service{}, nil)
+
+	(&serviceLabelCache{}).all(ctx, proxy)
+
+	assert.NoError(t, listErr)
+}

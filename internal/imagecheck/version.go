@@ -258,22 +258,21 @@ func (c *Checker) version(ctx context.Context, image, digest string) (string, bo
 		return entry.version, entry.fromConfig, entry.err
 	}
 
-	fetched, err, _ := c.group.Do("version:"+key, func() (any, error) {
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), versionTimeout)
-		defer cancel()
+	fetched, err := c.shared(ctx, "version:"+key, versionTimeout, func(ctx context.Context) (any, error) {
 		version, fromConfig, err := c.registry.Version(ctx, ref, digest)
-		return versionEntry{version: version, fromConfig: fromConfig}, err
+		found := versionEntry{version: version, fromConfig: fromConfig, err: err, fetchedAt: time.Now()}
+
+		if !errors.Is(err, ErrLowQuota) && !errors.Is(err, context.DeadlineExceeded) {
+			c.mu.Lock()
+			if len(c.versions) >= maxCacheEntries {
+				clear(c.versions)
+			}
+			c.versions[key] = found
+			c.mu.Unlock()
+		}
+		return found, err
 	})
 	found, _ := fetched.(versionEntry)
-
-	if !errors.Is(err, ErrLowQuota) && !errors.Is(err, context.DeadlineExceeded) {
-		c.mu.Lock()
-		if len(c.versions) >= maxCacheEntries {
-			clear(c.versions)
-		}
-		c.versions[key] = versionEntry{version: found.version, fromConfig: found.fromConfig, err: err, fetchedAt: time.Now()}
-		c.mu.Unlock()
-	}
 
 	return found.version, found.fromConfig, err
 }

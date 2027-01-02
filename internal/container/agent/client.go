@@ -285,8 +285,20 @@ func sendLogs(stream pb.AgentService_StreamLogsClient, events chan<- *container.
 	}
 }
 
+type cancelReadCloser struct {
+	io.ReadCloser
+	cancel context.CancelFunc
+}
+
+func (c *cancelReadCloser) Close() error {
+	err := c.ReadCloser.Close()
+	c.cancel()
+	return err
+}
+
 func (c *Client) StreamRawBytes(ctx context.Context, containerID string, since time.Time, until time.Time, std container.StdType) (io.ReadCloser, error) {
-	out, err := c.client.StreamRawBytes(ctx, &pb.StreamRawBytesRequest{
+	streamCtx, cancel := context.WithCancel(ctx)
+	out, err := c.client.StreamRawBytes(streamCtx, &pb.StreamRawBytesRequest{
 		ContainerId: containerID,
 		Since:       timestamppb.New(since),
 		Until:       timestamppb.New(until),
@@ -294,12 +306,14 @@ func (c *Client) StreamRawBytes(ctx context.Context, containerID string, since t
 	})
 
 	if err != nil {
+		cancel()
 		return nil, err
 	}
 
 	r, w := io.Pipe()
 
 	go func() {
+		defer cancel()
 		for {
 			resp, err := out.Recv()
 			if err != nil {
@@ -316,11 +330,13 @@ func (c *Client) StreamRawBytes(ctx context.Context, containerID string, since t
 				return
 			}
 
-			w.Write(resp.Data)
+			if _, err := w.Write(resp.Data); err != nil {
+				return
+			}
 		}
 	}()
 
-	return r, nil
+	return &cancelReadCloser{ReadCloser: r, cancel: cancel}, nil
 }
 
 func (c *Client) StreamStats(ctx context.Context, stats chan<- container.ContainerStat) error {

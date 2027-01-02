@@ -57,24 +57,24 @@ func ParseRegex(pattern string) (*regexp.Regexp, error) {
 func (pm *PatternMatcher) MarkInLogEvent(logEvent *container.LogEvent) bool {
 	switch value := logEvent.Message.(type) {
 	case string:
-		if loc := pm.Regex.FindStringIndex(value); loc != nil {
+		if marked, first, found := pm.mark(value); found {
 			// Markers inside a hidden timestamp would shift its length and cut
 			// through the <mark>. The user searched for it, so show it instead.
-			if loc[0] < logEvent.TimestampPrefix {
+			if first < logEvent.TimestampPrefix {
 				logEvent.TimestampPrefix = 0
 			}
-			logEvent.Message = pm.Regex.ReplaceAllString(value, pm.MarkerStart+"$0"+pm.MarkerEnd)
+			logEvent.Message = marked
 			return true
 		}
 
 	case []container.LogFragment:
 		found := false
 		for i, fragment := range value {
-			if loc := pm.Regex.FindStringIndex(fragment.Message); loc != nil {
-				if loc[0] < fragment.TimestampPrefix {
+			if marked, first, ok := pm.mark(fragment.Message); ok {
+				if first < fragment.TimestampPrefix {
 					value[i].TimestampPrefix = 0
 				}
-				value[i].Message = pm.Regex.ReplaceAllString(fragment.Message, pm.MarkerStart+"$0"+pm.MarkerEnd)
+				value[i].Message = marked
 				found = true
 			}
 		}
@@ -233,10 +233,40 @@ func (pm *PatternMatcher) markArray(data []any) bool {
 }
 
 func (pm *PatternMatcher) markString(value string) (string, bool) {
-	if pm.Regex.MatchString(value) {
-		replaced := pm.Regex.ReplaceAllString(value, pm.MarkerStart+"$0"+pm.MarkerEnd)
-		return replaced, true
+	marked, _, found := pm.mark(value)
+	return marked, found
+}
+
+// mark puts markers around every match in value and returns where the first one
+// starts. It searches the text without color codes, as the reader sees it. A match
+// that spans a code is marked on both sides of it, so no marker ends up inside a
+// code and no <mark> crosses the <span> that the code becomes.
+func (pm *PatternMatcher) mark(value string) (marked string, first int, found bool) {
+	matches := pm.Regex.FindAllStringIndex(container.StripANSI(value), -1)
+	if matches == nil {
+		return value, 0, false
 	}
 
-	return value, false
+	first = len(value)
+	var out strings.Builder
+	pos, seen := 0, 0 // how much of value is written, and of the text without codes
+	for _, code := range append(container.IndexANSI(value), []int{len(value), len(value)}) {
+		end := seen + code[0] - pos
+		for len(matches) > 0 && matches[0][0] < end {
+			from, to := max(matches[0][0], seen), min(matches[0][1], end)
+			if from < to {
+				start := pos + from - seen
+				first = min(first, start)
+				out.WriteString(value[pos:start] + pm.MarkerStart + value[start:start+to-from] + pm.MarkerEnd)
+				pos, seen = start+to-from, to
+			}
+			if matches[0][1] > end {
+				break
+			}
+			matches = matches[1:]
+		}
+		out.WriteString(value[pos:code[1]])
+		pos, seen = code[1], end
+	}
+	return out.String(), first, true
 }

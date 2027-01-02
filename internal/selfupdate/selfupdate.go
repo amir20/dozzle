@@ -46,7 +46,7 @@ func SwarmTask(labels map[string]string) bool {
 // Pinned reports whether pulling ref again can never bring a newer image: a
 // digest, a bare image id, or a full version tag.
 func Pinned(ref string) bool {
-	if swap.IsImageID(ref) {
+	if container.IsImageID(ref) {
 		return true
 	}
 	parsed, err := imagecheck.ParseReference(ref)
@@ -107,7 +107,7 @@ func start(ctx context.Context, cli dockerAPI, selfID, ref string, progress func
 	current := swap.ImageRef(self.Config)
 	ref = cmp.Or(ref, current)
 	moved := ref != current
-	if swap.IsImageID(ref) {
+	if container.IsImageID(ref) {
 		// Created from an image id: there is no tag to pull.
 		progress(container.UpdateProgress{Status: container.UpdateUpToDate})
 		return false, nil

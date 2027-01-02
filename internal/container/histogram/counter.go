@@ -64,6 +64,9 @@ const (
 	// Two scans at once is enough for several viewers and keeps a burst of them
 	// from stacking reads on the daemon.
 	maxConcurrentScans = 2
+	// defaultScanTimeout bounds one shared scan, which runs detached from the
+	// caller's context so one cancelled request does not fail concurrent callers.
+	defaultScanTimeout = 30 * time.Second
 )
 
 type seriesKey struct {
@@ -91,22 +94,24 @@ type Counter struct {
 	scans  *semaphore.Weighted
 	flight singleflight.Group
 
-	now      func() time.Time
-	maxLines int
+	now         func() time.Time
+	maxLines    int
+	scanTimeout time.Duration
 }
 
 func NewCounter() *Counter {
 	return &Counter{
-		cache:    make(map[seriesKey]*series),
-		scans:    semaphore.NewWeighted(maxConcurrentScans),
-		now:      time.Now,
-		maxLines: defaultMaxLines,
+		cache:       make(map[seriesKey]*series),
+		scans:       semaphore.NewWeighted(maxConcurrentScans),
+		now:         time.Now,
+		maxLines:    defaultMaxLines,
+		scanTimeout: defaultScanTimeout,
 	}
 }
 
 // Count returns the histogram of [from, to) in buckets of width. from and to
 // must be multiples of width. Identical requests that arrive together share
-// one read.
+// one read; ctx only bounds how long this caller waits for it.
 func (c *Counter) Count(ctx context.Context, id string, from, to time.Time, width time.Duration, tail TailFunc) (container.LogHistogram, error) {
 	if width < time.Second || width%time.Second != 0 {
 		return container.LogHistogram{}, fmt.Errorf("width must be whole seconds, got %s", width)
@@ -114,29 +119,37 @@ func (c *Counter) Count(ctx context.Context, id string, from, to time.Time, widt
 	if !from.Before(to) || from.Truncate(width) != from || to.Truncate(width) != to {
 		return container.LogHistogram{}, fmt.Errorf("from and to must be ordered multiples of %s", width)
 	}
+	if err := ctx.Err(); err != nil {
+		return container.LogHistogram{}, err
+	}
 
 	key := fmt.Sprintf("%s|%d|%d|%d", id, width, from.Unix(), to.Unix())
-	read := func() (any, error) {
-		h, err := c.count(ctx, seriesKey{id, width}, from, to, tail)
+	result := c.flight.DoChan(key, func() (any, error) {
+		// Shared by every caller, so it must not end when the first one goes away.
+		scanCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), c.scanTimeout)
+		defer cancel()
+
+		h, err := c.count(scanCtx, seriesKey{id, width}, from, to, tail)
 		if err != nil || !h.ScannedFrom.IsZero() || !empty(h) || !from.Before(c.now()) {
 			return h, err
 		}
 		// An empty window says nothing on its own; where the nearest lines are
 		// is what lets the view offer a way to them. Rare, so never cached.
-		h.Before, h.After, err = c.nearest(ctx, from, to, tail)
+		h.Before, h.After, err = c.nearest(scanCtx, from, to, tail)
 		return h, err
+	})
+
+	var res singleflight.Result
+	select {
+	case res = <-result:
+	case <-ctx.Done():
+		return container.LogHistogram{}, ctx.Err()
 	}
-	v, err, _ := c.flight.Do(key, read)
-	// The shared read stops when the caller that began it leaves. The others are
-	// still here, so one of them begins it again.
-	for errors.Is(err, context.Canceled) && ctx.Err() == nil {
-		v, err, _ = c.flight.Do(key, read)
-	}
-	if err != nil {
-		return container.LogHistogram{}, err
+	if res.Err != nil {
+		return container.LogHistogram{}, res.Err
 	}
 	// Callers that shared the read must not share the slices.
-	h := v.(container.LogHistogram)
+	h := res.Val.(container.LogHistogram)
 	h.Total = append([]uint32(nil), h.Total...)
 	h.Errors = append([]uint32(nil), h.Errors...)
 	return h, nil

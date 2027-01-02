@@ -87,13 +87,20 @@ func TestContainerServiceRecordsUpdates(t *testing.T) {
 func TestContainerServiceRecordsTheNewTag(t *testing.T) {
 	records := withUpdates(t)
 	client := &updatingClient{progress: []UpdateProgress{{Status: UpdateDone, Result: &UpdateResult{NewID: "new000000000"}}}}
-	cs := NewContainerService(client, Container{Name: "web", Host: "nas", Image: "sha256:abc", Labels: map[string]string{ImageRefLabel: "nginx:1.28"}})
+	cs := NewContainerService(client, Container{Name: "web", Host: "nas", Image: "sha256:abcdef012345", Labels: map[string]string{ImageRefLabel: "nginx:1.28"}})
 	_, err := cs.Update(context.Background(), UpdateSourceDozzle, "1.27", make(chan UpdateProgress, 10))
 	require.NoError(t, err)
 	got, ok := records.Latest("nas", "new000000000")
 	require.True(t, ok)
 	assert.Equal(t, "nginx:1.27", got.ImageRef)
 	assert.Equal(t, "nginx:1.28", got.FromRef)
+}
+
+// A tool that copies the labels onto a container with another image leaves a stale tag there.
+func TestFollowedImageIgnoresStaleLabel(t *testing.T) {
+	labels := map[string]string{ImageRefLabel: "nginx:1.28"}
+	assert.Equal(t, "nginx:1.28", Container{Image: "sha256:abcdef012345", Labels: labels}.FollowedImage())
+	assert.Equal(t, "nginx:1.30", Container{Image: "nginx:1.30", Labels: labels}.FollowedImage())
 }
 
 // An update that changed nothing (up to date, an error before the swap, a

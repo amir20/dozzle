@@ -6,8 +6,8 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
-	"testing/synctest"
 	"time"
 
 	"github.com/amir20/dozzle/internal/container"
@@ -401,33 +401,168 @@ func TestLineSeconds(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// Two tabs ask for the same bars and share one read. Closing the first must not fail the second.
-func TestCountOutlivesTheCallerThatBeganTheRead(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		log := &fakeLog{}
-		log.every(base.Add(-time.Hour), base, time.Second)
-		slow := func(ctx context.Context, n int) (LineReader, io.Closer, error) {
+// The read is shared across concurrent callers, so the first caller cancelling
+// must return promptly for itself without aborting the shared scan for others.
+func TestCountFirstCallerCancellingDoesNotFailSharedCaller(t *testing.T) {
+	log := &fakeLog{}
+	now := base.Add(time.Hour)
+	log.every(base.Add(-time.Minute), now, time.Second)
+	c := newTestCounter(now)
+
+	started := make(chan struct{}, 1)
+	release := make(chan struct{})
+	var calls atomic.Int32
+	tail := func(ctx context.Context, n int) (LineReader, io.Closer, error) {
+		if calls.Add(1) == 1 {
+			started <- struct{}{}
 			select {
-			case <-time.After(time.Second):
-				return log.tail(ctx, n)
+			case <-release:
 			case <-ctx.Done():
 				return nil, nil, ctx.Err()
 			}
 		}
-		c := newTestCounter(base)
-		count := func(ctx context.Context) error {
-			_, err := c.Count(ctx, "a", base.Add(-time.Minute), base, time.Second, slow)
-			return err
+		if err := ctx.Err(); err != nil {
+			return nil, nil, err
 		}
-		first, leave := context.WithCancel(t.Context())
-		errs := make(chan error, 1)
-		go func() { errs <- count(first) }()
-		synctest.Wait()
-		second := make(chan error, 1)
-		go func() { second <- count(t.Context()) }()
-		synctest.Wait()
-		leave()
-		require.ErrorIs(t, <-errs, context.Canceled)
-		require.NoError(t, <-second)
-	})
+		start := max(0, len(log.lines)-n)
+		return &sliceReader{lines: log.lines[start:]}, io.NopCloser(nil), nil
+	}
+
+	ctxA, cancelA := context.WithCancel(context.Background())
+	defer cancelA()
+	errA := make(chan error, 1)
+	go func() {
+		_, err := c.Count(ctxA, "a", base, now, time.Minute, tail)
+		errA <- err
+	}()
+	<-started
+
+	type result struct {
+		h   container.LogHistogram
+		err error
+	}
+	resB := make(chan result, 1)
+	go func() {
+		h, err := c.Count(context.Background(), "a", base, now, time.Minute, tail)
+		resB <- result{h, err}
+	}()
+	// Let the second caller join the in-flight scan before the first leaves.
+	time.Sleep(50 * time.Millisecond)
+
+	cancelA()
+	select {
+	case err := <-errA:
+		assert.ErrorIs(t, err, context.Canceled)
+	case <-time.After(time.Second):
+		t.Fatal("first caller did not return promptly after cancel")
+	}
+
+	close(release)
+	gotB := <-resB
+	require.NoError(t, gotB.err)
+	assert.EqualValues(t, 1, calls.Load(), "concurrent callers should share one scan")
+	assert.Equal(t, uint32(60), gotB.h.Total[0])
+}
+
+// A waiting caller whose own context cancels must stop waiting immediately
+// while the shared scan keeps running for the other caller.
+func TestCountWaitingCallerUnblocksOnCancel(t *testing.T) {
+	log := &fakeLog{}
+	now := base.Add(time.Hour)
+	log.every(base.Add(-time.Minute), now, time.Second)
+	c := newTestCounter(now)
+
+	started := make(chan struct{}, 1)
+	release := make(chan struct{})
+	var calls atomic.Int32
+	tail := func(ctx context.Context, n int) (LineReader, io.Closer, error) {
+		if calls.Add(1) == 1 {
+			started <- struct{}{}
+			select {
+			case <-release:
+			case <-ctx.Done():
+				return nil, nil, ctx.Err()
+			}
+		}
+		start := max(0, len(log.lines)-n)
+		return &sliceReader{lines: log.lines[start:]}, io.NopCloser(nil), nil
+	}
+
+	type result struct {
+		h   container.LogHistogram
+		err error
+	}
+	resA := make(chan result, 1)
+	go func() {
+		h, err := c.Count(context.Background(), "a", base, now, time.Minute, tail)
+		resA <- result{h, err}
+	}()
+	<-started
+
+	ctxB, cancelB := context.WithCancel(context.Background())
+	defer cancelB()
+	errB := make(chan error, 1)
+	go func() {
+		_, err := c.Count(ctxB, "a", base, now, time.Minute, tail)
+		errB <- err
+	}()
+	time.Sleep(50 * time.Millisecond)
+
+	cancelB()
+	select {
+	case err := <-errB:
+		assert.ErrorIs(t, err, context.Canceled)
+	case <-time.After(time.Second):
+		t.Fatal("waiting caller stayed blocked after its context was cancelled")
+	}
+
+	close(release)
+	gotA := <-resA
+	require.NoError(t, gotA.err)
+	assert.EqualValues(t, 1, calls.Load())
+	assert.Equal(t, uint32(60), gotA.h.Total[0])
+}
+
+// An already-cancelled caller must not start a detached scan.
+func TestCountAlreadyCancelledContextSkipsScan(t *testing.T) {
+	now := base.Add(time.Hour)
+	c := newTestCounter(now)
+	var calls atomic.Int32
+	tail := func(ctx context.Context, n int) (LineReader, io.Closer, error) {
+		calls.Add(1)
+		return &sliceReader{}, io.NopCloser(nil), nil
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	_, err := c.Count(ctx, "a", base, now, time.Minute, tail)
+	assert.ErrorIs(t, err, context.Canceled)
+	assert.Zero(t, calls.Load())
+}
+
+// Detached shared scans stay bounded by scanTimeout so a wedged daemon cannot
+// hold a scan slot indefinitely.
+func TestCountDetachedScanIsBoundedByScanTimeout(t *testing.T) {
+	now := base.Add(time.Hour)
+	c := newTestCounter(now)
+	c.scanTimeout = 50 * time.Millisecond
+
+	tail := func(ctx context.Context, _ int) (LineReader, io.Closer, error) {
+		<-ctx.Done()
+		return nil, nil, ctx.Err()
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := c.Count(context.Background(), "a", base, now, time.Minute, tail)
+		done <- err
+	}()
+
+	select {
+	case err := <-done:
+		assert.ErrorIs(t, err, context.DeadlineExceeded)
+	case <-time.After(time.Second):
+		t.Fatal("detached scan did not stop after scanTimeout")
+	}
 }
