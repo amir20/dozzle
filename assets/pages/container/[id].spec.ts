@@ -7,7 +7,6 @@ import { createMemoryHistory, createRouter, type Router } from "vue-router";
 import { Container } from "@/models/Container";
 import type { ContainerState } from "@/types/Container";
 import { useContainerStore } from "@/stores/container";
-import { settings } from "@/stores/settings";
 import ContainerPage from "./[id].vue";
 import { containerFixture } from "@/testing/containerFixture";
 import type { RemovedContainer } from "@/types/generated/container";
@@ -26,6 +25,7 @@ vi.mock("@/stores/config", () => ({
 vi.mock("@/stores/container", async () => {
   const { defineStore } = await import("pinia");
   const { shallowRef, computed, ref } = await import("vue");
+  const { appHref, appKey, groupApps } = await import("@/models/appKey");
   return {
     useContainerStore: defineStore("container-page-test", () => {
       const containers = shallowRef<Container[]>([]);
@@ -33,7 +33,23 @@ vi.mock("@/stores/container", async () => {
       const removedContainers = shallowRef<RemovedContainer[]>([]);
       const currentContainer = (id: Ref<string>) => computed(() => containers.value.find((c) => c.id === id.value));
       const removedById = (id: Ref<string>) => computed(() => removedContainers.value.find((c) => c.id === id.value));
-      return { containers, ready, currentContainer, removedContainers, removedById };
+      const appByKey = (key: string) =>
+        groupApps(containers.value, { hostName: () => "homelab" }).find((a) => a.key === key);
+      const soleCopyRoute = (id: string) => {
+        const container = containers.value.find((c) => c.id === id);
+        const app = container && appByKey(appKey(container));
+        return app?.copies.length === 1 && app.copies[0].id === id ? appHref(app.path) : undefined;
+      };
+      return {
+        containers,
+        ready,
+        currentContainer,
+        removedContainers,
+        removedById,
+        appByKey,
+        soleCopyRoute,
+        appAt: () => undefined,
+      };
     }),
   };
 });
@@ -54,19 +70,30 @@ function container(id: string, state: ContainerState, startedAt: Date, finishedA
   });
 }
 
-// "old" was recreated a minute ago and "new" replaced it.
 const oldRunning = () => container("old", "running", minutesAgo(10), new Date(0));
-const oldStopped = () => container("old", "exited", minutesAgo(10), minutesAgo(1));
 const newRunning = () => container("new", "running", minutesAgo(1), new Date(0));
 
 let router: Router;
 let wrapper: VueWrapper;
 
+// The app the server says a gone container belonged to, by container id.
+const savedApps: Record<string, string> = {};
+
 async function open(id: string) {
   wrapper?.unmount();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const app = savedApps[url.split("/")[3]];
+      return new Response(JSON.stringify({ app }), { status: app ? 200 : 404 });
+    }),
+  );
   router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: "/container/:id", name: "/container/[id]", component: ContainerPage }],
+    routes: [
+      { path: "/container/:id", name: "/container/[id]", component: ContainerPage },
+      { path: "/app/:path(.*)", name: "/app/[...path]", component: { template: "<div />" } },
+    ],
   });
   await router.push({ name: "/container/[id]", params: { id } });
   wrapper = mount(
@@ -81,49 +108,83 @@ async function open(id: string) {
   await flushPromises();
 }
 
-const currentId = () => (router.currentRoute.value.params as { id?: string }).id;
+const at = () => router.currentRoute.value.fullPath;
 
-describe("container page redirect", () => {
+describe("container page forwarding", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
-    settings.value.automaticRedirect = "instant";
+    for (const id in savedApps) delete savedApps[id];
+    cloudAvailable.value = false;
   });
 
-  test("stays on a container that was already stopped when opened", async () => {
-    useContainerStore().containers = [oldStopped(), newRunning()];
-    await open("old");
-    expect(currentId()).toBe("old");
-  });
-
-  test("follows a watched container to its replacement", async () => {
+  test("goes to the app of its only container, once the list has arrived", async () => {
     const store = useContainerStore();
-    store.containers = [oldRunning()];
-    await open("old");
-
-    store.containers = [oldStopped(), newRunning()];
-    await flushPromises();
-    expect(currentId()).toBe("new");
-  });
-
-  test("follows a container an update renamed out of the way", async () => {
-    const store = useContainerStore();
-    store.containers = [oldRunning()];
-    await open("old");
-
-    const renamed = oldStopped();
-    renamed.name = "app-dozzle-old-0123456789ab";
-    store.containers = [renamed, newRunning()];
-    await flushPromises();
-    expect(currentId()).toBe("new");
-  });
-
-  test("switching from the running replacement to the stopped original stays put", async () => {
-    useContainerStore().containers = [oldStopped(), newRunning()];
+    store.ready = false;
     await open("new");
+    expect(at()).toBe("/container/new");
 
-    await router.push({ name: "/container/[id]", params: { id: "old" } });
+    store.containers = [newRunning()];
+    store.ready = true;
     await flushPromises();
-    expect(currentId()).toBe("old");
+    expect(at()).toBe("/app/homelab/app");
+  });
+
+  test("one copy of several keeps its own page until it is replaced", async () => {
+    const store = useContainerStore();
+    store.containers = [oldRunning(), newRunning()];
+    await open("old");
+    expect(at()).toBe("/container/old");
+    expect(shown()).toBe("live");
+
+    store.containers = [container("old", "deleted", minutesAgo(10), minutesAgo(1)), newRunning()];
+    await flushPromises();
+    expect(at()).toBe("/app/homelab/app");
+  });
+
+  test("a stopped swarm task keeps its own page while another task runs", async () => {
+    const task = (c: Container) => Object.assign(c, { labels: { "com.docker.swarm.service.name": "web" } });
+    useContainerStore().containers = [
+      task(container("old", "exited", minutesAgo(10), minutesAgo(1))),
+      task(newRunning()),
+    ];
+    await open("old");
+    expect(at()).toBe("/container/old");
+    await open("new");
+    expect(at()).toBe("/app/swarm/web");
+  });
+
+  test("waits for the replacement when it starts after the old one is gone", async () => {
+    const store = useContainerStore();
+    store.containers = [oldRunning(), newRunning()];
+    await open("old");
+    store.containers = [];
+    await flushPromises();
+    expect(at()).toBe("/container/old");
+    store.containers = [newRunning()];
+    await flushPromises();
+    expect(at()).toBe("/app/homelab/app");
+  });
+
+  test("a link to a container long gone goes to its app", async () => {
+    savedApps.old = "host/app";
+    useContainerStore().containers = [newRunning()];
+    await open("old");
+    expect(at()).toBe("/app/homelab/app");
+  });
+
+  test("a link from outside goes to the app even when this Dozzle remembers the removal", async () => {
+    savedApps.old = "host/app";
+    const store = useContainerStore();
+    store.containers = [newRunning()];
+    store.removedContainers = [gone("old")];
+    await open("old");
+    expect(at()).toBe("/app/homelab/app");
+  });
+
+  test("a lookup that fails leaves the page as it was", async () => {
+    await open("old");
+    expect(at()).toBe("/container/old");
+    expect(shown()).toBe("not-found");
   });
 });
 
@@ -149,48 +210,7 @@ function shown() {
 describe("container page decision order", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
-    settings.value.automaticRedirect = "instant";
     cloudAvailable.value = false;
-  });
-
-  test("a live container is the live view, even with Cloud and a record of the same id", async () => {
-    cloudAvailable.value = true;
-    const store = useContainerStore();
-    store.containers = [oldRunning()];
-    store.removedContainers = [gone("old")];
-    await open("old");
-    expect(shown()).toBe("live");
-  });
-
-  test("a recreated container follows its successor rather than showing the removed view", async () => {
-    cloudAvailable.value = true;
-    const store = useContainerStore();
-    store.containers = [oldRunning()];
-    await open("old");
-
-    // destroy marks the container on screen, then the next list drops it for its successor
-    store.containers = [container("old", "deleted", minutesAgo(10), minutesAgo(1))];
-    await flushPromises();
-    store.containers = [newRunning()];
-    store.removedContainers = [gone("old")];
-    await flushPromises();
-    expect(currentId()).toBe("new");
-  });
-
-  test("with a delayed redirect the removed view stays while the jump is only offered", async () => {
-    settings.value.automaticRedirect = "delayed";
-    cloudAvailable.value = true;
-    const store = useContainerStore();
-    store.containers = [oldRunning()];
-    await open("old");
-
-    store.containers = [container("old", "deleted", minutesAgo(10), minutesAgo(1))];
-    await flushPromises();
-    store.containers = [newRunning()];
-    store.removedContainers = [gone("old")];
-    await flushPromises();
-    expect(currentId()).toBe("old");
-    expect(shown()).toBe("removed-cloud");
   });
 
   test("a removed container opens the Cloud view when Cloud is configured", async () => {

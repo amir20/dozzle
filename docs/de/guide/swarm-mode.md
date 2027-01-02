@@ -1,7 +1,7 @@
 ---
 title: Swarm-Modus
 description: Wie du Dozzle im Docker-Swarm-Modus als globalen Service betreibst, um Logs aller Knoten zu sehen, Stacks und Services zu gruppieren und Authentifizierung und Agents hinzuzufügen.
-sourceHash: 65c1fdf58584
+sourceHash: 8fc7347fb4bd
 ---
 
 # Swarm-Modus
@@ -49,7 +49,7 @@ Das Volume `/data` wird eingebunden, um Dozzles Konfiguration (Benachrichtigunge
 
 ## <Icon icon="mdi:arrow-expand-vertical" inline /> Einen Service skalieren
 
-Sind [Aktionen](/de/guide/actions) aktiviert, bekommt ein replizierter Service im Menü seiner zusammengeführten Ansicht die Aktion **Service skalieren**. Sie macht dasselbe wie `docker service scale`: Sie setzt die Anzahl der Replikate und lässt den Rest der Service-Spezifikation unverändert. Swarm startet oder stoppt dann Tasks, bis die Anzahl stimmt.
+Sind [Aktionen](/de/guide/actions) aktiviert, bekommt ein replizierter Service im Menü auf seiner Seite die Aktion **Service skalieren**. Sie macht dasselbe wie `docker service scale`: Sie setzt die Anzahl der Replikate und lässt den Rest der Service-Spezifikation unverändert. Swarm startet oder stoppt dann Tasks, bis die Anzahl stimmt.
 
 Nur ein Manager kann einen Service ändern. Ist der Node, der die Seite ausliefert, ein Worker, reicht Dozzle die Anfrage an die Dozzle-Instanz auf einem Manager weiter. Die Aktion funktioniert also von jedem Node aus, solange Dozzle auf mindestens einem Manager läuft. Ein eigenständiger Agent, der mit `DOZZLE_ENABLE_ACTIONS=false` gestartet wurde, skaliert nie etwas.
 

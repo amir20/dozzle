@@ -1,4 +1,5 @@
 import { Container } from "@/models/Container";
+import { imageTag, shortDigest } from "@/models/ContainerUpdate";
 import { checkOnly } from "@/composable/containers/updatePolicy";
 
 export type ImageUpdateStatus =
@@ -27,7 +28,11 @@ export type ImageVersionReason = "undeclared" | "rate-limited" | "auth" | "faile
 // Results are shared across every consumer of a container so the toolbar and
 // the notification agree, and so a container is only fetched once no matter
 // how many components ask about it.
-const results = reactive(new Map<string, ImageUpdateResult>());
+// The updates found last time are there from the start: the home page lists them above everything
+// else, and would push it all down once the check is in.
+type Checked = { host: string; id: string; result: ImageUpdateResult };
+const lastFound = useLocalStorage<Checked[]>("DOZZLE_IMAGE_UPDATES", []);
+const results = reactive(new Map(lastFound.value.map(({ host, id, result }) => [`${host}/${id}`, result])));
 const checkingKeys = reactive(new Set<string>());
 const inflight = new Map<string, Promise<void>>();
 
@@ -119,6 +124,13 @@ export function canUpdate(container: Container) {
 export const followedImage = (container: Container) =>
   (isImageId(container.image) && container.labels?.["dev.dozzle.self-update.image"]) || container.image;
 
+// A bare image id, or a digest with no tag before it, has only its hash to go by.
+export const tagOf = (ref: string) => (isImageId(ref) || /(^|\/)[^/:@]+@/.test(ref) ? shortDigest(ref) : imageTag(ref));
+
+/** The version a container runs, as its page names it. */
+export const runningVersion = (container: Container) =>
+  results.get(keyOf(container))?.currentVersion ?? container.imageVersion ?? tagOf(followedImage(container));
+
 /**
  * Whether Dozzle can move this container, or the service of a swarm task, to
  * another tag of its image.
@@ -158,10 +170,11 @@ async function checkAll(force = false) {
   try {
     const response = await fetch(withBase(force ? "/api/image/check?force=true" : "/api/image/check"));
     if (!response.ok) return;
-    const checks = (await response.json()) as { host: string; id: string; result: ImageUpdateResult }[];
+    const checks = (await response.json()) as Checked[];
     for (const { host, id, result } of checks) {
       results.set(`${host}/${id}`, result);
     }
+    lastFound.value = checks.filter(({ result }) => result.status === "update-available").slice(-MAX_TRACKED);
     trim(results);
     checkedAllAt = Date.now();
   } catch {
@@ -248,7 +261,7 @@ export const useImageUpdates = () => {
 export const useImageUpdate = (container: Ref<Container>, historical: Ref<boolean> | boolean = false) => {
   const { t } = useI18n();
   const { showToast, removeToast } = useToast();
-  const { update } = useContainerActions(container);
+  const { update, actionStates } = useContainerActions(container);
 
   const isHistorical = computed(() => unref(historical));
 
@@ -271,7 +284,8 @@ export const useImageUpdate = (container: Ref<Container>, historical: Ref<boolea
   const dismissed = computed(() => !!updateKey.value && dismissedImageUpdates.value.has(updateKey.value));
 
   // The alert is informational, so it shows whether or not actions are on.
-  const showAlert = computed(() => updateAvailable.value && !dismissed.value);
+  // Results are shared, so a log of the past can find one the live page asked for.
+  const showAlert = computed(() => !isHistorical.value && updateAvailable.value && !dismissed.value);
 
   const updatable = computed(() => canUpdate(container.value));
 
@@ -335,6 +349,7 @@ export const useImageUpdate = (container: Ref<Container>, historical: Ref<boolea
     updateAvailable,
     showAlert,
     updatable,
+    updating: toRef(actionStates, "update"),
     isSelf: selfContainer,
     update: runUpdate,
     dismissed,

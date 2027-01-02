@@ -32,6 +32,15 @@ export type Host = {
   shellDisabled?: boolean;
 };
 
+/** Docker's own disk first, then any drive mounted under /host/disks. */
+export function hostDrives(host: Host) {
+  const list = (host.disks ?? []).map(({ name, total, free }) => ({ name, total, used: total - free }));
+  const total = host.diskTotal ?? 0;
+  const name = host.runtime === "podman" ? "Podman" : "Docker";
+  if (total) list.unshift({ name, total, used: total - (host.diskFree ?? 0) });
+  return list.map((drive) => ({ ...drive, percent: Math.round((drive.used / drive.total) * 100) }));
+}
+
 // space held by things no container is using, counts and bytes per kind
 export type Reclaimable = {
   images: number;

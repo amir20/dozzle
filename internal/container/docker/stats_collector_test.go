@@ -3,6 +3,8 @@ package docker
 import (
 	"context"
 	"errors"
+	"math/rand/v2"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -457,7 +459,7 @@ func TestStalledSubscriberDoesNotStarveOthers(t *testing.T) {
 		stalledCtx, stalledCancel := context.WithCancel(ctx)
 		defer stalledCancel()
 		collector.Subscribe(stalledCtx, make(chan container.ContainerStat)) // never read
-		reader := make(chan container.ContainerStat)
+		reader := make(chan container.ContainerStat, 64)
 		collector.Subscribe(ctx, reader)
 		go collector.Start(ctx)
 
@@ -468,5 +470,82 @@ func TestStalledSubscriberDoesNotStarveOthers(t *testing.T) {
 				t.Fatalf("reader got %d of 3 stats behind a stalled subscriber", i)
 			}
 		}
+	})
+}
+
+// lateClient misses a container on its first list: the list fails, or the container
+// starts right after it, before the event stream is up. No event names it either way.
+type lateClient struct {
+	mockedClient
+	firstErr error
+	lists    atomic.Int32
+}
+
+func (c *lateClient) ListContainers(context.Context, container.ContainerLabels) ([]container.Container, error) {
+	if c.lists.Add(1) == 1 {
+		return nil, c.firstErr
+	}
+	return []container.Container{{ID: "late", State: "running"}}, nil
+}
+
+func TestContainerMissedByTheFirstListGetsStats(t *testing.T) {
+	for name, firstErr := range map[string]error{"list failed": errors.New("busy"), "started after the list": nil} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				client := &lateClient{firstErr: firstErr}
+				client.On("Host").Return(container.Host{ID: "localhost"})
+				client.On("ContainerEvents", mock.Anything, mock.Anything).Return(nil).
+					Run(func(args mock.Arguments) { <-args.Get(0).(context.Context).Done() })
+				client.On("ContainerStats", mock.Anything, "late", mock.Anything).Return(nil).
+					Run(func(args mock.Arguments) { <-args.Get(0).(context.Context).Done() })
+
+				ctx, cancel := context.WithCancel(t.Context())
+				collector := NewStatsCollector(client, container.ContainerLabels{})
+				go collector.Start(ctx)
+				time.Sleep(time.Minute)
+
+				client.AssertNumberOfCalls(t, "ContainerStats", 1)
+				cancel()
+				synctest.Wait()
+			})
+		})
+	}
+}
+
+// downClient is a Docker host that is away: every call fails after a moment.
+type downClient struct {
+	mockedClient
+	lists atomic.Int32
+}
+
+func (c *downClient) ListContainers(context.Context, container.ContainerLabels) ([]container.Container, error) {
+	c.lists.Add(1)
+	time.Sleep(time.Duration(1+rand.IntN(5)) * time.Millisecond)
+	return nil, errors.New("connection refused")
+}
+
+func (c *downClient) ContainerEvents(context.Context, chan<- container.ContainerEvent) error {
+	time.Sleep(time.Duration(1+rand.IntN(5)) * time.Millisecond)
+	return errors.New("connection refused")
+}
+
+// Retries must not pile up while the host is away, however long that is.
+func TestListRetriesDoNotPileUpWhileTheHostIsAway(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		client := &downClient{}
+		client.On("Host").Return(container.Host{ID: "localhost"})
+		ctx, cancel := context.WithCancel(t.Context())
+		collector := NewStatsCollector(client, container.ContainerLabels{})
+		go collector.Start(ctx)
+
+		time.Sleep(time.Hour)
+		before := client.lists.Load()
+		time.Sleep(10 * time.Minute)
+		lists := client.lists.Load() - before
+		// The event stream and the list each ask at most once per longest wait.
+		assert.Positive(t, lists)
+		assert.LessOrEqual(t, lists, int32(2*10*time.Minute/streamRetryMax)+2)
+		cancel()
+		synctest.Wait()
 	})
 }

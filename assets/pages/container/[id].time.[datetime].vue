@@ -1,16 +1,18 @@
 <template>
-  <!-- Keyed on the timestamp: vue-router reuses this component when only the
+  <!-- A range with an end. A single moment opens on its app's page instead, except in the
+       logs Cloud kept of a removed container.
+       Keyed on the timestamp: vue-router reuses this component when only the
        datetime param changes, so without it a jump from one moment to another
        kept the first window on screen. The key throws away every piece of
        per-window state at once (loaded range, alert dedupe, the scroll to
        ?logId) instead of trying to reset each one. -->
+  <template v-if="forwarding" />
   <HistoricalContainerLog
     :id
     :date
     :until
-    show-title
     :scrollable="pinnedLogs.length > 0"
-    v-if="currentContainer"
+    v-else-if="currentContainer && until"
     :key="route.params.datetime"
   />
   <RemovedContainerLog
@@ -47,6 +49,7 @@ const pinnedLogsStore = usePinnedLogsStore();
 const { pinnedLogs } = storeToRefs(pinnedLogsStore);
 
 const { removed, removedMode, onLoaded } = useRemovedContainer(id);
+const { forwarding } = useAppForwarding(id, removedMode);
 
 watchEffect(() => {
   if (ready.value) {

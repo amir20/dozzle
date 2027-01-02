@@ -1,7 +1,7 @@
 ---
 title: MCP 集成
 description: 启用 Dozzle 的 MCP 服务器，让 Claude、Copilot 等 AI 助手读取 Docker 容器日志和统计数据，并配置客户端与认证。
-sourceHash: f03983a15776
+sourceHash: 1662f8aa9b3a
 ---
 
 # MCP 集成
@@ -54,7 +54,7 @@ services:
 助手可以直接给你一个链接，指向它正在谈论的那一行日志。每个日志条目都有一个 `id`，包含条目的返回结果会附带一个适用于所有条目的链接模板：
 
 ```
-https://dozzle.example.com/container/abc123def456/time/{timestamp}?logId={id}
+https://dozzle.example.com/app/abc123def456/shop/web?at={timestamp}&logId={id}
 ```
 
 填入条目自身的 `timestamp` 和 `id` 后，链接会打开 Dozzle 并定位到那一行。`list_containers` 也会为每个容器返回一个 `url`。

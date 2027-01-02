@@ -49,6 +49,17 @@ describe("<Links /> phone cloud button", () => {
   });
 
   test.each([
+    [false, "text-info"],
+    ["unavailable", "text-warning"],
+    ["auth", "text-error"],
+  ] as const)("its colour says how the connection is (%s)", (error, colour) => {
+    mobile.value = true;
+    railAvailable.value = true;
+    useCloudConfig().cloudStatusError.value = error;
+    expect(mountLinks().get('[data-testid="cloud-open"] svg').classes()).toContain(colour);
+  });
+
+  test.each([
     { mobile: false, available: true },
     { mobile: true, available: false },
   ])("is absent when mobile=$mobile and linked=$available", ({ mobile: m, available }) => {

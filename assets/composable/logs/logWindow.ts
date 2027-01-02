@@ -28,6 +28,8 @@ export function appendBatch(
   batch: LogEntry<LogMessage>[],
   { maxLogs, paused, loadSkipped }: AppendBatchOptions,
 ): LogEntry<LogMessage>[] {
+  // A flush can carry only markers, and nothing was skipped then.
+  if (batch.length === 0) return messages;
   if (messages.length + batch.length > maxLogs) {
     if (paused) {
       const firstItem = batch.at(0) as LogEntry<string | JSONObject>;
@@ -49,16 +51,8 @@ export function appendBatch(
 
 const lineKey = (e: LogEntry<LogMessage>) => `${e.containerID}:${e.id}:${e.date.getTime()}`;
 
-/**
- * Every connect replays the last lines of each container, so a stream reopened under a
- * view that is still on screen sends back what the reader already has. Returns a test
- * that keeps only what comes after the last line seen from that entry's container.
- *
- * The cutoff is per container: in a merged view one container can lag another, and a
- * single cutoff would drop the lagging one's lines. Lines sharing the cutoff's
- * millisecond are told apart by id, which is a hash of the content.
- */
-export function newerThanOnScreen(messages: LogEntry<LogMessage>[]): (entry: LogEntry<LogMessage>) => boolean {
+/** The newest line of each container, with every line that shares its millisecond. */
+function lastLines(messages: LogEntry<LogMessage>[]) {
   const last = new Map<string, { ts: number; keys: Set<string> }>();
   const see = (e: LogEntry<LogMessage>) => {
     const ts = e.date.getTime();
@@ -71,12 +65,43 @@ export function newerThanOnScreen(messages: LogEntry<LogMessage>[]): (entry: Log
     // Collapsed while the reader was scrolled up, but already accounted for.
     else if (m instanceof SkippedLogsEntry) see(m.lastSkippedLog);
   }
+  return last;
+}
+
+/**
+ * Every connect replays the last lines of each container, so a stream reopened under a
+ * view that is still on screen sends back what the reader already has. Returns a test
+ * that keeps only what comes after the last line seen from that entry's container.
+ *
+ * The cutoff is per container: in a merged view one container can lag another, and a
+ * single cutoff would drop the lagging one's lines. Lines sharing the cutoff's
+ * millisecond are told apart by id, which is a hash of the content.
+ */
+export function newerThanOnScreen(messages: LogEntry<LogMessage>[]): (entry: LogEntry<LogMessage>) => boolean {
+  const last = lastLines(messages);
 
   return (entry) => {
     const seen = last.get(entry.containerID);
     if (!seen) return true;
     const ts = entry.date.getTime();
     return ts > seen.ts || (ts === seen.ts && !seen.keys.has(lineKey(entry)));
+  };
+}
+
+/**
+ * Tells, from the first line each container replays after a reconnect, whether lines were
+ * missed: a replay reaches back to what is on screen unless more was written meanwhile
+ * than it holds. `replayFrom` is where it was asked to start, if anywhere.
+ */
+export function startsAfterGap(
+  messages: LogEntry<LogMessage>[],
+  replayFrom?: Date,
+): (entry: LogEntry<LogMessage>) => boolean {
+  const last = lastLines(messages);
+  return ({ containerID, date }) => {
+    const seen = last.get(containerID);
+    last.delete(containerID);
+    return !!seen && date.getTime() > seen.ts && seen.ts >= (replayFrom?.getTime() ?? 0);
   };
 }
 

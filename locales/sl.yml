@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: Išči po vseh vsebnikih
   show: Prikaži {std}
   show-all: Prikaži vse
+  copies-hidden: "Skrito: {count}"
+  last-copy: "Zadnjega prikazanega vsebnika ni mogoče skriti"
   stop: Ustavi
   start: Začni
   show-container-name: Prikaži ime zabojnika
@@ -76,6 +78,7 @@ toolbar:
   update-done: Zabojnik uspešno posodobljen
   update-up-to-date: Že posodobljen
   update-available: "Na voljo je posodobitev"
+  update-to: "Posodobi na {version}"
   check-for-updates: "Preveri posodobitve"
   checking-for-updates: "Preverjanje posodobitev..."
   no-updates: "Ni posodobitev"
@@ -111,17 +114,23 @@ log-details:
   memory-last-hour: "Zadnja ura"
   memory-lines: "Ni vrstic | 1 vrstica | {count} vrstic"
 label:
+  needs-attention: "Potrebuje pozornost"
+  updates-waiting: "Čakajoče posodobitve"
+  memory-day: "Pomnilnik, 24 h"
+  app-updated: "Aplikacija posodobljena"
+  all-good: "Vse je v redu"
+  logs-clear: "Nič v dnevnikih ne potrebuje pozornosti."
+  image: "Slika"
+  web-page: "Spletna stran"
   no-matches: "Nič se ne ujema"
   hide-sidebar: "Skrij stransko vrstico"
   show-sidebar: "Prikaži stransko vrstico"
   host-unreachable: "nedosegljiv"
   agent-unreachable: "Agenta na {endpoint} ni mogoče doseči"
   agent-outdated: "agent {version}"
-  historical-at: "Zgodovinski dnevniki · {time}"
-  containers: Zabojniki
+  apps: "Aplikacije"
   host-count: Ni Gostiteljev | 1 Gostitelj | {count} Gostiteljev
   service: Ni storitev | 1 storitev | {count} storitev
-  running-containers: Delujoči zabojniki
   all-containers: Vsi zabojniki
   all-namespaces: Vsi
   namespaces: Imenski prostori
@@ -144,11 +153,11 @@ label:
   swarm-menu: Storitve in skladi
   k8s-menu: Kubernetes
   group-menu: Skupine po meri
-  show-all-containers: Prikaži vse zabojnike
   collapse-all: Strni vse
-  collapse-group: Strni skupino
   expand-all: Razširi vse
   more-options: Več možnosti
+  usage-over-time: "Poraba skozi čas"
+  current-usage: "Trenutna poraba"
   groups: Skupine
   container-name: Ime zabojnika
   container: Ni zabojnikov | 1 zabojnik | {count} zabojnikov
@@ -222,6 +231,24 @@ container-status:
   paused: "Zaustavljen, deluje {duration}"
   restarting: "Ponovni zagon, ustavljen {time}"
   exited: "Končan {time}"
+app-trouble:
+  disk: "Disk je {percent}% poln"
+  unhealthy: "Nezdrav"
+  restarting: "Se znova zaganja"
+  failed: "Izhodna koda {code}"
+app-alert:
+  title: "Opozori me na {name}"
+  subtitle: "Zajema vse kopije in deluje tudi po posodobitvi."
+  crash: "Ko se sesuje"
+  crash-hint: "Ustavi se sam ali mu zmanjka pomnilnika"
+  crash-rule: "{name}: sesutje"
+  unhealthy: "Ko postane nezdrav"
+  unhealthy-hint: "Preverjanje zdravja ne uspe"
+  unhealthy-rule: "{name}: nezdravo stanje"
+  error: "Ko zabeleži napako"
+  error-hint: "Največ enkrat na uro na vsebnik"
+  error-rule: "{name}: napaka v dnevniku"
+  send-to: "Pošlji na"
 hint:
   learn-more: Več o tem
   dismiss: Ne prikaži več
@@ -266,14 +293,6 @@ alert:
     title: "Na voljo je posodobitev"
     message: "Za {image} je bila objavljena novejša slika."
     enable-actions: '<a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">Omogoči dejanja</a> za prenos in ponovno ustvarjanje od tu.'
-  redirected:
-    title: Preusmerjeno v nov zabojnik
-    message: Dozzle vas je samodejno preusmeril v nov zabojnik {containerId}.
-  similar-container-found:
-    title: Najden podoben zabojnik
-    message: Dozzle je našel podoben zabojnik {containerId}, ki se izvaja na
-      istem gostitelju in bo samodejno preklopil nanj, razen če kliknete
-      »Prekliči«.
   stale-ui:
     title: Osvežite, da dokončate posodobitev
     message: >-
@@ -281,7 +300,7 @@ alert:
 title:
   page-not-found: Strani ni bilo mogoče najti
   login: Zahtevana overitev
-  dashboard: 1 zabojnik| {count} zabojnikov
+  dashboard: "1 aplikacija | {count} aplikacij"
   settings: Nastavitve
   notifications: Obvestila
 button:
@@ -290,12 +309,12 @@ button:
   logout: Odjava
   cancel: Prekliči
   close: "Zapri"
-  redirect: Preusmeritev
   retry: Poskusi znova
   login: Prijava
   login-with: Nadaljuj z {provider}
-  settings: Nastavitve
   refresh: Osveži
+  load-older: Naloži starejše dnevnike
+  load-newer: Naloži novejše dnevnike
 placeholder:
   filter: "Filtriraj…"
   find-logs: Iskanje po dnevnikih ali regex
@@ -321,7 +340,7 @@ settings:
   after-restart: "Po ponovnem zagonu"
   restart-pending: "Sprememb po ponovnem zagonu: 1 | Sprememb po ponovnem zagonu: {count}"
   run-setup: "Znova zaženi nastavitev"
-  run-setup-desc: "Vodeni pregled prijave, dejanj, gostiteljev, Dozzle Cloud in posodobitev. Vse v njem je tudi v Nastavitvah."
+  run-setup-desc: "Prijava, dejanja vsebnikov in Dozzle Cloud na enem zaslonu. Vse v njem je tudi v Nastavitvah."
   reset: Ponastavi na privzeto
   sponsor: Podpri
   new-version: "Na voljo je {version}"
@@ -368,10 +387,6 @@ settings:
     auto: Samodejno
     dark: Temna
     light: Svetla
-  redirect:
-    instant: Takojšnje
-    delayed: Zakasnelo
-    none: Brez
   grouping:
     always: Vedno
     at-least-2: "Skupine z 2 ali več"
@@ -393,9 +408,8 @@ settings:
       onemogočite mehke ovoje, bi to onemogočili. Lorem ipsum dolor sit amet,
       consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et
       dolore magna aliqua.
-  automatic-redirect: Sledi ponovno ustvarjenim zabojnikom
-  automatic-redirect-desc: "Ko je zabojnik zamenjan, skoči na novega."
 releases:
+  title: "Kaj je novega"
   features: ena nova funkcija | {count} funkcij
   bugFixes: en popravek napake | {count} popravkov
   breaking: ena ključna sprememba | {count} ključnih sprememb
@@ -442,6 +456,7 @@ analytics:
   distribution_of: "Porazdelitev {column}"
   rows: 1 vrstica | {count} vrstic
 updates:
+  update-all: "Posodobi vse"
   title: Posodobitve
   count: 1 posodobitev | {count} posodobitev
   available: Na voljo je 1 posodobitev | Na voljo je {count} posodobitev
@@ -515,14 +530,13 @@ notifications:
   add-alert: Dodaj opozorilo
   prefill-name: Opozorila o napakah
   prefill-expression: level == "error"
-  add: Dodaj
   filter:
     all: Vsi ({count})
     enabled: Omogočeni ({count})
     paused: Ustavljeni ({count})
   no-alerts: Opozorila še niso nastavljena. Ustvarite enega za začetek.
   no-alerts-in-filter: Nobeno opozorilo ne ustreza temu filtru.
-  default-alert-created: Za vas smo ustvarili privzeto opozorilo. Obvestili vas bomo, ko se zabojnik konča z napako. Kadar koli ga lahko uredite ali začasno ustavite.
+  default-alert-created: Za vas je bilo ustvarjeno privzeto opozorilo. Ko se zabojnik konča z napako, boste prejeli obvestilo. Kadar koli ga lahko uredite ali začasno ustavite.
   default-alert-failed: Opozorila ni bilo mogoče ustvariti samodejno. Uporabite spodnji obrazec.
   alert:
     paused: Ustavljeno
@@ -530,9 +544,6 @@ notifications:
     log-filter: Filter dnevnika
     metric-filter: Metrika
     event-filter: Dogodek
-    cooldown: Čas mirovanja
-    sample-window: Vzorčno okno
-    destination: Cilj
     dispatcher-deleted: Pošiljatelj izbrisan
     containers-count: "v 1 vsebniku | v {count} vsebnikih"
     triggered-count: "Sproženo enkrat | Sproženo {count}-krat"
@@ -695,22 +706,13 @@ notifications:
     add: Dodaj Cilj
     cloud-exists: Dozzle Cloud je že povezan
     link-cloud: Poveži Račun
-    link-cloud-button: Poveži Dozzle Cloud
     cloud-settings-link: Nastavitve Dozzle Cloud
     cloud-checking: Preverjanje stanja oblaka...
-    cloud-relink: Vaš API ključ je neveljaven ali potekel. Prosimo, izbrišite in ponovno povežite svoj račun.
-    cloud-unavailable: Dozzle Cloud je začasno nedosegljiv. Poskusite znova pozneje.
   empty-state:
     title: Začnite z obvestili
     description: Izberite, kako želite prejemati opozorila, ko vaši zabojniki potrebujejo pozornost.
-    cloud-subtitle: Povzetki UI, upravljanje na daljavo in več
-    webhook-subtitle: Pošiljajte opozorila na katero koli končno točko
-  cloud-link-success:
-    title: Dozzle Cloud Povezan
-    message: Vaša instanca je bila uspešno povezana. Povezavo lahko prekinete v nastavitvah ali kadar koli preverite svojo uporabo.
 cloud:
   title: Dozzle Cloud
-  description: Upravljajte svoje zabojnike na daljavo in uporabite UI za preiskovanje težav v vašem grozdu.
   ask:
     crash-link: "Vprašaj Dozzle Cloud, zakaj se je sesul"
     log-link: "Vprašaj Dozzle Cloud"
@@ -732,11 +734,9 @@ cloud:
     ask: Vprašajte o katerem koli vsebniku, vključno z zgodovino
     control: Ponovno zaženite, posodobite ali povrnite vsebnike iz klepeta
   learn-more: Več o tem
-  link-instance: Poveži instanco
   relink-instance: Ponovno poveži instanco
   connected: Povezano
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Na voljo z Dozzle Cloud Pro
   plan: Načrt
   account: Račun
   usage: Dogodki
@@ -756,7 +756,6 @@ cloud:
     sends-metrics: "Porabo CPE, pomnilnika, omrežja in diska, povprečeno v 30 sekundah"
     never-heading: "Nikoli ni poslano:"
     never-env: "Spremenljivke okolja"
-    off-note: "Izklopite, da dnevniki in meritve ostanejo na tej instanci. Nastavljena opozorila se še vedno dostavljajo, oddaljen dostop do vsebnikov pa še naprej deluje."
     per-container: "Ustavite dnevnike posameznega vsebnika z oznako: dev.dozzle.cloud.min_level=disabled"
     required-for: "Potrebno za preiskave z umetno inteligenco, iskanje po dnevnikih in zgodovino virov."
   welcome:
@@ -765,7 +764,7 @@ cloud:
     scan-paused: "Pregled zaustavljen"
     paused-title: "Cloud lahko spremlja vaše dnevnike, ko vklopite pretakanje"
     paused-body: "Dnevni pregled vsako jutro prebere vaše napake in opozorila ter objavi, kaj je vredno popraviti. Dokler je pretakanje dnevnikov izklopljeno, nima česa brati."
-    streaming-off: "Pretakanje dnevnikov je izklopljeno, zato Cloud iz tega primerka ne prejme ničesar."
+    streaming-off: "Pretakanje dnevnikov je izklopljeno, zato Cloud iz tega primerka ne prejema dnevnikov ali metrik."
     privacy: "Dnevniki in metrike vsebnikov zapustijo vaš primerek. Okoljske spremenljivke nikoli in izključite lahko katerikoli vsebnik."
     privacy-link: "Kaj se pošilja"
     beat-now: "Zdaj"
@@ -988,18 +987,18 @@ cloud-chat:
     top-memory: "Vsebniki z največ pomnilnika"
     top-restarts: "Vsebniki z največ ponovnimi zagoni"
 cloud-search:
-  containers-section: "Vsebniki"
   section-logs: "Dnevniki"
-  no-matches: "Ni ujemajočih se vsebnikov ali ukazov"
+  no-matches: "Ni ujemajočih se aplikacij ali ukazov"
   nav-hint: "krmarjenje"
   pin-shortcut: "pripni stolpec"
   merge-shortcut: "združi v tok"
   unmerge-shortcut: "odstrani iz toka"
-  search-logs-for: 'Iskanje dnevnikov za "{query}"'
+  find-in-log: 'Najdi "{query}" v tem dnevniku'
+  search-logs-for: 'Išči "{query}" v vseh dnevnikih'
   across-containers: "indeksirano po vseh vaših vsebnikih"
   connect-to-enable: "Povežite Dozzle Cloud za iskanje po dnevnikih"
-  enable-streaming-to-search: "Omogoči pretakanje dnevnikov v Cloud"
-  open-container: "odpri vsebnik"
+  enable-streaming-to-search: "Pošiljajte dnevnike v Dozzle Cloud, da jih lahko preiskujete"
+  open-container: "odpri"
   search-logs-shortcut: "išči po dnevnikih"
   cloud-connected: "Cloud povezan"
   cloud-error: "Napaka povezave s Cloud"
@@ -1010,11 +1009,11 @@ cloud-search:
   searching: "Iskanje…"
   hits-count: "{n} zadetkov"
   window-since: "od {time}"
-  hero-title-cloud: "Iščite vsebnike, dnevnike ali postavite vprašanje"
-  hero-title-plain: "Iskanje vsebnikov"
+  hero-title-cloud: "Iščite aplikacije, dnevnike ali postavite vprašanje"
+  hero-title-plain: "Iskanje aplikacij"
   hero-pill-indexed: "Cloud indeks"
-  modal-placeholder-cloud: "Iščite vsebnike, dnevnike ali vprašajte…"
-  modal-placeholder-plain: "Iskanje vsebnikov…"
+  modal-placeholder-cloud: "Iščite aplikacije, dnevnike ali vprašajte…"
+  modal-placeholder-plain: "Iskanje aplikacij…"
   container-removed: "Vsebnik je bil izbrisan"
   cta-settings: "Nastavitve Cloud"
   container-removed-pill: "izbrisano"
@@ -1064,28 +1063,24 @@ command-palette:
   back-hint: "nazaj"
 setup:
   title: Nastavitev Dozzle
-  next: Naprej
   back: Nazaj
-  finish-later: Dokončaj pozneje
   close: Zapri
   copy: Kopiraj
+  start:
+    title: "Dozzle deluje"
+    found: "Izberite, kar želite, ali pojdite naravnost na svoje dnevnike. | Najdeni vsebniki: 1. Izberite, kar želite, ali pojdite naravnost na svoje dnevnike. | Najdeni vsebniki: {count}. Izberite, kar želite, ali pojdite naravnost na svoje dnevnike."
+    login: "Zahtevaj prijavo"
+    login-desc: "Brez prijave lahko vsakdo, ki doseže to stran, bere vaše dnevnike."
+    login-other: "Namesto tega uporabi moj posredniški strežnik ali enotno prijavo"
+    actions: "Zagon, ustavitev in ponovni zagon vsebnikov"
+    cloud-desc: "Izvedite, ko se kaj pokvari, in ohranite dnevnike po posodobitvi."
+    more: "Drugi gostitelji, lupina in samodejna posodobitev so v Nastavitvah."
+    save: "Shrani in odpri moje dnevnike"
   steps:
     login: Prijava
-    login-note: To naredite najprej
     actions: Dejanja in lupina
-    cloud: Dozzle Cloud
-    cloud-note: Neobvezno
-    hosts: "Gostitelji"
-    hosts-note: "Neobvezno"
     update: "Samodejna posodobitev"
-    update-note: "Potrebuje dejanja"
-    restart: Ponovni zagon
   login:
-    title: Vklopi prijavo
-    subtitle: Kdorkoli, ki lahko doseže Dozzle, lahko bere vaše dnevnike. Pred vsem drugim omejite dostop.
-    no-data-title: /data ni priklopljen
-    no-data-body: Uporabniki in nastavitve se shranijo v /data. Brez nosilca izginejo, ko je vsebnik naslednjič znova ustvarjen. Priklopite nosilec in preverite znova.
-    check-again: Preveri znova
     tab-account: Račun Dozzle
     tab-proxy: Moj posrednik
     tab-oidc: OIDC
@@ -1108,15 +1103,8 @@ setup:
     use-proxy: Uporabi mojega posrednika
     oidc-body: OIDC potrebuje skrivnost odjemalca, zato se tukaj nič ne shrani. Dodajte to v datoteko compose in znova ustvarite vsebnik.
     oidc-docs: Vodnik za OpenID Connect
-    skip: "Nadaljuj brez prijave"
-    manual-restart: Dozzle se tukaj ne more sam znova zagnati. Znova zaženite vsebnik, da vklopite prijavo, ali to nastavite v datoteki compose.
-    restart-hint: Pristali boste na strani za prijavo. Nastavitev se nadaljuje po prijavi.
   actions:
-    title: Dejanja in lupina
     subtitle: Odločite, kaj sme Dozzle početi z vašimi vsebniki.
-    example-status: Končan (1) pred 2 minutama
-    example-restart: Znova zaženi
-    example: "Primer"
     actions-label: Zagon, ustavitev in ponovni zagon
     actions-desc: Popravite sesut vsebnik kar na strani, kjer ste našli napako.
     shell-label: Lupina
@@ -1126,7 +1114,6 @@ setup:
     window-closed: "Brez prijave nastavitev sprejema spremembe samo v prvih 15 minutah nove namestitve. To nastavite z okoljskimi spremenljivkami ali najprej vklopite prijavo."
     window-closed-env: "Brez prijave nastavitev sprejema spremembe samo v prvih 15 minutah nove namestitve. Nastavite {envs} v datoteki compose ali najprej vklopite prijavo."
     no-access: Vaš račun ne more spreminjati teh nastavitev.
-    restart-note: Spremembe začnejo veljati po ponovnem zagonu Dozzle.
   hosts:
     title: "Dodaj drugega gostitelja"
     subtitle: "Oglejte si vsebnike na drugih računalnikih iz tega Dozzla. Na vsakem zaženite agenta in tukaj dodajte njegov naslov."
@@ -1145,7 +1132,6 @@ setup:
     connected: "Povezan"
     offline: "Ni povezan"
     remove: "Odstrani"
-    skip: "Ne zdaj"
     error-exists: "Ta agent je že dodan."
     error-duplicate: "Ta naprava je že povezana kot drug gostitelj. Če ta agent uporablja isti Docker engine, mu nastavi lasten DOZZLE_HOST_ID."
     error-connect: "Povezava z agentom ni uspela: {reason}"
@@ -1164,22 +1150,9 @@ setup:
     private-error: "Zasebnega potrdila ni bilo mogoče ustvariti, zato se uporablja skupno. {reason}"
     private-missing: "Ta Dozzle še nima zasebnega potrdila. Znova vklopite Zasebno potrdilo in poskusite znova."
   cloud:
-    title: Poveži Dozzle Cloud
     subtitle: Izvedite, ko se kaj pokvari, ne da bi imeli odprt zavihek.
-    report-title: "Kaj je treba popraviti, poiskano namesto vas"
-    report-body: "Dozzle Cloud prebere vaše napake in opozorila ter vam pove, katere je vredno popraviti in kako."
-    alerts-title: Opozorila v trenutku, ko se kaj pokvari
-    alerts-body: "Sesutja, prekinitve zaradi OOM in porasti napak, poslani na Telegram, Discord, Slack ali e-pošto."
-    chat-title: "Vprašajte s telefona, kaj se je pokvarilo"
-    chat-body: "Pišite botu v Telegramu ali Discordu. Prebere vaše dnevnike in, ko so dejanja vklopljena, po vaši potrditvi ponovno zažene vsebnik."
     connect: Poveži Dozzle Cloud
-    first-week: "Vaš prvi teden vključuje vsako jutro poročilo o vseh najdenih težavah, skupaj z navodili za odpravo."
-    learn-more: Več o tem
-    skip: "Ne zdaj"
   update:
-    pill-on: "Uporablja dejanja · vklopljeno"
-    pill-pending: "Vklopi se z dejanji"
-    title: "Ohranjajte vsebnike posodobljene"
     subtitle: "Ob mirni uri Dozzle poišče novejše slike ter posodobi sebe in vsebnike, ki jih izberete. Nastavitve, uporabniki in opozorila ostanejo."
     auto-label: "Posodabljaj samodejno"
     auto-desc: "Preveri, ali obstajajo novejše slike, in posodobi Dozzle ter spodnje vsebnike, ko obstajajo."
@@ -1188,21 +1161,16 @@ setup:
     server-time: "Uporablja časovni pas strežnika."
     daily: "Dnevno"
     weekly: "Tedensko ob nedeljah"
-    version-label: "Različica"
     update-now: "Posodobi zdaj"
     pulling: "Prenašanje nove slike"
     up-to-date: "Dozzle je že posodobljen."
     restarting: "Dozzle se zamenjuje z novo različico."
     restarting-hint: "Stran se znova naloži, takoj ko se nova različica odzove."
-    needs-actions: "Posodobi zdaj deluje, ko so dejanja vklopljena, po ponovnem zagonu."
     reason-pinned-tag: "Uporabljaš pripeto oznako različice, zato ni ničesar novejšega za prenos. Za posodobitve uporabi oznako, kot je latest."
     reason-unsupported: "Dozzle tukaj ne najde svojega vsebnika, zato se ne more zamenjati sam."
     reason-swarm-worker: "Dozzle teče kot storitev Swarm na delovnem vozlišču. Storitev lahko posodobi samo upravitelj, zato Dozzle zaženite na upravitelju ali ga posodobite z docker service update."
     pull-denied: "{image} ni bilo mogoče prenesti. Morda obstaja samo na tem računalniku ali register zahteva docker login."
-    cloud-hint: "Z Dozzle Cloud se vsaka posodobitev preveri glede na napake od prej, in če se je stanje poslabšalo, vam ponudi povrnitev."
   restart:
-    title: Znova zaženi Dozzle
-    subtitle: Spremembe so shranjene in začnejo delovati po ponovnem zagonu.
     change-auth: Prijava
     "on": "Vklopljeno"
     "off": "Izklopljeno"
@@ -1213,11 +1181,6 @@ setup:
     slow-body: Dozzle še ni spet na voljo. Preverite vsebnik in nato osvežite stran.
     reload: Osveži
     manual: Dozzle se tukaj ne more sam znova zagnati. Znova zaženite vsebnik ali to nastavite v datoteki compose.
-    done-title: Vse je pripravljeno
-    done-body: Ponovni zagon ni potreben. K temu se lahko kadarkoli vrnete v nastavitvah.
-    nothing-title: "Ničesar ni treba znova zagnati"
-    nothing-body: "Tokrat ni bil nastavljen noben korak. Nastavitev odprite v Nastavitvah, ko boste pripravljeni."
-    cloud-later: "Dozzle Cloud je v Nastavitvah, kadar ga boste želeli. Brezplačno za en strežnik."
     done: Končano
   error:
     generic: Nekaj je šlo narobe. Poskusite znova.
@@ -1252,6 +1215,11 @@ time-range:
   last-6h: "Zadnjih 6 ur"
   last-24h: "Zadnjih 24 ur"
   custom: "Razpon po meri"
+  container-start: "Zagon vsebnika"
+  latest-start: "Zadnji zagon"
+  previous-start: "Prejšnji zagon"
+  go-to: "Pojdi na čas"
+  oldest-line: "Dnevnik se začne {time}"
   from: "Od"
   to: "Do"
   keep-following: "Spremljaj naprej"
@@ -1285,6 +1253,7 @@ update-marker:
   updated: "Posodobljeno"
   rolled-back: "Povrnjeno"
   undone: "Posodobitev razveljavljena"
+  replaced: "Vsebnik zamenjan"
   roll-back: "Povrni"
   by:
     schedule: "po urniku samodejnih posodobitev"
@@ -1300,6 +1269,10 @@ update-marker:
   decision:
     rolled_back: "Povrnjeno"
     kept: "Obdržano"
+last-visit:
+  marker: "Novo od zadnjega obiska · {time}"
+  count: "Novih: {count} · od {time}"
+  since: "Novo od {time}"
 auto-update:
   which-label: "Kateri vsebniki"
   mode-off: "Samo Dozzle"
@@ -1409,6 +1382,6 @@ removed-container:
   no-logs: "Za ta vsebnik v Dozzle Cloud ni bil poslan noben dnevnik."
   no-logs-docs: "Izbira, kaj se pošilja"
   local-only: "{name} je bil odstranjen {time}."
-  cloud-keeps: "Dozzle Cloud hrani dnevnike odstranjenih vsebnikov."
-  stats-connect: "Povežite Dozzle Cloud, da ohranite statistiko"
-  load-failed: "Dnevnikov iz Dozzle Cloud ni bilo mogoče naložiti."
+  loading-from-cloud: "Nalaganje starejših dnevnikov iz Dozzle Cloud"
+  above-from-cloud: "Zgornji dnevniki so iz Dozzle Cloud"
+  load-failed: "Dnevnikov ni bilo mogoče naložiti."

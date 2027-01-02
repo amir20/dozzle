@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,18 +20,11 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-type searchCall struct {
-	query, containerID string
-	limit              int32
-	before             int64
-	volume, regex      bool
-}
-
-func browseHandler(t *testing.T, result *cloud.SearchLogResult, err error) (*handler, *[]searchCall) {
+func browseHandler(t *testing.T, result *cloud.SearchLogResult, err error) (*handler, *[]cloud.SearchLogsQuery) {
 	h := restrictedHandler(t)
-	calls := &[]searchCall{}
-	h.config.Cloud.SearchLogs = func(_ context.Context, query string, limit int32, _ string, containerID string, before int64, volume, regex bool) (*cloud.SearchLogResult, error) {
-		*calls = append(*calls, searchCall{query, containerID, limit, before, volume, regex})
+	calls := &[]cloud.SearchLogsQuery{}
+	h.config.Cloud.SearchLogs = func(_ context.Context, q cloud.SearchLogsQuery) (*cloud.SearchLogResult, error) {
+		*calls = append(*calls, q)
 		return result, err
 	}
 	h.hostService = &cloudLinkedService{HostService: h.hostService, cc: &notification.CloudConfig{APIKey: "key"}}
@@ -50,11 +44,26 @@ func Test_cloudSearchLogs_browse_mode(t *testing.T) {
 		require.Equal(t, http.StatusOK, rr.Code, url)
 	}
 
-	assert.Equal(t, []searchCall{
-		{query: "", containerID: "gone123", limit: 200},
-		{query: "", containerID: "gone123", limit: 200, before: 42},
-		{query: "", containerID: "gone123", limit: 50},
+	assert.Equal(t, []cloud.SearchLogsQuery{
+		{ContainerID: "gone123", Limit: 200},
+		{ContainerID: "gone123", Limit: 200, Before: 42},
+		{ContainerID: "gone123", Limit: 50},
 	}, *calls, "browse mode sends an empty query, pages 200 at a time and never asks for volume or regex")
+}
+
+func Test_cloudSearchLogs_browses_several_containers_onwards(t *testing.T) {
+	h, calls := browseHandler(t, &cloud.SearchLogResult{NextAfter: 1796600000042000001}, nil)
+
+	rr := httptest.NewRecorder()
+	h.cloudSearchLogs(rr, httptest.NewRequest(http.MethodGet, "/api/cloud/search/logs?containerIds=a,b&after=1796600000042000000", nil))
+	require.Equal(t, http.StatusOK, rr.Code)
+	assert.Equal(t, []cloud.SearchLogsQuery{{ContainerIDs: []string{"a", "b"}, Limit: 200, After: 1796600000042000000}}, *calls)
+	assert.Contains(t, rr.Body.String(), `"nextAfter":"1796600000042000001"`, "nanoseconds are past what a JS number holds")
+
+	rr = httptest.NewRecorder()
+	h.cloudSearchLogs(rr, httptest.NewRequest(http.MethodGet, "/api/cloud/search/logs?containerIds="+strings.Repeat("a,", 200)+"a", nil))
+	assert.Equal(t, http.StatusBadRequest, rr.Code)
+	assert.Len(t, *calls, 1)
 }
 
 func Test_cloudSearchLogs_empty_query_needs_a_container(t *testing.T) {
@@ -74,7 +83,7 @@ func Test_cloudSearchLogs_search_limit_still_capped_at_50(t *testing.T) {
 	h.cloudSearchLogs(rr, httptest.NewRequest(http.MethodGet, "/api/cloud/search/logs?q=x&containerId=gone123&limit=500", nil))
 
 	require.Equal(t, http.StatusOK, rr.Code)
-	assert.Equal(t, int32(50), (*calls)[0].limit)
+	assert.Equal(t, int32(50), (*calls)[0].Limit)
 }
 
 // An older Cloud refuses an empty query; the page must read that as no stored lines.
@@ -133,4 +142,24 @@ func Test_streamEvents_removed_containers_withheld_from_restricted_users(t *test
 	unfiltered := stream(auth.User{})
 	assert.Contains(t, unfiltered, "event: removed-containers")
 	assert.Contains(t, unfiltered, "prod-secret")
+}
+
+// A page of a log waits for Cloud once, and can be the read that finds the connection closed.
+func Test_cloudSearchLogs_browse_waits_longer_than_a_keystroke(t *testing.T) {
+	h, _ := browseHandler(t, nil, nil)
+	var left time.Duration
+	h.config.Cloud.SearchLogs = func(ctx context.Context, _ cloud.SearchLogsQuery) (*cloud.SearchLogResult, error) {
+		deadline, _ := ctx.Deadline()
+		left = time.Until(deadline)
+		return nil, context.DeadlineExceeded
+	}
+	get := func(query string) int {
+		rr := httptest.NewRecorder()
+		h.cloudSearchLogs(rr, httptest.NewRequest(http.MethodGet, "/api/cloud/search/logs?"+query, nil))
+		return rr.Code
+	}
+	assert.Equal(t, http.StatusGatewayTimeout, get("containerId=gone123"))
+	assert.Greater(t, left, cloudSearchTimeout)
+	assert.Equal(t, http.StatusGatewayTimeout, get("q=boom"))
+	assert.LessOrEqual(t, left, cloudSearchTimeout)
 }

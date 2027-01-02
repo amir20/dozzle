@@ -14,7 +14,7 @@
 
 <script lang="ts" setup>
 import { Container } from "@/models/Container";
-import ContainerUpdatesDrawer from "./ContainerUpdatesDrawer.vue";
+import { ContainerUpdatesDrawer } from "@/components/shell/drawers";
 
 defineProps<{ container: Container }>();
 

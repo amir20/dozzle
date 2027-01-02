@@ -29,7 +29,7 @@ services:
 
 :::
 
-Sidebar pins follow the Compose service rather than the container name. A container with `com.docker.compose.project` and `com.docker.compose.service` labels stays pinned when a redeploy replaces it under a new name, for example `app-web-1` becoming `app-web-2`, and pinning one replica of a scaled service pins all of them. Containers without those labels are pinned by name.
+Sidebar pins belong to the app rather than to one container. A Compose service, a Swarm service or a Kubernetes workload stays pinned when a redeploy replaces its containers, for example `app-web-1` becoming `app-web-2`, and the pin covers every copy. Any other container is pinned by name. Containers on one host that share a custom name are shown as one app.
 
 ## Kubernetes
 
@@ -45,7 +45,7 @@ spec:
 
 The name applies to the whole pod. Init containers always keep their own name as a suffix, for example `Public API/migrate`, and so does every container in a pod with more than one app container, for example `Public API/proxy`.
 
-Replicas of the same deployment all get the same name, and Dozzle treats containers with the same name as one. Pinning one replica in the sidebar pins all of them, and the container title menu lists the others as earlier runs of the same container.
+Replicas of the same deployment are copies of one [app](/guide/container-groups#apps), whatever they are named. They share one row in the sidebar and one page, and the menu on the name lists each of them.
 
 ## Coolify Integration
 

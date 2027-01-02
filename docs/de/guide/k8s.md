@@ -1,7 +1,7 @@
 ---
 title: Kubernetes-Unterstützung
 description: Betreibe Dozzle in Kubernetes, um Pod-Logs zu lesen, mit RBAC, Metrics API und Kubelet für Statistiken sowie Pod-Neustarts, Namespaces und Filtern.
-sourceHash: fc5eee4b43b9
+sourceHash: 0b3f45948005
 ---
 
 # Kubernetes-Unterstützung
@@ -206,7 +206,7 @@ Zum Löschen von Pods braucht Dozzle eine Berechtigung, die die schreibgeschütz
 
 ### Rollout-Neustart
 
-Für einen Workload mit mehreren Replikas ist es das falsche Werkzeug, Pods einzeln neu zu starten. Ein Container, der zu einem Deployment, StatefulSet oder DaemonSet gehört, bekommt in seinem Menü zusätzlich die Aktion **Deployment neu starten** (bzw. StatefulSet oder DaemonSet), und dieselbe Aktion steht im Menü der zusammengeführten Ansicht des Workloads in der Seitenleiste. Sie macht dasselbe wie `kubectl rollout restart`: Der Controller ersetzt alle Pods nach der Rollout-Strategie des Workloads, `maxUnavailable` wird also eingehalten. Ein Pod mit `imagePullPolicy: Always` lädt dabei sein Image neu, so bekommt ein `:latest`-Tag ein neues Image.
+Für einen Workload mit mehreren Replikas ist es das falsche Werkzeug, Pods einzeln neu zu starten. Ein Container, der zu einem Deployment, StatefulSet oder DaemonSet gehört, bekommt in seinem Menü zusätzlich die Aktion **Deployment neu starten** (bzw. StatefulSet oder DaemonSet), und dieselbe Aktion steht im Menü auf der Seite des Workloads. Sie macht dasselbe wie `kubectl rollout restart`: Der Controller ersetzt alle Pods nach der Rollout-Strategie des Workloads, `maxUnavailable` wird also eingehalten. Ein Pod mit `imagePullPolicy: Always` lädt dabei sein Image neu, so bekommt ein `:latest`-Tag ein neues Image.
 
 Jobs, CronJobs und eigenständige ReplicaSets lassen sich nicht ausrollen, deshalb erscheint die Aktion bei ihnen nicht. Wie jede andere Aktion erreicht sie nur Workloads, deren Pods die Filter von Dozzle passieren.
 

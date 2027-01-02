@@ -121,6 +121,8 @@ export default defineConfig(() => ({
     }),
     VueI18nPlugin({
       runtimeOnly: true,
+      // The plugin compiles every locale; only the tests hand over messages as plain text.
+      dropMessageCompiler: !process.env.VITEST,
       strictMessage: false,
       include: [path.resolve(import.meta.dirname, "locales/**")],
     }),

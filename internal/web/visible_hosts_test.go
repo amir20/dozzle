@@ -1,8 +1,10 @@
 package web
 
 import (
+	"compress/gzip"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -15,6 +17,7 @@ import (
 	"github.com/amir20/dozzle/internal/auth"
 	"github.com/amir20/dozzle/internal/container"
 	"github.com/amir20/dozzle/internal/hostservice"
+	"github.com/amir20/dozzle/internal/utils"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -26,8 +29,11 @@ type twoHosts struct {
 	down    string // id of a host that can't be listed
 	started bool   // a dev container was started on prod-host
 	pending bool   // a dev container has no host yet
-	events  chan<- container.ContainerEvent
-	updates chan<- container.Host
+	extra   []container.Container
+	// how long every list takes
+	listDelay time.Duration
+	events    chan<- container.ContainerEvent
+	updates   chan<- container.Host
 }
 
 func (s *twoHosts) Hosts() []container.Host {
@@ -42,6 +48,7 @@ func (s *twoHosts) AgentHostID(endpoint string) string {
 }
 
 func (s *twoHosts) ListAllContainers(labels container.ContainerLabels) ([]container.Container, []error) {
+	time.Sleep(s.listDelay)
 	var containers []container.Container
 	var errs []error
 	if s.pending {
@@ -56,7 +63,7 @@ func (s *twoHosts) ListAllContainers(labels container.ContainerLabels) ([]contai
 		list, _ := s.ListContainersForHost(host.ID, labels)
 		containers = append(containers, list...)
 	}
-	return containers, errs
+	return append(containers, s.extra...), errs
 }
 
 func (s *twoHosts) ListContainersForHost(host string, labels container.ContainerLabels) ([]container.Container, error) {
@@ -147,6 +154,82 @@ func Test_index_lists_only_hosts_a_filtered_user_can_see(t *testing.T) {
 	assert.Equal(t, []string{"dev-box", "prod-box"}, pageHosts(t, h, admin))
 }
 
+func Test_index_carries_the_containers_the_user_can_see(t *testing.T) {
+	type page struct{ Containers *[]map[string]any }
+	open := func(t *testing.T, h *handler, user auth.User) (page, string) {
+		t.Helper()
+		rr := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		h.executeTemplate(rr, req.WithContext(auth.WithUser(req.Context(), user)))
+		body := rr.Body.String()
+		var p page
+		require.NoError(t, json.Unmarshal([]byte(strings.TrimSuffix(strings.TrimPrefix(body, `<script type="application/json">`), "</script>")), &p))
+		return p, body
+	}
+	names := func(p page) (names []any) {
+		for _, c := range *p.Containers {
+			names = append(names, c["name"])
+		}
+		return names
+	}
+
+	p, _ := open(t, twoHostsHandler(&twoHosts{}, Config{}), admin)
+	assert.Equal(t, []any{"dev", "prod"}, names(p))
+	p, body := open(t, twoHostsHandler(&twoHosts{}, Config{}), devUser)
+	assert.Equal(t, []any{"dev"}, names(p))
+	assert.NotContains(t, body, "prod456")
+
+	stats := utils.NewRingBuffer[container.ContainerStat](1)
+	p, body = open(t, twoHostsHandler(&twoHosts{extra: []container.Container{
+		{ID: "extra", Name: "extra", Host: "dev-host", Stats: stats, Labels: map[string]string{"note": "</script><script>alert(1)</script>"}},
+	}}, Config{}), admin)
+	assert.Equal(t, 1, strings.Count(body, "</script>"), "a label must not end the script tag")
+	assert.Equal(t, "</script><script>alert(1)</script>", (*p.Containers)[2]["labels"].(map[string]any)["note"])
+	assert.NotContains(t, (*p.Containers)[2], "stats")
+
+	for name, h := range map[string]*handler{
+		"a host is down": twoHostsHandler(&twoHosts{down: "prod-host"}, Config{}),
+		"too many":       twoHostsHandler(&twoHosts{extra: make([]container.Container, maxPageContainers)}, Config{}),
+		"k8s":            twoHostsHandler(&twoHosts{}, Config{Mode: "k8s"}),
+	} {
+		p, _ := open(t, h, admin)
+		assert.Nil(t, p.Containers, name)
+	}
+
+	// The login page is for anyone.
+	h := twoHostsHandler(&twoHosts{}, Config{})
+	rr := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.URL.Path = "login"
+	h.executeTemplate(rr, req)
+	assert.Equal(t, http.StatusOK, rr.Code)
+	assert.NotContains(t, rr.Body.String(), "containers")
+}
+
+func Test_index_does_not_wait_for_a_slow_container_list(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := twoHostsHandler(&twoHosts{listDelay: 5 * time.Second}, Config{})
+		start := time.Now()
+		assert.Equal(t, []string{"dev-box", "prod-box"}, pageHosts(t, h, admin))
+		assert.Equal(t, pageListWait, time.Since(start))
+		time.Sleep(5 * time.Second) // the list still ends
+	})
+}
+
+func Test_index_is_gzipped_for_a_browser_that_takes_it(t *testing.T) {
+	h := twoHostsHandler(&twoHosts{}, Config{})
+	rr := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Accept-Encoding", "gzip, deflate")
+	h.executeTemplate(rr, req.WithContext(auth.WithUser(req.Context(), admin)))
+	assert.Equal(t, "gzip", rr.Header().Get("Content-Encoding"))
+	gr, err := gzip.NewReader(rr.Body)
+	require.NoError(t, err)
+	body, err := io.ReadAll(gr)
+	require.NoError(t, err)
+	assert.Contains(t, string(body), "dev123")
+}
+
 func Test_index_keeps_a_filtered_users_host_while_it_is_down(t *testing.T) {
 	hosts := &twoHosts{}
 	h := twoHostsHandler(hosts, Config{})
@@ -220,6 +303,23 @@ func Test_streamEvents_says_a_filtered_users_host_is_down_after_a_reconnect(t *t
 		assert.NotContains(t, out, `"available":true`)
 		hosts.updates <- container.Host{ID: "dev-host-2", Name: "dev-box", Available: true, ReplacesID: "dev-host"}
 		assert.Contains(t, read(), `"replacesId":"dev-host"`)
+	})
+}
+
+// A drained swarm node is removed, and its tasks are not the ones it had once it is back.
+func Test_streamEvents_lists_a_host_anew_when_it_comes_back(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		hosts := &twoHosts{}
+		read := openStream(t, twoHostsHandler(hosts, Config{}), admin)
+		read()
+		hosts.updates <- container.Host{ID: "prod-host", Removed: true}
+		assert.Contains(t, read(), `"removed":true`)
+
+		hosts.started = true
+		hosts.updates <- container.Host{ID: "prod-host", Name: "prod-box", Available: true}
+		// Any sign of life from it: the store has the container already, so no start follows.
+		hosts.events <- container.ContainerEvent{Name: "health_status: healthy", Host: "prod-host", ActorID: "new789"}
+		assert.Contains(t, read(), `"name":"new"`)
 	})
 }
 

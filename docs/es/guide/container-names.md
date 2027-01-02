@@ -1,7 +1,7 @@
 ---
 title: Nombres de contenedores
 description: Cambia el nombre que Dozzle muestra para un contenedor Docker con la etiqueta dev.dozzle.name, y cómo se nombran los pods de Kubernetes y los despliegues de Coolify.
-sourceHash: 80c2e0c7fd0a
+sourceHash: 537cd7562384
 ---
 
 # Nombres de contenedores
@@ -30,7 +30,7 @@ services:
 
 :::
 
-Los contenedores fijados en la barra lateral siguen al servicio de Compose y no al nombre del contenedor. Un contenedor con las etiquetas `com.docker.compose.project` y `com.docker.compose.service` sigue fijado cuando un redespliegue lo reemplaza con un nombre nuevo, por ejemplo `app-web-1` que pasa a ser `app-web-2`, y fijar una réplica de un servicio escalado las fija todas. Los contenedores sin esas etiquetas se fijan por su nombre.
+En la barra lateral se fija la aplicación, no un contenedor concreto. Un servicio de Compose, un servicio de Swarm o un workload de Kubernetes sigue fijado cuando un redespliegue reemplaza sus contenedores, por ejemplo `app-web-1` que pasa a ser `app-web-2`, y con todas sus copias. Cualquier otro contenedor se fija por su nombre. Los contenedores de un mismo host que comparten un nombre personalizado se muestran como una sola aplicación.
 
 ## Kubernetes
 
@@ -46,7 +46,7 @@ spec:
 
 El nombre se aplica a todo el pod. Los contenedores de inicialización siempre conservan su propio nombre como sufijo, por ejemplo `Public API/migrate`, y lo mismo ocurre con cada contenedor de un pod con más de un contenedor de aplicación, por ejemplo `Public API/proxy`.
 
-Todas las réplicas de un mismo deployment reciben el mismo nombre, y Dozzle trata los contenedores con el mismo nombre como uno solo. Fijar una réplica en la barra lateral las fija todas, y el menú del título del contenedor muestra las demás como ejecuciones anteriores del mismo contenedor.
+Las réplicas de un mismo deployment son copias de una [aplicación](/es/guide/container-groups#apps), se llamen como se llamen. Comparten una fila en la barra lateral y una página, y el menú del nombre las muestra una por una.
 
 ## Integración con Coolify
 

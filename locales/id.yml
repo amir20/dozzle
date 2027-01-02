@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: Cari di semua kontainer
   show: Tampilkan {std}
   show-all: Tampilkan semua
+  copies-hidden: "{count} disembunyikan"
+  last-copy: "Kontainer terakhir yang ditampilkan tidak dapat disembunyikan"
   stop: Hentikan
   start: Mulai
   restart: Mulai ulang
@@ -52,6 +54,7 @@ toolbar:
   update-done: Kontainer berhasil diperbarui
   update-up-to-date: Sudah versi terbaru
   update-available: "Pembaruan tersedia"
+  update-to: "Perbarui ke {version}"
   check-for-updates: "Periksa pembaruan"
   checking-for-updates: "Memeriksa pembaruan..."
   no-updates: "Tidak ada pembaruan"
@@ -112,14 +115,21 @@ log-details:
   memory-last-hour: "Satu jam terakhir"
   memory-lines: "Tidak ada baris | 1 baris | {count} baris"
 label:
+  needs-attention: "Perlu perhatian"
+  updates-waiting: "Pembaruan tertunda"
+  memory-day: "Memori, 24 jam"
+  app-updated: "Aplikasi diperbarui"
+  all-good: "Semua baik"
+  logs-clear: "Tidak ada yang perlu diperhatikan di log."
+  image: "Image"
+  web-page: "Halaman web"
   no-matches: "Tidak ada yang cocok"
   hide-sidebar: "Sembunyikan bilah sisi"
   show-sidebar: "Tampilkan bilah sisi"
   host-unreachable: "tidak dapat dijangkau"
   agent-unreachable: "Tidak dapat menjangkau agen di {endpoint}"
   agent-outdated: "agen {version}"
-  historical-at: "Log historis · {time}"
-  containers: Kontainer
+  apps: "Aplikasi"
   container: Tidak ada kontainer | 1 kontainer | {count} kontainer
   alert-events: Tidak ada peristiwa | 1 peristiwa | {count} peristiwa
   alert-containers: 1 kontainer | {count} kontainer
@@ -135,7 +145,6 @@ label:
   host-count: Tidak ada Host | 1 Host | {count} Host
   service: Tidak ada layanan | 1 layanan | {count} layanan
   services: Layanan
-  running-containers: Kontainer Berjalan
   all-containers: Semua Kontainer
   all-namespaces: Semua Namespace
   namespaces: Namespace
@@ -183,11 +192,11 @@ label:
     scanned-to: "kembali ke {time}"
     empty: "Tidak ada log yang cocok"
     empty-hint: "Semua log sudah dicari. Coba kata lain atau hapus pencarian."
-  show-all-containers: Tampilkan semua kontainer
   collapse-all: Tutup semua
-  collapse-group: Tutup grup
   expand-all: Buka semua
   more-options: Opsi lainnya
+  usage-over-time: "Penggunaan dari waktu ke waktu"
+  current-usage: "Penggunaan saat ini"
   groups: Grup
 
 tooltip:
@@ -225,6 +234,24 @@ container-status:
   paused: "Dijeda, aktif {duration}"
   restarting: "Memulai ulang, berhenti {time}"
   exited: "Keluar {time}"
+app-trouble:
+  disk: "Disk {percent}% penuh"
+  unhealthy: "Tidak sehat"
+  restarting: "Memulai ulang"
+  failed: "Kode keluar {code}"
+app-alert:
+  title: "Beri tahu saya tentang {name}"
+  subtitle: "Mencakup setiap salinan dan tetap berfungsi setelah pembaruan."
+  crash: "Saat mogok"
+  crash-hint: "Berhenti sendiri atau kehabisan memori"
+  crash-rule: "{name} mogok"
+  unhealthy: "Saat menjadi tidak sehat"
+  unhealthy-hint: "Pemeriksaan kesehatannya gagal"
+  unhealthy-rule: "{name} menjadi tidak sehat"
+  error: "Saat mencatat error"
+  error-hint: "Paling banyak sekali per jam per kontainer"
+  error-rule: "{name} mencatat error"
+  send-to: "Kirim ke"
 hint:
   learn-more: Pelajari lebih lanjut
   dismiss: Jangan tampilkan lagi
@@ -269,13 +296,6 @@ alert:
     title: "Pembaruan tersedia"
     message: "Image yang lebih baru telah dirilis untuk {image}."
     enable-actions: '<a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">Aktifkan aksi</a> untuk mengunduh dan membuat ulang kontainer dari sini.'
-  redirected:
-    title: Dialihkan ke kontainer baru
-    message: Dozzle secara otomatis mengalihkan Anda ke kontainer baru {containerId}.
-  similar-container-found:
-    title: Kontainer serupa ditemukan
-    message: >-
-      Dozzle menemukan kontainer serupa {containerId} yang berjalan di host yang sama dan akan otomatis beralih kecuali Anda mengklik 'Batal'.
   stale-ui:
     title: Muat ulang untuk menyelesaikan pembaruan
     message: >-
@@ -284,7 +304,7 @@ alert:
 title:
   page-not-found: Halaman tidak ditemukan
   login: Autentikasi Diperlukan
-  dashboard: 1 kontainer | {count} kontainer
+  dashboard: "1 aplikasi | {count} aplikasi"
   settings: Pengaturan
   notifications: Notifikasi
 
@@ -294,12 +314,12 @@ button:
   logout: Keluar
   login: Masuk
   login-with: Lanjutkan dengan {provider}
-  settings: Pengaturan
   cancel: Batal
   close: "Tutup"
-  redirect: Alihkan
   retry: Coba lagi
   refresh: Muat Ulang
+  load-older: Muat log yang lebih lama
+  load-newer: Muat log yang lebih baru
 
 placeholder:
   filter: "Filter…"
@@ -327,7 +347,7 @@ settings:
   after-restart: "Setelah restart"
   restart-pending: "1 perubahan berlaku setelah restart | {count} perubahan berlaku setelah restart"
   run-setup: "Jalankan penyiapan lagi"
-  run-setup-desc: "Panduan langkah demi langkah untuk login, aksi, host, Dozzle Cloud, dan pembaruan. Semua isinya juga ada di Pengaturan."
+  run-setup-desc: "Login, aksi kontainer, dan Dozzle Cloud dalam satu layar. Semua isinya juga ada di Pengaturan."
   reset: Kembalikan ke default
   sponsor: Sponsori
   new-version: "{version} tersedia"
@@ -364,8 +384,6 @@ settings:
   search-desc: "Menggantikan pencarian browser saat melihat kontainer."
   show-std: Tampilkan label stdout dan stderr
   show-std-desc: "Tandai apakah baris berasal dari stdout atau stderr."
-  automatic-redirect: Ikuti kontainer yang dibuat ulang
-  automatic-redirect-desc: "Saat kontainer diganti, pindah ke yang baru."
   compact: Mode ringkas
   compact-desc: "Jarak lebih rapat agar lebih banyak baris muat di layar."
   size:
@@ -376,10 +394,6 @@ settings:
     auto: Auto
     dark: Gelap
     light: Terang
-  redirect:
-    instant: Instan
-    delayed: Tertunda
-    none: Tidak ada
   grouping:
     always: Selalu
     at-least-2: "Grup berisi 2 atau lebih"
@@ -400,6 +414,7 @@ settings:
       end-line: dan akhirnya baris ketiga.
 
 releases:
+  title: "Yang baru"
   features: satu fitur baru | {count} fitur
   bugFixes: satu perbaikan bug | {count} perbaikan
   breaking: satu perubahan besar | {count} perubahan besar
@@ -449,6 +464,7 @@ analytics:
   distribution_of: "Distribusi {column}"
   rows: 1 baris | {count} baris
 updates:
+  update-all: "Perbarui semua"
   title: Pembaruan
   count: 1 pembaruan | {count} pembaruan
   available: 1 pembaruan tersedia | {count} pembaruan tersedia
@@ -522,14 +538,13 @@ notifications:
   add-alert: Tambah peringatan
   prefill-name: Peringatan kesalahan
   prefill-expression: level == "error"
-  add: Tambah
   filter:
     all: Semua ({count})
     enabled: Diaktifkan ({count})
     paused: Dijeda ({count})
   no-alerts: Belum ada peringatan yang dikonfigurasi. Buat satu untuk memulai.
   no-alerts-in-filter: Tidak ada peringatan yang cocok dengan filter ini.
-  default-alert-created: Kami membuat peringatan bawaan untuk Anda. Anda akan diberi tahu saat sebuah kontainer berhenti dengan kesalahan. Ubah atau jeda kapan saja.
+  default-alert-created: Peringatan bawaan telah dibuat untuk Anda. Anda akan diberi tahu saat sebuah kontainer berhenti dengan kesalahan. Ubah atau jeda kapan saja.
   default-alert-failed: Peringatan tidak bisa dibuat otomatis. Silakan gunakan formulir ini.
   alert:
     paused: Dijeda
@@ -537,9 +552,6 @@ notifications:
     log-filter: Filter log
     metric-filter: Metrik
     event-filter: Peristiwa
-    cooldown: Jeda
-    sample-window: Jendela sampel
-    destination: Tujuan
     dispatcher-deleted: Dispatcher dihapus
     containers-count: "di 1 kontainer | di {count} kontainer"
     triggered-count: "Terpicu sekali | Terpicu {count} kali"
@@ -702,22 +714,13 @@ notifications:
     add: Tambah Tujuan
     cloud-exists: Dozzle Cloud sudah tertaut
     link-cloud: Tautkan Akun
-    link-cloud-button: Tautkan Dozzle Cloud
     cloud-settings-link: Pengaturan Dozzle Cloud
     cloud-checking: Memeriksa status cloud...
-    cloud-relink: Kunci API Anda tidak valid atau kedaluwarsa. Silakan hapus dan hubungkan akun Anda lagi.
-    cloud-unavailable: Dozzle Cloud sedang tidak tersedia. Silakan coba lagi nanti.
   empty-state:
     title: Mulai dengan notifikasi
     description: Pilih cara Anda ingin menerima peringatan saat kontainer Anda membutuhkan perhatian.
-    cloud-subtitle: Ringkasan AI, kendali jarak jauh & lainnya
-    webhook-subtitle: Kirim peringatan ke endpoint mana pun
-  cloud-link-success:
-    title: Dozzle Cloud Tertaut
-    message: Instans Anda telah berhasil terhubung. Anda dapat melepaskan tautan di pengaturan atau memeriksa penggunaan Anda kapan saja.
 cloud:
   title: Dozzle Cloud
-  description: Kendalikan kontainer Anda dari jarak jauh dan gunakan AI untuk menyelidiki masalah di seluruh kluster Anda.
   ask:
     crash-link: "Tanya Dozzle Cloud mengapa ini crash"
     log-link: "Tanya Dozzle Cloud"
@@ -739,11 +742,9 @@ cloud:
     ask: Tanyakan apa saja tentang kontainer, termasuk riwayatnya
     control: Mulai ulang, perbarui, atau rollback kontainer dari chat
   learn-more: Pelajari lebih lanjut
-  link-instance: Tautkan instans
   relink-instance: Tautkan ulang instans
   connected: Terhubung
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Tersedia dengan Dozzle Cloud Pro
   plan: Paket
   account: Akun
   usage: Event
@@ -763,7 +764,6 @@ cloud:
     sends-metrics: "Penggunaan CPU, memori, jaringan, dan disk, dirata-ratakan selama 30 detik"
     never-heading: "Tidak pernah dikirim:"
     never-env: "Variabel lingkungan"
-    off-note: "Nonaktifkan untuk menyimpan log dan metrik di instance ini. Peringatan yang sudah Anda atur tetap dikirim, dan akses kontainer jarak jauh tetap berfungsi."
     per-container: "Hentikan log satu kontainer dengan label: dev.dozzle.cloud.min_level=disabled"
     required-for: "Diperlukan untuk investigasi AI, pencarian log, dan riwayat sumber daya."
   welcome:
@@ -772,7 +772,7 @@ cloud:
     scan-paused: "Pemindaian dijeda"
     paused-title: "Cloud dapat mengawasi log Anda setelah streaming aktif"
     paused-body: "Pemindaian harian membaca error dan peringatan Anda setiap pagi lalu memublikasikan apa yang layak diperbaiki. Tidak ada yang bisa dibaca selama streaming log nonaktif."
-    streaming-off: "Streaming log nonaktif, jadi Cloud tidak menerima apa pun dari instans ini."
+    streaming-off: "Streaming log nonaktif, jadi Cloud tidak menerima log atau metrik dari instans ini."
     privacy: "Log dan metrik kontainer meninggalkan instans Anda. Variabel lingkungan tidak pernah, dan Anda dapat mengecualikan kontainer mana pun."
     privacy-link: "Apa yang dikirim"
     beat-now: "Sekarang"
@@ -995,18 +995,18 @@ cloud-chat:
     top-memory: "Kontainer dengan memori tertinggi"
     top-restarts: "Kontainer dengan restart terbanyak"
 cloud-search:
-  containers-section: "Kontainer"
   section-logs: "Log"
-  no-matches: "Tidak ada kontainer atau perintah yang cocok"
+  no-matches: "Tidak ada aplikasi atau perintah yang cocok"
   nav-hint: "navigasi"
   pin-shortcut: "sematkan kolom"
   merge-shortcut: "gabungkan ke stream"
   unmerge-shortcut: "hapus dari stream"
-  search-logs-for: 'Cari log untuk "{query}"'
+  find-in-log: 'Cari "{query}" di log ini'
+  search-logs-for: 'Cari "{query}" di semua log'
   across-containers: "diindeks di semua kontainer Anda"
   connect-to-enable: "Hubungkan Dozzle Cloud untuk mencari log"
-  enable-streaming-to-search: "Aktifkan streaming log ke Cloud"
-  open-container: "buka kontainer"
+  enable-streaming-to-search: "Alirkan log ke Dozzle Cloud untuk mencari di dalamnya"
+  open-container: "buka"
   search-logs-shortcut: "cari log"
   cloud-connected: "Cloud terhubung"
   cloud-error: "Kesalahan koneksi Cloud"
@@ -1017,11 +1017,11 @@ cloud-search:
   searching: "Mencari…"
   hits-count: "{n} hasil"
   window-since: "sejak {time}"
-  hero-title-cloud: "Cari kontainer, log, atau ajukan pertanyaan"
-  hero-title-plain: "Cari kontainer"
+  hero-title-cloud: "Cari aplikasi, log, atau ajukan pertanyaan"
+  hero-title-plain: "Cari aplikasi"
   hero-pill-indexed: "Indeks Cloud"
-  modal-placeholder-cloud: "Cari kontainer, log, atau tanya…"
-  modal-placeholder-plain: "Cari kontainer…"
+  modal-placeholder-cloud: "Cari aplikasi, log, atau tanya…"
+  modal-placeholder-plain: "Cari aplikasi…"
   container-removed: "Kontainer telah dihapus"
   cta-settings: "Pengaturan Cloud"
   container-removed-pill: "dihapus"
@@ -1071,28 +1071,24 @@ command-palette:
   back-hint: "kembali"
 setup:
   title: "Siapkan Dozzle"
-  next: "Berikutnya"
   back: "Kembali"
-  finish-later: "Selesaikan nanti"
   close: "Tutup"
   copy: "Salin"
+  start:
+    title: "Dozzle sedang berjalan"
+    found: "Pilih yang Anda inginkan, atau langsung buka log Anda. | 1 kontainer ditemukan. Pilih yang Anda inginkan, atau langsung buka log Anda. | {count} kontainer ditemukan. Pilih yang Anda inginkan, atau langsung buka log Anda."
+    login: "Wajibkan login"
+    login-desc: "Tanpa login, siapa pun yang dapat membuka halaman ini dapat membaca log Anda."
+    login-other: "Gunakan proxy atau single sign-on saya"
+    actions: "Mulai, hentikan, dan mulai ulang kontainer"
+    cloud-desc: "Dapatkan kabar saat ada yang rusak, dan simpan log setelah pembaruan."
+    more: "Host lain, shell, dan pembaruan otomatis ada di Pengaturan."
+    save: "Simpan dan buka log saya"
   steps:
     login: "Login"
-    login-note: "Lakukan ini dulu"
     actions: "Aksi dan shell"
-    cloud: "Dozzle Cloud"
-    cloud-note: "Opsional"
-    hosts: "Host"
-    hosts-note: "Opsional"
     update: "Pembaruan otomatis"
-    update-note: "Perlu aksi"
-    restart: "Mulai ulang"
   login:
-    title: "Aktifkan login"
-    subtitle: "Siapa pun yang dapat menjangkau Dozzle dapat membaca log Anda. Amankan ini sebelum hal lainnya."
-    no-data-title: "/data tidak di-mount"
-    no-data-body: "Pengguna dan pengaturan disimpan di /data. Tanpa volume, semuanya hilang saat kontainer dibuat ulang. Mount sebuah volume lalu periksa lagi."
-    check-again: "Periksa lagi"
     tab-account: "Akun Dozzle"
     tab-proxy: "Proxy saya"
     tab-oidc: "OIDC"
@@ -1115,15 +1111,8 @@ setup:
     use-proxy: "Gunakan proxy saya"
     oidc-body: "OIDC memerlukan client secret, jadi tidak ada yang disimpan di sini. Tambahkan ini ke berkas compose Anda lalu buat ulang kontainer."
     oidc-docs: "Panduan OpenID Connect"
-    skip: "Lanjut tanpa login"
-    manual-restart: "Dozzle tidak dapat memulai ulang dirinya sendiri di sini. Mulai ulang kontainer untuk mengaktifkan login, atau setel ini di berkas compose Anda."
-    restart-hint: "Anda akan diarahkan ke halaman login. Penyiapan berlanjut setelah Anda masuk."
   actions:
-    title: "Aksi dan shell"
     subtitle: "Tentukan apa yang boleh dilakukan Dozzle terhadap kontainer Anda."
-    example-status: "Keluar (1) 2 menit yang lalu"
-    example-restart: "Mulai ulang"
-    example: "Contoh"
     actions-label: "Mulai, hentikan, dan mulai ulang"
     actions-desc: "Perbaiki kontainer yang crash dari halaman tempat Anda menemukan error."
     shell-label: "Shell"
@@ -1133,7 +1122,6 @@ setup:
     window-closed: "Tanpa login, penyiapan hanya menerima perubahan pada 15 menit pertama instalasi baru. Setel ini dengan variabel lingkungan, atau aktifkan login terlebih dahulu."
     window-closed-env: "Tanpa login, penyiapan hanya menerima perubahan pada 15 menit pertama instalasi baru. Setel {envs} di file compose Anda, atau aktifkan login terlebih dahulu."
     no-access: "Akun Anda tidak dapat mengubah pengaturan ini."
-    restart-note: "Perubahan ini berlaku setelah Dozzle dimulai ulang."
   hosts:
     title: "Tambah host lain"
     subtitle: "Lihat kontainer di mesin Anda yang lain dari Dozzle ini. Jalankan agen di tiap mesin, lalu tambahkan alamatnya di sini."
@@ -1152,7 +1140,6 @@ setup:
     connected: "Terhubung"
     offline: "Tidak terhubung"
     remove: "Hapus"
-    skip: "Nanti saja"
     error-exists: "Agen itu sudah ditambahkan."
     error-duplicate: "Mesin itu sudah terhubung sebagai host lain. Jika agen ini memakai Docker engine yang sama, beri agen DOZZLE_HOST_ID sendiri."
     error-connect: "Tidak dapat terhubung ke agen: {reason}"
@@ -1171,22 +1158,9 @@ setup:
     private-error: "Tidak dapat membuat sertifikat privat, jadi sertifikat bersama yang dipakai. {reason}"
     private-missing: "Dozzle ini belum punya sertifikat privat. Nyalakan lagi Sertifikat privat, lalu coba lagi."
   cloud:
-    title: "Hubungkan Dozzle Cloud"
     subtitle: "Ketahui saat ada yang rusak tanpa harus membiarkan tab terbuka."
-    report-title: "Yang perlu diperbaiki, ditemukan untuk Anda"
-    report-body: "Dozzle Cloud membaca error dan peringatan Anda, lalu memberi tahu mana yang layak diperbaiki dan bagaimana caranya."
-    alerts-title: "Peringatan begitu ada yang rusak"
-    alerts-body: "Crash, OOM kill, dan lonjakan error, dikirim ke Telegram, Discord, Slack, atau email."
-    chat-title: "Tanyakan apa yang rusak dari ponsel Anda"
-    chat-body: "Kirim pesan ke bot Telegram atau Discord. Bot membaca log Anda dan, jika aksi aktif, memulai ulang container setelah Anda konfirmasi."
     connect: "Hubungkan Dozzle Cloud"
-    first-week: "Minggu pertama Anda sudah termasuk laporan setiap pagi tentang setiap masalah yang ditemukan, beserta cara memperbaikinya."
-    learn-more: "Pelajari lebih lanjut"
-    skip: "Jangan sekarang"
   update:
-    pill-on: "Memakai aksi · aktif"
-    pill-pending: "Aktif bersama aksi"
-    title: "Jaga kontainer tetap terbaru"
     subtitle: "Pada jam yang sepi, Dozzle mencari image yang lebih baru dan memperbarui dirinya serta kontainer yang Anda pilih. Pengaturan, pengguna, dan peringatan tetap ada."
     auto-label: "Perbarui otomatis"
     auto-desc: "Memeriksa image yang lebih baru dan memperbarui Dozzle serta kontainer di bawah jika ada."
@@ -1195,21 +1169,16 @@ setup:
     server-time: "Memakai zona waktu server."
     daily: "Harian"
     weekly: "Mingguan pada hari Minggu"
-    version-label: "Versi"
     update-now: "Perbarui sekarang"
     pulling: "Menarik image baru"
     up-to-date: "Dozzle sudah versi terbaru."
     restarting: "Dozzle sedang mengganti dirinya dengan versi baru."
     restarting-hint: "Halaman dimuat ulang begitu versi baru merespons."
-    needs-actions: "Perbarui sekarang berfungsi setelah aksi aktif, sesudah mulai ulang."
     reason-pinned-tag: "Anda memakai tag versi yang dipatok, jadi tidak ada yang lebih baru untuk ditarik. Gunakan tag seperti latest untuk mendapat pembaruan."
     reason-unsupported: "Dozzle tidak dapat menemukan kontainernya sendiri di sini, jadi tidak dapat mengganti dirinya sendiri."
     reason-swarm-worker: "Dozzle berjalan sebagai layanan Swarm di node worker. Hanya manager yang dapat memperbarui layanan, jadi jalankan Dozzle di manager atau perbarui dengan docker service update."
     pull-denied: "Tidak dapat menarik {image}. Image ini mungkin hanya ada di mesin ini, atau registry memerlukan docker login."
-    cloud-hint: "Dengan Dozzle Cloud, setiap pembaruan diperiksa terhadap error sebelumnya, dan Anda ditawari rollback jika error bertambah."
   restart:
-    title: "Mulai ulang Dozzle"
-    subtitle: "Perubahan ini sudah disimpan dan mulai berlaku setelah dimulai ulang."
     change-auth: "Login"
     "on": "Aktif"
     "off": "Nonaktif"
@@ -1220,11 +1189,6 @@ setup:
     slow-body: "Dozzle belum kembali. Periksa kontainer, lalu muat ulang."
     reload: "Muat ulang"
     manual: "Dozzle tidak dapat memulai ulang dirinya sendiri di sini. Mulai ulang kontainer, atau setel ini di berkas compose Anda."
-    done-title: "Semua sudah siap"
-    done-body: "Tidak ada yang perlu dimulai ulang. Anda dapat kembali ke sini dari Pengaturan kapan saja."
-    nothing-title: "Tidak ada yang perlu dimulai ulang"
-    nothing-body: "Belum ada langkah yang disiapkan kali ini. Buka penyiapan dari Pengaturan kapan pun Anda siap."
-    cloud-later: "Dozzle Cloud ada di Pengaturan kapan pun Anda membutuhkannya. Gratis untuk satu server."
     done: "Selesai"
   error:
     generic: "Terjadi kesalahan. Coba lagi."
@@ -1259,6 +1223,11 @@ time-range:
   last-6h: "6 jam terakhir"
   last-24h: "24 jam terakhir"
   custom: "Rentang khusus"
+  container-start: "Awal kontainer"
+  latest-start: "Mulai terakhir"
+  previous-start: "Mulai sebelumnya"
+  go-to: "Buka waktu"
+  oldest-line: "Log dimulai pada {time}"
   from: "Dari"
   to: "Sampai"
   keep-following: "Terus ikuti"
@@ -1292,6 +1261,7 @@ update-marker:
   updated: "Diperbarui"
   rolled-back: "Dikembalikan"
   undone: "Pembaruan dibatalkan"
+  replaced: "Kontainer diganti"
   roll-back: "Kembalikan"
   by:
     schedule: "oleh jadwal pembaruan otomatis"
@@ -1307,6 +1277,10 @@ update-marker:
   decision:
     rolled_back: "Dikembalikan"
     kept: "Dipertahankan"
+last-visit:
+  marker: "Baru sejak kunjungan terakhir Anda · {time}"
+  count: "{count} baru sejak {time}"
+  since: "Baru sejak {time}"
 auto-update:
   which-label: "Kontainer mana"
   mode-off: "Hanya Dozzle"
@@ -1416,6 +1390,6 @@ removed-container:
   no-logs: "Tidak ada log yang dikirim ke Dozzle Cloud untuk container ini."
   no-logs-docs: "Memilih apa yang dikirim"
   local-only: "{name} dihapus {time}."
-  cloud-keeps: "Dozzle Cloud menyimpan log container yang sudah dihapus."
-  stats-connect: "Hubungkan Dozzle Cloud untuk menyimpan statistik"
-  load-failed: "Gagal memuat log dari Dozzle Cloud."
+  loading-from-cloud: "Memuat log lama dari Dozzle Cloud"
+  above-from-cloud: "Log di atas berasal dari Dozzle Cloud"
+  load-failed: "Gagal memuat log."

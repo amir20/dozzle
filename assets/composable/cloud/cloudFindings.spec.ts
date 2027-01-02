@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { computed, defineComponent, ref } from "vue";
 import { createI18n } from "vue-i18n";
@@ -11,6 +11,8 @@ const known = ref<{ host: string; id: string; name: string; state: string }[]>([
 vi.mock("@/stores/container", () => ({ useContainerStore: () => ({ containers: known.value }) }));
 const scope = ref([{ host: "h1", id: "a1", name: "api" }]);
 vi.mock("./cloudScope", () => ({ useCloudScope: () => ({ containers: computed(() => scope.value) }) }));
+const route = vi.hoisted(() => ({ name: "/" }));
+vi.mock("vue-router", () => ({ useRoute: () => route }));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/composable/app/toast", () => ({ useToast: () => ({ showToast: toast }) }));
 
@@ -21,6 +23,7 @@ import {
   markFindingsSeen,
   resetSeenFindings,
   SEEN_LIMIT,
+  setFindingIgnored,
   useCloudFindings,
   useUnseenFindings,
   type CloudFinding,
@@ -69,6 +72,8 @@ function mountUnseen() {
   return dot;
 }
 
+// one left mounted asks again whenever a later test changes the scope
+enableAutoUnmount(afterEach);
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -124,6 +129,33 @@ describe("findings scoping", () => {
     const result = await fetchFindings([{ host: "h1", id: "a1" }], "new");
     expect(result.lastScanAt).toBe(0);
     expect(result.nextScanAt).toBe(0);
+  });
+
+  test("asks once while an answer is on its way, and again after it, or after an ignore", async () => {
+    const answers: ((r: Response) => void)[] = [];
+    const fetchMock = vi.fn((url: string) =>
+      url.includes("/ignore") ? Promise.resolve(json({})) : new Promise<Response>((resolve) => answers.push(resolve)),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const ask = () => fetchFindings([{ host: "h1", id: "a1" }], "new");
+
+    const both = Promise.all([ask(), ask()]);
+    expect(answers).toHaveLength(1);
+    answers[0](json({ findings: [finding("k1")] }));
+    const [a, b] = await both;
+    expect(a).toEqual(b);
+    expect(a.findings).not.toBe(b.findings);
+
+    const failed = ask();
+    answers[1](json({}, 500));
+    await expect(failed).rejects.toThrow();
+
+    const before = ask();
+    await setFindingIgnored("k1", true);
+    const after = ask();
+    expect(answers).toHaveLength(4);
+    answers.slice(2).forEach((answer) => answer(json({ findings: [] })));
+    await Promise.all([before, after]);
   });
 
   test("reloads when the scope changes", async () => {
@@ -313,5 +345,21 @@ describe("the findings dot", () => {
     answerOld(json({ findings: [finding("k1", { containers: [onWorker], firstSeenAt: 300 })] }));
     await flushPromises();
     expect(dot.value).toBe(false);
+  });
+
+  test("a log page that names its containers right after it opens asks once, about them", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(async (_url: string) => json({ findings: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    known.value = [{ ...onApi, state: "running" }];
+    route.name = "/container/[id]";
+    scope.value = [];
+    mountUnseen();
+    await vi.advanceTimersByTimeAsync(50);
+    scope.value = [onWorker];
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([findingsUrl([onWorker], "new")]);
+    route.name = "/";
+    vi.useRealTimers();
   });
 });

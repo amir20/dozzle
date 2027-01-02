@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: Cerca in tutti i container
   show: Mostra solo {std}
   show-all: Mostra tutto
+  copies-hidden: "Nascosti: {count}"
+  last-copy: "L'ultimo container visibile non può essere nascosto"
   stop: Stop
   start: Start
   restart: Restart
@@ -52,6 +54,7 @@ toolbar:
   update-done: Container aggiornato con successo
   update-up-to-date: Già aggiornato
   update-available: "Aggiornamento disponibile"
+  update-to: "Aggiorna a {version}"
   check-for-updates: "Controlla aggiornamenti"
   checking-for-updates: "Ricerca aggiornamenti..."
   no-updates: "Nessun aggiornamento"
@@ -111,14 +114,21 @@ log-details:
   memory-last-hour: "Ultima ora"
   memory-lines: "Nessuna riga | 1 riga | {count} righe"
 label:
+  needs-attention: "Richiede attenzione"
+  updates-waiting: "Aggiornamenti in attesa"
+  memory-day: "Memoria, 24 h"
+  app-updated: "App aggiornata"
+  all-good: "Tutto a posto"
+  logs-clear: "Niente nei log richiede attenzione."
+  image: "Immagine"
+  web-page: "Pagina web"
   no-matches: "Nessuna corrispondenza"
   hide-sidebar: "Nascondi la barra laterale"
   show-sidebar: "Mostra la barra laterale"
   host-unreachable: "non raggiungibile"
   agent-unreachable: "Impossibile raggiungere l'agente su {endpoint}"
   agent-outdated: "agente {version}"
-  historical-at: "Log storici · {time}"
-  containers: Container
+  apps: "App"
   container: Nessun container | 1 container | {count} container
   alert-events: Nessun evento | 1 evento | {count} eventi
   alert-containers: 1 container | {count} container
@@ -134,7 +144,6 @@ label:
   host-count: Nessun Host | 1 Host | {count} Host
   service: Nessun servizio | 1 servizio | {count} servizi
   services: Servizi
-  running-containers: Container in esecuzione
   all-containers: Tutti i Container
   all-namespaces: Tutti i Namespace
   namespaces: Namespace
@@ -182,11 +191,11 @@ label:
     scanned-to: "fino a {time}"
     empty: "Nessun log corrispondente"
     empty-hint: "Cercato in tutti i log. Prova un altro termine o cancella la ricerca."
-  show-all-containers: Mostra tutti i container
   collapse-all: Comprimi tutto
-  collapse-group: Comprimi gruppo
   expand-all: Espandi tutto
   more-options: Altre opzioni
+  usage-over-time: "Utilizzo nel tempo"
+  current-usage: "Utilizzo attuale"
   groups: Gruppi
 tooltip:
   fold-repeats: "Raggruppa queste righe"
@@ -222,6 +231,24 @@ container-status:
   paused: "In pausa, attivo da {duration}"
   restarting: "In riavvio, fermato {time}"
   exited: "Terminato {time}"
+app-trouble:
+  disk: "Disco pieno al {percent}%"
+  unhealthy: "Non integro"
+  restarting: "In riavvio"
+  failed: "Codice di uscita {code}"
+app-alert:
+  title: "Avvisami su {name}"
+  subtitle: "Vale per ogni copia e continua a funzionare dopo un aggiornamento."
+  crash: "Se si arresta in modo anomalo"
+  crash-hint: "Si ferma da solo o esaurisce la memoria"
+  crash-rule: "{name} si è arrestato in modo anomalo"
+  unhealthy: "Se diventa non integro"
+  unhealthy-hint: "Il suo controllo di integrità fallisce"
+  unhealthy-rule: "{name} non è più integro"
+  error: "Se registra un errore"
+  error-hint: "Al massimo una volta all'ora per container"
+  error-rule: "{name} ha registrato un errore"
+  send-to: "Invia a"
 hint:
   learn-more: Scopri di più
   dismiss: Non mostrare più
@@ -265,13 +292,6 @@ alert:
     title: "Aggiornamento disponibile"
     message: "È stata pubblicata un'immagine più recente per {image}."
     enable-actions: '<a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">Abilita le azioni</a> per scaricarla e ricreare il container da qui.'
-  redirected:
-    title: Reindirizzamento ad un nuovo container
-    message: Dozzle si è reindirizzato automaticamente ad un nuovo container {containerId}.
-  similar-container-found:
-    title: Trovato un Container simile
-    message: >-
-      Dozzle ha trovato un Container simile {containerId} in esecuzione sullo stesso Host e passerà automaticamente ad esso se non premi 'Cancel'.
   stale-ui:
     title: Aggiorna per completare l'aggiornamento
     message: >-
@@ -279,7 +299,7 @@ alert:
 title:
   page-not-found: Pagina non trovata
   login: Autenticazione richiesta
-  dashboard: 1 container | {count} container
+  dashboard: "1 app | {count} app"
   settings: Impostazioni
   notifications: Notifiche
 button:
@@ -288,12 +308,12 @@ button:
   logout: Logout
   login: Login
   login-with: Continua con {provider}
-  settings: Impostazioni
   cancel: Annulla
   close: "Chiudi"
-  redirect: Reindirizza
   retry: Riprova
   refresh: Aggiorna
+  load-older: "Carica log precedenti"
+  load-newer: "Carica log successivi"
 placeholder:
   filter: "Filtra…"
   find-logs: Cerca nei log o regex
@@ -319,7 +339,7 @@ settings:
   after-restart: "Dopo il riavvio"
   restart-pending: "1 modifica si applica dopo un riavvio | {count} modifiche si applicano dopo un riavvio"
   run-setup: "Esegui di nuovo la configurazione"
-  run-setup-desc: "Un percorso guidato tra accesso, azioni, host, Dozzle Cloud e aggiornamenti. Tutto ciò che contiene è anche nelle Impostazioni."
+  run-setup-desc: "Accesso, azioni sui container e Dozzle Cloud in un'unica schermata. Tutto ciò che contiene è anche nelle Impostazioni."
   reset: Ripristina predefiniti
   sponsor: Sponsorizza
   new-version: "{version} disponibile"
@@ -356,8 +376,6 @@ settings:
   search-desc: "Sostituisce la ricerca del browser mentre visualizzi un container."
   show-std: Visualizza stdout e stderr
   show-std-desc: "Indica se una riga proviene da stdout o da stderr."
-  automatic-redirect: Segui i container ricreati
-  automatic-redirect-desc: "Quando un container viene sostituito, passa a quello nuovo."
   compact: Modalità compatta
   compact-desc: "Spaziatura ridotta per mostrare più righe sullo schermo."
   size:
@@ -368,10 +386,6 @@ settings:
     auto: Auto
     dark: Scuro
     light: Chiaro
-  redirect:
-    instant: Immediato
-    delayed: Ritardato
-    none: Nessuno
   grouping:
     always: Sempre
     at-least-2: "Gruppi di 2 o più"
@@ -391,6 +405,7 @@ settings:
       middle-line: una seconda riga
       end-line: e infine una terza riga.
 releases:
+  title: "Novità"
   features: nuova funzione | {count} funzioni
   bugFixes: nuovo bug fix | {count} fix
   breaking: nuovo breaking change | {count} breaking change
@@ -437,6 +452,7 @@ analytics:
   distribution_of: "Distribuzione di {column}"
   rows: 1 riga | {count} righe
 updates:
+  update-all: "Aggiorna tutto"
   title: Aggiornamenti
   count: 1 aggiornamento | {count} aggiornamenti
   available: 1 aggiornamento disponibile | {count} aggiornamenti disponibili
@@ -510,14 +526,13 @@ notifications:
   add-alert: Aggiungi avviso
   prefill-name: Avvisi di errore
   prefill-expression: level == "error"
-  add: Aggiungi
   filter:
     all: Tutti ({count})
     enabled: Abilitati ({count})
     paused: In pausa ({count})
   no-alerts: Nessun avviso configurato. Creane uno per iniziare.
   no-alerts-in-filter: Nessun avviso corrisponde a questo filtro.
-  default-alert-created: Abbiamo creato un avviso predefinito per te. Riceverai una notifica quando un container termina con un errore. Puoi modificarlo o metterlo in pausa quando vuoi.
+  default-alert-created: È stato creato un avviso predefinito per te. Riceverai una notifica quando un container termina con un errore. Puoi modificarlo o metterlo in pausa quando vuoi.
   default-alert-failed: Non è stato possibile creare l'avviso automaticamente. Ecco il modulo.
   alert:
     paused: In pausa
@@ -525,9 +540,6 @@ notifications:
     log-filter: Filtro log
     metric-filter: Metrica
     event-filter: Evento
-    cooldown: Tempo di attesa
-    sample-window: Finestra di campionamento
-    destination: Destinazione
     dispatcher-deleted: Dispatcher eliminato
     containers-count: "in 1 container | in {count} container"
     triggered-count: "Scattato una volta | Scattato {count} volte"
@@ -690,22 +702,13 @@ notifications:
     add: Aggiungi Destinazione
     cloud-exists: Dozzle Cloud è già collegato
     link-cloud: Collega Account
-    link-cloud-button: Collega Dozzle Cloud
     cloud-settings-link: Impostazioni Dozzle Cloud
     cloud-checking: Verifica dello stato cloud...
-    cloud-relink: La tua chiave API non è valida o è scaduta. Elimina e collega nuovamente il tuo account.
-    cloud-unavailable: Dozzle Cloud non è temporaneamente disponibile. Riprova più tardi.
   empty-state:
     title: Inizia con le notifiche
     description: Scegli come vuoi ricevere avvisi quando i tuoi container richiedono attenzione.
-    cloud-subtitle: Riepiloghi AI, controllo remoto e altro
-    webhook-subtitle: Invia avvisi a qualsiasi endpoint
-  cloud-link-success:
-    title: Dozzle Cloud Collegato
-    message: La tua istanza è stata connessa con successo. Puoi scollegarla nelle impostazioni o controllare il tuo utilizzo in qualsiasi momento.
 cloud:
   title: Dozzle Cloud
-  description: Controlla i tuoi container da remoto e usa l'AI per investigare problemi nel tuo cluster.
   ask:
     crash-link: "Chiedi a Dozzle Cloud perché si è bloccato"
     log-link: "Chiedi a Dozzle Cloud"
@@ -727,11 +730,9 @@ cloud:
     ask: Chiedi di qualsiasi container, cronologia inclusa
     control: Riavvia, aggiorna o ripristina i container dalla chat
   learn-more: Scopri di più
-  link-instance: Collega istanza
   relink-instance: Ricollega istanza
   connected: Connesso
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Disponibile con Dozzle Cloud Pro
   plan: Piano
   account: Account
   usage: Eventi
@@ -751,7 +752,6 @@ cloud:
     sends-metrics: "Utilizzo di CPU, memoria, rete e disco, mediato su 30 secondi"
     never-heading: "Non viene mai inviato:"
     never-env: "Le variabili d'ambiente"
-    off-note: "Disattiva per mantenere log e metriche su questa istanza. Gli avvisi che hai configurato continuano a essere recapitati e l'accesso remoto ai container funziona ancora."
     per-container: "Interrompi i log di un singolo container con l'etichetta: dev.dozzle.cloud.min_level=disabled"
     required-for: "Necessario per le indagini con IA, la ricerca nei log e lo storico delle risorse."
   welcome:
@@ -760,7 +760,7 @@ cloud:
     scan-paused: "Scansione in pausa"
     paused-title: "Cloud potrà osservare i tuoi log una volta attivato lo streaming"
     paused-body: "La scansione giornaliera legge i tuoi errori e avvisi ogni mattina e pubblica ciò che vale la pena sistemare. Non ha nulla da leggere finché lo streaming dei log è disattivato."
-    streaming-off: "Lo streaming dei log è disattivato, quindi Cloud non riceve nulla da questa istanza."
+    streaming-off: "Lo streaming dei log è disattivato, quindi Cloud non riceve log né metriche da questa istanza."
     privacy: "I log e le metriche dei container escono dalla tua istanza. Le variabili d'ambiente mai, e puoi escludere qualsiasi container."
     privacy-link: "Cosa viene inviato"
     beat-now: "Ora"
@@ -983,18 +983,18 @@ cloud-chat:
     top-memory: "Container con più memoria"
     top-restarts: "Container con più riavvii"
 cloud-search:
-  containers-section: "Container"
   section-logs: "Log"
-  no-matches: "Nessun container o comando corrisponde"
+  no-matches: "Nessuna app o comando corrisponde"
   nav-hint: "naviga"
   pin-shortcut: "blocca colonna"
   merge-shortcut: "unisci allo stream"
   unmerge-shortcut: "rimuovi dallo stream"
-  search-logs-for: 'Cerca log per "{query}"'
+  find-in-log: 'Cerca "{query}" in questo log'
+  search-logs-for: 'Cerca "{query}" in tutti i log'
   across-containers: "indicizzati su tutti i tuoi container"
   connect-to-enable: "Connetti Dozzle Cloud per cercare nei log"
-  enable-streaming-to-search: "Abilita lo streaming dei log su Cloud"
-  open-container: "apri container"
+  enable-streaming-to-search: "Invia i log a Dozzle Cloud per cercare al loro interno"
+  open-container: "apri"
   search-logs-shortcut: "cerca log"
   cloud-connected: "Cloud connesso"
   cloud-error: "Errore di connessione al Cloud"
@@ -1005,11 +1005,11 @@ cloud-search:
   searching: "Ricerca…"
   hits-count: "{n} risultati"
   window-since: "dal {time}"
-  hero-title-cloud: "Cerca container, log o fai una domanda"
-  hero-title-plain: "Cerca container"
+  hero-title-cloud: "Cerca app, log o fai una domanda"
+  hero-title-plain: "Cerca app"
   hero-pill-indexed: "Indice Cloud"
-  modal-placeholder-cloud: "Cerca container, log o chiedi…"
-  modal-placeholder-plain: "Cerca container…"
+  modal-placeholder-cloud: "Cerca app, log o chiedi…"
+  modal-placeholder-plain: "Cerca app…"
   container-removed: "Il container è stato eliminato"
   cta-settings: "Impostazioni Cloud"
   container-removed-pill: "eliminato"
@@ -1059,28 +1059,24 @@ command-palette:
   back-hint: "indietro"
 setup:
   title: Configura Dozzle
-  next: Avanti
   back: Indietro
-  finish-later: Termina più tardi
   close: Chiudi
   copy: Copia
+  start:
+    title: "Dozzle è in esecuzione"
+    found: "Scegli quello che vuoi o vai direttamente ai tuoi log. | 1 container trovato. Scegli quello che vuoi o vai direttamente ai tuoi log. | {count} container trovati. Scegli quello che vuoi o vai direttamente ai tuoi log."
+    login: "Richiedi l'accesso"
+    login-desc: "Senza accesso, chiunque raggiunga questa pagina può leggere i tuoi log."
+    login-other: "Usa invece il mio proxy o il single sign-on"
+    actions: "Avvia, arresta e riavvia i container"
+    cloud-desc: "Ricevi un avviso quando qualcosa si rompe e conserva i log dopo un aggiornamento."
+    more: "Altri host, shell e aggiornamento automatico sono nelle Impostazioni."
+    save: "Salva e apri i miei log"
   steps:
     login: Accesso
-    login-note: Fai questo per primo
     actions: Azioni e shell
-    cloud: Dozzle Cloud
-    cloud-note: Facoltativo
-    hosts: "Host"
-    hosts-note: "Facoltativo"
     update: "Aggiornamento automatico"
-    update-note: "Richiede le azioni"
-    restart: Riavvio
   login:
-    title: Attiva l'accesso
-    subtitle: Chiunque possa raggiungere Dozzle può leggere i tuoi log. Proteggilo prima di tutto.
-    no-data-title: /data non è montato
-    no-data-body: Utenti e impostazioni vengono salvati in /data. Senza un volume andranno persi la prossima volta che il container viene ricreato. Montane uno e controlla di nuovo.
-    check-again: Controlla di nuovo
     tab-account: Account Dozzle
     tab-proxy: Il mio proxy
     tab-oidc: OIDC
@@ -1103,15 +1099,8 @@ setup:
     use-proxy: Usa il mio proxy
     oidc-body: OIDC richiede un client secret, quindi qui non viene salvato nulla. Aggiungi queste righe al tuo file compose e ricrea il container.
     oidc-docs: Guida a OpenID Connect
-    skip: "Continua senza accesso"
-    manual-restart: Dozzle non può riavviarsi da solo qui. Riavvia il container per attivare l'accesso, oppure imposta questo nel tuo file compose.
-    restart-hint: Arriverai alla pagina di accesso. La configurazione continua dopo aver effettuato l'accesso.
   actions:
-    title: Azioni e shell
     subtitle: Decidi cosa Dozzle può fare ai tuoi container.
-    example-status: Uscito (1) 2 minuti fa
-    example-restart: Riavvia
-    example: "Esempio"
     actions-label: Avvia, arresta e riavvia
     actions-desc: Ripara un container andato in crash dalla pagina in cui hai trovato l'errore.
     shell-label: Shell
@@ -1121,7 +1110,6 @@ setup:
     window-closed: "Senza accesso, la configurazione accetta modifiche solo nei primi 15 minuti di una nuova installazione. Imposta questi valori con variabili d'ambiente, oppure attiva prima l'accesso."
     window-closed-env: "Senza accesso, la configurazione accetta modifiche solo nei primi 15 minuti di una nuova installazione. Imposta {envs} nel file compose, oppure attiva prima l'accesso."
     no-access: Il tuo account non può modificare queste impostazioni.
-    restart-note: Queste modifiche hanno effetto dopo il riavvio di Dozzle.
   hosts:
     title: "Aggiungi un altro host"
     subtitle: "Guarda i container delle tue altre macchine da questo Dozzle. Avvia un agente su ognuna, poi aggiungi qui il suo indirizzo."
@@ -1140,7 +1128,6 @@ setup:
     connected: "Connesso"
     offline: "Non connesso"
     remove: "Rimuovi"
-    skip: "Non ora"
     error-exists: "Questo agente è già stato aggiunto."
     error-duplicate: "Questa macchina è già collegata come un altro host. Se questo agente condivide lo stesso motore Docker, assegnagli un DOZZLE_HOST_ID proprio."
     error-connect: "Impossibile connettersi all'agente: {reason}"
@@ -1159,22 +1146,9 @@ setup:
     private-error: "Impossibile creare un certificato privato, quindi si usa quello condiviso. {reason}"
     private-missing: "Questo Dozzle non ha ancora un certificato privato. Riattiva Certificato privato, poi riprova."
   cloud:
-    title: Collega Dozzle Cloud
     subtitle: Sappi quando qualcosa si rompe senza tenere una scheda aperta.
-    report-title: "Cosa va sistemato, trovato per te"
-    report-body: "Dozzle Cloud legge i tuoi errori e avvisi e ti dice quali vale la pena sistemare, e come."
-    alerts-title: Avvisi nel momento in cui qualcosa si rompe
-    alerts-body: "Crash, terminazioni OOM e picchi di errori, inviati su Telegram, Discord, Slack o via email."
-    chat-title: "Chiedi cosa si è rotto dal telefono"
-    chat-body: "Scrivi al bot Telegram o Discord. Legge i tuoi log e, con le azioni attive, riavvia un container dopo la tua conferma."
     connect: Collega Dozzle Cloud
-    first-week: "La tua prima settimana include un report ogni mattina su ogni problema trovato, con come risolverlo."
-    learn-more: Scopri di più
-    skip: "Non ora"
   update:
-    pill-on: "Usa le azioni · attivo"
-    pill-pending: "Si attiva con le azioni"
-    title: "Tieni aggiornati i container"
     subtitle: "In un'ora tranquilla, Dozzle cerca immagini più recenti e aggiorna se stesso e i container che scegli. Impostazioni, utenti e avvisi restano."
     auto-label: "Aggiorna automaticamente"
     auto-desc: "Controlla se ci sono immagini più recenti e aggiorna Dozzle e i container qui sotto quando esistono."
@@ -1183,21 +1157,16 @@ setup:
     server-time: "Usa il fuso orario del server."
     daily: "Ogni giorno"
     weekly: "Ogni settimana, la domenica"
-    version-label: "Versione"
     update-now: "Aggiorna ora"
     pulling: "Download della nuova immagine"
     up-to-date: "Dozzle è già aggiornato."
     restarting: "Dozzle si sta sostituendo con la nuova versione."
     restarting-hint: "La pagina si ricarica non appena la nuova versione risponde."
-    needs-actions: "Aggiorna ora funziona quando le azioni sono attive, dopo il riavvio."
     reason-pinned-tag: "Usi un tag di versione fisso, quindi non c'è nulla di più recente da scaricare. Usa un tag come latest per ricevere gli aggiornamenti."
     reason-unsupported: "Dozzle non trova qui il proprio container, quindi non può sostituirsi da solo."
     reason-swarm-worker: "Dozzle è in esecuzione come servizio Swarm su un nodo worker. Solo un manager può aggiornare il servizio: esegui Dozzle su un manager oppure aggiornalo con docker service update."
     pull-denied: "Impossibile scaricare {image}. Potrebbe esistere solo su questa macchina, oppure il registry richiede docker login."
-    cloud-hint: "Con Dozzle Cloud, ogni aggiornamento viene confrontato con gli errori di prima, e ti viene proposto il rollback se sono aumentati."
   restart:
-    title: Riavvia Dozzle
-    subtitle: Queste modifiche sono salvate e funzioneranno dopo un riavvio.
     change-auth: Accesso
     "on": "Attivo"
     "off": "Disattivo"
@@ -1208,11 +1177,6 @@ setup:
     slow-body: Dozzle non è ancora tornato. Controlla il container, poi ricarica.
     reload: Ricarica
     manual: Dozzle non può riavviarsi da solo qui. Riavvia il container, oppure imposta questi valori nel tuo file compose.
-    done-title: Tutto pronto
-    done-body: Non serve alcun riavvio. Puoi tornare qui dalle Impostazioni in qualsiasi momento.
-    nothing-title: "Niente da riavviare"
-    nothing-body: "Questa volta non è stato configurato nessun passaggio. Apri la configurazione dalle Impostazioni quando vuoi."
-    cloud-later: "Dozzle Cloud è nelle Impostazioni quando vuoi. Gratis per un server."
     done: Fatto
   error:
     generic: Qualcosa è andato storto. Riprova.
@@ -1247,6 +1211,11 @@ time-range:
   last-6h: "Ultime 6 ore"
   last-24h: "Ultime 24 ore"
   custom: "Intervallo personalizzato"
+  container-start: "Avvio del container"
+  latest-start: "Ultimo avvio"
+  previous-start: "Avvio precedente"
+  go-to: "Vai a un orario"
+  oldest-line: "Il log inizia il {time}"
   from: "Da"
   to: "A"
   keep-following: "Continua a seguire"
@@ -1280,6 +1249,7 @@ update-marker:
   updated: "Aggiornato"
   rolled-back: "Ripristinato"
   undone: "Aggiornamento annullato"
+  replaced: "Container sostituito"
   roll-back: "Ripristina"
   by:
     schedule: "dalla pianificazione degli aggiornamenti"
@@ -1295,6 +1265,10 @@ update-marker:
   decision:
     rolled_back: "Ripristinato"
     kept: "Mantenuto"
+last-visit:
+  marker: "Nuovo dalla tua ultima visita · {time}"
+  count: "{count} nuova da {time} | {count} nuove da {time}"
+  since: "Nuovo da {time}"
 auto-update:
   which-label: "Quali container"
   mode-off: "Solo Dozzle"
@@ -1404,6 +1378,6 @@ removed-container:
   no-logs: "Nessun log è stato inviato a Dozzle Cloud per questo container."
   no-logs-docs: "Scegliere cosa inviare"
   local-only: "{name} è stato rimosso {time}."
-  cloud-keeps: "Dozzle Cloud conserva i log dei container rimossi."
-  stats-connect: "Collega Dozzle Cloud per conservare le statistiche"
-  load-failed: "Impossibile caricare i log da Dozzle Cloud."
+  loading-from-cloud: "Caricamento dei log precedenti da Dozzle Cloud"
+  above-from-cloud: "I log qui sopra provengono da Dozzle Cloud"
+  load-failed: "Impossibile caricare i log."

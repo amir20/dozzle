@@ -112,7 +112,6 @@
             :alert="alert"
             :prefill="prefill"
             :container-expression="containerExpression"
-            :has-containers="hasContainers"
             :is-loading="isLoading"
             :validate-preview="validatePreview"
           />
@@ -291,6 +290,7 @@ const {
   saveAlert,
   validatePreview,
 } = useAlertForm(props);
+if (props.prefill?.linkFailed) saveError.value = t("setup.error.generic");
 
 const alertTypes = [
   { type: "log" as const, icon: TextBoxIcon },

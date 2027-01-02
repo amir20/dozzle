@@ -25,8 +25,8 @@
     </div>
   </section>
 
-  <!-- The wizard is a guided pass over the server pages, so it can always be run
-       again. The setup API only exists in server mode. -->
+  <!-- Everything in the first-run dialog is on the server pages too, so it can always be
+       opened again. The setup API only exists in server mode. -->
   <SettingsSection v-if="server" :title="$t('setup.title')">
     <div class="border-base-content/15 bg-base-200/40 flex flex-wrap items-center gap-3 rounded-lg border p-4">
       <span class="bg-base-content/10 text-base-content/70 shrink-0 rounded-full p-2">

@@ -8,9 +8,10 @@
       class="border-base-content/10 bg-base-200 max-md:frosted sticky top-0 z-20 border-b py-0.5 shadow-[1px_1px_2px_0_rgb(0,0,0,0.05)] md:py-2"
     >
       <!-- A phone has no sidebar and no tab bar over a log view, so the way out is here. -->
-      <div v-if="showBack" class="flex items-center">
+      <div v-if="showBack" class="flex items-start">
         <MobileBackButton class="ms-0.5 -me-1" />
-        <div class="min-w-0 flex-1"><slot name="header"></slot></div>
+        <!-- The title row is as tall as the button, so they line up with the volume strip below too. -->
+        <div class="min-w-0 flex-1 [&>:first-child]:min-h-10"><slot name="header"></slot></div>
       </div>
       <slot v-else name="header"></slot>
     </header>
@@ -18,18 +19,26 @@
          scroller when `scrollable` is set, so sticky would fail on the pages
          where the document scrolls instead, and a split pane means the column
          is not the window either. -->
-    <div
-      class="pointer-events-none fixed z-20 flex -translate-x-1/2 justify-center max-md:hidden"
-      :style="readoutStyle"
-    >
+    <div class="pointer-events-none fixed z-20 flex -translate-x-1/2 justify-center" :style="readoutStyle">
       <ScrollProgress
-        :indeterminate="loadingMore"
-        :show="scrollContext.paused && (isScrolling || loadingMore) && (scrollContext.available || loadingMore)"
-        :available="scrollContext.available"
+        :indeterminate="!!loadingMore"
+        :cloud="loadingMore === 'cloud'"
+        :show="
+          scrollContext.paused &&
+          ((!!loadingMore && !!slow) || (isScrolling && scrollContext.available && !page && !isMobile))
+        "
+        :available="scrollContext.available && !page"
         :progress="scrollContext.progress"
         :date="scrollContext.currentDate"
       />
     </div>
+    <LogScrollbar
+      v-if="!scrollable"
+      :content="scrollableContent"
+      :moving="isScrolling"
+      :top="Math.max(headerBounds.bottom.value, 0)"
+      :right="mainBounds.right.value"
+    />
     <main ref="scrollableMain" :data-scrolling="scrollable ? true : undefined" class="min-h-75 snap-y overflow-auto">
       <!-- The find box floats over the top of this column, so the list starts below
            it while it is open and sitting where it opened. -->
@@ -48,8 +57,9 @@
         <button
           class="icon-btn btn btn-primary text-primary-content fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] rounded-sm p-3 shadow-sm transition-colors md:bottom-8"
           :class="hasMore ? 'btn-secondary animate-bounce-fast text-secondary-content' : ''"
-          @click="scrollToBottom()"
+          @click="caughtUp ? scrollToBottom() : jumpToLive()"
           v-show="scrollContext.paused"
+          :aria-label="$t('button.live-logs')"
         >
           <mdi:chevron-double-down />
         </button>
@@ -59,6 +69,8 @@
 </template>
 
 <script lang="ts" setup>
+import { appPageKey } from "@/composable/logs/appPage";
+
 const { scrollable = false, ownsViewContext = true } = defineProps<{
   scrollable?: boolean;
   /** False for a pinned column, which is a second view of some other
@@ -68,6 +80,9 @@ const { scrollable = false, ownsViewContext = true } = defineProps<{
 
 // A pinned column is a second view beside the main one, never the page itself.
 const showBack = computed(() => isMobile.value && ownsViewContext);
+
+// An app's page says where it is above the log and beside it.
+const page = inject(appPageKey, undefined);
 
 const hasMore = ref(false);
 const scrollObserver = ref<HTMLElement>();
@@ -88,10 +103,21 @@ const scrollableHeader = ref<HTMLElement>();
 // Watching the offset and letting the flag expire on its own keeps the timing
 // where this component can set it.
 const SCROLL_HOLD = 1000;
+// This close to the newest line still counts as following it.
+const END_MARGIN = 4;
+// How far down the view was when it last followed the newest line.
+let followedTo = 0;
+// Which of the two scrolls depends on whether this view owns its scrolling.
+const scrolledTo = () => window.scrollY + (scrollableMain.value?.scrollTop ?? 0);
+const endInView = () => (scrollObserver.value?.getBoundingClientRect().top ?? 0) <= window.innerHeight + END_MARGIN;
 const { y: yMain } = useScroll(scrollableMain);
 const { y: yWindow } = useScroll(window);
 const isScrolling = refAutoReset(false, SCROLL_HOLD);
-watch([yMain, yWindow], () => (isScrolling.value = true));
+watch([yMain, yWindow], () => {
+  isScrolling.value = true;
+  // Also when the log got shorter and the browser moved the view up to its new end.
+  if (!scrollContext.paused && endInView()) followedTo = scrolledTo();
+});
 
 const mainBounds = useElementBounding(scrollableMain);
 const headerBounds = useElementBounding(scrollableHeader);
@@ -104,16 +130,33 @@ const readoutStyle = computed(() => ({
 
 const scrollContext = provideScrollContext();
 
-const { loadingMore, historical } = useLoggingContext();
+const { loadingMore, historical, caughtUp } = useLoggingContext();
+// Most loads are done well before the reader gets there.
+const slow = refDebounced(loadingMore, 400);
 provideViewContextOwner(ownsViewContext);
 if (ownsViewContext) publishViewContext(buildViewContext(scrollContext));
 
 const { isSearching, searchOverlayHeight } = useSearchFilter();
+// On a phone a search leaves the view where it is.
+const follows = () => !scrollContext.paused && !(isMobile.value && isSearching.value);
 if (!historical.value) {
-  useIntersectionObserver(scrollObserver, ([entry]) => (scrollContext.paused = entry.intersectionRatio == 0), {
-    threshold: [0, 1],
-    rootMargin: "40px 0px",
-  });
+  // Reading on from the past, the bottom is only the end of a page. Following starts at now.
+  scrollContext.paused = !caughtUp.value;
+  const { resume } = useIntersectionObserver(
+    scrollObserver,
+    ([entry]) => {
+      const atEnd = entry.intersectionRatio > 0;
+      if (atEnd) followedTo = scrolledTo();
+      // Lines, or a strip that shows up above them, can push the end out of view too. Only
+      // scrolling up stops following.
+      if (!atEnd && follows() && scrolledTo() >= followedTo) scrollToBottom();
+      else scrollContext.paused = !atEnd;
+    },
+    { threshold: [0, 1], rootMargin: `${END_MARGIN}px 0px`, immediate: caughtUp.value },
+  );
+  watch(caughtUp, resume, { flush: "post" });
+  // Lines that wrap anew on a fold or a turn, and the room the find box takes above them.
+  useResizeObserver(scrollableContent, () => follows() && scrollToBottom(), { box: "border-box" });
 
   useMutationObserver(
     scrollableContent,
@@ -133,8 +176,17 @@ if (!historical.value) {
   );
 }
 
+const route = useRoute();
+const router = useRouter();
+// Opens the page again without its moment, rather than loading everything in between.
+function jumpToLive() {
+  const { at: _, logId: __, ...query } = route.query;
+  router.replace({ path: route.path, query });
+}
+
 function scrollToBottom(behavior: "auto" | "smooth" = "auto") {
   scrollObserver.value?.scrollIntoView({ behavior });
+  followedTo = scrolledTo();
   hasMore.value = false;
 }
 </script>

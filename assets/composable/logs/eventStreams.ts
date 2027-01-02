@@ -12,12 +12,17 @@ import {
   LoadMoreLogEntry,
   RangeEdgeLogEntry,
 } from "@/models/LogEntry";
-import { timeRangeRoute } from "./timeRange";
-import { Service, Stack } from "@/models/Stack";
-import { Container, GroupedContainers } from "@/models/Container";
+import { momentOf, timeRangeRoute } from "./timeRange";
+import { useMomentLogs } from "./momentLogs";
+import { type App, spansHosts } from "@/models/appKey";
+import type { RemovedContainer } from "@/types/generated/container";
+import { pastLog, type PastPage, usePastContainers } from "@/composable/containers/pastContainers";
+import { useMetricsClock, windowClock } from "@/composable/cloud/metricsTime";
+import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
+import { Container } from "@/models/Container";
 import { parseMessage } from "./loadBetween";
 import { mergeByTime, useLogLoader } from "./logLoader";
-import { appendBatch, newerThanOnScreen, newestOnScreen, notOnScreen } from "./logWindow";
+import { appendBatch, newerThanOnScreen, newestOnScreen, notOnScreen, startsAfterGap } from "./logWindow";
 import { typedEvents } from "@/utils/events";
 import type { ContainerUpdate } from "@/models/ContainerUpdate";
 import {
@@ -29,10 +34,10 @@ import {
 } from "./updateMarkers";
 import { showAllContainers } from "@/stores/settings";
 
-const { isSearching } = useSearchFilter();
+const { isSearching, appliedSearchFilter } = useSearchFilter();
 
-// One container, or many on any hosts, each named as `container=<host>/<id>`.
-function containersStreamUrl(containers: Container[]) {
+/** One container, or many on any hosts, each named as `container=<host>/<id>`. */
+export function containersStreamUrl(containers: Container[]) {
   const query = new URLSearchParams();
   appendContainerRefs(query, containers);
   return `/api/containers/logs/stream?${query}`;
@@ -45,43 +50,33 @@ export function useContainerStream(container: Ref<Container>): LogStreamSource {
   );
 }
 
-export function useHostStream(host: Ref<Host>): LogStreamSource {
-  return useLogStream(computed(() => `/api/hosts/${host.value.id}/logs/stream`));
-}
-
-export function useHostGroupStream(group: Ref<{ name: string }>): LogStreamSource {
-  return useLogStream(computed(() => `/api/host-groups/${encodeURIComponent(group.value.name)}/logs/stream`));
-}
-
-// The Swarm and Kubernetes tabs follow "Show all containers", so a stopped service or a
-// finished Job stays listed. The stream has to follow the same toggle or it opens to an
-// empty view.
-function useLabelStream(labels: () => string): LogStreamSource {
-  return useLogStream(computed(() => `/api/labels/${labels()}/logs/stream${showAllContainers.value ? "?all=1" : ""}`));
-}
-
-export function useStackStream(stack: Ref<Stack>): LogStreamSource {
-  return useLabelStream(() => `com.docker.stack.namespace:${stack.value.name}`);
-}
-
-export function useGroupedStream(group: Ref<GroupedContainers>): LogStreamSource {
-  return useLogStream(computed(() => `/api/groups/${encodeURIComponent(group.value.name)}/logs/stream`));
-}
-
-export function useMergedStream(containers: Ref<Container[]>): LogStreamSource {
-  return useLogStream(computed(() => containersStreamUrl(containers.value)));
-}
-
-export function useServiceStream(service: Ref<Service>): LogStreamSource {
-  return useLabelStream(() => `com.docker.swarm.service.name:${service.value.name}`);
-}
-
-export function useNamespaceStream(namespace: Ref<{ name: string }>): LogStreamSource {
-  return useLabelStream(() => `@k8s.namespace:${namespace.value.name}`);
-}
-
-export function useOwnerStream(owner: Ref<{ label: string }>): LogStreamSource {
-  return useLabelStream(() => `${owner.value.label}:true`);
+/**
+ * Every copy of an app, or every container of a group of them. The server adds the ones that start while it is open, so an
+ * update neither changes the url nor starts the view over.
+ */
+export function useAppStream(app: Ref<App>, hidden: Ref<ReadonlySet<string>>): LogStreamSource {
+  // Read once: an app opened with nothing running shows what stopped, and keeps to it.
+  const stopped = !app.value.copies.some((c) => c.state === "running");
+  const { past, load } = usePastContainers(app);
+  return useLogStream(
+    computed(() => {
+      if (app.value.group) return app.value.group.stream;
+      const query = new URLSearchParams({ app: app.value.key });
+      // Only these ask: elsewhere the sidebar toggle would start the log over for nothing.
+      if (spansHosts(app.value.key) && (stopped || showAllContainers.value)) query.set("all", "1");
+      return `/api/apps/logs/stream?${query}`;
+    }),
+    computed(() => (app.value.copies.length === 1 ? app.value.copies[0] : undefined)),
+    {
+      // A group holds on to a container picked by hand after it is gone, and one that is fails the whole read.
+      containers: computed(() => app.value.all.filter((c) => c.state !== "deleted" && !hidden.value.has(c.id))),
+      hidden,
+      past: async () => {
+        await load();
+        return past.value.filter((r) => !hidden.value.has(r.id));
+      },
+    },
+  );
 }
 
 export type SearchStatus = {
@@ -105,7 +100,26 @@ type LogStream = {
   "search-status": Omit<SearchStatus, "active">;
 };
 
-function useLogStream(url: Ref<string>, container?: Ref<Container>) {
+// `history` is what older lines are read from, when that is more than what streams:
+// containers still here, and removed ones whose lines Dozzle Cloud kept. `hidden` are the
+// ones left out.
+type History = {
+  containers: Ref<Container[]>;
+  hidden: Ref<ReadonlySet<string>>;
+  past: () => Promise<RemovedContainer[]>;
+};
+
+// Hosts answer a few milliseconds apart. Only lines older than this are late.
+const LATE_MS = 1000;
+// While a log opens the copies answer one after another, so any older line is late.
+const OPENING_MS = 3000;
+// What a log of several containers opens with, as many as Docker sends of one.
+const OPENING_LINES = 100;
+// Older lines wait this long for the copies' own, which come in more than one piece, and for one that sends nothing.
+const SETTLE_MS = 300;
+const ANSWER_MS = 1000;
+
+function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, history?: History) {
   const messages: ShallowRef<LogEntry<LogMessage>[]> = shallowRef([]);
   // A plain array, not a ref: nothing renders the buffer, and rebuilding a new
   // array per arriving line turned the ~100-line opening burst into O(n^2)
@@ -116,14 +130,33 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
   const error = ref(false);
   const searchStatus = ref<SearchStatus>({ active: false, done: false, matches: 0 });
   const { paused: scrollingPaused } = useScrollContext();
-  const { hasComplexLogs, loadingMore, containers, timeRange } = useLoggingContext();
+  const { hasComplexLogs, loadingMore, containers, timeRange, caughtUp, streamConfig, levels } = useLoggingContext();
+  const { available: cloudKeepsLogs } = useCloudSearchHandoff();
+  const canOffer = config.enableCloud && config.canLinkCloud;
   const router = useRouter();
+  const { t } = useI18n();
+  const { showToast } = useToast();
+  const clockWithDay = useMetricsClock(windowClock("7d"));
   // "Live, from 15 minutes ago": the tail starts there and loading older stops there.
   // Only a single container's view carries one.
-  const floor = computed(() => (container && timeRange.value.kind === "since" ? timeRange.value.since : undefined));
+  const floor = computed(() =>
+    container?.value && timeRange.value.kind === "since" ? timeRange.value.since : undefined,
+  );
+  // Read once: another moment is another view.
+  const at = momentOf(timeRange.value);
   let initial = true;
+  let openedAt = 0;
+  // The first line trimOpening left. A replay must not bring back what it took.
+  let openedFrom = 0;
+  // Someone went on to older lines, so the top of the log is theirs from then on.
+  let readingOlder = false;
+  // Whether the window still holds that moment.
+  let anchored = true;
+  // Where the stream took over from a view that read on from the past.
+  let replayFrom: Date | undefined;
   // Set while a reconnected stream replays lines the view already shows.
   let resuming: ((entry: LogEntry<LogMessage>) => boolean) | null = null;
+  let afterGap: ((entry: LogEntry<LogMessage>) => boolean) | null = null;
   let sortNext = false;
   // Update markers whose container's start the window has not reached yet. One is
   // dated when its container started, which for a container updated yesterday is far
@@ -134,26 +167,35 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
 
   const params = useLogFilterParams();
 
-  const allContainers = computed(() => (container ? [container.value] : containers.value));
+  const allContainers = computed(() => (container?.value ? [container.value] : containers.value));
   // The alert layer — dedupe state, the 15s poll, and the merge itself — lives
   // in useAlertMerger, shared with the historical view. All the stream has to
   // do is say when it has assembled a new window.
-  const { loadOlderLogs, loadSkippedLogs, decorateWithAlerts, windowTrimmed } = useLogLoader(
+  const { loadOlderLogs, loadSkippedLogs, withAlerts, decorateWithAlerts, windowTrimmed } = useLogLoader(
     messages,
-    allContainers,
+    history?.containers ?? allContainers,
     params,
     loadingMore,
     {
+      readPast: history && ((row) => readPast(row, history.past)),
       floor,
+      opening: openingDone,
       loadedOlder: (reachedStart) => {
         messages.value = repositionMarkers(messages.value);
         settleMarkers({ reachedStart });
       },
-      markersTrimmed: (markers) => pendingMarkers.push(...markers),
+      anchor: () => (anchored ? at : undefined),
+      markersTrimmed: (markers) => {
+        anchored = false;
+        olderThanMoment = undefined;
+        pendingMarkers.push(...markers);
+      },
       startEdge: () => {
         const start = floor.value!;
         const earlier = (ms: number) => () =>
-          router.replace(timeRangeRoute(container!.value.id, { kind: "since", since: new Date(start.getTime() - ms) }));
+          router.replace(
+            timeRangeRoute(container!.value!.id, { kind: "since", since: new Date(start.getTime() - ms) }),
+          );
         return new RangeEdgeLogEntry(start, "start", [
           { label: "5m", run: earlier(5 * 60_000) },
           { label: "15m", run: earlier(15 * 60_000) },
@@ -163,7 +205,48 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
     },
   );
 
-  const canLoadOlder = () => Boolean(container) || containers.value.length > 0;
+  // The server filters its own lines; Cloud's are filtered here. A search stays with what
+  // the server can search.
+  function readPast(row: LoadMoreLogEntry, past: History["past"]) {
+    if (appliedSearchFilter.value || floor.value) return async () => ({ lines: [], more: false });
+    if (!cloudKeepsLogs.value)
+      return async () => {
+        // Offered only where a container is known to have gone and taken its lines with it.
+        if (canOffer && (await past()).length > 0) row.past = "offer";
+        return { lines: [], more: false };
+      };
+    row.past = "cloud";
+    // Opened on a moment, the first of these goes on from where that did.
+    const from = olderThanMoment;
+    olderThanMoment = undefined;
+    return from ?? pastLog(past, shown).backFrom(anchored ? at : undefined);
+  }
+
+  let olderThanMoment: (() => Promise<PastPage>) | undefined;
+  /** What a view opened on a moment reads of the containers that are gone. */
+  function pastAround(at: Date) {
+    if (!history) return undefined;
+    const { onFrom, backFrom } = pastLog(history.past, shown);
+    // As in readPast: a search stays with what the server can search.
+    const reads = () => cloudKeepsLogs.value && !appliedSearchFilter.value;
+    return {
+      onFrom: async (from: Date) => {
+        if (!reads()) return { lines: [] };
+        if ((await history.past()).length > 0) loadingMore.value = "cloud";
+        return onFrom(from);
+      },
+      older: async () => {
+        if (!reads()) return { lines: [], more: false };
+        olderThanMoment = backFrom(at);
+        return olderThanMoment();
+      },
+    };
+  }
+  const shown = (line: LogEntry<LogMessage>) =>
+    (line.std === "stderr" ? streamConfig.value.stderr : streamConfig.value.stdout) &&
+    levels.value.has(line.level ?? "unknown");
+
+  const canLoadOlder = () => Boolean(container?.value) || containers.value.length > 0;
 
   // The window under its load-more row: the one on screen, or a new one if it has
   // none yet. The row is dated now, so it is held out of the merge.
@@ -188,7 +271,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
       buffer.sort((a, b) => a.date.getTime() - b.date.getTime());
     }
     sortNext = false;
-    const batch = buffer;
+    let batch = buffer;
     buffer = [];
 
     // The first batch that fits opens the view, headed by the load-more row, and
@@ -198,6 +281,19 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
     // too, or the next small batch lands here and replaces the window it kept.
     const wasInitial = initial;
     initial = false;
+    if (wasInitial) openedAt = Date.now();
+    // A Swarm node that comes back sends what its tasks wrote while it was not known, and a copy
+    // can answer after the log opened with the others. Both belong between the lines on screen.
+    if (!wasInitial && history && history.containers.value.length > 1 && !scrollingPaused.value) {
+      // A host whose clock is ahead must not make every line of the others late.
+      const newest = Math.min(newestOnScreen(messages.value), Date.now());
+      const before = newest - (Date.now() - openedAt < OPENING_MS ? 0 : LATE_MS);
+      const late = batch.filter((l) => l.date.getTime() < before);
+      if (late.length > 0) {
+        batch = batch.filter((l) => l.date.getTime() >= before);
+        messages.value = repositionMarkers(withLoader(messages.value, (lines) => mergeByTime(lines, late)));
+      }
+    }
     const overflows = messages.value.length + batch.length > config.maxLogs;
     const paused = scrollingPaused.value === true;
     if (wasInitial && !overflows) {
@@ -223,7 +319,42 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
       messages.value = trimmed && canLoadOlder() ? [new LoadMoreLogEntry(since, loadOlderLogs), ...appended] : appended;
     }
     settleMarkers({ opening: wasInitial });
+    trimOpening();
     if (wasInitial) decorateWithAlerts();
+  }
+
+  // Every container sends its last lines, and together they are many screens nobody asked for.
+  // The newest of them all open the log; the rest load like any older lines.
+  function trims() {
+    const several = (history?.containers ?? allContainers).value.length > 1;
+    if (at || readingOlder || !several || scrollingPaused.value || Date.now() - openedAt >= OPENING_MS) return false;
+    // A search, or a level left out, brings older lines on purpose.
+    return !appliedSearchFilter.value && levels.value.size === allLevels.length;
+  }
+
+  // Older lines that load while the opening is still being cut would be cut off again.
+  async function openingDone(row: LoadMoreLogEntry) {
+    const answering = () => {
+      const open = Date.now() - openedAt;
+      if (open < SETTLE_MS) return true;
+      // More than it opens with: some copy may still send its own. A short log is not kept waiting as long.
+      if (open >= ANSWER_MS && messages.value.length <= OPENING_LINES) return false;
+      const answered = new Set(messages.value.map((m) => m.containerID));
+      return !(history?.containers ?? allContainers).value.every((c) => answered.has(c.id));
+    };
+    while (messages.value[0] === row && trims() && answering()) await new Promise((resolve) => setTimeout(resolve, 50));
+    if (messages.value[0] === row) readingOlder = true;
+  }
+
+  function trimOpening() {
+    if (!trims()) return;
+    const [top, ...lines] = messages.value;
+    if (!(top instanceof LoadMoreLogEntry) || lines.length <= OPENING_LINES) return;
+    windowTrimmed(lines.slice(0, -OPENING_LINES));
+    const kept = lines.slice(-OPENING_LINES);
+    openedFrom = kept[0].date.getTime();
+    // The same row: older lines may already be waiting for it.
+    messages.value = [top, ...kept];
   }
 
   const sameUpdate = (marker: DeployLogEntry) => (m: LogEntry<LogMessage>) =>
@@ -252,8 +383,11 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
   const flushBuffer = useAdaptiveFlush(flushNow, () => initial);
   let es: EventSource | null = null;
   const reconnect = useSseReconnect({
-    connect: () => connect({ clear: false }),
+    // A view still reading the past has no stream to bring back.
+    connect: () => caughtUp.value && connect({ clear: false }),
     source: () => es,
+    // The server pings every 5 seconds.
+    staleAfter: 20_000,
     onClosed: checkSession,
   });
 
@@ -268,7 +402,10 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
     flushBuffer.cancel();
     messages.value = [];
     buffer = [];
+    openedFrom = 0;
+    readingOlder = false;
     pendingMarkers = [];
+    olderThanMoment = undefined;
   }
 
   const urlWithParams = computed(() => {
@@ -286,11 +423,52 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
     // A view fed only by backfill never flushed, and would still treat the next batch
     // as the opening one that replaces the window.
     initial = false;
-    resuming = newerThanOnScreen(messages.value);
+    const newer = newerThanOnScreen(messages.value);
+    resuming = (line) => line.date.getTime() >= openedFrom && newer(line);
+    // With a search or a level left out nothing is replayed: the backfill brings what was missed.
+    const narrowed = appliedSearchFilter.value || levels.value.size < allLevels.length;
+    afterGap = narrowed ? null : startsAfterGap(messages.value, replayFrom);
+  }
+
+  const moment =
+    at &&
+    useMomentLogs({
+      at,
+      messages,
+      containers: history?.containers ?? allContainers,
+      params,
+      loadingMore,
+      loadOlderLogs,
+      withAlerts,
+      past: pastAround(at),
+      reopen: openMoment,
+      startsLater(oldest) {
+        if (isSearching.value || oldest.getTime() - at.getTime() < 60_000) return;
+        const time = clockWithDay.value.format(oldest);
+        showToast({ type: "info", message: t("time-range.oldest-line", { time }) }, { expire: 6000 });
+      },
+      goLive(since) {
+        caughtUp.value = true;
+        replayFrom = since;
+        connect({ clear: false });
+        decorateWithAlerts();
+      },
+    });
+
+  function openMoment() {
+    close();
+    clearMessages();
+    opened.value = false;
+    loading.value = true;
+    void moment?.open();
   }
 
   function connect({ clear } = { clear: true }) {
     close();
+    if (clear) {
+      replayFrom = undefined;
+      anchored = false;
+    }
     if (clear || (messages.value.length === 0 && buffer.length === 0)) {
       clearMessages();
       resuming = null;
@@ -302,7 +480,12 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
     }
     error.value = false;
     searchStatus.value = { active: isSearching.value, done: false, matches: 0 };
-    es = new EventSource(urlWithParams.value);
+    // Keeps older lines out of the replay, of every reconnect too. A container with none on
+    // screen would otherwise send its last ones, however old, to the bottom of the view.
+    es = new EventSource(
+      urlWithParams.value + (replayFrom ? `&since=${encodeURIComponent(replayFrom.toISOString())}` : ""),
+    );
+    es.addEventListener("ping", () => reconnect.onActivity());
     const on = typedEvents<LogStream>(es, parseLogJson);
     on("container-event", (event) => {
       const containerEvent = new ContainerEventLogEntry(
@@ -345,7 +528,11 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
     });
 
     on("logs-backfill", (data) => {
-      let logs = data.map((e) => asLogEntry(e)).filter(notOnScreen(messages.value));
+      // Without those left out, before they take room in the window.
+      let logs = data
+        .map((e) => asLogEntry(e))
+        .filter((l) => !history?.hidden.value.has(l.containerID))
+        .filter(notOnScreen(messages.value));
       if (resuming) {
         // A search streams live from the moment it connects, so after a resume the
         // backfill carries the matches written while the stream was down. Those belong
@@ -361,7 +548,8 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
           flushBuffer();
         }
       }
-      if (logs.length === 0) return;
+      // Older matches may be there even when all of these are from a copy left out.
+      if (data.length === 0) return;
       // A narrowed stream's history arrives only here, so on a quiet container no
       // live line ever flushes to put the load-more row on top.
       messages.value = repositionMarkers(withLoader(messages.value, (lines) => mergeByTime(lines, logs)));
@@ -383,6 +571,12 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
     es.onmessage = (e) => {
       if (e.data) {
         const entry = parseMessage(e.data);
+        // Before it takes room in the window.
+        if (history?.hidden.value.has(entry.containerID)) return;
+        // Lines are missing in between: start over from the latest ones, with older ones a scroll away.
+        // shortcut: a reader scrolled up keeps their place and the gap goes unmarked; fill it with
+        // loadBetween if that is reported.
+        if (resuming && afterGap?.(entry) && !scrollingPaused.value) return connect({ clear: true });
         if (resuming && !resuming(entry)) return;
         buffer.push(entry);
         flushBuffer();
@@ -397,17 +591,48 @@ function useLogStream(url: Ref<string>, container?: Ref<Container>) {
     };
     es.onopen = () => {
       reconnect.onOpen();
+      // The row for older lines can be there, and load, before any line is.
+      if (initial) openedAt = Date.now();
       loading.value = false;
       opened.value = true;
       error.value = false;
+      // A new container with nothing to show yet still has the one before it to go back to.
+      if (history && messages.value.length === 0 && !isSearching.value)
+        messages.value = withLoader([], (lines) => lines);
     };
   }
 
-  watch(urlWithParams, () => connect(), { immediate: true });
+  if (history) {
+    const { hidden, containers } = history;
+    // At once, whichever way a line got in: the window is full of lines the reader can see.
+    watch(
+      [messages, hidden],
+      ([lines, ids]) => {
+        if (ids.size > 0 && lines.some((l) => ids.has(l.containerID)))
+          messages.value = lines.filter((l) => !ids.has(l.containerID));
+      },
+      { flush: "sync" },
+    );
+    // The lines of a copy shown again are not in the window, so it opens anew, as for a filter.
+    watch(hidden, (_, before) => containers.value.some((c) => before.has(c.id)) && open());
+  }
+
+  const open = () => (caughtUp.value ? connect() : openMoment());
+  watch(urlWithParams, open, { immediate: true });
+
+  // The lines around the moment are in: show them without waiting for a stream, which with
+  // lines up to now is only just opening.
+  watch(messages, () => {
+    if (moment && messages.value.length > 0) {
+      loading.value = false;
+      opened.value = true;
+    }
+  });
 
   onScopeDispose(() => {
     reconnect.dispose();
     close();
+    flushBuffer.cancel();
   });
 
   watch(messages, () => {

@@ -1,7 +1,7 @@
 ---
 title: Noms de conteneurs
 description: Remplacez le nom que Dozzle affiche pour un conteneur Docker avec le label dev.dozzle.name, et découvrez comment sont nommés les pods Kubernetes et les déploiements Coolify.
-sourceHash: 80c2e0c7fd0a
+sourceHash: 537cd7562384
 ---
 
 # Noms de conteneurs
@@ -30,7 +30,7 @@ services:
 
 :::
 
-Les épingles de la barre latérale suivent le service Compose plutôt que le nom du conteneur. Un conteneur portant les labels `com.docker.compose.project` et `com.docker.compose.service` reste épinglé quand un redéploiement le remplace sous un nouveau nom, par exemple `app-web-1` qui devient `app-web-2`, et épingler une réplica d'un service mis à l'échelle les épingle toutes. Les conteneurs sans ces labels sont épinglés par leur nom.
+Dans la barre latérale, c'est l'application qui est épinglée, pas un conteneur en particulier. Un service Compose, un service Swarm ou un workload Kubernetes reste épinglé quand un redéploiement remplace ses conteneurs, par exemple `app-web-1` qui devient `app-web-2`, avec toutes ses copies. Tout autre conteneur est épinglé par son nom. Les conteneurs d'un même hôte qui partagent un nom personnalisé s'affichent comme une seule application.
 
 ## Kubernetes
 
@@ -46,7 +46,7 @@ spec:
 
 Le nom s'applique à tout le pod. Les conteneurs d'initialisation gardent toujours leur propre nom en suffixe, par exemple `Public API/migrate`, tout comme chaque conteneur d'un pod qui contient plusieurs conteneurs applicatifs, par exemple `Public API/proxy`.
 
-Toutes les réplicas d'un même déploiement reçoivent le même nom, et Dozzle traite les conteneurs portant le même nom comme un seul. Épingler une réplica dans la barre latérale les épingle toutes, et le menu du titre du conteneur liste les autres comme des exécutions précédentes du même conteneur.
+Les réplicas d'un même déploiement sont des copies d'une seule [application](/fr/guide/container-groups#apps), quel que soit leur nom. Elles partagent une ligne dans la barre latérale et une page, et le menu du nom les liste une par une.
 
 ## Intégration Coolify
 

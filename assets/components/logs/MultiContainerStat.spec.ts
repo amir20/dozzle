@@ -4,7 +4,8 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, test, vi } from "vitest";
 import { createI18n } from "vue-i18n";
-import { defineComponent, h, nextTick, ref } from "vue";
+import { defineComponent, h, nextTick, reactive, ref } from "vue";
+import type { ContainerJson } from "@/types/Container";
 import { Container, Stat } from "@/models/Container";
 import MultiContainerStat from "./MultiContainerStat.vue";
 import { containerFixture } from "@/testing/containerFixture";
@@ -24,6 +25,13 @@ const BarChartStub = defineComponent({
     expose({ recalculate });
     return () => h("div", { class: "bar-chart-stub" });
   },
+});
+
+// The charts sit in the panel, which only draws them while it is open.
+const PopoverStub = defineComponent({
+  setup:
+    (_, { slots }) =>
+    () => [slots.trigger?.({ open: true }), slots.default?.({ open: true })],
 });
 
 const i18n = createI18n({ legacy: false, locale: "en", missingWarn: false, fallbackWarn: false, messages: { en: {} } });
@@ -60,7 +68,7 @@ function makeContainer(id: string, cpu: number, cpuLimit = 0): Container {
 function lastCpu(containers: Container[]) {
   const wrapper = mount(MultiContainerStat as any, {
     props: { containers },
-    global: { plugins: [i18n], stubs: { BarChart: BarChartStub, IOCard: true } },
+    global: { plugins: [i18n], stubs: { BarChart: BarChartStub, IOCard: true, Popover: PopoverStub } },
   });
   return () => wrapper.findAllComponents(BarChartStub)[0].props("chartData").at(-1).value;
 }
@@ -76,7 +84,7 @@ describe("<MultiContainerStat />", () => {
       setup: () => () => h(MultiContainerStat as any, { containers: [current.value] }),
     });
     mount(Parent, {
-      global: { plugins: [i18n], stubs: { BarChart: BarChartStub, IOCard: true } },
+      global: { plugins: [i18n], stubs: { BarChart: BarChartStub, IOCard: true, Popover: PopoverStub } },
     });
     await flushPromises();
     recalculate.mockClear();
@@ -87,6 +95,30 @@ describe("<MultiContainerStat />", () => {
     await nextTick();
     await flushPromises();
 
+    expect(recalculate).toHaveBeenCalled();
+  });
+
+  test("takes the history of a container that got it after the page opened", async () => {
+    const container = reactive(containerFixture({ id: "a", host: "host1" })) as Container;
+    const wrapper = mount(MultiContainerStat as any, {
+      props: { containers: [container] },
+      global: { plugins: [i18n], stubs: { BarChart: BarChartStub, IOCard: true, Popover: PopoverStub } },
+    });
+    const cpu = () =>
+      Math.max(
+        ...wrapper
+          .findAllComponents(BarChartStub)[0]
+          .props("chartData")
+          .map((d: { value: number }) => d.value),
+      );
+    expect(cpu()).toBe(0);
+    recalculate.mockClear();
+
+    const columns = ["cpu", "memory", "memoryUsage", "networkRxTotal", "networkTxTotal", "diskReadTotal"];
+    const stats = Object.fromEntries([...columns, "diskWriteTotal"].map((k) => [k, [200, 0]]));
+    container.applyJSON({ ...container, name: "a", stats } as unknown as ContainerJson);
+    await flushPromises();
+    expect(cpu()).toBe(50);
     expect(recalculate).toHaveBeenCalled();
   });
 

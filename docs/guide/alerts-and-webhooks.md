@@ -128,6 +128,12 @@ Linked instances get **Dozzle Cloud** as a destination automatically. Unlike a r
 
 Navigate to the **Notifications** page and click **Add Alert**. Every alert has a **container expression** plus one of a **log**, **metric**, or **event** trigger expression.
 
+### Alert for One App {#alert-for-one-app}
+
+The quickest way starts on the app's page: open the **⋮** menu and pick **Alert me about** followed by the app's name. Choose what to be told about: **It crashes**, **It becomes unhealthy** or **It logs an error**, then where to send it.
+
+The alert covers every copy of the app and keeps working after an update. It is saved as ordinary rules on the **Notifications** page, where you can change them. On Kubernetes, **It becomes unhealthy** is not offered.
+
 ### Container Expression
 
 The container expression selects which containers to monitor. Available properties:

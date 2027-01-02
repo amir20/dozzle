@@ -5,14 +5,14 @@
       <div class="flex items-start gap-4 p-4">
         <mdi:cloud class="text-base-content/40 mt-0.5 text-4xl" />
         <div class="flex flex-col gap-1">
-          <p class="text-base-content/70 text-sm">{{ $t("cloud.description") }}</p>
-          <div class="mt-3 flex gap-2">
+          <p class="text-base-content/70 text-sm">{{ $t("setup.cloud.subtitle") }}</p>
+          <div class="mt-3 flex flex-wrap gap-2">
             <a :href="`${cloudUrl}`" target="_blank" rel="noreferrer noopener" class="btn btn-sm">
               {{ $t("cloud.learn-more") }}
             </a>
-            <button class="btn btn-primary btn-sm" @click="startCloudLink('cloud')">
+            <button class="btn btn-primary btn-sm" @click="tryCloudLink('cloud')">
               <mdi:link-variant class="text-base" />
-              {{ $t("cloud.link-instance") }}
+              {{ $t("setup.cloud.connect") }}
             </button>
           </div>
         </div>
@@ -41,7 +41,7 @@
             {{ cloudStatusError === "auth" ? $t("cloud.error") : $t("cloud.error-unavailable") }}
           </p>
           <div class="mt-3 flex flex-wrap gap-2">
-            <button v-if="cloudStatusError === 'auth'" class="btn btn-primary btn-sm" @click="startCloudLink('cloud')">
+            <button v-if="cloudStatusError === 'auth'" class="btn btn-primary btn-sm" @click="tryCloudLink('cloud')">
               <mdi:link-variant class="text-base" />
               {{ $t("cloud.relink-instance") }}
             </button>
@@ -115,7 +115,7 @@
             />
           </label>
 
-          <p v-if="!streamLogs" class="text-base-content/60 mt-2 text-xs">{{ $t("cloud.privacy.off-note") }}</p>
+          <p v-if="!streamLogs" class="text-base-content/60 mt-2 text-xs">{{ $t("cloud.welcome.streaming-off") }}</p>
 
           <details v-else class="group mt-2">
             <summary

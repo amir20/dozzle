@@ -39,6 +39,12 @@ vi.mock("@/composable/cloud/cloudRail", () => {
 vi.mock("@/composable/cloud/cloudScope", () => ({
   useCloudScope: () => ({ inView, scoped, containers: computed(() => (scoped.value ? inView.value : [])) }),
 }));
+// The panels are stubbed below, but the drawer still loads them, which can outlast the tests.
+vi.mock("@/components/cloud/chat/ChatPane.vue", () => ({ default: {} }));
+vi.mock("@/components/cloud/rail/RailFindings.vue", () => ({ default: {} }));
+vi.mock("@/components/cloud/rail/RailAlerts.vue", () => ({ default: {} }));
+vi.mock("@/components/cloud/rail/RailMetrics.vue", () => ({ default: {} }));
+vi.mock("@/components/cloud/rail/RailHostMetrics.vue", () => ({ default: {} }));
 vi.mock("@/composable/cloud/cloudChat", () => ({ useCloudChat: () => ({ messages: ref([]), reset: vi.fn() }) }));
 
 const i18n = createI18n({
@@ -57,6 +63,7 @@ const stubs = {
   RailHostMetrics: true,
   CloudScopeChip: true,
   CloudMark: true,
+  CloudStatusError: true,
   RailAccount: true,
   Transition: false,
 };
@@ -68,6 +75,7 @@ const mountDrawer = () =>
   });
 
 afterEach(() => {
+  useCloudConfig().cloudStatusError.value = false;
   closeRail.mockClear();
   panel.value = "findings";
   scoped.value = true;
@@ -176,6 +184,18 @@ describe("<CloudDrawer />", () => {
 
     await tabs[2].trigger("click");
     expect(openRail).toHaveBeenCalledWith("chat");
+  });
+
+  // The account panel says it in its own words, and an outage passes without the reader.
+  test.each([
+    ["findings", "auth", true],
+    ["chat", "auth", true],
+    ["account", "auth", false],
+    ["findings", "unavailable", false],
+  ] as const)("%s with the connection %s shows the reason above it: %s", (open, error, shown) => {
+    panel.value = open;
+    useCloudConfig().cloudStatusError.value = error;
+    expect(mountDrawer().findComponent({ name: "CloudStatusError" }).exists()).toBe(shown);
   });
 
   // The cloud mark opens the account here rather than in a popover: same

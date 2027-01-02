@@ -1,7 +1,7 @@
 ---
 title: Instanz verbinden
 description: Verbinde ein selbst gehostetes Dozzle ohne öffentliche IP oder offenen Port mit Dozzle Cloud, prüfe die Verbindung und behebe es, wenn nichts auftaucht.
-sourceHash: a1d28aaf6dfb
+sourceHash: 29c60a811c25
 ---
 
 # Instanz verbinden
@@ -11,7 +11,7 @@ Ein selbst gehostetes Dozzle mit [Dozzle Cloud](/de/guide/dozzle-cloud) verbinde
 ## Eine Instanz verbinden
 
 1. Öffne dein selbst gehostetes Dozzle und klicke oben in der Leiste auf das **Cloud**-Symbol.
-2. Klicke auf **Link instance**. Du wirst zu Cloud geleitet, um dich mit GitHub oder Google anzumelden und zu bestätigen.
+2. Klicke auf **Dozzle Cloud verbinden**. Du wirst zu Cloud geleitet, um dich mit GitHub oder Google anzumelden und zu bestätigen.
 3. Die Instanz erscheint innerhalb weniger Sekunden im Cloud-Dashboard.
 
 Es gibt kein Passwort anzulegen und keinen Agent auf dem Host zu installieren.

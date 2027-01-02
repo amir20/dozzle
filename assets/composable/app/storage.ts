@@ -49,3 +49,6 @@ export const dismissedImageUpdates = useProfileStorage("dismissedImageUpdates", 
 // One-time nudge toward `dev.dozzle.url`, shown on containers that publish a port but
 // carry no label. Dismissing is global — once you know about the label, you know.
 export const dismissedLinkHint = useProfileStorage("dismissedLinkHint", false);
+
+// The home page's offer to ask Dozzle Cloud about a crash, hidden for good once closed.
+export const dismissedHomeAsk = useProfileStorage("dismissedHomeAsk", false);

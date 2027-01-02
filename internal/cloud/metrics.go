@@ -224,3 +224,52 @@ func topFromProto(list []*pb.HostTopContainer) []HostTopContainer {
 	}
 	return out
 }
+
+// MemoryHistory is the memory every container on the instance has used, bucket
+// by bucket.
+type MemoryHistory struct {
+	// When the first bucket starts, milliseconds, and how wide each one is.
+	Since  int64
+	Bucket int64
+	// Average bytes per bucket, oldest first, -1 where nothing was recorded.
+	Series map[MemorySeriesKey][]int64
+}
+
+// MemorySeriesKey is how Cloud stores a series: a name rather than an id, and a
+// swarm task's without its task id (container.StoredName).
+type MemorySeriesKey struct{ Host, Name string }
+
+// GetMemoryHistory reads back the memory of every container this instance has
+// pushed. The caller keeps only what the user may see, as with GetHostMetrics.
+func (c *Client) GetMemoryHistory(ctx context.Context, sinceNs, untilNs int64, buckets int32) (*MemoryHistory, error) {
+	apiKey := c.apiKeyFunc()
+	if apiKey == "" {
+		return nil, ErrNotConfigured
+	}
+
+	client, err := c.unaryServiceClient()
+	if err != nil {
+		return nil, err
+	}
+
+	mdPairs := []string{"x-api-key", apiKey}
+	if c.instanceID != "" {
+		mdPairs = append(mdPairs, "x-instance-id", c.instanceID)
+	}
+	callCtx := metadata.NewOutgoingContext(ctx, metadata.Pairs(mdPairs...))
+
+	resp, err := client.GetMemoryHistory(callCtx, &pb.GetMemoryHistoryRequest{SinceTsNs: sinceNs, UntilTsNs: untilNs, Buckets: buckets})
+	if err != nil {
+		return nil, fmt.Errorf("cloud: memory history: %w", err)
+	}
+
+	history := &MemoryHistory{
+		Since:  resp.GetSinceTsNs() / 1e6,
+		Bucket: resp.GetBucketNs() / 1e6,
+		Series: make(map[MemorySeriesKey][]int64, len(resp.GetContainers())),
+	}
+	for _, s := range resp.GetContainers() {
+		history.Series[MemorySeriesKey{s.GetHostId(), s.GetContainerName()}] = s.GetMemoryUsage()
+	}
+	return history, nil
+}

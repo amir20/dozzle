@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: Искать во всех контейнерах
   show: Показать только {std}
   show-all: Показать все потоки
+  copies-hidden: "Скрыто: {count}"
+  last-copy: "Последний видимый контейнер нельзя скрыть"
   stop: Остановить
   start: Запустить
   restart: Перезапустить
@@ -52,6 +54,7 @@ toolbar:
   update-done: Контейнер успешно обновлён
   update-up-to-date: Уже обновлён
   update-available: "Доступно обновление"
+  update-to: "Обновить до {version}"
   check-for-updates: "Проверить обновления"
   checking-for-updates: "Проверка обновлений..."
   no-updates: "Обновлений нет"
@@ -111,14 +114,21 @@ log-details:
   memory-last-hour: "Последний час"
   memory-lines: "Нет строк | 1 строка | {count} строк"
 label:
+  needs-attention: "Требует внимания"
+  updates-waiting: "Ожидающие обновления"
+  memory-day: "Память, 24 ч"
+  app-updated: "Приложение обновлено"
+  all-good: "Всё в порядке"
+  logs-clear: "В логах нет ничего, что требует внимания."
+  image: "Образ"
+  web-page: "Веб-страница"
   no-matches: "Ничего не найдено"
   hide-sidebar: "Скрыть боковую панель"
   show-sidebar: "Показать боковую панель"
   host-unreachable: "недоступен"
   agent-unreachable: "Не удаётся связаться с агентом по адресу {endpoint}"
   agent-outdated: "агент {version}"
-  historical-at: "Исторические логи · {time}"
-  containers: Контейнеры
+  apps: "Приложения"
   container: Нет контейнеров | 1 контейнер | {count} контейнеров
   alert-events: Нет событий | 1 событие | {count} событий
   alert-containers: 1 контейнер | {count} контейнеров
@@ -134,7 +144,6 @@ label:
   host-count: Нет Хостов | 1 Хост | {count} Хостов
   service: Нет сервисов | 1 сервис | {count} сервисов
   services: Сервисы
-  running-containers: Запущенные контейнеры
   all-containers: Все контейнеры
   all-namespaces: Все пространства имён
   namespaces: Пространства имён
@@ -182,11 +191,11 @@ label:
     scanned-to: "до {time}"
     empty: "Нет подходящих логов"
     empty-hint: "Просмотрены все логи. Попробуйте другой запрос или очистите поиск."
-  show-all-containers: Показать все контейнеры
   collapse-all: Свернуть все
-  collapse-group: Свернуть группу
   expand-all: Развернуть все
   more-options: Дополнительные параметры
+  usage-over-time: "Использование за период"
+  current-usage: "Текущее использование"
   groups: Группы
 tooltip:
   fold-repeats: "Свернуть эти строки"
@@ -222,6 +231,24 @@ container-status:
   paused: "Приостановлен, работает {duration}"
   restarting: "Перезапускается, остановлен {time}"
   exited: "Завершён {time}"
+app-trouble:
+  disk: "Диск заполнен на {percent}%"
+  unhealthy: "Неисправен"
+  restarting: "Перезапускается"
+  failed: "Код выхода {code}"
+app-alert:
+  title: "Оповещать о {name}"
+  subtitle: "Охватывает все копии и продолжает работать после обновления."
+  crash: "При сбое"
+  crash-hint: "Останавливается сам или не хватает памяти"
+  crash-rule: "{name}: сбой"
+  unhealthy: "При неисправности"
+  unhealthy-hint: "Проверка состояния не пройдена"
+  unhealthy-rule: "{name}: неисправен"
+  error: "При ошибке в логах"
+  error-hint: "Не чаще раза в час на контейнер"
+  error-rule: "{name}: ошибка в логах"
+  send-to: "Отправлять в"
 hint:
   learn-more: Подробнее
   dismiss: Больше не показывать
@@ -265,13 +292,6 @@ alert:
     title: "Доступно обновление"
     message: "Для {image} опубликован более новый образ."
     enable-actions: '<a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">Включите действия</a>, чтобы загрузить его и пересоздать контейнер отсюда.'
-  redirected:
-    title: Перенаправлен на новый контейнер
-    message: Dozzle автоматически перенаправил вас на новый контейнер {containerId}.
-  similar-container-found:
-    title: Найден похожий контейнер
-    message: >-
-      Dozzle нашел похожий контейнер {containerId}, который работает на том же хосте. Хотите переключиться на него?
   stale-ui:
     title: Обновите страницу, чтобы завершить обновление
     message: >-
@@ -279,7 +299,7 @@ alert:
 title:
   page-not-found: Страница не найдена
   login: Требуется авторизация
-  dashboard: 1 контейнер | {count} контейнеров
+  dashboard: "1 приложение | {count} приложений"
   settings: Настройки
   notifications: Уведомления
 button:
@@ -288,12 +308,12 @@ button:
   logout: Выйти
   login: Войти
   login-with: Продолжить с {provider}
-  settings: Настройки
   cancel: Отмена
   close: "Закрыть"
-  redirect: Перенаправить
   retry: Повторить
   refresh: Обновить
+  load-older: Загрузить более старые логи
+  load-newer: Загрузить более новые логи
 placeholder:
   filter: "Фильтр…"
   find-logs: Поиск в логах или regex
@@ -319,7 +339,7 @@ settings:
   after-restart: "После перезапуска"
   restart-pending: "Изменений после перезапуска: 1 | Изменений после перезапуска: {count}"
   run-setup: "Запустить настройку снова"
-  run-setup-desc: "Пошаговый обход входа, действий, хостов, Dozzle Cloud и обновлений. Всё это есть и в Настройках."
+  run-setup-desc: "Вход, действия с контейнерами и Dozzle Cloud на одном экране. Всё это есть и в Настройках."
   reset: Сбросить настройки
   sponsor: Поддержать
   new-version: "Доступна версия {version}"
@@ -356,8 +376,6 @@ settings:
   search-desc: "Заменяет поиск браузера при просмотре контейнера."
   show-std: Показывать метки stdout и stderr
   show-std-desc: "Помечает, из stdout или stderr пришла строка."
-  automatic-redirect: Следовать за пересозданными контейнерами
-  automatic-redirect-desc: "Когда контейнер заменён, переходить к новому."
   compact: Компактный режим
   compact-desc: "Меньшие отступы, чтобы на экране помещалось больше строк."
   size:
@@ -368,10 +386,6 @@ settings:
     auto: Авто
     dark: Тёмная
     light: Светлая
-  redirect:
-    instant: Мгновенное
-    delayed: Отложенное
-    none: Нет
   grouping:
     always: Всегда
     at-least-2: "Группы от 2"
@@ -391,6 +405,7 @@ settings:
       middle-line: со второй строкой
       end-line: и наконец третьей строкой.
 releases:
+  title: "Что нового"
   features: одна новая функция | {count} функций
   bugFixes: одно исправление ошибки | {count} исправлений
   breaking: одно критическое изменение | {count} критических изменений
@@ -437,6 +452,7 @@ analytics:
   distribution_of: "Распределение {column}"
   rows: 1 строка | {count} строк
 updates:
+  update-all: "Обновить все"
   title: Обновления
   count: 1 обновление | {count} обновлений
   available: 1 обновление доступно | {count} обновлений доступно
@@ -510,14 +526,13 @@ notifications:
   add-alert: Добавить оповещение
   prefill-name: Оповещения об ошибках
   prefill-expression: level == "error"
-  add: Добавить
   filter:
     all: Все ({count})
     enabled: Включены ({count})
     paused: Приостановлены ({count})
   no-alerts: Оповещения ещё не настроены. Создайте одно для начала.
   no-alerts-in-filter: Нет оповещений, соответствующих этому фильтру.
-  default-alert-created: Мы создали для вас оповещение по умолчанию. Вы получите уведомление, когда контейнер завершится с ошибкой. Его можно изменить или приостановить в любой момент.
+  default-alert-created: Для вас создано оповещение по умолчанию. Вы получите уведомление, когда контейнер завершится с ошибкой. Его можно изменить или приостановить в любой момент.
   default-alert-failed: Не удалось создать оповещение автоматически. Воспользуйтесь формой ниже.
   alert:
     paused: Приостановлено
@@ -525,9 +540,6 @@ notifications:
     log-filter: Фильтр логов
     metric-filter: Метрика
     event-filter: Событие
-    cooldown: Период ожидания
-    sample-window: Окно выборки
-    destination: Назначение
     dispatcher-deleted: Диспетчер удалён
     containers-count: "в 1 контейнере | в {count} контейнерах"
     triggered-count: "Сработало 1 раз | Сработало {count} раз"
@@ -690,22 +702,13 @@ notifications:
     add: Добавить Назначение
     cloud-exists: Dozzle Cloud уже привязан
     link-cloud: Связать Аккаунт
-    link-cloud-button: Связать Dozzle Cloud
     cloud-settings-link: Настройки Dozzle Cloud
     cloud-checking: Проверка статуса облака...
-    cloud-relink: Ваш API-ключ недействителен или истёк. Пожалуйста, удалите и привяжите аккаунт заново.
-    cloud-unavailable: Dozzle Cloud временно недоступен. Попробуйте позже.
   empty-state:
     title: Начните с уведомлений
     description: Выберите, как вы хотите получать оповещения, когда ваши контейнеры требуют внимания.
-    cloud-subtitle: Сводки на основе ИИ, удалённое управление и многое другое
-    webhook-subtitle: Отправляйте оповещения на любую конечную точку
-  cloud-link-success:
-    title: Dozzle Cloud Связан
-    message: Ваш экземпляр успешно подключён. Вы можете отвязать его в настройках или проверить использование в любое время.
 cloud:
   title: Dozzle Cloud
-  description: Управляйте контейнерами удалённо и используйте ИИ для расследования проблем в вашем кластере.
   ask:
     crash-link: "Спросить Dozzle Cloud, почему он упал"
     log-link: "Спросить Dozzle Cloud"
@@ -727,11 +730,9 @@ cloud:
     ask: Спрашивайте о любом контейнере, включая его историю
     control: Перезапуск, обновление и откат контейнеров прямо из чата
   learn-more: Узнать больше
-  link-instance: Привязать экземпляр
   relink-instance: Привязать повторно
   connected: Подключён
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Доступно в Dozzle Cloud Pro
   plan: План
   account: Аккаунт
   usage: События
@@ -751,7 +752,6 @@ cloud:
     sends-metrics: "Использование CPU, памяти, сети и диска, усреднённое за 30 секунд"
     never-heading: "Никогда не отправляется:"
     never-env: "Переменные окружения"
-    off-note: "Отключите, чтобы логи и метрики оставались на этом экземпляре. Настроенные оповещения продолжат приходить, а удалённый доступ к контейнерам продолжит работать."
     per-container: "Остановить логи отдельного контейнера меткой: dev.dozzle.cloud.min_level=disabled"
     required-for: "Требуется для расследований с помощью ИИ, поиска по логам и истории ресурсов."
   welcome:
@@ -760,7 +760,7 @@ cloud:
     scan-paused: "Сканирование приостановлено"
     paused-title: "Cloud сможет следить за логами, как только включите передачу"
     paused-body: "Ежедневное сканирование читает ваши ошибки и предупреждения каждое утро и публикует то, что стоит исправить. Пока передача логов выключена, читать нечего."
-    streaming-off: "Передача логов выключена, поэтому Cloud ничего не получает от этого экземпляра."
+    streaming-off: "Передача логов выключена, поэтому Cloud не получает логи и метрики от этого экземпляра."
     privacy: "Логи и метрики контейнеров покидают ваш экземпляр. Переменные окружения — никогда, и любой контейнер можно исключить."
     privacy-link: "Что отправляется"
     beat-now: "Сейчас"
@@ -983,18 +983,18 @@ cloud-chat:
     top-memory: "Контейнеры с наибольшим использованием памяти"
     top-restarts: "Контейнеры с наибольшим числом перезапусков"
 cloud-search:
-  containers-section: "Контейнеры"
   section-logs: "Логи"
-  no-matches: "Нет подходящих контейнеров или команд"
+  no-matches: "Нет подходящих приложений или команд"
   nav-hint: "навигация"
   pin-shortcut: "закрепить столбец"
   merge-shortcut: "объединить в поток"
   unmerge-shortcut: "убрать из потока"
-  search-logs-for: 'Поиск логов по "{query}"'
+  find-in-log: 'Найти "{query}" в этом логе'
+  search-logs-for: 'Искать "{query}" во всех логах'
   across-containers: "проиндексированных по всем вашим контейнерам"
   connect-to-enable: "Подключите Dozzle Cloud, чтобы искать в логах"
-  enable-streaming-to-search: "Включите стриминг логов в Cloud"
-  open-container: "открыть контейнер"
+  enable-streaming-to-search: "Отправляйте логи в Dozzle Cloud, чтобы искать по ним"
+  open-container: "открыть"
   search-logs-shortcut: "поиск логов"
   cloud-connected: "Cloud подключён"
   cloud-error: "Ошибка подключения к Cloud"
@@ -1005,11 +1005,11 @@ cloud-search:
   searching: "Поиск…"
   hits-count: "{n} результатов"
   window-since: "с {time}"
-  hero-title-cloud: "Ищите контейнеры, логи или задайте вопрос"
-  hero-title-plain: "Поиск по контейнерам"
+  hero-title-cloud: "Ищите приложения, логи или задайте вопрос"
+  hero-title-plain: "Поиск по приложениям"
   hero-pill-indexed: "Индекс Cloud"
-  modal-placeholder-cloud: "Ищите контейнеры, логи или спросите…"
-  modal-placeholder-plain: "Поиск по контейнерам…"
+  modal-placeholder-cloud: "Ищите приложения, логи или спросите…"
+  modal-placeholder-plain: "Поиск по приложениям…"
   container-removed: "Контейнер был удалён"
   cta-settings: "Настройки Cloud"
   container-removed-pill: "удалён"
@@ -1059,28 +1059,24 @@ command-palette:
   back-hint: "назад"
 setup:
   title: Настройка Dozzle
-  next: Далее
   back: Назад
-  finish-later: Завершить позже
   close: Закрыть
   copy: Копировать
+  start:
+    title: "Dozzle работает"
+    found: "Выберите нужное или сразу переходите к логам. | Найдено контейнеров: 1. Выберите нужное или сразу переходите к логам. | Найдено контейнеров: {count}. Выберите нужное или сразу переходите к логам."
+    login: "Требовать вход"
+    login-desc: "Без входа любой, кто может открыть эту страницу, может читать ваши логи."
+    login-other: "Использовать мой прокси или единый вход"
+    actions: "Запуск, остановка и перезапуск контейнеров"
+    cloud-desc: "Узнавайте о сбоях и сохраняйте логи после обновления."
+    more: "Другие хосты, оболочка и автообновление находятся в Настройках."
+    save: "Сохранить и открыть логи"
   steps:
     login: Вход
-    login-note: Сделайте это первым
     actions: Действия и оболочка
-    cloud: Dozzle Cloud
-    cloud-note: Необязательно
-    hosts: "Хосты"
-    hosts-note: "Необязательно"
     update: "Автообновление"
-    update-note: "Нужны действия"
-    restart: Перезапуск
   login:
-    title: Включить вход
-    subtitle: Любой, кто может открыть Dozzle, может читать ваши логи. Закройте доступ прежде всего.
-    no-data-title: /data не смонтирован
-    no-data-body: Пользователи и настройки сохраняются в /data. Без тома они пропадут при следующем пересоздании контейнера. Смонтируйте том и проверьте снова.
-    check-again: Проверить снова
     tab-account: Аккаунт Dozzle
     tab-proxy: Мой прокси
     tab-oidc: OIDC
@@ -1103,15 +1099,8 @@ setup:
     use-proxy: Использовать мой прокси
     oidc-body: Для OIDC нужен секрет клиента, поэтому здесь ничего не сохраняется. Добавьте эти переменные в compose-файл и пересоздайте контейнер.
     oidc-docs: Руководство по OpenID Connect
-    skip: "Продолжить без входа"
-    manual-restart: Dozzle не может перезапустить себя здесь. Перезапустите контейнер, чтобы включить вход, или задайте это в compose-файле.
-    restart-hint: Вы попадёте на страницу входа. Настройка продолжится после входа.
   actions:
-    title: Действия и оболочка
     subtitle: Решите, что Dozzle разрешено делать с вашими контейнерами.
-    example-status: Завершён (1) 2 минуты назад
-    example-restart: Перезапустить
-    example: "Пример"
     actions-label: Запуск, остановка и перезапуск
     actions-desc: Почините упавший контейнер прямо на странице, где нашли ошибку.
     shell-label: Оболочка
@@ -1121,7 +1110,6 @@ setup:
     window-closed: "Без входа настройка принимает изменения только в первые 15 минут новой установки. Задайте эти параметры переменными окружения или сначала включите вход."
     window-closed-env: "Без входа настройка принимает изменения только в первые 15 минут новой установки. Задайте {envs} в файле compose или сначала включите вход."
     no-access: Ваш аккаунт не может изменять эти настройки.
-    restart-note: Изменения вступят в силу после перезапуска Dozzle.
   hosts:
     title: "Добавить ещё один хост"
     subtitle: "Смотрите контейнеры других машин в этом Dozzle. Запустите агент на каждой из них и добавьте здесь его адрес."
@@ -1140,7 +1128,6 @@ setup:
     connected: "Подключён"
     offline: "Не подключён"
     remove: "Удалить"
-    skip: "Не сейчас"
     error-exists: "Этот агент уже добавлен."
     error-duplicate: "Эта машина уже подключена как другой хост. Если агент работает на том же Docker engine, задайте ему собственный DOZZLE_HOST_ID."
     error-connect: "Не удалось подключиться к агенту: {reason}"
@@ -1159,22 +1146,9 @@ setup:
     private-error: "Не удалось создать личный сертификат, поэтому используется общий. {reason}"
     private-missing: "У этого Dozzle ещё нет личного сертификата. Снова включите «Личный сертификат» и повторите."
   cloud:
-    title: Подключить Dozzle Cloud
     subtitle: Узнавайте о сбоях, не держа вкладку открытой.
-    report-title: "Что нужно исправить, найдено за вас"
-    report-body: "Dozzle Cloud читает ваши ошибки и предупреждения и подсказывает, какие из них стоит исправить и как."
-    alerts-title: Оповещения в момент сбоя
-    alerts-body: "Падения, OOM и всплески ошибок, с отправкой в Telegram, Discord, Slack или на email."
-    chat-title: "Спросите с телефона, что сломалось"
-    chat-body: "Напишите боту в Telegram или Discord. Он читает ваши логи и, если действия включены, перезапускает контейнер после вашего подтверждения."
     connect: Подключить Dozzle Cloud
-    first-week: "Ваша первая неделя включает отчёт каждое утро обо всех найденных проблемах и о том, как их исправить."
-    learn-more: Подробнее
-    skip: "Не сейчас"
   update:
-    pill-on: "Использует действия · вкл"
-    pill-pending: "Включится вместе с действиями"
-    title: "Держите контейнеры в актуальном состоянии"
     subtitle: "В тихий час Dozzle ищет новые образы и обновляет себя и выбранные вами контейнеры. Настройки, пользователи и оповещения сохраняются."
     auto-label: "Обновлять автоматически"
     auto-desc: "Проверяет наличие более новых образов и обновляет Dozzle и контейнеры ниже, если они есть."
@@ -1183,21 +1157,16 @@ setup:
     server-time: "Используется часовой пояс сервера."
     daily: "Ежедневно"
     weekly: "Еженедельно по воскресеньям"
-    version-label: "Версия"
     update-now: "Обновить сейчас"
     pulling: "Загрузка нового образа"
     up-to-date: "Dozzle уже обновлён."
     restarting: "Dozzle заменяет себя новой версией."
     restarting-hint: "Страница перезагрузится, как только новая версия ответит."
-    needs-actions: "Кнопка «Обновить сейчас» заработает, когда действия будут включены, после перезапуска."
     reason-pinned-tag: "Вы используете закреплённый тег версии, поэтому загружать нечего. Используйте тег вроде latest, чтобы получать обновления."
     reason-unsupported: "Здесь Dozzle не может найти собственный контейнер, поэтому не может заменить себя."
     reason-swarm-worker: "Dozzle работает как сервис Swarm на рабочем узле. Обновить сервис может только менеджер, поэтому запустите Dozzle на менеджере или обновите его командой docker service update."
     pull-denied: "Не удалось загрузить {image}. Возможно, образ есть только на этой машине или реестру нужен docker login."
-    cloud-hint: "С Dozzle Cloud каждое обновление сверяется с ошибками до него, и вам предложат откат, если их стало больше."
   restart:
-    title: Перезапустить Dozzle
-    subtitle: Изменения сохранены и начнут работать после перезапуска.
     change-auth: Вход
     "on": "Вкл."
     "off": "Выкл."
@@ -1208,11 +1177,6 @@ setup:
     slow-body: Dozzle ещё не вернулся. Проверьте контейнер, затем перезагрузите страницу.
     reload: Перезагрузить
     manual: Dozzle не может перезапустить себя здесь. Перезапустите контейнер или задайте это в compose-файле.
-    done-title: Всё готово
-    done-body: Перезапуск не нужен. Вернуться к этому можно в любой момент из настроек.
-    nothing-title: "Перезапускать нечего"
-    nothing-body: "В этот раз ни один шаг не настроен. Откройте настройку в разделе «Настройки», когда будете готовы."
-    cloud-later: "Dozzle Cloud ждёт вас в разделе «Настройки», когда понадобится. Бесплатно для одного сервера."
     done: Готово
   error:
     generic: Что-то пошло не так. Попробуйте снова.
@@ -1247,6 +1211,11 @@ time-range:
   last-6h: "Последние 6 часов"
   last-24h: "Последние 24 часа"
   custom: "Свой диапазон"
+  container-start: "Запуск контейнера"
+  latest-start: "Последний запуск"
+  previous-start: "Предыдущий запуск"
+  go-to: "Перейти ко времени"
+  oldest-line: "Лог начинается {time}"
   from: "С"
   to: "По"
   keep-following: "Продолжать следить"
@@ -1280,6 +1249,7 @@ update-marker:
   updated: "Обновлено"
   rolled-back: "Откачено"
   undone: "Обновление отменено"
+  replaced: "Контейнер заменён"
   roll-back: "Откатить"
   by:
     schedule: "по расписанию автообновления"
@@ -1295,6 +1265,10 @@ update-marker:
   decision:
     rolled_back: "Откачено"
     kept: "Оставлено"
+last-visit:
+  marker: "Новое с вашего последнего визита · {time}"
+  count: "Новых: {count} · с {time}"
+  since: "Новое с {time}"
 auto-update:
   which-label: "Какие контейнеры"
   mode-off: "Только Dozzle"
@@ -1404,6 +1378,6 @@ removed-container:
   no-logs: "Для этого контейнера логи в Dozzle Cloud не отправлялись."
   no-logs-docs: "Выбор того, что отправляется"
   local-only: "{name} удалён {time}."
-  cloud-keeps: "Dozzle Cloud хранит логи удалённых контейнеров."
-  stats-connect: "Подключите Dozzle Cloud, чтобы сохранять статистику"
-  load-failed: "Не удалось загрузить логи из Dozzle Cloud."
+  loading-from-cloud: "Загрузка более старых логов из Dozzle Cloud"
+  above-from-cloud: "Логи выше — из Dozzle Cloud"
+  load-failed: "Не удалось загрузить логи."

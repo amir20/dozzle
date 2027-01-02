@@ -1,19 +1,19 @@
 ---
 title: Utilisation du disque par conteneur
 description: Comment Dozzle mesure l'espace disque de chaque conteneur Docker et de ses volumes, ce qui n'est pas compté, et comment supprimer les images, volumes et caches de build inutilisés.
-sourceHash: c752f7a4fa99
+sourceHash: 108315543cae
 ---
 
 # Utilisation du disque par conteneur
 
-La colonne **Disque** de la liste des conteneurs indique l'espace disque occupé par chaque conteneur, qu'il tourne ou soit arrêté. Elle additionne deux choses que Docker sait mesurer : ce que le conteneur a écrit dans son propre système de fichiers, et les volumes Docker qu'il monte. Survolez la valeur pour voir chaque partie.
+La colonne **Disque** de la liste des applications de la page d'accueil indique l'espace disque occupé par chaque application, qu'elle tourne ou soit arrêtée. Elle additionne deux choses que Docker sait mesurer : ce que les conteneurs de l'application ont écrit dans leur propre système de fichiers, et les volumes Docker qu'ils montent. Les copies d'une application sont additionnées. Survolez la valeur pour voir chaque partie.
 
 Les tailles sont en unités binaires, si bien que le `20.5kB` de Docker apparaît ici comme `20 KB`.
 
 ## Ce qui est compté
 
 - **La couche inscriptible** : tout fichier qu'un conteneur crée ou modifie en dehors de ses montages, comme des fichiers temporaires, des caches ou des paquets installés après son démarrage. C'est la première valeur de la colonne `SIZE` de `docker ps -s`.
-- **Les volumes**, nommés ou anonymes, que le conteneur monte. Ce sont les tailles que liste `docker system df -v`. Un volume utilisé par plusieurs conteneurs compte pour chacun d'eux, et l'info-bulle indique qu'il est partagé.
+- **Les volumes**, nommés ou anonymes, que le conteneur monte. Ce sont les tailles que liste `docker system df -v`. Un volume partagé par les copies d'une même application compte une fois. Un volume partagé par des applications différentes compte pour chacune d'elles, et l'info-bulle indique qu'il est partagé.
 
 Ne sont pas comptés :
 

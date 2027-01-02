@@ -1,4 +1,5 @@
 import type { CloudLogHit } from "./cloudLogSearch";
+import { readCloud } from "./readCloud";
 import { asLogEntry, type Level, type LogEntry, type LogEvent, type LogMessage } from "@/models/LogEntry";
 
 interface BrowseResponse {
@@ -6,6 +7,7 @@ interface BrowseResponse {
   hasMore?: boolean;
   // Nanoseconds as a string: a JS number would round it.
   nextBefore?: string;
+  nextAfter?: string;
   windowStart?: number;
 }
 
@@ -32,7 +34,8 @@ const MAX_EXPORT_PAGES = 100;
 export function hitToLogEvent(hit: CloudLogHit, id: number): LogEvent {
   const stream: LogEvent["s"] = hit.stream === "stdout" || hit.stream === "stderr" ? hit.stream : "unknown";
   const base = {
-    ts: Math.floor(hit.ts / 1e6),
+    // Rounded: nanoseconds are past what a number holds, and a hair under is another millisecond.
+    ts: Math.round(hit.ts / 1e6),
     id,
     l: (hit.level || "unknown").toLowerCase() as Level,
     s: stream,
@@ -53,6 +56,38 @@ export function hitToLogEvent(hit: CloudLogHit, id: number): LogEvent {
   return { ...base, t: "single", m: escapeHtml(hit.message) };
 }
 
+/** A moment as the cursor Cloud pages by: nanoseconds, past what a number holds. */
+export const cursorAt = (ms: number) => `${ms}000000`;
+
+/**
+ * One page of the lines Cloud stored for a container, or for several as one log: newest
+ * first, back from `before`, or with `after` oldest first from there on.
+ */
+export async function fetchStoredLines(
+  containers: string | string[],
+  { before, after }: { before?: string; after?: string } = {},
+  signal?: AbortSignal,
+): Promise<BrowseResponse> {
+  const query = new URLSearchParams(
+    typeof containers === "string" ? { containerId: containers } : { containerIds: containers.join() },
+  );
+  query.set("limit", "200");
+  if (before) query.set("before", before);
+  if (after) query.set("after", after);
+  const res = await readCloud(`/api/cloud/search/logs?${query}`, signal);
+  if (res.status === 204) return {};
+  if (!res.ok) throw new Error(`cloud browse failed: ${res.status}`);
+  return (await res.json()) as BrowseResponse;
+}
+
+/** A stored line as an entry of a live view. Cloud's id for it is the one the stream gave it. */
+export function storedLine(hit: CloudLogHit) {
+  // A line without an id gets its time in microseconds, negated: real ids are never negative.
+  const entry = asLogEntry(hitToLogEvent(hit, hit.logId || -Math.floor(hit.ts / 1000)));
+  entry.fromCloud = true;
+  return entry;
+}
+
 /**
  * The lines Dozzle Cloud stored for one removed container, read back through the
  * search route's browse mode: newest first from Cloud, kept oldest first here so
@@ -71,14 +106,7 @@ export function useRemovedContainerLogs(containerId: Ref<string>) {
   let nextBefore = "";
   let aborter: AbortController | null = null;
 
-  async function fetchPage(before: string, signal: AbortSignal): Promise<BrowseResponse> {
-    let url = withBase(`/api/cloud/search/logs?containerId=${encodeURIComponent(containerId.value)}&limit=200`);
-    if (before) url += `&before=${before}`;
-    const res = await fetch(url, { signal });
-    if (res.status === 204) return {};
-    if (!res.ok) throw new Error(`cloud browse failed: ${res.status}`);
-    return (await res.json()) as BrowseResponse;
-  }
+  const fetchPage = (before: string, signal: AbortSignal) => fetchStoredLines(containerId.value, { before }, signal);
 
   function apply(body: BrowseResponse, older: boolean) {
     const page = [...(body.hits ?? [])].reverse();

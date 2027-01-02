@@ -66,7 +66,7 @@ vi.mock("vue-router", () => ({
 function mountActions(logEntry: SimpleLogEntry | ComplexLogEntry | GroupedLogEntry) {
   const container = containerFixture({ id: "c1", image: "nginx", name: "app", command: "", host: "host" });
   return mount(LogActions, {
-    props: { logEntry, container },
+    props: { logEntry, container, menu: true },
     global: {
       stubs: {
         Popover: { template: '<div><slot name="trigger" /><slot /></div>' },
@@ -84,6 +84,7 @@ function mountActions(logEntry: SimpleLogEntry | ComplexLogEntry | GroupedLogEnt
           showHostname: false,
           namePrefix: "",
           historical: false,
+          caughtUp: true,
         }),
       },
     },

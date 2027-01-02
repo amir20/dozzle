@@ -41,6 +41,26 @@ describe("loadBetween", () => {
     expect(body.get("lastSeenId")).toBe("7");
   });
 
+  test("stops reading when the view that asked goes away", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_url: string, { signal }: RequestInit) =>
+          new Promise((_, reject) => signal!.addEventListener("abort", () => reject(new Error("aborted")))),
+      ),
+    );
+    const leaving = new AbortController();
+    const read = loadBetween(
+      [{ id: "a", host: "h" } as Container],
+      ref(new URLSearchParams()),
+      new Date(0),
+      new Date(1),
+      { leaving: leaving.signal },
+    );
+    leaving.abort();
+    await expect(read).rejects.toThrow("aborted");
+  });
+
   test("throws the server's error instead of parsing it as lines", async () => {
     vi.stubGlobal(
       "fetch",

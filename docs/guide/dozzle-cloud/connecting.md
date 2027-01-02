@@ -10,7 +10,7 @@ Linking a self-hosted Dozzle to [Dozzle Cloud](/guide/dozzle-cloud), confirming 
 ## Link an instance
 
 1. Open your self-hosted Dozzle and click the **cloud** icon in the top bar.
-2. Click **Link instance**. You are sent to Cloud to sign in with GitHub or Google and confirm.
+2. Click **Connect Dozzle Cloud**. You are sent to Cloud to sign in with GitHub or Google and confirm.
 3. The instance appears on the Cloud dashboard within a few seconds.
 
 There is no password to create, and no agent to install on the host.

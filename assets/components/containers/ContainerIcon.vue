@@ -17,7 +17,7 @@
       <mdi:check-circle-outline v-if="health === 'healthy'" class="status-badge" />
       <mdi:alert-circle v-else-if="health === 'unhealthy'" class="status-badge" />
       <mdi:pause-circle-outline v-else-if="state === 'paused'" class="status-badge" />
-      <mdi:trash-can-outline v-else-if="state === 'deleted'" class="status-badge" />
+      <RemovedIcon v-else-if="state === 'deleted'" class="status-badge" />
       <span v-else class="status-badge status-dot"></span>
     </template>
 
@@ -26,7 +26,7 @@
       <mdi:check-circle-outline v-if="health === 'healthy'" class="size-full" />
       <mdi:alert-circle v-else-if="health === 'unhealthy'" class="size-full" />
       <mdi:pause-circle-outline v-else-if="state === 'paused'" class="size-full" />
-      <mdi:trash-can-outline v-else-if="state === 'deleted'" class="size-full" />
+      <RemovedIcon v-else-if="state === 'deleted'" class="size-full" />
       <mdi:circle-medium v-else class="size-full" />
     </template>
   </div>

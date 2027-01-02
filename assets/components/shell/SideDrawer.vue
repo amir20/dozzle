@@ -19,8 +19,8 @@
             <mdi:arrow-expand v-else />
           </button>
           <button
-            v-if="isMobile"
-            class="icon-btn"
+            v-if="isMobile || !canHover"
+            class="icon-btn pointer-coarse:size-11"
             type="button"
             :title="$t('button.close')"
             :aria-label="$t('button.close')"

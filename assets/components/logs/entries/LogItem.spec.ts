@@ -22,12 +22,14 @@ vi.mock("@/stores/container", async () => {
     useContainerStore: defineStore("log-item-test-containers", () => {
       const containers = shallowRef<Container[]>([]);
       const currentContainer = (id: Ref<string>) => computed(() => containers.value.find((c) => c.id === id.value));
-      return { containers, currentContainer };
+      const removedById = (id: Ref<string>) =>
+        computed(() => (id.value === "gone" ? { id: "gone", name: "myapp-web-1", image: "nginx:1.2" } : undefined));
+      return { containers, currentContainer, removedById };
     }),
   };
 });
 
-function mountItem(containerID: string, namePrefix = "") {
+function mountItem(containerID: string, namePrefix = "", versioned = new Map<string, string>()) {
   setActivePinia(createPinia());
   const store = useContainerStore();
   store.containers = [
@@ -48,7 +50,9 @@ function mountItem(containerID: string, namePrefix = "") {
           showContainerName: true,
           showHostname: true,
           namePrefix,
+          versioned,
           historical: false,
+          caughtUp: true,
         }),
       },
     },
@@ -56,6 +60,14 @@ function mountItem(containerID: string, namePrefix = "") {
 }
 
 describe("<LogItem />", () => {
+  test.each(["pointerenter", "focusin"])("draws the menu of a row only from its first %s", async (event) => {
+    const item = mountItem("known");
+    const menu = () => item.findComponent({ name: "LogActions" }).props("menu");
+    expect(menu()).toBe(false);
+    await item.trigger(event);
+    expect(menu()).toBe(true);
+  });
+
   test("names the container and host a line came from", () => {
     const text = mountItem("known").text();
     expect(text).toContain("myapp-web-1");
@@ -66,6 +78,16 @@ describe("<LogItem />", () => {
     const tag = mountItem("known", "myapp-").find("[title]");
     expect(tag.text()).toBe("web-1");
     expect(tag.attributes("title")).toBe("myapp-web-1");
+  });
+
+  test("names the version while an update swaps containers of one name", () => {
+    const tag = (before: string) => mountItem("known", "", new Map([["myapp-web-1", before]])).find("[title]");
+    expect(tag("").text()).toBe("latest");
+    expect(tag("web-1 ").text()).toBe("web-1 latest");
+  });
+
+  test("names the version of a container that is gone too", () => {
+    expect(mountItem("gone", "", new Map([["myapp-web-1", ""]])).text()).toContain("1.2");
   });
 
   // An update replaces a container under a new id while the lines it already

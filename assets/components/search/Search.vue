@@ -145,6 +145,14 @@ function findHeader(attempt = 0) {
 }
 
 watch(showSearch, (open) => open && findHeader());
+// Ready to type in, however it was opened. Next tick, as the palette is a modal and holds
+// the focus until it closes. On a phone the keyboard would cover the matches of a query
+// that came with it.
+watch(
+  showSearch,
+  (open) => open && (canHover.value || !searchQueryFilter.value) && nextTick(() => input.value?.focus()),
+  { flush: "post" },
+);
 onMounted(() => findHeader());
 
 watchEffect(() => {

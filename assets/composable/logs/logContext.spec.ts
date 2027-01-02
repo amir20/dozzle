@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { describe, expect, test, vi } from "vitest";
 import { containerFixture } from "@/testing/containerFixture";
-import { sharedNamePrefix } from "./logContext";
+import { sharedNamePrefix, versionedNames } from "./logContext";
 
 vi.mock("@/stores/config", () => ({ default: { base: "", hosts: [] }, withBase: (path: string) => path }));
 
@@ -35,5 +35,39 @@ describe("sharedNamePrefix", () => {
 
   test("does nothing for a single container", () => {
     expect(sharedNamePrefix([compose("myapp-web-1")])).toBe("");
+  });
+});
+
+describe("versionedNames", () => {
+  const task = (slot: number, id: string, image: string) =>
+    containerFixture({ name: `shop_api.${slot}.${id.repeat(25)}`, image });
+
+  test("has the one both containers go by during an update", () => {
+    expect([...versionedNames([task(1, "a", "api:1"), task(1, "b", "api:2")])]).toEqual([["shop_api.1", ""]]);
+  });
+
+  test("keeps the name where others are in the view", () => {
+    const copies = [task(1, "a", "api:1"), task(1, "b", "api:2"), task(2, "c", "api:1")];
+    expect([...versionedNames(copies)]).toEqual([["shop_api.1", "shop_api.1 "]]);
+  });
+
+  test("is empty when the version would not tell them apart", () => {
+    expect(versionedNames([task(1, "a", "api:1"), task(1, "b", "api:1")]).size).toBe(0);
+    expect(versionedNames([task(1, "a", "api:1"), task(2, "b", "api:2")]).size).toBe(0);
+  });
+
+  test("names copies of one app by what differs: the name, and the version when there are several", () => {
+    const labels = (...copies: Parameters<typeof task>[]) => [
+      ...versionedNames(
+        copies.map((c) => task(...c)),
+        true,
+      ),
+    ];
+    expect(labels([1, "a", "api:1"], [2, "b", "api:1"])).toEqual([]);
+    expect(labels([1, "a", "api:1"], [1, "b", "api:2"])).toEqual([["shop_api.1", ""]]);
+    expect(labels([1, "a", "api:1"], [2, "b", "api:2"])).toEqual([
+      ["shop_api.1", "shop_api.1 "],
+      ["shop_api.2", "shop_api.2 "],
+    ]);
   });
 });

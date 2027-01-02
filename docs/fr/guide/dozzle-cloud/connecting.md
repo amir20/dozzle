@@ -1,7 +1,7 @@
 ---
 title: Relier votre instance
 description: Reliez un Dozzle auto-hébergé à Dozzle Cloud sans IP publique ni port ouvert, vérifiez qu'il est connecté, et corrigez le problème quand rien n'apparaît.
-sourceHash: a1d28aaf6dfb
+sourceHash: 29c60a811c25
 ---
 
 # Relier votre instance
@@ -11,7 +11,7 @@ Relier un Dozzle auto-hébergé à [Dozzle Cloud](/fr/guide/dozzle-cloud), véri
 ## Relier une instance
 
 1. Ouvrez votre Dozzle auto-hébergé et cliquez sur l'icône **nuage** dans la barre du haut.
-2. Cliquez sur **Link instance**. Vous êtes envoyé vers Cloud pour vous connecter avec GitHub ou Google et confirmer.
+2. Cliquez sur **Connecter Dozzle Cloud**. Vous êtes envoyé vers Cloud pour vous connecter avec GitHub ou Google et confirmer.
 3. L'instance apparaît sur le tableau de bord Cloud en quelques secondes.
 
 Aucun mot de passe à créer, aucun agent à installer sur l'hôte.

@@ -79,7 +79,7 @@ func (h *handler) cloudCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	if !h.consumeCloudLinkState(w, r) {
 		log.Warn().Msg("cloud callback without the state this browser was given, refusing to link")
-		http.Error(w, "this link was not started from this Dozzle, start it again from Dozzle", http.StatusForbidden)
+		h.cloudLinkFailed(w, r)
 		return
 	}
 
@@ -89,7 +89,7 @@ func (h *handler) cloudCallback(w http.ResponseWriter, r *http.Request) {
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, exchangeURL, nil)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to create request")
-		http.Error(w, "failed to create request", http.StatusInternalServerError)
+		h.cloudLinkFailed(w, r)
 		return
 	}
 	req.Header.Set("User-Agent", dispatcher.UserAgent)
@@ -100,7 +100,7 @@ func (h *handler) cloudCallback(w http.ResponseWriter, r *http.Request) {
 	resp, err := client.Do(req)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to exchange token")
-		http.Error(w, "failed to exchange token", http.StatusInternalServerError)
+		h.cloudLinkFailed(w, r)
 		return
 	}
 	defer resp.Body.Close()
@@ -108,20 +108,20 @@ func (h *handler) cloudCallback(w http.ResponseWriter, r *http.Request) {
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
 		log.Error().Int("status", resp.StatusCode).Str("body", string(body)).Msg("Token exchange failed")
-		http.Error(w, "token exchange failed", http.StatusInternalServerError)
+		h.cloudLinkFailed(w, r)
 		return
 	}
 
 	var tokenResp exchangeTokenResponse
 	if err := json.NewDecoder(resp.Body).Decode(&tokenResp); err != nil {
 		log.Error().Err(err).Msg("Failed to decode token response")
-		http.Error(w, "failed to decode token response", http.StatusInternalServerError)
+		h.cloudLinkFailed(w, r)
 		return
 	}
 
 	if tokenResp.Key == "" {
 		log.Error().Msg("Empty key received")
-		http.Error(w, "empty key received", http.StatusInternalServerError)
+		h.cloudLinkFailed(w, r)
 		return
 	}
 
@@ -152,11 +152,7 @@ func (h *handler) cloudCallback(w http.ResponseWriter, r *http.Request) {
 		h.config.Cloud.OnSetup()
 	}
 
-	base := h.config.Base
-	if base == "/" {
-		base = ""
-	}
-
+	base := basePrefix(h.config.Base)
 	var redirectURL string
 	if from == "notifications" {
 		redirectURL = fmt.Sprintf("%s/notifications#cloudLinked", base)
@@ -164,6 +160,13 @@ func (h *handler) cloudCallback(w http.ResponseWriter, r *http.Request) {
 		redirectURL = fmt.Sprintf("%s/#cloudLinked", base)
 	}
 	http.Redirect(w, r, redirectURL, http.StatusFound)
+}
+
+// cloudLinkFailed sends the browser back to the home page, which says so and lets
+// the person try again. The address is fixed: nothing from the request or from
+// Cloud's answer goes in it.
+func (h *handler) cloudLinkFailed(w http.ResponseWriter, r *http.Request) {
+	http.Redirect(w, r, basePrefix(h.config.Base)+"/#cloudLinkFailed", http.StatusFound)
 }
 
 // cloudPlan is the part of Cloud's status this server acts on.

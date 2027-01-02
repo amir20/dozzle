@@ -49,7 +49,7 @@ jobs:
           flavor: |
             latest=false
           tags: |
-            type=raw,value=latest
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
             type=semver,pattern={{version}},prefix=v
             type=semver,pattern={{major}}.{{minor}},prefix=v
             type=semver,pattern={{major}},prefix=v
@@ -65,7 +65,7 @@ jobs:
           flavor: |
             latest=false
           tags: |
-            type=raw,value=alpine
+            type=raw,value=alpine,enable=${{ !contains(github.ref_name, '-') }}
             type=semver,pattern={{version}},prefix=v,suffix=-alpine
             type=semver,pattern={{major}}.{{minor}},prefix=v,suffix=-alpine
             type=semver,pattern={{major}},prefix=v,suffix=-alpine

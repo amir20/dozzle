@@ -93,12 +93,15 @@ const isEditing = !!destination;
 const type = ref<"webhook" | "cloud">((destination?.type as "webhook" | "cloud") ?? "webhook");
 
 const { cloudConfig, fetchCloudConfig } = useCloudConfig();
+const { canLink } = useCloudSurface();
 const isCloudLinked = computed(() => !!cloudConfig.value?.linked);
 
 // Only one cloud account can be linked, so the card stays visible but unpickable once it is.
 const types = computed(() => [
   { type: "webhook" as const, icon: WebhookIcon, disabled: false },
-  { type: "cloud" as const, icon: CloudIcon, disabled: isCloudLinked.value },
+  ...(isCloudLinked.value || canLink.value
+    ? [{ type: "cloud" as const, icon: CloudIcon, disabled: isCloudLinked.value }]
+    : []),
 ]);
 
 onMounted(() => fetchCloudConfig());

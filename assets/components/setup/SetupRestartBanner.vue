@@ -1,6 +1,6 @@
 <template>
   <!-- On every settings page, so a change saved on one page is never forgotten on
-       another. The same restart as the wizard's last step. -->
+       another. The same restart as the setup dialog's. -->
   <SetupRestarting
     v-if="phase !== 'idle'"
     :timed-out="phase === 'timeout'"
@@ -8,9 +8,9 @@
   />
   <InlineNotice v-else-if="count > 0" type="info">
     <span class="font-medium">{{ $t("settings.restart-pending", count) }}</span>
-    <SetupPendingList :status="status" compact class="mt-0.5" />
+    <SetupPendingList :status="status" class="mt-0.5" />
     <div v-if="!allowed" class="mt-3 flex flex-col gap-2">
-      <!-- Dozzle can't restart itself here: the same lines the wizard hands over,
+      <!-- Dozzle can't restart itself here: the same lines the setup dialog hands over,
            for the compose file. -->
       <template v-if="!status.canRestart">
         <p>{{ $t("setup.restart.manual") }}</p>

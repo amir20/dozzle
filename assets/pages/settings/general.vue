@@ -57,21 +57,6 @@
     <div
       class="border-base-content/15 bg-base-200/40 divide-base-content/10 divide-y overflow-hidden rounded-lg border"
     >
-      <SettingRow
-        :label="$t('settings.automatic-redirect')"
-        :description="$t('settings.automatic-redirect-desc')"
-        class="px-4"
-      >
-        <DropdownMenu
-          plain
-          v-model="automaticRedirect"
-          :options="[
-            { label: $t('settings.redirect.instant'), value: 'instant' },
-            { label: $t('settings.redirect.delayed'), value: 'delayed' },
-            { label: $t('settings.redirect.none'), value: 'none' },
-          ]"
-        />
-      </SettingRow>
       <!-- It only changes what a keyboard shortcut does, so a touch screen has nothing to set. -->
       <SettingRow
         v-if="canHover"
@@ -122,15 +107,7 @@
 </template>
 
 <script lang="ts" setup>
-import {
-  automaticRedirect,
-  lightTheme,
-  locale,
-  search,
-  showImageUpdateAlert,
-  showStd,
-  smallerScrollbars,
-} from "@/stores/settings";
+import { lightTheme, locale, search, showImageUpdateAlert, showStd, smallerScrollbars } from "@/stores/settings";
 import { availableLocales } from "@/modules/i18n";
 
 // Each language named in itself, e.g. "Deutsch", "日本語".

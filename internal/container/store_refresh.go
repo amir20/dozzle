@@ -2,6 +2,7 @@ package container
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"github.com/puzpuzpuz/xsync/v4"
@@ -15,15 +16,19 @@ import (
 // list taken before that misses whatever changes in between while still marking the
 // map fresh. Waiting a moment puts the list after the subscription.
 //
+// restartCheck is how long a container may wait to be started again before it is
+// looked at: longer than Docker's longest wait between two starts, which is a minute.
+//
 // It lives on the store rather than in package globals so tests can shrink it for one
 // instance without writing to state other running stores read.
 type storeTiming struct {
 	retryMin       time.Duration
 	retryMax       time.Duration
 	subscribeGrace time.Duration
+	restartCheck   time.Duration
 }
 
-var defaultStoreTiming = storeTiming{retryMin: time.Second, retryMax: 30 * time.Second, subscribeGrace: time.Second}
+var defaultStoreTiming = storeTiming{retryMin: time.Second, retryMax: 30 * time.Second, subscribeGrace: time.Second, restartCheck: 70 * time.Second}
 
 // streamEvents keeps the event stream connected for the life of the store. It runs
 // from boot whether or not anyone is watching, so reconnecting costs nothing extra.
@@ -224,8 +229,9 @@ func (s *Store) applyList(previous map[string]*Container, containers []Container
 		if before == nil || before.State != c.State {
 			diff.changed[c.ID] = struct{}{}
 		}
-		if before != nil && before.State == "running" && c.State == "exited" {
-			diff.died = append(diff.died, before)
+		if before != nil && (before.State == "running" || before.State == "restarting") && c.State == "exited" {
+			// what the list says, as only that knows the exit code
+			diff.died = append(diff.died, &c)
 		}
 	}
 
@@ -299,7 +305,13 @@ func (s *Store) missedEvents(previous map[string]*Container, containers []Contai
 	}
 
 	for _, c := range diff.died {
-		add("die", c)
+		missed = append(missed, ContainerEvent{
+			Name:            "die",
+			ActorID:         c.ID,
+			Host:            c.Host,
+			Time:            time.Now(),
+			ActorAttributes: map[string]string{"exitCode": strconv.Itoa(c.ExitCode)},
+		})
 	}
 	// The entry is already gone from the map, so the destroy carries the last state
 	// the store held, as Store.run fills in for a live one.
@@ -420,7 +432,7 @@ func keepLoopFields(from *Container, to *Container) {
 	to.State = from.State
 	// A die clears health, and "" alone would read as unknown and let a fetch taken
 	// while the container still ran put its old health back.
-	if from.State == "exited" || from.State == "dead" {
+	if from.State == "exited" || from.State == "dead" || from.State == "restarting" {
 		to.Health = ""
 	} else if from.Health != "" {
 		to.Health = from.Health

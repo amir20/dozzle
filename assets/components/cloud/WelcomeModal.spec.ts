@@ -1,11 +1,14 @@
 /**
  * @vitest-environment jsdom
  */
+import EventSource from "@/testing/eventSourceMock";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
 import { createI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import WelcomeModal from "./WelcomeModal.vue";
+import { containerFixture } from "@/testing/containerFixture";
 
 vi.mock("vue-router");
 
@@ -58,6 +61,8 @@ describe("<WelcomeModal /> starter alerts", () => {
   const pushSpy = vi.fn();
 
   beforeEach(() => {
+    global.EventSource = EventSource;
+    setActivePinia(createPinia());
     // jsdom's HTMLDialogElement lacks .close()/.showModal() — stub them so WelcomeModal's close() works.
     if (!HTMLDialogElement.prototype.close) {
       HTMLDialogElement.prototype.close = function () {};
@@ -245,17 +250,48 @@ describe("<WelcomeModal /> starter alerts", () => {
     expect(pushSpy).toHaveBeenCalledWith({ path: "/notifications", query: { action: "create-alert" } });
   });
 
+  test("back from a link that failed, it says so and forgets the question, without a welcome", async () => {
+    stubFetch();
+    const container = { id: "c1", name: "db", host: "local" };
+    sessionStorage.setItem("DOZZLE_CLOUD_ASK", JSON.stringify({ container, question: "Why?", at: Date.now() }));
+    useToast().toasts.value = [];
+    window.location.hash = "#cloudLinkFailed";
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+    mountModal();
+    await flushPromises();
+
+    expect(useToast().toasts.value.map(({ toast }) => toast.type)).toEqual(["error"]);
+    expect(window.location.hash).toBe("");
+    expect(sessionStorage.getItem("DOZZLE_CLOUD_ASK")).toBeNull();
+    expect(showModal).not.toHaveBeenCalled();
+    expect(pushSpy).not.toHaveBeenCalled();
+  });
+
+  test("back from a link that failed, the alert that was being written is opened again", async () => {
+    stubFetch();
+    const draft = { name: "db: boom", containerExpression: 'name == "db"' };
+    sessionStorage.setItem("DOZZLE_CLOUD_ALERT", JSON.stringify({ ...draft, at: Date.now() }));
+    window.location.hash = "#cloudLinkFailed";
+    mountModal();
+    await flushPromises();
+
+    expect(alertToFinish.value).toEqual({ ...draft, linkFailed: true });
+    expect(pushSpy).toHaveBeenCalledWith("/notifications");
+    alertToFinish.value = undefined;
+  });
+
   test("back from linking to ask something, it opens the chat on that container before the welcome", async () => {
     const fetchMock = stubFetch();
     const container = { id: "c1", name: "db", host: "local" };
     sessionStorage.setItem("DOZZLE_CLOUD_ASK", JSON.stringify({ container, question: "Why?", at: Date.now() }));
     window.location.hash = "#cloudLinked";
     const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+    useContainerStore().containers = [containerFixture(container)];
     mountModal();
     await flushPromises();
 
     const { panel } = useCloudRail();
-    expect(pushSpy).toHaveBeenCalledWith({ name: "/container/[id]", params: { id: "c1" }, hash: "#cloudLinked" });
+    expect(pushSpy).toHaveBeenCalledWith({ path: "/app/local/db", hash: "#cloudLinked" });
     expect(panel.value).toBe("chat");
     const chat = fetchMock.mock.calls.find((c) => String(c[0]).includes("/api/cloud/chat"));
     expect(JSON.parse(String(chat?.[1]?.body))).toMatchObject({ message: "Why?" });

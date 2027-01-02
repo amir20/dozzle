@@ -110,6 +110,14 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 			staleHosts[host] = time.Now()
 			return nil, false
 		}
+		// The page has had the stats of every container it was sent, and gets new ones each second.
+		// Only after a failed list can there be some it has never seen.
+		_, stale := staleHosts[host]
+		if _, sent := visibleByHost[host]; sent && !stale {
+			for i := range containers {
+				containers[i].Stats = nil // these are copies
+			}
+		}
 		delete(staleHosts, host)
 		setVisible(host, containers)
 		return containers, true
@@ -340,6 +348,12 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case host := <-availableHosts:
+			// It can come back, as a drained swarm node does, and is then listed anew.
+			if host.Removed {
+				delete(visibleByHost, host.ID)
+				delete(namesByHost, host.ID)
+				delete(staleHosts, host.ID)
+			}
 			// an agent that reconnected has no visible set yet; its first traffic fills it
 			if _, ok := visibleByHost[host.ID]; host.Available && !ok {
 				staleHosts[host.ID] = time.Time{}
@@ -425,7 +439,7 @@ func (h *handler) streamEvents(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 
-			case "start", "die", "destroy", "rename", "pause", "unpause":
+			case "start", "die", "stop", "destroy", "rename", "pause", "unpause":
 				var refreshed []container.Container
 				if event.Name == "start" || event.Name == "rename" {
 					if containers, ok := refreshHost(event.Host); ok {

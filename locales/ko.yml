@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: 모든 컨테이너 검색
   show: "{std} 보기"
   show-all: 전체 보기
+  copies-hidden: "{count}개 숨김"
+  last-copy: "마지막으로 표시된 컨테이너는 숨길 수 없습니다"
   stop: 중지
   start: 시작
   restart: 다시 시작
@@ -52,6 +54,7 @@ toolbar:
   update-done: 컨테이너가 성공적으로 업데이트되었습니다
   update-up-to-date: 이미 최신 버전입니다
   update-available: "업데이트 사용 가능"
+  update-to: "{version}(으)로 업데이트"
   check-for-updates: "업데이트 확인"
   checking-for-updates: "업데이트 확인 중..."
   no-updates: "업데이트 없음"
@@ -111,14 +114,21 @@ log-details:
   memory-last-hour: "지난 1시간"
   memory-lines: "줄 없음 | 1줄 | {count}줄"
 label:
+  needs-attention: "확인 필요"
+  updates-waiting: "대기 중인 업데이트"
+  memory-day: "메모리, 24시간"
+  app-updated: "앱 업데이트됨"
+  all-good: "모두 정상"
+  logs-clear: "로그에 확인이 필요한 항목이 없습니다."
+  image: "이미지"
+  web-page: "웹 페이지"
   no-matches: "일치하는 항목이 없습니다"
   hide-sidebar: "사이드바 숨기기"
   show-sidebar: "사이드바 표시"
   host-unreachable: "연결할 수 없음"
   agent-unreachable: "{endpoint}의 에이전트에 연결할 수 없습니다"
   agent-outdated: "에이전트 {version}"
-  historical-at: "과거 로그 · {time}"
-  containers: 컨테이너
+  apps: "앱"
   container: 컨테이너가 없습니다 | 컨테이너 1개 | 컨테이너 {count}개
   alert-events: 이벤트 없음 | 이벤트 1개 | 이벤트 {count}개
   alert-containers: 컨테이너 1개 | 컨테이너 {count}개
@@ -134,7 +144,6 @@ label:
   host-count: 호스트가 없습니다 | 호스트 1개 | 호스트 {count}개
   service: 서비스가 없습니다 | 서비스 1개 | 서비스 {count}개
   services: 서비스
-  running-containers: 실행 중인 컨테이너
   all-containers: 전체 컨테이너
   all-namespaces: 전체
   namespaces: 네임스페이스
@@ -182,11 +191,11 @@ label:
     scanned-to: "{time}까지"
     empty: "일치하는 로그가 없습니다"
     empty-hint: "모든 로그를 검색했습니다. 다른 검색어를 시도하거나 검색을 지우세요."
-  show-all-containers: 전체 컨테이너 보기
   collapse-all: 전체 접기
-  collapse-group: 그룹 접기
   expand-all: 전체 펼치기
   more-options: 추가 옵션
+  usage-over-time: "시간별 사용량"
+  current-usage: "현재 사용량"
   groups: 그룹
 tooltip:
   fold-repeats: "이 줄들 접기"
@@ -222,6 +231,24 @@ container-status:
   paused: "일시 중지됨, {duration} 동안 실행"
   restarting: "재시작 중, {time} 중지됨"
   exited: "{time} 종료됨"
+app-trouble:
+  disk: "디스크 {percent}% 사용 중"
+  unhealthy: "비정상"
+  restarting: "재시작 중"
+  failed: "종료 코드 {code}"
+app-alert:
+  title: "{name} 알림 받기"
+  subtitle: "모든 복사본에 적용되며 업데이트 후에도 계속 작동합니다."
+  crash: "충돌할 때"
+  crash-hint: "저절로 중지되거나 메모리가 부족해짐"
+  crash-rule: "{name} 충돌 발생"
+  unhealthy: "비정상 상태가 될 때"
+  unhealthy-hint: "상태 확인에 실패함"
+  unhealthy-rule: "{name} 비정상 상태"
+  error: "오류를 기록할 때"
+  error-hint: "컨테이너마다 한 시간에 최대 한 번"
+  error-rule: "{name} 오류 기록"
+  send-to: "보낼 곳"
 hint:
   learn-more: 자세히 보기
   dismiss: 다시 표시 안 함
@@ -266,14 +293,6 @@ alert:
     title: "업데이트 사용 가능"
     message: "{image}의 새로운 이미지가 게시되었습니다."
     enable-actions: '여기에서 내려받아 다시 생성하려면 <a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">액션을 활성화</a>하세요.'
-  redirected:
-    title: 새 컨테이너로 이동했습니다
-    message: Dozzle이 자동으로 새 컨테이너 {containerId}로 이동했습니다.
-  similar-container-found:
-    title: 비슷한 컨테이너를 찾았습니다
-    message: >-
-      Dozzle이 같은 호스트에서 실행 중인 비슷한 컨테이너 {containerId}를 찾았습니다.
-      '취소'를 누르지 않으면 자동으로 해당 컨테이너로 전환됩니다.
   stale-ui:
     title: 새로고침하면 업데이트가 완료됩니다
     message: >-
@@ -281,7 +300,7 @@ alert:
 title:
   page-not-found: 페이지를 찾을 수 없습니다
   login: 인증이 필요합니다
-  dashboard: 컨테이너 1개 | 컨테이너 {count}개
+  dashboard: "앱 1개 | 앱 {count}개"
   settings: 설정
   notifications: 알림
 button:
@@ -290,12 +309,12 @@ button:
   logout: 로그아웃
   login: 로그인
   login-with: "{provider}(으)로 계속하기"
-  settings: 설정
   cancel: 취소
   close: "닫기"
-  redirect: 이동
   retry: 다시 시도
   refresh: 새로고침
+  load-older: "이전 로그 불러오기"
+  load-newer: "이후 로그 불러오기"
 placeholder:
   filter: "필터…"
   find-logs: 로그에서 찾기 또는 정규식
@@ -321,7 +340,7 @@ settings:
   after-restart: "재시작 후"
   restart-pending: "재시작 후 적용되는 변경 1개 | 재시작 후 적용되는 변경 {count}개"
   run-setup: "설정 다시 실행"
-  run-setup-desc: "로그인, 작업, 호스트, Dozzle Cloud, 업데이트를 차례로 안내합니다. 안의 모든 항목은 설정에도 있습니다."
+  run-setup-desc: "로그인, 컨테이너 작업, Dozzle Cloud를 한 화면에서 설정합니다. 안의 모든 항목은 설정에도 있습니다."
   reset: 기본값으로 재설정
   sponsor: 후원하기
   new-version: "{version} 사용 가능"
@@ -358,8 +377,6 @@ settings:
   search-desc: "컨테이너를 보는 동안 브라우저의 찾기 기능을 대체합니다."
   show-std: stdout 및 stderr 라벨 표시
   show-std-desc: "줄이 stdout에서 왔는지 stderr에서 왔는지 표시합니다."
-  automatic-redirect: 재생성된 컨테이너 따라가기
-  automatic-redirect-desc: "컨테이너가 교체되면 새 컨테이너로 이동합니다."
   compact: 컴팩트 모드
   compact-desc: "간격을 좁혀 화면에 더 많은 줄을 표시합니다."
   size:
@@ -370,10 +387,6 @@ settings:
     auto: 자동
     dark: 어두움
     light: 밝음
-  redirect:
-    instant: 즉시
-    delayed: 지연
-    none: 안 함
   grouping:
     always: 항상
     at-least-2: "2개 이상인 그룹"
@@ -393,6 +406,7 @@ settings:
       middle-line: 두 번째 줄과
       end-line: 마지막 세 번째 줄입니다.
 releases:
+  title: "새로운 소식"
   features: 새 기능 1개 | 새 기능 {count}개
   bugFixes: 버그 수정 1개 | 버그 수정 {count}개
   breaking: 주요 변경사항 1개 | 주요 변경사항 {count}개
@@ -439,6 +453,7 @@ analytics:
   distribution_of: "{column} 분포"
   rows: 1개 행 | {count}개 행
 updates:
+  update-all: "모두 업데이트"
   title: 업데이트
   count: 업데이트 1개 | 업데이트 {count}개
   available: 사용 가능한 업데이트 1개 | 사용 가능한 업데이트 {count}개
@@ -510,7 +525,6 @@ notifications:
   add-destination: 목적지 추가
   alerts: 알림
   add-alert: 알림 추가
-  add: 추가
   prefill-name: 오류 알림
   prefill-expression: level == "error"
   filter:
@@ -519,7 +533,7 @@ notifications:
     paused: 일시정지됨 ({count})
   no-alerts: 아직 설정된 알림이 없습니다. 시작하려면 하나를 만드세요.
   no-alerts-in-filter: 이 필터와 일치하는 알림이 없습니다.
-  default-alert-created: 기본 알림을 만들어 두었습니다. 컨테이너가 오류로 종료되면 알려드립니다. 언제든지 수정하거나 일시중지할 수 있습니다.
+  default-alert-created: 기본 알림이 만들어졌습니다. 컨테이너가 오류로 종료되면 알림을 받게 됩니다. 언제든지 수정하거나 일시중지할 수 있습니다.
   default-alert-failed: 알림을 자동으로 만들지 못했습니다. 대신 아래 양식을 사용하세요.
   alert:
     paused: 일시정지됨
@@ -527,9 +541,6 @@ notifications:
     log-filter: 로그 필터
     metric-filter: 메트릭
     event-filter: 이벤트
-    cooldown: 대기 시간
-    sample-window: 샘플 창
-    destination: 목적지
     dispatcher-deleted: 디스패처 삭제됨
     containers-count: "컨테이너 1개에서 | 컨테이너 {count}개에서"
     triggered-count: "1회 발생 | {count}회 발생"
@@ -692,22 +703,13 @@ notifications:
     add: 목적지 추가
     cloud-exists: Dozzle Cloud가 이미 연결되어 있습니다
     link-cloud: 계정 연결
-    link-cloud-button: Dozzle Cloud 연결
     cloud-settings-link: Dozzle Cloud 설정
     cloud-checking: 클라우드 상태 확인 중...
-    cloud-relink: API 키가 유효하지 않거나 만료되었습니다. 삭제 후 계정을 다시 연결해 주세요.
-    cloud-unavailable: Dozzle Cloud를 일시적으로 사용할 수 없습니다. 나중에 다시 시도해 주세요.
   empty-state:
     title: 알림 시작하기
     description: 컨테이너에 문제가 생겼을 때 알림을 받을 방법을 선택하세요.
-    cloud-subtitle: AI 요약, 원격 제어 등
-    webhook-subtitle: 모든 엔드포인트로 알림 전송
-  cloud-link-success:
-    title: Dozzle Cloud 연결됨
-    message: 인스턴스가 성공적으로 연결되었습니다. 설정에서 연결을 해제하거나 사용량을 언제든지 확인할 수 있습니다.
 cloud:
   title: Dozzle Cloud
-  description: 원격으로 컨테이너를 제어하고 AI를 사용하여 클러스터 전반의 문제를 조사하세요.
   ask:
     crash-link: "Dozzle Cloud에 충돌 원인 묻기"
     log-link: "Dozzle Cloud에 묻기"
@@ -729,11 +731,9 @@ cloud:
     ask: 기록을 포함해 모든 컨테이너에 대해 질문
     control: 채팅에서 컨테이너 재시작, 업데이트, 롤백
   learn-more: 자세히 알아보기
-  link-instance: 인스턴스 연결
   relink-instance: 인스턴스 재연결
   connected: 연결됨
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Dozzle Cloud Pro에서 사용할 수 있습니다
   plan: 플랜
   account: 계정
   usage: 이벤트
@@ -753,7 +753,6 @@ cloud:
     sends-metrics: "30초 동안 평균한 CPU, 메모리, 네트워크, 디스크 사용량"
     never-heading: "전송하지 않는 항목:"
     never-env: "환경 변수"
-    off-note: "로그와 메트릭을 이 인스턴스에만 유지하려면 이 설정을 끄세요. 설정한 알림은 계속 전달되며 원격 컨테이너 접근도 그대로 작동합니다."
     per-container: "특정 컨테이너의 로그를 중지하려면 라벨을 사용하세요: dev.dozzle.cloud.min_level=disabled"
     required-for: "AI 분석, 로그 검색, 리소스 기록에 필요합니다."
   welcome:
@@ -762,7 +761,7 @@ cloud:
     scan-paused: "스캔 일시 중지됨"
     paused-title: "스트리밍을 켜면 Cloud가 로그를 지켜볼 수 있습니다"
     paused-body: "일일 스캔은 매일 아침 오류와 경고를 읽고 고칠 가치가 있는 것을 올립니다. 로그 스트리밍이 꺼져 있으면 읽을 것이 없습니다."
-    streaming-off: "로그 스트리밍이 꺼져 있어 Cloud가 이 인스턴스에서 아무것도 받지 못합니다."
+    streaming-off: "로그 스트리밍이 꺼져 있어 Cloud가 이 인스턴스에서 로그나 메트릭을 받지 못합니다."
     privacy: "로그와 컨테이너 지표는 인스턴스를 떠납니다. 환경 변수는 절대 전송되지 않으며, 원하는 컨테이너를 제외할 수 있습니다."
     privacy-link: "전송되는 항목"
     beat-now: "지금"
@@ -985,18 +984,18 @@ cloud-chat:
     top-memory: "메모리 사용량 상위 컨테이너"
     top-restarts: "재시작 횟수 상위 컨테이너"
 cloud-search:
-  containers-section: "컨테이너"
   section-logs: "로그"
-  no-matches: "일치하는 컨테이너나 명령이 없습니다"
+  no-matches: "일치하는 앱이나 명령이 없습니다"
   nav-hint: "이동"
   pin-shortcut: "열로 고정"
   merge-shortcut: "스트림에 병합"
   unmerge-shortcut: "스트림에서 제거"
-  search-logs-for: '"{query}" 로그 검색'
+  find-in-log: '이 로그에서 "{query}" 찾기'
+  search-logs-for: '모든 로그에서 "{query}" 검색'
   across-containers: "모든 컨테이너에서 색인됨"
   connect-to-enable: "로그를 검색하려면 Dozzle Cloud에 연결하세요"
-  enable-streaming-to-search: "Cloud로 로그 스트리밍 활성화"
-  open-container: "컨테이너 열기"
+  enable-streaming-to-search: "Dozzle Cloud로 로그를 스트리밍하면 검색할 수 있습니다"
+  open-container: "열기"
   search-logs-shortcut: "로그 검색"
   cloud-connected: "Cloud 연결됨"
   cloud-error: "Cloud 연결 오류"
@@ -1007,11 +1006,11 @@ cloud-search:
   searching: "검색 중…"
   hits-count: "{n}개 결과"
   window-since: "{time} 이후"
-  hero-title-cloud: "컨테이너, 로그 검색 또는 질문하기"
-  hero-title-plain: "컨테이너 검색"
+  hero-title-cloud: "앱, 로그 검색 또는 질문하기"
+  hero-title-plain: "앱 검색"
   hero-pill-indexed: "Cloud 인덱스"
-  modal-placeholder-cloud: "컨테이너, 로그 검색 또는 질문…"
-  modal-placeholder-plain: "컨테이너 검색…"
+  modal-placeholder-cloud: "앱, 로그 검색 또는 질문…"
+  modal-placeholder-plain: "앱 검색…"
   container-removed: "컨테이너가 삭제되었습니다"
   cta-settings: "Cloud 설정"
   container-removed-pill: "삭제됨"
@@ -1061,28 +1060,24 @@ command-palette:
   back-hint: "뒤로"
 setup:
   title: Dozzle 설정
-  next: 다음
   back: 뒤로
-  finish-later: 나중에 완료
   close: 닫기
   copy: 복사
+  start:
+    title: "Dozzle이 실행 중입니다"
+    found: "원하는 항목을 선택하거나 바로 로그로 이동하세요. | 컨테이너 1개를 찾았습니다. 원하는 항목을 선택하거나 바로 로그로 이동하세요. | 컨테이너 {count}개를 찾았습니다. 원하는 항목을 선택하거나 바로 로그로 이동하세요."
+    login: "로그인 요구"
+    login-desc: "로그인이 없으면 이 페이지에 접근할 수 있는 누구나 로그를 읽을 수 있습니다."
+    login-other: "대신 내 프록시 또는 싱글 사인온 사용"
+    actions: "컨테이너 시작, 중지, 재시작"
+    cloud-desc: "문제가 생기면 알림을 받고, 업데이트 후에도 로그를 보관하세요."
+    more: "다른 호스트, 셸, 자동 업데이트는 설정에 있습니다."
+    save: "저장하고 내 로그 열기"
   steps:
     login: 로그인
-    login-note: 가장 먼저 하세요
     actions: 작업 및 셸
-    cloud: Dozzle Cloud
-    cloud-note: 선택 사항
-    hosts: "호스트"
-    hosts-note: "선택 사항"
     update: "자동 업데이트"
-    update-note: "작업 필요"
-    restart: 재시작
   login:
-    title: 로그인 켜기
-    subtitle: Dozzle에 접근할 수 있는 사람은 누구나 로그를 읽을 수 있습니다. 무엇보다 먼저 잠그세요.
-    no-data-title: /data가 마운트되지 않았습니다
-    no-data-body: 사용자와 설정은 /data에 저장됩니다. 볼륨이 없으면 컨테이너를 다시 만들 때 사라집니다. 볼륨을 마운트한 후 다시 확인하세요.
-    check-again: 다시 확인
     tab-account: Dozzle 계정
     tab-proxy: 내 프록시
     tab-oidc: OIDC
@@ -1105,15 +1100,8 @@ setup:
     use-proxy: 내 프록시 사용
     oidc-body: OIDC에는 클라이언트 시크릿이 필요하므로 여기에는 아무것도 저장되지 않습니다. 아래 내용을 compose 파일에 추가하고 컨테이너를 다시 만드세요.
     oidc-docs: OpenID Connect 가이드
-    skip: "로그인 없이 계속"
-    manual-restart: 여기서는 Dozzle이 스스로 재시작할 수 없습니다. 로그인을 켜려면 컨테이너를 재시작하거나 compose 파일에 이 값을 설정하세요.
-    restart-hint: 로그인 페이지로 이동합니다. 로그인하면 설정이 이어집니다.
   actions:
-    title: 작업 및 셸
     subtitle: Dozzle이 컨테이너에 무엇을 할 수 있는지 정하세요.
-    example-status: 2분 전 종료됨 (1)
-    example-restart: 재시작
-    example: "예시"
     actions-label: 시작, 중지, 재시작
     actions-desc: 오류를 발견한 페이지에서 바로 중단된 컨테이너를 복구하세요.
     shell-label: 셸
@@ -1123,7 +1111,6 @@ setup:
     window-closed: "로그인이 없으면 설정은 새로 설치한 뒤 처음 15분 동안만 변경을 받습니다. 환경 변수로 설정하거나 먼저 로그인을 켜세요."
     window-closed-env: "로그인이 없으면 설정은 새로 설치한 뒤 처음 15분 동안만 변경을 받습니다. compose 파일에 {envs}을(를) 설정하거나 먼저 로그인을 켜세요."
     no-access: 이 계정은 이 설정을 변경할 수 없습니다.
-    restart-note: Dozzle을 재시작한 후 적용됩니다.
   hosts:
     title: "다른 호스트 추가"
     subtitle: "다른 머신의 컨테이너를 이 Dozzle에서 확인하세요. 각 머신에서 에이전트를 실행한 뒤 여기에 주소를 추가합니다."
@@ -1142,7 +1129,6 @@ setup:
     connected: "연결됨"
     offline: "연결 안 됨"
     remove: "제거"
-    skip: "나중에"
     error-exists: "이미 추가된 에이전트입니다."
     error-duplicate: "이 머신은 이미 다른 호스트로 연결되어 있습니다. 같은 Docker 엔진을 쓰는 에이전트라면 고유한 DOZZLE_HOST_ID를 지정하세요."
     error-connect: "에이전트에 연결할 수 없습니다: {reason}"
@@ -1161,22 +1147,9 @@ setup:
     private-error: "비공개 인증서를 만들 수 없어 공유 인증서를 사용합니다. {reason}"
     private-missing: "이 Dozzle에는 아직 비공개 인증서가 없습니다. 비공개 인증서를 다시 켠 뒤 다시 시도하세요."
   cloud:
-    title: Dozzle Cloud 연결
     subtitle: 탭을 열어 두지 않아도 문제가 생기면 알 수 있습니다.
-    report-title: "고쳐야 할 문제를 대신 찾아 드립니다"
-    report-body: "Dozzle Cloud가 오류와 경고를 읽고 어떤 것을 고칠 가치가 있는지, 어떻게 고치면 되는지 알려 줍니다."
-    alerts-title: 문제가 생기는 즉시 알림
-    alerts-body: "크래시, OOM 종료, 오류 급증을 Telegram, Discord, Slack 또는 이메일로 보냅니다."
-    chat-title: "휴대폰에서 무엇이 고장 났는지 물어보기"
-    chat-body: "Telegram 또는 Discord 봇에 메시지를 보내세요. 봇이 로그를 읽고, 작업이 켜져 있으면 확인 후 컨테이너를 재시작합니다."
     connect: Dozzle Cloud 연결
-    first-week: "첫 주에는 매일 아침 발견된 모든 문제와 해결 방법을 담은 보고서를 받습니다."
-    learn-more: 자세히 알아보기
-    skip: "나중에"
   update:
-    pill-on: "작업 사용 · 켜짐"
-    pill-pending: "작업과 함께 켜짐"
-    title: "컨테이너를 최신 상태로 유지"
     subtitle: "한가한 시간에 Dozzle이 새 이미지를 찾아 자신과 선택한 컨테이너를 업데이트합니다. 설정, 사용자, 알림은 그대로 유지됩니다."
     auto-label: "자동으로 업데이트"
     auto-desc: "더 새로운 이미지가 있는지 확인하고, 있으면 Dozzle과 아래 컨테이너를 업데이트합니다."
@@ -1185,21 +1158,16 @@ setup:
     server-time: "서버의 시간대를 사용합니다."
     daily: "매일"
     weekly: "매주 일요일"
-    version-label: "버전"
     update-now: "지금 업데이트"
     pulling: "새 이미지를 받는 중"
     up-to-date: "Dozzle이 이미 최신 상태입니다."
     restarting: "Dozzle이 새 버전으로 자신을 교체하는 중입니다."
     restarting-hint: "새 버전이 응답하면 바로 페이지가 새로고침됩니다."
-    needs-actions: "지금 업데이트는 재시작 후 작업이 켜지면 사용할 수 있습니다."
     reason-pinned-tag: "고정된 버전 태그를 사용 중이라 받을 새 버전이 없습니다. 업데이트를 받으려면 latest 같은 태그를 사용하세요."
     reason-unsupported: "여기서는 Dozzle이 자신의 컨테이너를 찾을 수 없어 스스로 교체할 수 없습니다."
     reason-swarm-worker: "Dozzle이 워커 노드에서 Swarm 서비스로 실행 중입니다. 서비스는 매니저만 업데이트할 수 있으므로 Dozzle을 매니저에서 실행하거나 docker service update로 업데이트하세요."
     pull-denied: "{image}을(를) 가져올 수 없습니다. 이 머신에만 있는 이미지이거나 레지스트리에 docker login이 필요할 수 있습니다."
-    cloud-hint: "Dozzle Cloud를 사용하면 업데이트할 때마다 이전 오류와 비교하고, 오류가 늘었다면 롤백을 제안합니다."
   restart:
-    title: Dozzle 재시작
-    subtitle: 변경 사항이 저장되었으며 재시작 후 적용됩니다.
     change-auth: 로그인
     "on": "켜짐"
     "off": "꺼짐"
@@ -1210,11 +1178,6 @@ setup:
     slow-body: Dozzle이 아직 돌아오지 않았습니다. 컨테이너를 확인한 후 새로고침하세요.
     reload: 새로고침
     manual: 여기서는 Dozzle이 스스로 재시작할 수 없습니다. 컨테이너를 재시작하거나 compose 파일에 이 값들을 설정하세요.
-    done-title: 모두 완료되었습니다
-    done-body: 재시작이 필요한 항목이 없습니다. 언제든지 설정에서 다시 돌아올 수 있습니다.
-    nothing-title: "재시작할 항목이 없습니다"
-    nothing-body: "이번에는 설정한 단계가 없습니다. 준비되면 설정에서 언제든 다시 열 수 있습니다."
-    cloud-later: "Dozzle Cloud는 언제든 설정에서 사용할 수 있습니다. 서버 한 대는 무료입니다."
     done: 완료
   error:
     generic: 문제가 발생했습니다. 다시 시도하세요.
@@ -1249,6 +1212,11 @@ time-range:
   last-6h: "최근 6시간"
   last-24h: "최근 24시간"
   custom: "사용자 지정 범위"
+  container-start: "컨테이너 시작"
+  latest-start: "최근 시작"
+  previous-start: "이전 시작"
+  go-to: "시간으로 이동"
+  oldest-line: "로그는 {time}부터 시작됩니다"
   from: "시작"
   to: "끝"
   keep-following: "계속 따라가기"
@@ -1282,6 +1250,7 @@ update-marker:
   updated: "업데이트됨"
   rolled-back: "롤백됨"
   undone: "업데이트 취소됨"
+  replaced: "컨테이너 교체됨"
   roll-back: "롤백"
   by:
     schedule: "자동 업데이트 일정에 의해"
@@ -1297,6 +1266,10 @@ update-marker:
   decision:
     rolled_back: "롤백됨"
     kept: "유지됨"
+last-visit:
+  marker: "마지막 방문 이후 새 로그 · {time}"
+  count: "{time} 이후 새 로그 {count}개"
+  since: "{time} 이후 새 로그"
 auto-update:
   which-label: "대상 컨테이너"
   mode-off: "Dozzle만"
@@ -1406,6 +1379,6 @@ removed-container:
   no-logs: "이 컨테이너의 로그는 Dozzle Cloud로 전송되지 않았습니다."
   no-logs-docs: "전송할 항목 선택"
   local-only: "{name}이(가) {time} 제거되었습니다."
-  cloud-keeps: "Dozzle Cloud는 제거된 컨테이너의 로그를 보관합니다."
-  stats-connect: "Dozzle Cloud를 연결하면 통계를 보관합니다"
-  load-failed: "Dozzle Cloud에서 로그를 불러오지 못했습니다."
+  loading-from-cloud: "Dozzle Cloud에서 이전 로그를 불러오는 중"
+  above-from-cloud: "위의 로그는 Dozzle Cloud에서 가져왔습니다"
+  load-failed: "로그를 불러오지 못했습니다."

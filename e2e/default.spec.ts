@@ -9,7 +9,12 @@ test("has right title", async ({ page }) => {
 });
 
 test("has dashboard text", async ({ page }) => {
-  await expect(page.getByText("container name")).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Name" })).toBeVisible();
+});
+
+test("the usage switch has names", async ({ page }) => {
+  await expect(page.getByRole("button", { name: "Usage over time" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Current usage" })).toBeVisible();
 });
 
 test("click on settings button", async ({ page }) => {
@@ -20,7 +25,7 @@ test("click on settings button", async ({ page }) => {
 
 test("shortcut for fuzzy search", async ({ page }) => {
   await page.locator("body").press("Control+k");
-  await expect(page.locator(".modal").getByPlaceholder("Search containers…")).toBeVisible();
+  await expect(page.locator(".modal").getByPlaceholder("Search apps…")).toBeVisible();
 });
 
 test.describe("es locale", () => {

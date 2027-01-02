@@ -9,6 +9,7 @@ import type {
   VolumeUsage,
 } from "@/types/Container";
 import { Ref, ShallowRef } from "vue";
+import { appKey, spansHosts } from "@/models/appKey";
 
 export type Stat = Omit<ContainerStat, "id">;
 
@@ -173,9 +174,9 @@ export class GroupedContainers {
 export class HistoricalContainer {
   constructor(
     public readonly container: Container,
+    // The start and the end of the range it shows.
     public readonly date: Date,
-    // Set for a time range, where `date` is its start; absent for a single moment.
-    public readonly until?: Date,
+    public readonly until: Date,
   ) {}
 }
 
@@ -197,6 +198,7 @@ export interface ContainerInit {
   stats?: Stat[];
   group?: string;
   health?: ContainerHealth;
+  exitCode?: number;
   isNew?: boolean;
   mounts?: ContainerMount[];
   mountStats?: Record<string, MountStat>;
@@ -247,11 +249,15 @@ export class Container {
   public cpuLimit: number;
   public memoryLimit: number;
   public group?: string;
+  // how the last run ended, for a container that is not running; 0 also stands for not known
+  public exitCode: number;
   public isNew: boolean;
   public ports: string[];
   // bytes in the writable layer; undefined until the server has measured it
   public sizeRw?: number;
   public volumes: VolumeUsage[];
+  // how often the stats history was replaced by another, see `historyKey`
+  private refills = 0;
 
   constructor(init: ContainerInit) {
     this.id = init.id;
@@ -266,6 +272,7 @@ export class Container {
     this.cpuLimit = init.cpuLimit;
     this.memoryLimit = init.memoryLimit;
     this.group = init.group;
+    this.exitCode = init.exitCode ?? 0;
     this.isNew = init.isNew ?? false;
     this.ports = init.ports ?? [];
     this.sizeRw = init.sizeRw;
@@ -273,21 +280,17 @@ export class Container {
     this._health = init.health;
     this.mounts = init.mounts ?? [];
     this.mountStats = init.mountStats ?? {};
-    const stats = init.stats ?? [];
     const defaultStat = emptyStat();
-    this._stat = shallowRef(stats.at(-1) || defaultStat);
-    const recentStats = stats.slice(-300);
+    this._stat = shallowRef(defaultStat);
     // Padded to a full window on purpose: the chart keeps its width and the bars
     // stay put as samples arrive, instead of growing in from the left. The padding
     // is not a measurement, so anything that reads a value back out (averages, the
     // hover readout) has to tell the two apart -- see `sampledStats`.
-    const padding = Array(300 - recentStats.length).fill(defaultStat);
-    this._statsHistory = shallowRef(markRaw([...padding, ...recentStats]));
-    this._sampledStats = shallowRef(recentStats.length);
-    this.movingAverageStat = shallowRef(stats.at(-1) || defaultStat);
-    this.movingAverageRateRef = shallowRef(
-      recentStats.length >= 2 ? ratesBetween(recentStats.at(-2)!, recentStats.at(-1)!) : emptyRates(),
-    );
+    this._statsHistory = shallowRef(markRaw(Array(300).fill(defaultStat)));
+    this._sampledStats = shallowRef(0);
+    this.movingAverageStat = shallowRef(defaultStat);
+    this.movingAverageRateRef = shallowRef(emptyRates());
+    this.fillHistory(init.stats ?? []);
 
     this._name = init.name;
   }
@@ -303,6 +306,11 @@ export class Container {
   // not a measurement: it must never be averaged or read out as a value.
   get sampledStats() {
     return unref(this._sampledStats);
+  }
+
+  /** Changes when the history is not the one before with samples added, so what was made from it has to start over. */
+  get historyKey() {
+    return this.id + (this.sampledStats ? "" : "*") + (this.refills || "");
   }
 
   get movingAverage() {
@@ -341,17 +349,10 @@ export class Container {
     );
   }
 
-  /**
-   * What the sidebar pin is stored under. Compose project + service survives a
-   * redeploy that renames the container (`app-web-1` becomes `app-web-2`); anything
-   * without those labels falls back to the name. Docker names can't contain `/`, so
-   * on Docker the two forms never collide. Every replica of a scaled service shares
-   * the key, so pinning one pins them all, as same-named k8s replicas already do.
-   */
+  /** What the sidebar pin is stored under: the app, on whichever host it runs, so a pin survives an update. */
   get pinKey() {
-    const project = this.labels["com.docker.compose.project"];
-    const service = this.labels["com.docker.compose.service"];
-    return project && service ? `${project}/${service}` : this.name;
+    const key = appKey(this);
+    return spansHosts(key) ? key : key.slice(this.host.length + 1);
   }
 
   get customGroup() {
@@ -538,6 +539,19 @@ export class Container {
     return Boolean(this.labels["com.docker.swarm.service.id"]);
   }
 
+  // Makes the samples the server kept the whole window.
+  private fillHistory(stats: Stat[]) {
+    const recent = stats.slice(-300);
+    if (this.sampledStats) this.refills++;
+    const self = toRaw(this);
+    self._sampledStats.value = recent.length;
+    if (!recent.length) return;
+    self._stat.value = recent.at(-1)!;
+    self._statsHistory.value = markRaw([...Array(300 - recent.length).fill(emptyStat()), ...recent]);
+    self.movingAverageStat.value = recent.at(-1)!;
+    if (recent.length >= 2) self.movingAverageRateRef.value = ratesBetween(recent.at(-2)!, recent.at(-1)!);
+  }
+
   public updateStat(stat: Stat) {
     // A Container in the store's reactive `containers` array is reached through a
     // proxy that unwraps every ref on the way out, which is why this used to branch
@@ -603,24 +617,30 @@ export class Container {
 
   // Copies what can change on a live container from a fresh payload. `whole` is set
   // for a container-updated event, which always carries the whole container, so a
-  // field missing there is gone; a re-list leaves a missing field as it was.
-  public applyJSON(c: ContainerJson, { whole = false } = {}) {
-    this.name = c.name;
+  // field missing there is gone; a re-list leaves a missing field as it was. `replay` is
+  // set for the list sent on connect: samples were missed before it, so its history counts.
+  public applyJSON(c: ContainerJson, { whole = false, replay = false } = {}) {
+    // The apps are grouped by the name and the labels. Setting either one again, even to the same
+    // value (a setter always counts as a change), grouped them once per container in the list.
+    this._name = c.name;
     // A k8s pod keeps its id when it moves to another node or gets a new image.
     this.host = c.host ?? "";
     this.image = c.image;
     this.command = c.command;
-    this.labels = c.labels ?? {};
+    if (JSON.stringify(c.labels ?? {}) !== JSON.stringify(this.labels)) this.labels = c.labels ?? {};
     this.created = new Date(c.created);
     this.cpuLimit = c.cpuLimit;
     this.memoryLimit = c.memoryLimit;
     this.group = c.group;
     this.state = c.state;
     this.health = c.health;
+    this.exitCode = c.exitCode ?? 0;
     this.startedAt = new Date(c.startedAt);
     this.finishedAt = new Date(c.finishedAt);
     // Every payload knows the ports and leaves the field out when there are none.
     this.ports = c.ports ?? [];
+    // One that came with the page has no history until the stream lists it.
+    if (replay || this.sampledStats === 0) this.fillHistory(decodeStats(c.stats));
     if (c.sizeRw !== undefined) this.sizeRw = c.sizeRw;
     if (whole) {
       if (c.mountStats) this.updateMountStats(c.mountStats);

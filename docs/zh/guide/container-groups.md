@@ -1,12 +1,25 @@
 ---
 title: 容器分组
 description: Dozzle 如何按 stack 或 Swarm 服务对 Docker 容器分组，以及如何用 dev.dozzle.group 标签创建自定义分组，包括在 Kubernetes 中。
-sourceHash: f19fc5b4a5b4
+sourceHash: 37ee8e4365a3
 ---
 
 # 容器分组
 
 Dozzle 会根据 stack 名称或服务名称自动对容器进行分组。你也可以通过标签创建自定义分组。
+
+## 应用 {#apps}
+
+同一服务的各个副本是一个应用。一个应用在侧边栏和主页上各占一行，有一个包含所有副本日志的页面，以及一个在容器被替换后仍保持不变的地址。
+
+| 应用                | 地址                              |
+| ------------------- | --------------------------------- |
+| Compose 服务        | `/app/<host>/<project>/<service>` |
+| 非 Compose 容器     | `/app/<host>/<container>`         |
+| Swarm 服务          | `/app/swarm/<stack>/<service>`    |
+| Kubernetes 工作负载 | `/app/k8s/<namespace>/<workload>` |
+
+`<host>` 是主机名称；如果两台主机同名，则使用主机 ID。没有 stack 的 Swarm 服务位于 `/app/swarm/<service>`。在包含多个容器的 Pod 中，每个容器都是单独的应用，容器名称会加在地址末尾。
 
 ## 默认分组
 

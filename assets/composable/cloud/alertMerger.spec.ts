@@ -8,6 +8,7 @@ import type { CloudAlert } from "./cloudAlerts";
 import {
   AlertLogEntry,
   CloudEventLogEntry,
+  ContainerEventLogEntry,
   DeployLogEntry,
   LoadMoreLogEntry,
   SimpleLogEntry,
@@ -105,6 +106,8 @@ describe("isStreamLog", () => {
     expect(isStreamLog(new SkippedLogsEntry(new Date(), 1, log(1, 1) as any, log(2, 2) as any, async () => {}))).toBe(
       false,
     );
+    // Its id is a time, which the server turns away as a line to read back from.
+    expect(isStreamLog(new ContainerEventLogEntry("", "abc", new Date(1), "container-stopped"))).toBe(false);
   });
 });
 
@@ -124,6 +127,22 @@ describe("useAlertMerger", () => {
     await withMerger(messages, async ({ withAlerts }) => {
       const merged = await withAlerts([log(1, 100), log(2, 200), log(3, 300)]);
       expect(shapeOf(merged)).toEqual(["log:1", "log:2", "alert:a1", "log:3"]);
+    });
+  });
+
+  test("asks about a removed container whose lines are on screen", async () => {
+    respondWith([]);
+    const gone = new SimpleLogEntry("l", "gone", 9, new Date(50), "info", "stdout", "l");
+    const messages = shallowRef<LogEntry<LogMessage>[]>([gone, log(1, 100)]);
+    const asked = () =>
+      new URL((global.fetch as any).mock.lastCall[0], "http://localhost").searchParams.get("containerIds");
+    await withMerger(messages, async ({ withAlerts, decorateVisible }) => {
+      await withAlerts([gone]);
+      expect(asked()).toBe("abc,gone");
+      respondWith([]);
+      decorateVisible();
+      await vi.advanceTimersByTimeAsync(500);
+      expect(asked()).toBe("abc,gone");
     });
   });
 

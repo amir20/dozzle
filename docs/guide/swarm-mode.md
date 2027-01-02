@@ -48,7 +48,7 @@ The `/data` volume is mounted to persist Dozzle's configuration (notifications, 
 
 ## <Icon icon="mdi:arrow-expand-vertical" inline /> Scaling a Service
 
-With [actions](/guide/actions) enabled, a replicated service gets a **Scale service** action in the menu of its merged view. It does what `docker service scale` does: it sets the replica count and leaves the rest of the service's spec alone. Swarm then starts or stops tasks to match.
+With [actions](/guide/actions) enabled, a replicated service gets a **Scale service** action in the menu of its page. It does what `docker service scale` does: it sets the replica count and leaves the rest of the service's spec alone. Swarm then starts or stops tasks to match.
 
 Only a manager can change a service. When the node serving the page is a worker, Dozzle hands the request to the Dozzle instance on a manager, so the action works from any node as long as Dozzle runs on at least one manager. A standalone agent started with `DOZZLE_ENABLE_ACTIONS=false` never scales anything.
 

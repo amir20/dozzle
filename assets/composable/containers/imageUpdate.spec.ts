@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, test, vi, beforeEach, afterEach } from "vitest";
-import { effectScope, shallowRef } from "vue";
+import { effectScope, nextTick, shallowRef } from "vue";
 import type { Container } from "@/models/Container";
 import type { ImageUpdateResult } from "./imageUpdate";
 
@@ -563,5 +563,14 @@ describe("useImageUpdates", () => {
     const deleted = container({ state: "deleted" });
     const { hasUpdate } = await checkAll(deleted);
     expect(hasUpdate(deleted)).toBe(false);
+  });
+
+  test("has the updates of the last visit before the check is in", async () => {
+    const waiting = container({ id: "last-visit" });
+    await checkAll(waiting);
+    await nextTick();
+    vi.resetModules();
+    const next = await import("./imageUpdate");
+    expect(next.useImageUpdates().hasUpdate(waiting)).toBe(true);
   });
 });

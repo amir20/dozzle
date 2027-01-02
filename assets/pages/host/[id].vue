@@ -1,27 +1,24 @@
 <template>
-  <Search />
-  <HostLog :id="route.params.id" :scrollable="pinnedLogs.length > 0" />
+  <LogPage :app />
 </template>
 
 <script lang="ts" setup>
+import Computer from "~icons/ph/computer-tower";
+
 const route = useRoute("/host/[id]");
-
-const containerStore = useContainerStore();
-const { ready } = storeToRefs(containerStore);
-
-const pinnedLogsStore = usePinnedLogsStore();
-const { pinnedLogs } = storeToRefs(pinnedLogsStore);
+const { containersByHost } = storeToRefs(useContainerStore());
 const { hosts } = useHosts();
-const host = computed(() => hosts.value[route.params.id]);
 
-watchEffect(() => {
-  if (ready.value) {
-    if (host.value?.name) {
-      setTitle(host.value.name);
-    } else {
-      setTitle("Not Found");
-    }
-  }
+const app = useLogGroup(() => {
+  const host = hosts.value[route.params.id];
+  if (!host) return undefined;
+  return {
+    name: host.name,
+    containers: containersByHost.value[host.id]?.filter((c) => c.state === "running") ?? [],
+    icon: Computer,
+    stream: `/api/hosts/${host.id}/logs/stream`,
+    hosts: new Set([host.id]),
+  };
 });
 </script>
 <route lang="yaml">

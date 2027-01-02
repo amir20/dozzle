@@ -1,4 +1,5 @@
 import type { Container } from "@/models/Container";
+import { appPageKey } from "./appPage";
 import { allLevels } from "./logContext";
 import { appendRangeParams } from "./timeRange";
 
@@ -16,16 +17,15 @@ export function postContainerLogs(params: URLSearchParams, init: RequestInit = {
 }
 
 /**
- * The whole log of the view's containers, as the view filters it: streams, levels,
- * search and time range. One request to `/api/containers/logs` serves both the copy
+ * The whole log of the view's containers, as the view filters it: copies, streams,
+ * levels, search and time range. One request to `/api/containers/logs` serves both the copy
  * button (plain text, a header per container when there are several) and the
  * download (`format=zip`, a file per container). `name` names the zip.
  */
-export function useContainerLogs(
-  containers: MaybeRefOrGetter<Container[]>,
-  name?: MaybeRefOrGetter<string | undefined>,
-) {
+export function useContainerLogs(all: MaybeRefOrGetter<Container[]>, name?: MaybeRefOrGetter<string | undefined>) {
   const { levels, timeRange } = useLoggingContext();
+  const page = inject(appPageKey, undefined);
+  const containers = computed(() => toValue(all).filter((c) => !page?.hiddenIds.value.has(c.id)));
   const filterParams = useLogFilterParams();
   // The same test the filter chip uses (useLogFilterSummary), so the two agree.
   const levelsFiltered = computed(() => levels.value.size !== allLevels.length);
@@ -37,7 +37,7 @@ export function useContainerLogs(
 
   const params = computed(() => {
     const params = new URLSearchParams();
-    appendContainerRefs(params, toValue(containers));
+    appendContainerRefs(params, containers.value);
     for (const [key, value] of filterParams.value) params.append(key, value);
     // Every level is the same as none, and none keeps the request short.
     if (!levelsFiltered.value) params.delete("levels");
@@ -52,7 +52,7 @@ export function useContainerLogs(
 
   // With every level cleared the view shows nothing, so there is nothing to copy.
   // The server reads an empty level list as no filter at all, so no request is sent.
-  const nothingToFetch = () => toValue(containers).length === 0 || levels.value.size === 0;
+  const nothingToFetch = () => containers.value.length === 0 || levels.value.size === 0;
 
   // A form POST into a hidden frame: the zip's Content-Disposition makes it a
   // download, and an error page lands in the frame rather than replacing the app.

@@ -6,8 +6,22 @@
   <div class="h-full overflow-y-auto p-4">
     <!-- When the review runs, on every page: an empty list reads as "nothing
          yet" only if the reader knows when "yet" ends. -->
+    <!-- With streaming off there is no review to wait for, whatever its schedule says. -->
     <div
-      v-if="lastScanAt || nextScanAt"
+      v-if="streamingOff"
+      class="border-base-content/15 bg-base-200/40 mb-4 flex items-start gap-3 rounded-lg border p-4 text-sm"
+      data-streaming-off
+    >
+      <mdi:cloud-off-outline class="mt-0.5 size-4 shrink-0 opacity-60" />
+      <div class="min-w-0">
+        {{ $t("cloud.welcome.streaming-off") }}
+        <RouterLink v-if="canLink" to="/settings/cloud" class="link" @click="closeRail()">{{
+          $t("cloud-search.cta-settings")
+        }}</RouterLink>
+      </div>
+    </div>
+    <div
+      v-else-if="lastScanAt || nextScanAt"
       class="border-base-content/15 bg-base-200/40 mb-4 flex items-start gap-3 rounded-lg border p-4"
       data-schedule
     >
@@ -127,6 +141,7 @@
 <script lang="ts" setup>
 import {
   findingMoment,
+  openFinding,
   useFindingsScope,
   type CloudFinding,
   type FindingContainer,
@@ -135,7 +150,7 @@ import {
 
 const filters: FindingsFilter[] = ["new", "all", "ignored"];
 const filter = ref<FindingsFilter>("new");
-const expanded = ref<string>();
+const expanded = openFinding;
 
 // The containers asked about: the ones on screen, or every one this instance knows.
 const containers = useFindingsScope();
@@ -143,6 +158,9 @@ const single = computed(() => containers.value.length === 1);
 const { findings, truncated, canIgnore, lastScanAt, nextScanAt, loading, failed, ignore, unignore, markSeen } =
   useCloudFindings(filter);
 const { t, locale } = useI18n();
+const { canLink } = useCloudSurface();
+const { cloudConfig } = useCloudConfig();
+const streamingOff = computed(() => cloudConfig.value?.streamLogs === false);
 
 // Nanoseconds, like every other time on a finding. The shared tick keeps
 // "in 3 hours" honest on a panel left open.
@@ -166,6 +184,7 @@ function clock(ns: number) {
 // Before the first one there is no answer, and the line says that instead.
 const emptyLine = computed(() => {
   if (filter.value === "ignored") return t("cloud-findings.empty-ignored");
+  if (streamingOff.value) return "";
   if (!lastScanAt.value) return t("cloud-findings.first-review-hint");
   const name = single.value ? containers.value[0].name : t("cloud-rail.scope-n", { n: containers.value.length });
   return t("cloud-findings.empty-reviewed", { name });

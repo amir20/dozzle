@@ -1,7 +1,7 @@
 ---
 title: Standardprofil
 description: Lege eine Standard-profile.json an, damit neue und anonyme Dozzle-Benutzer mit deinem Theme, Zeitstempeln, der Seitenleisten-Gruppierung und anderen UI-Einstellungen starten.
-sourceHash: 3059321bba13
+sourceHash: f9efe1a0d7d0
 ---
 
 # Standardprofil
@@ -37,8 +37,7 @@ Existiert die Datei nicht, startet Dozzle mit den eingebauten Standardwerten. Du
     "hourStyle": "auto",
     "dateLocale": "auto",
     "locale": "en",
-    "groupContainers": "at-least-2",
-    "automaticRedirect": "delayed"
+    "groupContainers": "at-least-2"
   },
   "pinned": [],
   "visibleKeys": [],
@@ -50,24 +49,23 @@ Alle Felder sind optional — nimm nur die auf, die du überschreiben willst.
 
 ## Verfügbare Einstellungen
 
-| Feld                | Typ     | Beschreibung                                                         |
-| ------------------- | ------- | -------------------------------------------------------------------- |
-| `showTimestamp`     | boolean | Zeitstempel neben jeder Logzeile anzeigen                            |
-| `showStd`           | boolean | Anzeige des stdout/stderr-Streams einblenden                         |
-| `showAllContainers` | boolean | Gestoppte Container in der Seitenleiste einschließen                 |
-| `softWrap`          | boolean | Lange Logzeilen umbrechen statt horizontal zu scrollen               |
-| `collapseNav`       | boolean | Mit eingeklappter Seitenleiste starten                               |
-| `smallerScrollbars` | boolean | Schmalere Scrollbalken verwenden                                     |
-| `search`            | boolean | Inline-Suche standardmäßig aktivieren                                |
-| `compact`           | boolean | Kompakter Zeilenabstand im Log                                       |
-| `menuWidth`         | number  | Breite der Seitenleiste in Prozent des Fensters. Maximal `50`.       |
-| `size`              | string  | Schriftgröße: `small`, `medium`, `large`                             |
-| `lightTheme`        | string  | Theme-Voreinstellung: `auto`, `light`, `dark`                        |
-| `hourStyle`         | string  | Zeitformat: `auto`, `12`, `24`                                       |
-| `dateLocale`        | string  | Datums-/Zeitformat: `auto`, `en-US`, `en-GB`, `de-DE`, `en-CA`       |
-| `locale`            | string  | Sprache der Oberfläche (z. B. `en`, `fr`, `de`)                      |
-| `groupContainers`   | string  | Gruppierung in der Seitenleiste: `always`, `at-least-2`, `never`     |
-| `automaticRedirect` | string  | Weiterleitung zu einem neuen Container: `instant`, `delayed`, `none` |
+| Feld                | Typ     | Beschreibung                                                     |
+| ------------------- | ------- | ---------------------------------------------------------------- |
+| `showTimestamp`     | boolean | Zeitstempel neben jeder Logzeile anzeigen                        |
+| `showStd`           | boolean | Anzeige des stdout/stderr-Streams einblenden                     |
+| `showAllContainers` | boolean | Gestoppte Container in der Seitenleiste einschließen             |
+| `softWrap`          | boolean | Lange Logzeilen umbrechen statt horizontal zu scrollen           |
+| `collapseNav`       | boolean | Mit eingeklappter Seitenleiste starten                           |
+| `smallerScrollbars` | boolean | Schmalere Scrollbalken verwenden                                 |
+| `search`            | boolean | Inline-Suche standardmäßig aktivieren                            |
+| `compact`           | boolean | Kompakter Zeilenabstand im Log                                   |
+| `menuWidth`         | number  | Breite der Seitenleiste in Prozent des Fensters. Maximal `50`.   |
+| `size`              | string  | Schriftgröße: `small`, `medium`, `large`                         |
+| `lightTheme`        | string  | Theme-Voreinstellung: `auto`, `light`, `dark`                    |
+| `hourStyle`         | string  | Zeitformat: `auto`, `12`, `24`                                   |
+| `dateLocale`        | string  | Datums-/Zeitformat: `auto`, `en-US`, `en-GB`, `de-DE`, `en-CA`   |
+| `locale`            | string  | Sprache der Oberfläche (z. B. `en`, `fr`, `de`)                  |
+| `groupContainers`   | string  | Gruppierung in der Seitenleiste: `always`, `at-least-2`, `never` |
 
 Werte außerhalb dieser Mengen werden nicht akzeptiert, `groupContainers: "stack"` oder ein `dateLocale` von `fr-FR` tun also nicht das, was du erwartest.
 

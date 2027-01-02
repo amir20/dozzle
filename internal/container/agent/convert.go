@@ -9,17 +9,19 @@ import (
 
 func containerToProto(c container.Container) pb.Container {
 	var pbStats []*pb.ContainerStat
-	for _, stat := range c.Stats.Data() {
-		pbStats = append(pbStats, &pb.ContainerStat{
-			Id:             stat.ID,
-			CpuPercent:     stat.CPUPercent,
-			MemoryPercent:  stat.MemoryPercent,
-			MemoryUsage:    stat.MemoryUsage,
-			NetworkRxTotal: stat.NetworkRxTotal,
-			NetworkTxTotal: stat.NetworkTxTotal,
-			DiskReadTotal:  stat.DiskReadTotal,
-			DiskWriteTotal: stat.DiskWriteTotal,
-		})
+	if c.Stats != nil { // an update event comes without
+		for _, stat := range c.Stats.Data() {
+			pbStats = append(pbStats, &pb.ContainerStat{
+				Id:             stat.ID,
+				CpuPercent:     stat.CPUPercent,
+				MemoryPercent:  stat.MemoryPercent,
+				MemoryUsage:    stat.MemoryUsage,
+				NetworkRxTotal: stat.NetworkRxTotal,
+				NetworkTxTotal: stat.NetworkTxTotal,
+				DiskReadTotal:  stat.DiskReadTotal,
+				DiskWriteTotal: stat.DiskWriteTotal,
+			})
+		}
 	}
 
 	pbMounts := make([]*pb.Mount, 0, len(c.Mounts))

@@ -47,6 +47,13 @@ declare module 'vue-router/auto-routes' {
       { all: ParamValue<false> },
       | never
     >,
+    '/app/[...path]': RouteRecordInfo<
+      '/app/[...path]',
+      '/app/:path(.*)',
+      { path: ParamValue<true> },
+      { path: ParamValue<false> },
+      | never
+    >,
     '/cloud/search': RouteRecordInfo<
       '/cloud/search',
       '/cloud/search',
@@ -250,6 +257,14 @@ declare module 'vue-router/auto-routes' {
         | never
       pathParamNames:
         | 'all'
+    }
+    'assets/pages/app/[...path].vue': {
+      routes:
+        | '/app/[...path]'
+      views:
+        | never
+      pathParamNames:
+        | 'path'
     }
     'assets/pages/cloud/search.vue': {
       routes:

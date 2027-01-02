@@ -11,6 +11,8 @@ toolbar:
   search-all-containers: Zoeken in alle containers
   show: Toon {std}
   show-all: Toon alles
+  copies-hidden: "{count} verborgen"
+  last-copy: "De laatste zichtbare container kan niet worden verborgen"
   stop: Stoppen
   start: Starten
   restart: Herstarten
@@ -52,6 +54,7 @@ toolbar:
   update-done: Container succesvol bijgewerkt
   update-up-to-date: Al bijgewerkt
   update-available: "Update beschikbaar"
+  update-to: "Bijwerken naar {version}"
   check-for-updates: "Controleren op updates"
   checking-for-updates: "Bezig met controleren op updates..."
   no-updates: "Geen updates"
@@ -111,14 +114,21 @@ log-details:
   memory-last-hour: "Afgelopen uur"
   memory-lines: "Geen regels | 1 regel | {count} regels"
 label:
+  needs-attention: "Vraagt aandacht"
+  updates-waiting: "Wachtende updates"
+  memory-day: "Geheugen, 24 u"
+  app-updated: "App bijgewerkt"
+  all-good: "Alles in orde"
+  logs-clear: "Niets in de logs vraagt aandacht."
+  image: "Image"
+  web-page: "Webpagina"
   no-matches: "Niets gevonden"
   hide-sidebar: "Zijbalk verbergen"
   show-sidebar: "Zijbalk tonen"
   host-unreachable: "onbereikbaar"
   agent-unreachable: "Kan agent op {endpoint} niet bereiken"
   agent-outdated: "agent {version}"
-  historical-at: "Historische logs · {time}"
-  containers: Containers
+  apps: "Apps"
   container: Geen containers | 1 container | {count} containers
   alert-events: Geen gebeurtenissen | 1 gebeurtenis | {count} gebeurtenissen
   alert-containers: 1 container | {count} containers
@@ -134,7 +144,6 @@ label:
   host-count: Geen Hosts | 1 Host | {count} Hosts
   service: Geen services | 1 service | {count} services
   services: Services
-  running-containers: Actieve containers
   all-containers: Alle containers
   all-namespaces: Alle Namespaces
   namespaces: Namespaces
@@ -182,11 +191,11 @@ label:
     scanned-to: "terug tot {time}"
     empty: "Geen overeenkomende logs"
     empty-hint: "Alle logs doorzocht. Probeer een andere zoekterm of wis de zoekopdracht."
-  show-all-containers: Toon alle containers
   collapse-all: Alles inklappen
-  collapse-group: Groep inklappen
   expand-all: Alles uitklappen
   more-options: Meer opties
+  usage-over-time: "Gebruik in de loop van de tijd"
+  current-usage: "Huidig gebruik"
   groups: Groepen
 tooltip:
   fold-repeats: "Deze regels samenvouwen"
@@ -222,6 +231,24 @@ container-status:
   paused: "Gepauzeerd, {duration} actief"
   restarting: "Herstarten, gestopt {time}"
   exited: "Afgesloten {time}"
+app-trouble:
+  disk: "Schijf {percent}% vol"
+  unhealthy: "Ongezond"
+  restarting: "Herstart"
+  failed: "Afsluitcode {code}"
+app-alert:
+  title: "Waarschuw me over {name}"
+  subtitle: "Geldt voor elke kopie en blijft werken na een update."
+  crash: "Bij een crash"
+  crash-hint: "Stopt vanzelf of heeft geen geheugen meer"
+  crash-rule: "{name} is gecrasht"
+  unhealthy: "Als het ongezond wordt"
+  unhealthy-hint: "De gezondheidscontrole mislukt"
+  unhealthy-rule: "{name} is ongezond geworden"
+  error: "Als het een fout logt"
+  error-hint: "Hoogstens één keer per uur per container"
+  error-rule: "{name} heeft een fout gelogd"
+  send-to: "Versturen naar"
 hint:
   learn-more: Meer informatie
   dismiss: Niet meer tonen
@@ -266,13 +293,6 @@ alert:
     title: "Update beschikbaar"
     message: "Er is een nieuwere image gepubliceerd voor {image}."
     enable-actions: '<a href="https://dozzle.dev/guide/actions" target="_blank" rel="noreferrer noopener">Schakel acties in</a> om deze hier op te halen en opnieuw aan te maken.'
-  redirected:
-    title: Doorgestuurd naar nieuwe container
-    message: Dozzle heeft je automatisch doorgestuurd naar de nieuwe container {containerId}.
-  similar-container-found:
-    title: Vergelijkbare container gevonden
-    message: >-
-      Dozzle heeft een vergelijkbare container gevonden ({containerId}) op dezelfde host. Je wordt hier automatisch naartoe omgeleid, tenzij je op 'Annuleren' klikt.
   stale-ui:
     title: Vernieuw om de update af te ronden
     message: >-
@@ -280,7 +300,7 @@ alert:
 title:
   page-not-found: Pagina niet gevonden
   login: Aanmelding vereist
-  dashboard: 1 container | {count} containers
+  dashboard: "1 app | {count} apps"
   settings: Instellingen
   notifications: Meldingen
 button:
@@ -289,12 +309,12 @@ button:
   logout: Afmelden
   login: Aanmelden
   login-with: Doorgaan met {provider}
-  settings: Instellingen
   cancel: Annuleren
   close: "Sluiten"
-  redirect: Doorsturen
   retry: Opnieuw proberen
   refresh: Vernieuwen
+  load-older: Oudere logs laden
+  load-newer: Nieuwere logs laden
 placeholder:
   filter: "Filteren…"
   find-logs: Zoek in logs of regex
@@ -320,7 +340,7 @@ settings:
   after-restart: "Na herstart"
   restart-pending: "1 wijziging geldt na een herstart | {count} wijzigingen gelden na een herstart"
   run-setup: "Installatie opnieuw doorlopen"
-  run-setup-desc: "Een begeleide ronde langs login, acties, hosts, Dozzle Cloud en updates. Alles daarin staat ook in Instellingen."
+  run-setup-desc: "Login, containeracties en Dozzle Cloud op één scherm. Alles daarin staat ook in Instellingen."
   reset: Standaardwaarden herstellen
   sponsor: Sponsoren
   new-version: "{version} beschikbaar"
@@ -357,8 +377,6 @@ settings:
   search-desc: "Vervangt het zoeken van de browser tijdens het bekijken van een container."
   show-std: Toon stdout- en stderr-labels
   show-std-desc: "Geef aan of een regel van stdout of stderr komt."
-  automatic-redirect: Opnieuw gemaakte containers volgen
-  automatic-redirect-desc: "Wanneer een container wordt vervangen, spring naar de nieuwe."
   compact: Compacte modus
   compact-desc: "Kleinere tussenruimte zodat er meer regels op het scherm passen."
   size:
@@ -369,10 +387,6 @@ settings:
     auto: Auto
     dark: Donker
     light: Licht
-  redirect:
-    instant: Direct
-    delayed: Vertraagd
-    none: Geen
   grouping:
     always: Altijd
     at-least-2: "Groepen van 2 of meer"
@@ -392,6 +406,7 @@ settings:
       middle-line: met een tweede regel
       end-line: en tenslotte een derde regel.
 releases:
+  title: "Wat is er nieuw"
   features: één nieuwe functie | {count} functies
   bugFixes: één bugfix | {count} bugfixes
   breaking: één breaking change | {count} breaking changes
@@ -438,6 +453,7 @@ analytics:
   distribution_of: "Verdeling van {column}"
   rows: 1 rij | {count} rijen
 updates:
+  update-all: "Alles bijwerken"
   title: Updates
   count: 1 update | {count} updates
   available: 1 update beschikbaar | {count} updates beschikbaar
@@ -511,14 +527,13 @@ notifications:
   add-alert: Waarschuwing toevoegen
   prefill-name: Foutwaarschuwingen
   prefill-expression: level == "error"
-  add: Toevoegen
   filter:
     all: Alle ({count})
     enabled: Ingeschakeld ({count})
     paused: Gepauzeerd ({count})
   no-alerts: Nog geen waarschuwingen geconfigureerd. Maak er een om te beginnen.
   no-alerts-in-filter: Geen meldingen komen overeen met dit filter.
-  default-alert-created: We hebben een standaardwaarschuwing voor je aangemaakt. Je krijgt bericht wanneer een container met een fout stopt. Je kunt deze altijd aanpassen of pauzeren.
+  default-alert-created: Er is een standaardwaarschuwing voor je aangemaakt. Je krijgt bericht wanneer een container met een fout stopt. Je kunt deze altijd aanpassen of pauzeren.
   default-alert-failed: Je waarschuwing kon niet automatisch worden aangemaakt. Gebruik in plaats daarvan dit formulier.
   alert:
     paused: Gepauzeerd
@@ -526,9 +541,6 @@ notifications:
     log-filter: Logfilter
     metric-filter: Metriek
     event-filter: Gebeurtenis
-    cooldown: Wachttijd
-    sample-window: Steekproefvenster
-    destination: Bestemming
     dispatcher-deleted: Dispatcher verwijderd
     containers-count: "in 1 container | in {count} containers"
     triggered-count: "Eén keer afgegaan | {count} keer afgegaan"
@@ -691,22 +703,13 @@ notifications:
     add: Bestemming toevoegen
     cloud-exists: Dozzle Cloud is al gekoppeld
     link-cloud: Account koppelen
-    link-cloud-button: Dozzle Cloud koppelen
     cloud-settings-link: Dozzle Cloud-instellingen
     cloud-checking: Cloudstatus controleren...
-    cloud-relink: Uw API-sleutel is ongeldig of verlopen. Verwijder en koppel uw account opnieuw.
-    cloud-unavailable: Dozzle Cloud is tijdelijk niet beschikbaar. Probeer het later opnieuw.
   empty-state:
     title: Aan de slag met meldingen
     description: Kies hoe je waarschuwingen wilt ontvangen wanneer je containers aandacht nodig hebben.
-    cloud-subtitle: AI-samenvattingen, bediening op afstand en meer
-    webhook-subtitle: Stuur waarschuwingen naar elk eindpunt
-  cloud-link-success:
-    title: Dozzle Cloud gekoppeld
-    message: Je instantie is succesvol verbonden. Je kunt de koppeling ongedaan maken in de instellingen of je gebruik op elk moment bekijken.
 cloud:
   title: Dozzle Cloud
-  description: Beheer je containers op afstand en gebruik AI om problemen in je cluster te onderzoeken.
   ask:
     crash-link: "Vraag Dozzle Cloud waarom hij crashte"
     log-link: "Vraag Dozzle Cloud"
@@ -728,11 +731,9 @@ cloud:
     ask: Stel vragen over elke container, inclusief de geschiedenis
     control: Herstart, update of rol containers terug vanuit de chat
   learn-more: Meer informatie
-  link-instance: Instantie koppelen
   relink-instance: Instantie opnieuw koppelen
   connected: Verbonden
   pro-badge: Dozzle Cloud Pro
-  locked-on-this-plan: Beschikbaar met Dozzle Cloud Pro
   plan: Plan
   account: Account
   usage: Gebeurtenissen
@@ -752,7 +753,6 @@ cloud:
     sends-metrics: "CPU-, geheugen-, netwerk- en schijfgebruik, gemiddeld over 30 seconden"
     never-heading: "Wordt nooit verstuurd:"
     never-env: "Omgevingsvariabelen"
-    off-note: "Schakel dit uit om logs en metrieken op deze instantie te houden. Ingestelde meldingen worden nog steeds bezorgd en toegang tot containers op afstand blijft werken."
     per-container: "Stop de logs van één container met het label: dev.dozzle.cloud.min_level=disabled"
     required-for: "Vereist voor AI-onderzoek, zoeken in logs en resourcegeschiedenis."
   welcome:
@@ -761,7 +761,7 @@ cloud:
     scan-paused: "Scan gepauzeerd"
     paused-title: "Cloud kan je logs volgen zodra streaming aanstaat"
     paused-body: "De dagelijkse scan leest elke ochtend je fouten en waarschuwingen en plaatst wat de moeite waard is om op te lossen. Er valt niets te lezen zolang logstreaming uitstaat."
-    streaming-off: "Logstreaming staat uit, dus Cloud ontvangt niets van deze instantie."
+    streaming-off: "Logstreaming staat uit, dus Cloud ontvangt geen logs of statistieken van deze instantie."
     privacy: "Logs en containermetrieken verlaten je instantie. Omgevingsvariabelen nooit, en je kunt elke container uitsluiten."
     privacy-link: "Wat wordt verstuurd"
     beat-now: "Nu"
@@ -984,18 +984,18 @@ cloud-chat:
     top-memory: "Containers met het meeste geheugen"
     top-restarts: "Containers met de meeste herstarts"
 cloud-search:
-  containers-section: "Containers"
   section-logs: "Logs"
-  no-matches: "Geen containers of commando's gevonden"
+  no-matches: "Geen apps of commando's gevonden"
   nav-hint: "navigeren"
   pin-shortcut: "kolom vastzetten"
   merge-shortcut: "samenvoegen in stream"
   unmerge-shortcut: "uit stream verwijderen"
-  search-logs-for: 'Logs zoeken op "{query}"'
+  find-in-log: '"{query}" zoeken in deze log'
+  search-logs-for: '"{query}" zoeken in alle logs'
   across-containers: "geïndexeerd over al je containers"
   connect-to-enable: "Dozzle Cloud verbinden om logs te zoeken"
-  enable-streaming-to-search: "Schakel logstreaming naar Cloud in"
-  open-container: "container openen"
+  enable-streaming-to-search: "Stream logs naar Dozzle Cloud om ze te doorzoeken"
+  open-container: "openen"
   search-logs-shortcut: "logs zoeken"
   cloud-connected: "Cloud verbonden"
   cloud-error: "Cloud-verbindingsfout"
@@ -1006,11 +1006,11 @@ cloud-search:
   searching: "Zoeken…"
   hits-count: "{n} treffers"
   window-since: "sinds {time}"
-  hero-title-cloud: "Zoek containers, logs of stel een vraag"
-  hero-title-plain: "Containers zoeken"
+  hero-title-cloud: "Zoek apps, logs of stel een vraag"
+  hero-title-plain: "Apps zoeken"
   hero-pill-indexed: "Cloud-index"
-  modal-placeholder-cloud: "Containers, logs zoeken of vragen…"
-  modal-placeholder-plain: "Containers zoeken…"
+  modal-placeholder-cloud: "Apps, logs zoeken of vragen…"
+  modal-placeholder-plain: "Apps zoeken…"
   container-removed: "Container is verwijderd"
   cta-settings: "Cloud-instellingen"
   container-removed-pill: "verwijderd"
@@ -1060,28 +1060,24 @@ command-palette:
   back-hint: "terug"
 setup:
   title: Dozzle instellen
-  next: Volgende
   back: Terug
-  finish-later: Later afronden
   close: Sluiten
   copy: Kopiëren
+  start:
+    title: "Dozzle draait"
+    found: "Kies wat je wilt, of ga direct naar je logs. | 1 container gevonden. Kies wat je wilt, of ga direct naar je logs. | {count} containers gevonden. Kies wat je wilt, of ga direct naar je logs."
+    login: "Inloggen verplichten"
+    login-desc: "Zonder login kan iedereen die deze pagina kan bereiken je logs lezen."
+    login-other: "Gebruik in plaats daarvan mijn proxy of single sign-on"
+    actions: "Containers starten, stoppen en herstarten"
+    cloud-desc: "Krijg bericht wanneer er iets stukgaat en bewaar logs na een update."
+    more: "Andere hosts, shell en automatisch bijwerken vind je in Instellingen."
+    save: "Opslaan en mijn logs openen"
   steps:
     login: Inloggen
-    login-note: Doe dit eerst
     actions: Acties en shell
-    cloud: Dozzle Cloud
-    cloud-note: Optioneel
-    hosts: "Hosts"
-    hosts-note: "Optioneel"
     update: "Automatisch bijwerken"
-    update-note: "Vereist acties"
-    restart: Herstarten
   login:
-    title: Inloggen inschakelen
-    subtitle: Iedereen die Dozzle kan bereiken, kan je logs lezen. Beveilig het voordat je iets anders doet.
-    no-data-title: /data is niet gekoppeld
-    no-data-body: Gebruikers en instellingen worden opgeslagen in /data. Zonder volume zijn ze weg zodra de container opnieuw wordt aangemaakt. Koppel er een en controleer opnieuw.
-    check-again: Opnieuw controleren
     tab-account: Dozzle-account
     tab-proxy: Mijn proxy
     tab-oidc: OIDC
@@ -1104,15 +1100,8 @@ setup:
     use-proxy: Mijn proxy gebruiken
     oidc-body: OIDC heeft een client secret nodig, dus hier wordt niets opgeslagen. Voeg dit toe aan je compose-bestand en maak de container opnieuw aan.
     oidc-docs: Handleiding OpenID Connect
-    skip: "Doorgaan zonder inloggen"
-    manual-restart: Dozzle kan zichzelf hier niet herstarten. Herstart de container om inloggen in te schakelen, of stel dit in je compose-bestand in.
-    restart-hint: Je komt op de inlogpagina terecht. De installatie gaat verder nadat je bent ingelogd.
   actions:
-    title: Acties en shell
     subtitle: Bepaal wat Dozzle met je containers mag doen.
-    example-status: Gestopt (1) 2 minuten geleden
-    example-restart: Herstarten
-    example: "Voorbeeld"
     actions-label: Starten, stoppen en herstarten
     actions-desc: Herstel een gecrashte container vanaf de pagina waar je de fout vond.
     shell-label: Shell
@@ -1122,7 +1111,6 @@ setup:
     window-closed: "Zonder inloggen accepteert de installatie alleen wijzigingen in de eerste 15 minuten van een nieuwe installatie. Stel dit in met omgevingsvariabelen, of zet eerst inloggen aan."
     window-closed-env: "Zonder inloggen accepteert de installatie alleen wijzigingen in de eerste 15 minuten van een nieuwe installatie. Stel {envs} in je compose-bestand in, of zet eerst inloggen aan."
     no-access: Je account kan deze instellingen niet wijzigen.
-    restart-note: Deze worden actief nadat Dozzle is herstart.
   hosts:
     title: "Nog een host toevoegen"
     subtitle: "Zie de containers op je andere machines vanuit deze Dozzle. Start op elke machine een agent en voeg hier het adres toe."
@@ -1141,7 +1129,6 @@ setup:
     connected: "Verbonden"
     offline: "Niet verbonden"
     remove: "Verwijderen"
-    skip: "Niet nu"
     error-exists: "Die agent is al toegevoegd."
     error-duplicate: "Die machine is al verbonden als een andere host. Deelt deze agent dezelfde Docker-engine, geef de agent dan een eigen DOZZLE_HOST_ID."
     error-connect: "Kan geen verbinding maken met de agent: {reason}"
@@ -1160,22 +1147,9 @@ setup:
     private-error: "Kan geen privécertificaat maken, dus het gedeelde wordt gebruikt. {reason}"
     private-missing: "Deze Dozzle heeft nog geen privécertificaat. Zet Privécertificaat weer aan en probeer het opnieuw."
   cloud:
-    title: Dozzle Cloud koppelen
     subtitle: Weet wanneer er iets stukgaat zonder een tabblad open te houden.
-    report-title: "Wat er gerepareerd moet worden, voor je gevonden"
-    report-body: "Dozzle Cloud leest je fouten en waarschuwingen en vertelt je welke het waard zijn om te repareren, en hoe."
-    alerts-title: Meldingen zodra er iets stukgaat
-    alerts-body: "Crashes, OOM-kills en foutpieken, verstuurd naar Telegram, Discord, Slack of e-mail."
-    chat-title: "Vraag vanaf je telefoon wat er stuk is"
-    chat-body: "Stuur de Telegram- of Discord-bot een bericht. Hij leest je logs en herstart, met acties aan, een container zodra je bevestigt."
     connect: Dozzle Cloud koppelen
-    first-week: "Je eerste week krijg je elke ochtend een rapport over elk gevonden probleem, met hoe je het oplost."
-    learn-more: Meer informatie
-    skip: "Niet nu"
   update:
-    pill-on: "Gebruikt acties · aan"
-    pill-pending: "Gaat aan met acties"
-    title: "Houd containers up-to-date"
     subtitle: "Op een rustig uur zoekt Dozzle naar nieuwere images en werkt het zichzelf en de containers die jij kiest bij. Instellingen, gebruikers en meldingen blijven."
     auto-label: "Automatisch bijwerken"
     auto-desc: "Controleert op nieuwere images en werkt Dozzle en de containers hieronder bij als die er zijn."
@@ -1184,21 +1158,16 @@ setup:
     server-time: "Gebruikt de tijdzone van de server."
     daily: "Dagelijks"
     weekly: "Wekelijks op zondag"
-    version-label: "Versie"
     update-now: "Nu bijwerken"
     pulling: "Nieuwe image ophalen"
     up-to-date: "Dozzle is al up-to-date."
     restarting: "Dozzle vervangt zichzelf door de nieuwe versie."
     restarting-hint: "De pagina herlaadt zodra de nieuwe versie reageert."
-    needs-actions: "Nu bijwerken werkt zodra acties aan staan, na de herstart."
     reason-pinned-tag: "Je gebruikt een vaste versietag, dus er is niets nieuwers om op te halen. Gebruik een tag zoals latest om updates te krijgen."
     reason-unsupported: "Dozzle kan hier zijn eigen container niet vinden en kan zichzelf dus niet vervangen."
     reason-swarm-worker: "Dozzle draait als Swarm-service op een worker-node. Alleen een manager kan de service bijwerken, dus draai Dozzle op een manager of werk het bij met docker service update."
     pull-denied: "{image} kon niet worden opgehaald. Misschien bestaat het alleen op deze machine, of vraagt de registry om docker login."
-    cloud-hint: "Met Dozzle Cloud wordt elke update vergeleken met de fouten van daarvoor, en krijg je de optie om terug te draaien als ze erger zijn geworden."
   restart:
-    title: Dozzle herstarten
-    subtitle: Deze wijzigingen zijn opgeslagen en werken na een herstart.
     change-auth: Inloggen
     "on": "Aan"
     "off": "Uit"
@@ -1209,11 +1178,6 @@ setup:
     slow-body: Dozzle is nog niet terug. Controleer de container en herlaad dan.
     reload: Herladen
     manual: Dozzle kan zichzelf hier niet herstarten. Herstart de container, of stel dit in je compose-bestand in.
-    done-title: Je bent klaar
-    done-body: Er is geen herstart nodig. Je kunt hier altijd terugkomen via Instellingen.
-    nothing-title: "Niets om te herstarten"
-    nothing-body: "Er is deze keer geen stap ingesteld. Open de installatie vanuit Instellingen wanneer je er klaar voor bent."
-    cloud-later: "Dozzle Cloud staat in Instellingen wanneer je het wilt. Gratis voor één server."
     done: Klaar
   error:
     generic: Er is iets misgegaan. Probeer het opnieuw.
@@ -1248,6 +1212,11 @@ time-range:
   last-6h: "Laatste 6 uur"
   last-24h: "Laatste 24 uur"
   custom: "Aangepast bereik"
+  container-start: "Start van container"
+  latest-start: "Laatste start"
+  previous-start: "Vorige start"
+  go-to: "Ga naar tijdstip"
+  oldest-line: "Het log begint op {time}"
   from: "Van"
   to: "Tot"
   keep-following: "Blijven volgen"
@@ -1281,6 +1250,7 @@ update-marker:
   updated: "Bijgewerkt"
   rolled-back: "Teruggezet"
   undone: "Update ongedaan gemaakt"
+  replaced: "Container vervangen"
   roll-back: "Terugzetten"
   by:
     schedule: "door het automatische updateschema"
@@ -1296,6 +1266,10 @@ update-marker:
   decision:
     rolled_back: "Teruggezet"
     kept: "Behouden"
+last-visit:
+  marker: "Nieuw sinds je laatste bezoek · {time}"
+  count: "{count} nieuw sinds {time}"
+  since: "Nieuw sinds {time}"
 auto-update:
   which-label: "Welke containers"
   mode-off: "Alleen Dozzle"
@@ -1405,6 +1379,6 @@ removed-container:
   no-logs: "Er zijn geen logs naar Dozzle Cloud verzonden voor deze container."
   no-logs-docs: "Kiezen wat er wordt verzonden"
   local-only: "{name} is {time} verwijderd."
-  cloud-keeps: "Dozzle Cloud bewaart logs van verwijderde containers."
-  stats-connect: "Verbind Dozzle Cloud om stats te bewaren"
-  load-failed: "De logs konden niet uit Dozzle Cloud worden geladen."
+  loading-from-cloud: "Oudere logs laden uit Dozzle Cloud"
+  above-from-cloud: "De logs hierboven komen uit Dozzle Cloud"
+  load-failed: "De logs konden niet worden geladen."

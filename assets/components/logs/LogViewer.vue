@@ -14,7 +14,7 @@ const props = defineProps<{
 const { messages, visibleKeys } = toRefs(props);
 
 const { filteredPayload } = useVisibleFilter(visibleKeys);
-const visibleMessages = filteredPayload(messages);
+const visibleMessages = useLastVisitMarker(filteredPayload(messages));
 
 // What is on screen is what a chat turn carries, so the assistant reads the
 // same window the person is looking at.

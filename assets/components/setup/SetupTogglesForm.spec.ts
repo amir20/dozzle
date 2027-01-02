@@ -56,27 +56,16 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const mountForm = (s: SetupStatus, autosave = false) =>
-  mount(SetupTogglesForm, { props: { status: s, autosave }, global: { plugins: [i18n] } });
+const mountForm = (s: SetupStatus) => mount(SetupTogglesForm, { props: { status: s }, global: { plugins: [i18n] } });
 
 const patches = () => calls.filter((c) => c.init?.method === "PATCH").map((c) => JSON.parse(String(c.init?.body)));
 
 describe("SetupTogglesForm", () => {
-  test("in Settings a switch saves the moment it changes", async () => {
-    const wrapper = mountForm(status(), true);
+  test("a switch saves the moment it changes", async () => {
+    const wrapper = mountForm(status());
     await wrapper.findAll("input[type=checkbox]")[0].setValue(true);
     await flushPromises();
     expect(patches()).toEqual([{ enableActions: true }]);
-  });
-
-  test("in the wizard nothing is saved until Next", async () => {
-    const wrapper = mountForm(status());
-    await wrapper.findAll("input[type=checkbox]")[1].setValue(true);
-    await flushPromises();
-    expect(patches()).toEqual([]);
-    expect((wrapper.vm as unknown as { dirty: boolean }).dirty).toBe(true);
-    await (wrapper.vm as unknown as { save: () => Promise<boolean> }).save();
-    expect(patches()).toEqual([{ enableShell: true }]);
   });
 
   test("a switch fixed by a variable is locked and names it", () => {
@@ -87,19 +76,19 @@ describe("SetupTogglesForm", () => {
   });
 
   test("an account without every role sees the values as text", () => {
-    const wrapper = mountForm(status({ canWrite: false }), true);
+    const wrapper = mountForm(status({ canWrite: false }));
     expect(wrapper.find("input[type=checkbox]").exists()).toBe(false);
   });
 
-  test("a saved switch waiting for a restart says so in Settings", () => {
-    const wrapper = mountForm(status({ pending: { enableShell: true } }), true);
+  test("a saved switch waiting for a restart says so", () => {
+    const wrapper = mountForm(status({ pending: { enableShell: true } }));
     expect(wrapper.text()).toContain("After restart");
     expect((wrapper.findAll("input[type=checkbox]")[1].element as HTMLInputElement).checked).toBe(true);
   });
 
   test("a failed save puts the switch back", async () => {
     patchStatus = 500;
-    const wrapper = mountForm(status(), true);
+    const wrapper = mountForm(status());
     const actions = wrapper.findAll("input[type=checkbox]")[0];
     await actions.setValue(true);
     await flushPromises();

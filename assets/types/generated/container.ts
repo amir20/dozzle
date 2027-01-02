@@ -100,6 +100,10 @@ export interface Container {
   mounts?: Mount[];
   mountStats?: { [key: string]: MountStat};
   /**
+   * ExitCode is the last run's exit code; meaningful only once it has exited.
+   */
+  exitCode?: number /* int */;
+  /**
    * SizeRw is how many bytes the container's writable layer holds. Measuring it
    * walks the layer, so the size monitor fills it in on its own schedule; nil
    * until the first measurement.
@@ -182,6 +186,10 @@ export interface RemovedContainer {
    */
   exitCode?: number /* int */;
   oomKilled?: boolean;
+  /**
+   * Created is when the engine made it. Not set on a record read back from Dozzle Cloud.
+   */
+  created?: string;
   finishedAt: string;
   removedAt: string;
   /**

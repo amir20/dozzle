@@ -45,7 +45,7 @@ type Container struct {
 	// OOMKilled reports whether the last run ended in an out-of-memory kill.
 	OOMKilled bool `json:"-"`
 	// ExitCode is the last run's exit code; meaningful only once it has exited.
-	ExitCode int `json:"-"`
+	ExitCode int `json:"exitCode,omitempty"`
 	// ImageDigest is the image the container runs, as "repo@sha256:...". Only
 	// k8s fills it, from the pod status; Docker looks up RepoDigests per check.
 	ImageDigest string `json:"-"`
@@ -249,8 +249,10 @@ type RemovedContainer struct {
 	// Group is the sidebar group it was listed in (see Namespace).
 	Group string `json:"group,omitempty"`
 	// ExitCode is set only when the container had exited before it was removed.
-	ExitCode   *int      `json:"exitCode,omitempty"`
-	OOMKilled  bool      `json:"oomKilled,omitempty"`
+	ExitCode  *int `json:"exitCode,omitempty"`
+	OOMKilled bool `json:"oomKilled,omitempty"`
+	// Created is when the engine made it. Not set on a record read back from Dozzle Cloud.
+	Created    time.Time `json:"created,omitzero"`
 	FinishedAt time.Time `json:"finishedAt"`
 	RemovedAt  time.Time `json:"removedAt"`
 	// FromCloud marks a record read back from Dozzle Cloud whose removal Cloud never

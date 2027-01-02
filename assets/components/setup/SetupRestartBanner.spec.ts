@@ -91,7 +91,7 @@ describe("SetupRestartBanner", () => {
     expect(mountBanner(status({ pending: {} })).text()).toBe("");
   });
 
-  test("restarts Dozzle the same way the wizard does", async () => {
+  test("restarts Dozzle when asked", async () => {
     const wrapper = mountBanner(status());
     await wrapper.find("button").trigger("click");
     await flushPromises();

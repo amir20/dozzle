@@ -18,5 +18,7 @@ tmp
 .claude/worktrees/
 .playwright-mcp/
 e2e/data/session_secret
+e2e/data/install-id
+e2e/data/app-links.json
 .user-ref-secret
 /public/duckdb-extensions/

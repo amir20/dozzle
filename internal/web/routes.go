@@ -120,7 +120,7 @@ type CloudHooks struct {
 	Identity func() map[string]string
 	// SearchLogs proxies a substring/word-filter query to Doligence Cloud
 	// over the authenticated gRPC connection. Nil when cloud is not wired.
-	SearchLogs func(ctx context.Context, query string, limit int32, hostID, containerID string, before int64, volume, regex bool) (*cloud.SearchLogResult, error)
+	SearchLogs func(ctx context.Context, q cloud.SearchLogsQuery) (*cloud.SearchLogResult, error)
 	// GetAlerts fetches the alerts that fired on a set of containers inside a
 	// time window, so the log viewer can merge them into the stream on
 	// scrollback. Nil when cloud is not wired.
@@ -135,6 +135,9 @@ type CloudHooks struct {
 	// ListRemoved pages the containers Cloud remembers this instance ran, as far
 	// back as the plan keeps logs. Nil when cloud is not wired.
 	ListRemoved func(ctx context.Context, q cloud.RemovedQuery) (*cloud.RemovedPage, error)
+	// GetLogVolume counts the lines Cloud stored for an app's containers over time.
+	// Nil when cloud is not wired.
+	GetLogVolume func(ctx context.Context, containerIDs []string) (*cloud.LogVolume, error)
 	// GetFindings asks what Cloud's scheduled review found about containers,
 	// by name. Nil when cloud is not wired.
 	GetFindings func(ctx context.Context, containerNames []string, status string, ignored bool, limit int32) (*cloud.FindingsResult, error)
@@ -152,6 +155,9 @@ type CloudHooks struct {
 	// GetHostMetrics reads back the same stats summed per host, for every host
 	// on the instance. Nil when cloud is not wired.
 	GetHostMetrics func(ctx context.Context, q cloud.HostMetricsQuery) (*cloud.HostMetricResult, error)
+	// GetMemoryHistory reads back every container's memory in one call. Nil when
+	// cloud is not wired.
+	GetMemoryHistory func(ctx context.Context, sinceNs, untilNs int64, buckets int32) (*cloud.MemoryHistory, error)
 
 	// Chat runs one assistant turn. The handler passes the principal it
 	// resolved from the request, so cloud's tool calls for that turn execute
@@ -243,6 +249,9 @@ type handler struct {
 	// hosts each user filter last saw a container on, see hostsWithContainers
 	filterHostsMu sync.Mutex
 	filterHosts   map[string]map[string]bool
+
+	manifestOnce   sync.Once
+	parsedManifest map[string]any
 }
 
 // Server is the HTTP server plus the usage beacon hooks main runs around it.
@@ -327,6 +336,8 @@ func createRouter(h *handler) *chi.Mux {
 				r.Get("/hosts/{host}/containers/{id}/volumes/{volume}", h.inspectVolume)
 				r.Get("/containers/logs/stream", h.streamContainerLogs) // ?container=<host>/<id>, repeated
 				r.Post("/containers/logs", h.containerLogs)             // form body: container=<host>/<id>, repeated; text, format=jsonl, or format=zip
+				r.Get("/apps/logs/stream", h.streamAppLogs)             // ?app=<key>
+				r.Get("/containers/{id}/app", h.containerApp)
 				r.Get("/labels/{labels}/logs/stream", h.streamLogsWithLabels)
 				r.Get("/groups/{group}/logs/stream", h.streamGroupedLogs)
 				r.Get("/host-groups/{group}/logs/stream", h.streamHostGroupLogs)
@@ -434,10 +445,12 @@ func createRouter(h *handler) *chi.Mux {
 					r.Get("/alerts/recent", h.cloudRecentAlerts)
 					r.Get("/deploys/recent", h.cloudRecentDeploys)
 					r.Get("/containers/removed", h.cloudRemoved)
+					r.Get("/logs/volume", h.cloudLogVolume)
 					r.Get("/findings", h.cloudFindings)
 					r.With(requireJSON).Post("/patterns", h.cloudPatterns)
 					r.Get("/hosts/{host}/containers/{id}/metrics", h.cloudContainerMetrics)
 					r.Get("/metrics/hosts", h.cloudHostMetrics)
+					r.Get("/metrics/memory", h.cloudMemoryHistory)
 					r.With(requireJSON).Post("/chat", h.cloudChat)
 					r.Get("/config", h.cloudConfig)
 					r.With(requireJSON).Post("/feedback", h.cloudFeedback)

@@ -17,7 +17,7 @@
         <button type="button" class="nav-menu-item" @click="toggleShowAllContainers()">
           <mdi:check class="size-4 shrink-0" v-if="showAllContainers" />
           <span class="size-4 shrink-0" v-else></span>
-          {{ $t("label.show-all-containers") }}
+          {{ $t("settings.show-stopped-containers") }}
         </button>
         <button type="button" class="nav-menu-item" v-if="hasCollapsible && !filtering" @click="collapseAll()">
           <mdi:unfold-more-horizontal class="size-4 shrink-0 opacity-60" v-if="allCollapsed" />
@@ -103,7 +103,10 @@
             <NavMergeLink :to="{ name: '/merged/[ids]', params: { ids: liveIds(containers) } }" />
           </template>
 
-          <template v-for="entry in shownRows(key, containers)" :key="entry.kind === 'fold' ? entry.id : entry.item.id">
+          <template
+            v-for="entry in shownRows(key, containers)"
+            :key="entry.kind === 'fold' ? entry.id : entry.kind === 'live' ? entry.item.app.key : entry.item.id"
+          >
             <!-- Past the first few removed names of a group, one row stands for the rest. -->
             <NavItem
               v-if="entry.kind === 'fold'"
@@ -113,7 +116,7 @@
               @click="expandedRemoved.add(key)"
             >
               <template #icon>
-                <mdi:trash-can-outline class="size-4" />
+                <RemovedIcon class="size-4" />
               </template>
             </NavItem>
             <template v-else>
@@ -130,9 +133,6 @@
                 <template #icon>
                   <ContainerIcon state="deleted" :slug="iconSlugForImage(entry.item.image)" class="size-5" />
                 </template>
-                <template #trailing v-if="!entry.copies.length && cloudAvailable">
-                  <mdi:cloud-outline class="size-3.5" :title="$t('removed-container.in-cloud')" />
-                </template>
                 <!-- In #actions, a sibling of the link: a button can't nest in it. -->
                 <template #actions v-if="entry.copies.length">
                   <RemovedCopiesToggle
@@ -143,30 +143,29 @@
                   />
                 </template>
               </NavItem>
-              <Popup v-else>
+              <!-- The card is about one container, so a row that stands for several has none. -->
+              <Popup v-else :disabled="entry.item.count > 1">
                 <NavItem
-                  :to="{ name: '/container/[id]', params: { id: entry.item.id } }"
-                  :label="entry.item.name"
-                  :title="entry.item.name"
-                  :class="[
-                    entry.item.state,
-                    {
-                      'highlight-new': entry.item.isNew,
-                      'is-merged': isMerged && isStreaming(entry.item.id),
-                      'is-active': historyId === entry.item.id,
-                      'keep-actions': entry.copies.length > 0,
-                    },
-                  ]"
-                  @click.alt.stop.prevent="pinnedStore.pinContainer(entry.item)"
-                  @animationend="entry.item.isNew = false"
+                  :to="appHref(entry.item.app.path)"
+                  :label="entry.item.label"
+                  :title="entry.item.label"
+                  :class="{
+                    exited: entry.item.visible.every(isStopped),
+                    'highlight-new': isNew(entry.item),
+                    'is-merged': isMergedIn(entry.item),
+                    'is-active': isPast(entry.item) || (isOpenNow(entry.item) && !isMergedIn(entry.item)),
+                    'keep-actions': entry.copies.length > 0,
+                  }"
+                  @click.alt.stop.prevent="pinnedStore.pinContainer(entry.item.lead)"
+                  @animationend="entry.item.visible.forEach((c) => (c.isNew = false))"
                 >
                   <template #icon>
-                    <svg-spinners:ring-resize v-if="entry.item.isNew" class="text-secondary size-4" />
+                    <svg-spinners:ring-resize v-if="isNew(entry.item)" class="text-secondary size-4" />
                     <ContainerIcon
                       v-else
-                      :state="entry.item.state"
-                      :health="entry.item.health"
-                      :slug="entry.item.icon"
+                      :state="entry.item.lead.state"
+                      :health="entry.item.lead.health"
+                      :slug="entry.item.lead.icon"
                       class="size-5"
                     />
                   </template>
@@ -174,11 +173,14 @@
                      are selected at once, and the clock that the row is open at a past
                      moment rather than live. The history route is a sibling of the live
                      one, so router-link never marks the row active on its own. -->
-                  <template #trailing v-if="historyId === entry.item.id">
+                  <template #trailing v-if="isPast(entry.item)">
                     <mdi:history class="size-3.5" />
                   </template>
-                  <template #trailing v-else-if="isMerged && isStreaming(entry.item.id)">
+                  <template #trailing v-else-if="isMergedIn(entry.item)">
                     <ph:arrows-merge class="size-3.5" />
+                  </template>
+                  <template #trailing v-else-if="entry.item.count > 1">
+                    <span class="text-base-content/50 text-xs font-normal tabular-nums">×{{ entry.item.count }}</span>
                   </template>
                   <!-- Its removed copies, which a redeploy left behind. -->
                   <template #actions v-if="entry.copies.length">
@@ -191,7 +193,7 @@
                   </template>
                 </NavItem>
                 <template #content>
-                  <ContainerPopup :container="entry.item" />
+                  <ContainerPopup :container="entry.item.lead" />
                 </template>
               </Popup>
               <!-- The other copies of the name, indented under it once opened. -->
@@ -206,7 +208,7 @@
                   data-testid="removed-copy"
                 >
                   <template #icon>
-                    <mdi:trash-can-outline v-if="isRemoved(copy)" class="size-3.5" />
+                    <RemovedIcon v-if="isRemoved(copy)" class="size-3.5" />
                     <ContainerIcon v-else :state="copy.state" :slug="copy.icon" class="size-3.5" />
                   </template>
                 </NavItem>
@@ -223,14 +225,15 @@
 </template>
 
 <script lang="ts" setup>
-import { Container } from "@/models/Container";
+import { isStopped, type Container } from "@/models/Container";
+import { appHref, type App } from "@/models/appKey";
+import { appRows, byRunningThenLabel, withProject, type AppRow } from "@/composable/nav/sidebarApps";
 import type { RemovedContainer } from "@/types/generated/container";
 import type { NameRow } from "@/composable/containers/removedHistory";
 import { sessionHost, pinnedHosts } from "@/composable/app/storage";
 import { orderHosts, hostPinKey, groupPinKey } from "@/composable/nav/hostOrder";
 import { useStreamedContainers } from "@/composable/containers/streamedContainers";
 import { showAllContainers, groupContainers } from "@/stores/settings";
-import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
 
 import Pin from "~icons/ph/map-pin-simple";
 import Stack from "~icons/ph/stack";
@@ -238,11 +241,11 @@ import Folder from "~icons/ph/folders";
 import Containers from "~icons/octicon/container-24";
 
 const containerStore = useContainerStore();
-const { visibleContainers, removedContainers } = storeToRefs(containerStore);
+const { apps, removedContainers } = storeToRefs(containerStore);
 
 const pinnedStore = usePinnedLogsStore();
 
-const { isStreaming, isMerged } = useStreamedContainers();
+const { isStreaming, isMerged, ids: streamedIds } = useStreamedContainers();
 
 const { hosts } = useHosts();
 
@@ -310,46 +313,33 @@ const collapseAll = () => {
 };
 
 const debouncedPinnedContainers = debouncedRef(pinnedContainers, 200);
-const sortedContainers = computed(() =>
-  visibleContainers.value.filter((c) => c.host === sessionHost.value).sort(sorter),
+const sortedApps = computed(() =>
+  appRows(apps.value as App[], sessionHost.value, showAllContainers.value).sort(byRunningThenLabel),
 );
-
-const sorter = (a: Container, b: Container) => {
-  if (a.state === "running" && b.state !== "running") {
-    return -1;
-  } else if (a.state !== "running" && b.state === "running") {
-    return 1;
-  } else {
-    return a.name.localeCompare(b.name);
-  }
-};
 
 const { query, active: filtering, filterGroups, isOpen, setOpen } = useListFilter();
 
-type Row = Container | RemovedContainer;
-const isRemoved = (row: Row): row is RemovedContainer => !(row instanceof Container);
+type Row = AppRow | RemovedContainer;
+const isRemoved = (row: Row | Container): row is RemovedContainer => "removedAt" in row;
+const isLive = (row: Row): row is AppRow => !isRemoved(row);
 
-// One row per name: removed copies fold under the live container of that name, or
+// One row per app: removed copies fold under the app that goes by their name, or
 // under their newest copy. Removed names past the first few fold into one row.
 const REMOVED_SHOWN = 5;
-type Entry = NameRow<Container> | { kind: "fold"; id: string; count: number };
+type Entry = NameRow | { kind: "fold"; id: string; count: number };
 const expandedRemoved = reactive(new Set<string>());
 const expandedNames = reactive(new Set<string>());
-const nameKey = (group: string, entry: NameRow<Container>) => `${group}/${baseContainerName(entry.item.name)}`;
-const isExpanded = (group: string, entry: NameRow<Container>) =>
+const nameKey = (group: string, { kind, item }: NameRow) =>
+  `${group}/${kind === "live" ? item.app.key : baseContainerName(item.name)}`;
+const isExpanded = (group: string, entry: NameRow) =>
   entry.copies.length > 0 && expandedNames.has(nameKey(group, entry));
-function toggleExpanded(group: string, entry: NameRow<Container>) {
+function toggleExpanded(group: string, entry: NameRow) {
   const name = nameKey(group, entry);
   if (expandedNames.has(name)) expandedNames.delete(name);
   else expandedNames.add(name);
 }
 function shownRows(group: string, rows: Row[]): Entry[] {
-  const {
-    rows: live,
-    shown,
-    all,
-    folded,
-  } = groupByName(rows.filter((r) => !isRemoved(r)) as Container[], rows.filter(isRemoved), REMOVED_SHOWN);
+  const { rows: live, shown, all, folded } = groupByName(rows.filter(isLive), rows.filter(isRemoved), REMOVED_SHOWN);
   if (!folded || expandedRemoved.has(group)) return [...live, ...all];
   return [...live, ...shown, { kind: "fold", id: `fold:${group}`, count: folded }];
 }
@@ -367,21 +357,21 @@ const history = useRemovedHistory(() => {
 const removedRows = computed(() => mergeRemoved(removedContainers.value, history.items.value));
 // A group counts the rows it shows, folded copies not included.
 function nameCount(rows: Row[]) {
-  const named = groupByName(rows.filter((r) => !isRemoved(r)) as Container[], rows.filter(isRemoved), Infinity);
+  const named = groupByName(rows.filter(isLive), rows.filter(isRemoved), Infinity);
   return named.rows.length + named.all.length;
 }
 // Removed rows can't be merged; a group of only removed ones gets no merge link.
-const liveIds = (rows: Row[]) => rows.flatMap((r) => (isRemoved(r) ? [] : [r.id])).join(",");
+const liveIds = (rows: Row[]) => rows.flatMap((r) => (isRemoved(r) ? [] : r.visible.map((c) => c.id))).join(",");
 
 const menuItems = computed(() => {
   const namespaced: Record<string, Row[]> = {};
   const pinned: Row[] = [];
   const singular: Row[] = [];
 
-  for (const item of sortedContainers.value) {
-    const namespace = item.namespace;
-    if (debouncedPinnedContainers.value && isContainerPinned(debouncedPinnedContainers.value, item)) {
-      pinned.push(item);
+  for (const item of sortedApps.value) {
+    const namespace = item.lead.namespace;
+    if (debouncedPinnedContainers.value && isAppPinned(debouncedPinnedContainers.value, item.app.all)) {
+      pinned.push(withProject(item));
     } else if (namespace) {
       namespaced[namespace] ||= [];
       namespaced[namespace].push(item);
@@ -395,7 +385,7 @@ const menuItems = computed(() => {
   // each group lists what runs, then what stopped, then what went.
   if (showAllContainers.value || filtering.value) {
     // A pinned name keeps its removed copies with it, under the pinned row.
-    const pinnedNames = new Set(pinned.map((c) => baseContainerName(c.name)));
+    const pinnedNames = new Set(pinned.filter(isLive).flatMap((row) => row.names));
     for (const item of removedRows.value) {
       if (item.host !== sessionHost.value) continue;
       const namespace = item.group;
@@ -416,27 +406,29 @@ const menuItems = computed(() => {
   }
   for (const [label, containers] of Object.entries(namespaced).sort(([a], [b]) => a.localeCompare(b))) {
     const shouldGroup =
-      groupContainers.value === "always" || (groupContainers.value === "at-least-2" && containers.length > 1);
+      groupContainers.value === "always" ||
+      (groupContainers.value === "at-least-2" &&
+        containers.reduce((sum, row) => sum + (isRemoved(row) ? 1 : row.visible.length), 0) > 1);
 
     if (shouldGroup) {
       items.push({ key: label, label, containers, icon: Stack });
     } else {
       for (const container of containers) {
-        singular.push(container);
+        singular.push(isRemoved(container) ? container : withProject(container));
       }
     }
   }
 
   singular.sort(
     (a, b) =>
-      Number(isRemoved(a)) - Number(isRemoved(b)) || (isRemoved(a) ? 0 : sorter(a as Container, b as Container)),
+      Number(isRemoved(a)) - Number(isRemoved(b)) || (isRemoved(a) ? 0 : byRunningThenLabel(a as AppRow, b as AppRow)),
   );
 
   if (singular.length) {
     items.push({
-      // One key whatever the label says, so flipping "show all" keeps it open or closed.
+      // The key it is saved under when collapsed.
       key: "label.running-containers",
-      label: showAllContainers.value || filtering.value ? "label.all-containers" : "label.running-containers",
+      label: "label.apps",
       containers: singular,
       icon: Containers,
     });
@@ -445,7 +437,6 @@ const menuItems = computed(() => {
   return items;
 });
 
-const { available: cloudAvailable } = useCloudSearchHandoff();
 const { t } = useI18n();
 function removedAgo(item: RemovedContainer) {
   relativeTimeTick.value;
@@ -460,7 +451,7 @@ const visibleMenuItems = computed(() =>
     menuItems.value,
     ({ label }) => (label.startsWith("label.") ? undefined : label),
     ({ containers }) => containers,
-    (container) => container.name,
+    (row) => (isRemoved(row) ? row.name : [row.label, ...row.names].join("\n")),
     (item, containers) => ({ ...item, containers }),
   ),
 );
@@ -468,8 +459,28 @@ const visibleMenuItems = computed(() =>
 const route = useRoute();
 const containerRoutes = ["/container/[id]", "/container/[id].time.[datetime]"];
 
+// One app is one thing open, however many copies it runs.
+const onApp = computed(() => route.name === "/app/[...path]");
+
 const historyId = computed(() =>
   route.name === "/container/[id].time.[datetime]" ? (route.params as { id: string }).id : undefined,
+);
+
+const isPast = ({ app }: AppRow) => app.all.some((c) => c.id === historyId.value);
+const isOpenNow = ({ app }: AppRow) => app.all.some((c) => isStreaming(c.id));
+const isMergedIn = (row: AppRow) => isMerged.value && !onApp.value && isOpenNow(row);
+const isNew = ({ visible }: AppRow) => visible.some((c) => c.isNew);
+
+// Opening an app shows a host it runs on, unless the one shown already does. Once per
+// address: an update replaces the containers and must not pull the sidebar back.
+watch(
+  () => (onApp.value && streamedIds.value.length ? route.path : undefined),
+  (path) => {
+    if (!path) return;
+    const on = streamedIds.value.map((id) => containerStore.findContainerById(id)?.host);
+    if (on[0] && !on.includes(sessionHost.value ?? "")) setHost(on[0]);
+  },
+  { immediate: true },
 );
 
 watch(
@@ -494,10 +505,6 @@ const toggleShowAllContainers = () => (showAllContainers.value = !showAllContain
 
 .containers :deep(.exited) {
   @apply opacity-60;
-}
-
-.containers :deep(.deleted) {
-  @apply hidden;
 }
 
 /* The copies toggle always shows and is wider than the row actions NavItem makes room for. */

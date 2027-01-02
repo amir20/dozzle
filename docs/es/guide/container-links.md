@@ -1,7 +1,7 @@
 ---
 title: Enlaces de contenedores
 description: Añade la etiqueta dev.dozzle.url para que Dozzle enlace cada contenedor Docker con su interfaz web, cómo las etiquetas de Traefik rellenan la URL y cómo funcionan las de servicio en Swarm.
-sourceHash: 0e83e161d063
+sourceHash: 68ee19f8f52b
 ---
 
 # Enlaces de contenedores
@@ -24,7 +24,7 @@ services:
 
 :::
 
-El enlace aparece en tres sitios: la barra lateral, la tabla de contenedores y la barra de título de la página del contenedor. Siempre se abre en una pestaña nueva, y al pulsarlo nunca sales de los logs.
+El enlace aparece en tres sitios: la ventana que aparece al pasar el ratón por la barra lateral, la lista de aplicaciones de la página de inicio y la barra de título de la página de la aplicación. Siempre se abre en una pestaña nueva, y al pulsarlo nunca sales de los logs.
 
 ## Qué acepta la etiqueta
 
@@ -36,7 +36,7 @@ Dozzle no comprueba que la URL resuelva, y tampoco la reescribe según el host. 
 
 Dozzle sabe qué puertos publica un contenedor, pero un puerto publicado no equivale a una URL accesible. Los proxies inversos, las rutas personalizadas, TLS y las redes separadas hacen que la conjetura falle lo bastante a menudo como para resultar molesta. La etiqueta lo deja explícito: Dozzle solo muestra el enlace que tú has escrito.
 
-En los contenedores que aún no tienen etiqueta, Dozzle muestra un icono de enlace tenue junto al nombre, tanto en el panel principal como en la página del contenedor. Al pulsarlo se abre un fragmento que puedes copiar a tu fichero de compose, ya relleno con una conjetura. Si lo descartas, la sugerencia desaparece en todas partes.
+En los contenedores que aún no tienen etiqueta, Dozzle muestra un icono de enlace tenue junto al nombre, tanto en la página de inicio como en la página de la aplicación. Al pulsarlo se abre un fragmento que puedes copiar a tu fichero de compose, ya relleno con una conjetura. Si lo descartas, la sugerencia desaparece en todas partes.
 
 La conjetura sale de dos sitios. Primero se leen las etiquetas de router de Traefik, porque la regla de un router nombra una dirección que sí llega al contenedor desde un navegador:
 

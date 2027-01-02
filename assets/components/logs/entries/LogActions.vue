@@ -26,7 +26,7 @@
       </button>
     </template>
     <!-- Grouped by what the line is for: looking at it, taking it elsewhere, acting on it. -->
-    <ul class="menu w-full gap-0.5 p-0 [&_svg]:size-4 [&_svg]:opacity-60">
+    <ul v-if="menu" class="menu w-full gap-0.5 p-0 [&_svg]:size-4 [&_svg]:opacity-60">
       <template v-if="isFiltered || isComplex || similar">
         <li v-if="isFiltered">
           <router-link @click="resetSearch()" :to="momentRoute">
@@ -69,7 +69,7 @@
       </li>
       <li v-if="hasCloudChat">
         <a @click="askAboutLine(toViewLogLine(logEntry))">
-          <mdi:message-question-outline />
+          <mdi:cloud-outline class="text-info opacity-100!" />
           {{ $t("action.ask-about-log") }}
         </a>
       </li>
@@ -99,6 +99,8 @@ const AlertForm = defineAsyncComponent(() => import("@/components/notifications/
 const { logEntry, container } = defineProps<{
   logEntry: LogEntry<LogMessage>;
   container: Container;
+  /** Draw what is in the menu, not just the button that opens it. */
+  menu: boolean;
 }>();
 
 const showDrawer = useDrawer();

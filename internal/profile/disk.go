@@ -34,7 +34,6 @@ type Settings struct {
 	SoftWrap          bool    `json:"softWrap"`
 	CollapseNav       bool    `json:"collapseNav"`
 	CollapseRail      bool    `json:"collapseRail"`
-	AutomaticRedirect string  `json:"automaticRedirect"`
 	Size              string  `json:"size,omitempty"`
 	Compact           bool    `json:"compact"`
 	LightTheme        string  `json:"lightTheme,omitempty"`
@@ -55,8 +54,9 @@ type Settings struct {
 	// has to survive rather than fall back to the frontend's default hidden set.
 	HiddenColumns *[]string `json:"hiddenColumns,omitempty"`
 	MovingAverage *bool     `json:"movingAverage,omitempty"`
-	LineStyle     string    `json:"lineStyle,omitempty"`
+	ShowLogVolume *bool     `json:"showLogVolume,omitempty"`
 	FoldRepeats   *bool     `json:"foldRepeats,omitempty"`
+	LineStyle     string    `json:"lineStyle,omitempty"`
 }
 
 type Profile struct {
@@ -69,6 +69,7 @@ type Profile struct {
 	CollapsedHostGroups   []string  `json:"collapsedHostGroups"`
 	DismissedImageUpdates []string  `json:"dismissedImageUpdates,omitempty"`
 	DismissedLinkHint     bool      `json:"dismissedLinkHint,omitempty"`
+	DismissedHomeAsk      bool      `json:"dismissedHomeAsk,omitempty"`
 	SetupSeen             bool      `json:"setupSeen,omitempty"`
 	CloudWelcomeShown     bool      `json:"cloudWelcomeShown,omitempty"`
 	// Nanoseconds of the newest alert this user has opened the history for.

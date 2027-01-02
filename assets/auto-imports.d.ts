@@ -9,13 +9,17 @@
 export {}
 declare global {
   const AIM_IDLE: typeof import('./composable/ui/pointerAim').AIM_IDLE
+  const APP_ALERTS: typeof import('./composable/notifications/alertForm').APP_ALERTS
+  const BECAME_UNHEALTHY: typeof import('./composable/notifications/alertForm').BECAME_UNHEALTHY
   const BULK_CONCURRENCY: typeof import('./composable/containers/bulkContainerActions').BULK_CONCURRENCY
   const COMPACT_OFFSET_PX: typeof import('./composable/ui/compactOnScroll').COMPACT_OFFSET_PX
   const COOLDOWN_STOPS: typeof import('./composable/notifications/alertForm').COOLDOWN_STOPS
   const COPY_CONCURRENCY: typeof import('./composable/logs/copyLogs').COPY_CONCURRENCY
+  const DAY: typeof import('./composable/logs/volumeWindow').DAY
   const DEFAULT_MENU_WIDTH: typeof import('./stores/settings').DEFAULT_MENU_WIDTH
   const DEFAULT_SETTINGS: typeof import('./stores/settings').DEFAULT_SETTINGS
   const DEFAULT_UPDATE_CONTAINERS_MODE: typeof import('./composable/containers/updatePolicy').DEFAULT_UPDATE_CONTAINERS_MODE
+  const EXITED_WITH_ERROR: typeof import('./composable/notifications/alertForm').EXITED_WITH_ERROR
   const EffectScope: typeof import('vue').EffectScope
   const FETCH_PAGE: typeof import('./composable/logs/logLoader').FETCH_PAGE
   const K8sNamespace: typeof import('./stores/k8s').K8sNamespace
@@ -25,6 +29,7 @@ declare global {
   const MARKER_START_SLACK_MS: typeof import('./composable/logs/updateMarkers').MARKER_START_SLACK_MS
   const MAX_ASKED: typeof import('./composable/cloud/cloudFindings').MAX_ASKED
   const MAX_BUCKETS: typeof import('./composable/cloud/alertsTimeline').MAX_BUCKETS
+  const MAX_COUNTED: typeof import('./composable/cloud/storedVolume').MAX_COUNTED
   const MAX_PATTERN_LINES: typeof import('./composable/cloud/patternMemory').MAX_PATTERN_LINES
   const MIN_CLOUD_POINTS: typeof import('./composable/cloud/liveMetrics').MIN_CLOUD_POINTS
   const MIN_MENU_WIDTH: typeof import('./stores/settings').MIN_MENU_WIDTH
@@ -42,6 +47,7 @@ declare global {
   const SETTINGS_PAGE_LABELS: typeof import('./composable/app/settingsPages').SETTINGS_PAGE_LABELS
   const SETUP_RESUME_KEY: typeof import('./composable/setup/setup').SETUP_RESUME_KEY
   const SHOWN_STATUSES: typeof import('./composable/cloud/patternMemory').SHOWN_STATUSES
+  const SIMPLE_LOGIN_SNIPPET: typeof import('./composable/setup/setup').SIMPLE_LOGIN_SNIPPET
   const SetupError: typeof import('./composable/setup/setup').SetupError
   const TEMPLATE_VARIABLES: typeof import('./composable/editor/templateEditor').TEMPLATE_VARIABLES
   const TIMELINE_WINDOWS: typeof import('./composable/cloud/alertsTimeline').TIMELINE_WINDOWS
@@ -59,7 +65,11 @@ declare global {
   const alertTargetFor: typeof import('./composable/notifications/alertForm').alertTargetFor
   const alertToFinish: typeof import('./composable/cloud/askAfterLink').alertToFinish
   const allLevels: typeof import('./composable/logs/logContext').allLevels
+  const allStarts: typeof import('./composable/logs/appStarts').allStarts
   const analyticsLogsParams: typeof import('./composable/logs/analyticsTable').analyticsLogsParams
+  const appOfRemoved: typeof import('./composable/containers/appForwarding').appOfRemoved
+  const appPageKey: typeof import('./composable/logs/appPage').appPageKey
+  const appRows: typeof import('./composable/nav/sidebarApps').appRows
   const appendBatch: typeof import('./composable/logs/logWindow').appendBatch
   const appendContainerRefs: typeof import('./composable/logs/containerRefs').appendContainerRefs
   const appendRangeParams: typeof import('./composable/logs/timeRange').appendRangeParams
@@ -67,15 +77,18 @@ declare global {
   const asyncComputed: typeof import('@vueuse/core').asyncComputed
   const attachEvents: typeof import('./composable/cloud/cloudAlerts').attachEvents
   const attachPatternMemory: typeof import('./composable/cloud/patternMemory').attachPatternMemory
+  const attention: typeof import('./composable/containers/attention').attention
   const autoResetRef: typeof import('@vueuse/core').autoResetRef
   const autoUpdates: typeof import('./composable/containers/updatePolicy').autoUpdates
-  const automaticRedirect: typeof import('./stores/settings').automaticRedirect
-  const baseContainerName: typeof import('./composable/containers/removedContainer').baseContainerName
+  const axisTimes: typeof import('./composable/logs/volumeWindow').axisTimes
+  const baseContainerName: typeof import('./composable/containers/baseContainerName').baseContainerName
   const bucketEnd: typeof import('./composable/cloud/alertsTimeline').bucketEnd
   const buildTimeline: typeof import('./composable/cloud/alertsTimeline').buildTimeline
   const buildViewContext: typeof import('./composable/logs/viewContext').buildViewContext
   const bulkPlan: typeof import('./composable/containers/bulkContainerActions').bulkPlan
   const bulkReplan: typeof import('./composable/containers/bulkContainerActions').bulkReplan
+  const byRunningThenLabel: typeof import('./composable/nav/sidebarApps').byRunningThenLabel
+  const canAlertOn: typeof import('./composable/notifications/alertForm').canAlertOn
   const canHover: typeof import('./composable/ui/media').canHover
   const canSelfUpdate: typeof import('./composable/setup/selfUpdate').canSelfUpdate
   const canUpdate: typeof import('./composable/containers/imageUpdate').canUpdate
@@ -105,9 +118,12 @@ declare global {
   const consumeLoggedOut: typeof import('./composable/app/loginRedirect').consumeLoggedOut
   const containerLiveSeries: typeof import('./composable/cloud/liveMetrics').containerLiveSeries
   const containerWorkload: typeof import('./composable/containers/rolloutRestart').containerWorkload
+  const containersStreamUrl: typeof import('./composable/logs/eventStreams').containersStreamUrl
   const controlledComputed: typeof import('@vueuse/core').controlledComputed
   const controlledRef: typeof import('@vueuse/core').controlledRef
   const copyLabels: typeof import('./composable/logs/copyLogs').copyLabels
+  const copyName: typeof import('./composable/logs/appPage').copyName
+  const countNew: typeof import('./composable/logs/lastVisit').countNew
   const cpuBars: typeof import('./composable/cloud/chatVisuals').cpuBars
   const cpuPeak: typeof import('./composable/cloud/chatVisuals').cpuPeak
   const crashed: typeof import('./composable/containers/removedHistory').crashed
@@ -136,6 +152,7 @@ declare global {
   const createTemplatePromise: typeof import('@vueuse/core').createTemplatePromise
   const createUnrefFn: typeof import('@vueuse/core').createUnrefFn
   const createUsageBatcher: typeof import('./composable/app/usage').createUsageBatcher
+  const cursorAt: typeof import('./composable/cloud/removedContainerLogs').cursorAt
   const customRef: typeof import('vue').customRef
   const dateLocale: typeof import('./stores/settings').dateLocale
   const dayLabel: typeof import('./utils/index').dayLabel
@@ -144,7 +161,9 @@ declare global {
   const defineAsyncComponent: typeof import('vue').defineAsyncComponent
   const defineComponent: typeof import('vue').defineComponent
   const defineStore: typeof import('pinia').defineStore
+  const deployMarks: typeof import('./composable/logs/replacedContainers').deployMarks
   const deployOf: typeof import('./composable/cloud/recentDeploys').deployOf
+  const dismissedHomeAsk: typeof import('./composable/app/storage').dismissedHomeAsk
   const dismissedImageUpdates: typeof import('./composable/app/storage').dismissedImageUpdates
   const dismissedLinkHint: typeof import('./composable/app/storage').dismissedLinkHint
   const downloadFrom: typeof import('./composable/logs/copyLogs').downloadFrom
@@ -153,6 +172,8 @@ declare global {
   const dropLinkAsk: typeof import('./composable/cloud/askAfterLink').dropLinkAsk
   const eagerComputed: typeof import('@vueuse/core').eagerComputed
   const effectScope: typeof import('vue').effectScope
+  const endedAt: typeof import('./composable/containers/pastContainers').endedAt
+  const errorBursts: typeof import('./composable/logs/volumeWindow').errorBursts
   const errorKey: typeof import('./composable/logs/repeatedError').errorKey
   const escapeHtml: typeof import('./utils/index').escapeHtml
   const extendRef: typeof import('@vueuse/core').extendRef
@@ -161,10 +182,14 @@ declare global {
   const fetchFindings: typeof import('./composable/cloud/cloudFindings').fetchFindings
   const fetchPatternContext: typeof import('./composable/cloud/patternMemory').fetchPatternContext
   const fetchRemoved: typeof import('./composable/containers/removedHistory').fetchRemoved
+  const fetchStoredLines: typeof import('./composable/cloud/removedContainerLogs').fetchStoredLines
+  const fetchStoredVolume: typeof import('./composable/cloud/storedVolume').fetchStoredVolume
+  const fillsTooLittle: typeof import('./composable/logs/volumeWindow').fillsTooLittle
   const findRepeatedError: typeof import('./composable/logs/repeatedError').findRepeatedError
   const findingMoment: typeof import('./composable/cloud/cloudFindings').findingMoment
   const findingsUrl: typeof import('./composable/cloud/cloudFindings').findingsUrl
   const firstLineByContainer: typeof import('./composable/logs/updateMarkers').firstLineByContainer
+  const fitsVolumeStrip: typeof import('./composable/ui/media').fitsVolumeStrip
   const flattenJSON: typeof import('./utils/index').flattenJSON
   const flattenJSONToMap: typeof import('./utils/index').flattenJSONToMap
   const foldRemoved: typeof import('./composable/containers/removedHistory').foldRemoved
@@ -179,6 +204,7 @@ declare global {
   const formatRange: typeof import('./composable/logs/timeRange').formatRange
   const formatRate: typeof import('./utils/index').formatRate
   const formatTime: typeof import('./composable/logs/timeRange').formatTime
+  const fromFirstLine: typeof import('./composable/logs/volumeWindow').fromFirstLine
   const getActivePinia: typeof import('pinia').getActivePinia
   const getCurrentInstance: typeof import('vue').getCurrentInstance
   const getCurrentScope: typeof import('vue').getCurrentScope
@@ -197,9 +223,11 @@ declare global {
   const hasViewContext: typeof import('./composable/logs/viewContext').hasViewContext
   const hashCode: typeof import('./utils/index').hashCode
   const hiddenColumns: typeof import('./stores/settings').hiddenColumns
+  const hiddenContainers: typeof import('./composable/logs/appPage').hiddenContainers
   const highlightErrors: typeof import('./stores/settings').highlightErrors
   const highlightSubstringInHtml: typeof import('./utils/index').highlightSubstringInHtml
   const hitToLogEvent: typeof import('./composable/cloud/removedContainerLogs').hitToLogEvent
+  const hostDrives: typeof import('./stores/hosts').hostDrives
   const hostPinKey: typeof import('./composable/nav/hostOrder').hostPinKey
   const hostStats: typeof import('./composable/cloud/hostMetrics').hostStats
   const hourStyle: typeof import('./stores/settings').hourStyle
@@ -213,8 +241,8 @@ declare global {
   const injectLocal: typeof import('@vueuse/core').injectLocal
   const insertMarker: typeof import('./composable/logs/updateMarkers').insertMarker
   const ioChart: typeof import('./composable/cloud/metricCharts').ioChart
+  const isAppPinned: typeof import('./composable/containers/pinnedContainer').isAppPinned
   const isBareKeyFree: typeof import('./composable/ui/letterShortcut').isBareKeyFree
-  const isContainerPinned: typeof import('./composable/containers/pinnedContainer').isContainerPinned
   const isDataIcon: typeof import('./utils/index').isDataIcon
   const isDefined: typeof import('@vueuse/core').isDefined
   const isEmptyHistogram: typeof import('./composable/logs/logHistogram').isEmptyHistogram
@@ -237,7 +265,10 @@ declare global {
   const isStreamLog: typeof import('./composable/cloud/alertMerger').isStreamLog
   const isViewContextOwner: typeof import('./composable/logs/viewContext').isViewContextOwner
   const isolate: typeof import('./utils/index').isolate
+  const knownPart: typeof import('./composable/logs/volumeWindow').knownPart
   const labelPolicy: typeof import('./composable/containers/updatePolicy').labelPolicy
+  const labelStream: typeof import('./composable/containers/logGroup').labelStream
+  const latestStart: typeof import('./composable/logs/appStarts').latestStart
   const levelChart: typeof import('./composable/cloud/metricCharts').levelChart
   const levelDot: typeof import('./composable/cloud/alertsTimeline').levelDot
   const levelPill: typeof import('./composable/cloud/alertsTimeline').levelPill
@@ -261,10 +292,13 @@ declare global {
   const mapWritableState: typeof import('pinia').mapWritableState
   const markCloudWelcomePending: typeof import('./composable/cloud/cloudWelcome').markCloudWelcomePending
   const markFindingsSeen: typeof import('./composable/cloud/cloudFindings').markFindingsSeen
+  const markLastVisit: typeof import('./composable/logs/lastVisit').markLastVisit
   const markLoggedOut: typeof import('./composable/app/loginRedirect').markLoggedOut
   const markRaw: typeof import('vue').markRaw
+  const markReplaced: typeof import('./composable/logs/replacedContainers').markReplaced
   const matchesActionLabels: typeof import('./composable/containers/actionLabels').matchesActionLabels
   const memoryBars: typeof import('./composable/cloud/chatVisuals').memoryBars
+  const memoryDayOf: typeof import('./composable/containers/memoryDay').memoryDayOf
   const menuWidth: typeof import('./stores/settings').menuWidth
   const mergeAlerts: typeof import('./composable/cloud/cloudAlerts').mergeAlerts
   const mergeByTime: typeof import('./composable/logs/logLoader').mergeByTime
@@ -275,7 +309,10 @@ declare global {
   const mergeTop: typeof import('./composable/cloud/hostMetrics').mergeTop
   const messageKeyOf: typeof import('./composable/logs/similarSearch').messageKeyOf
   const modKey: typeof import('./composable/app/commands').modKey
+  const momentOf: typeof import('./composable/logs/timeRange').momentOf
+  const momentRoute: typeof import('./composable/containers/appForwarding').momentRoute
   const movingAverage: typeof import('./stores/settings').movingAverage
+  const nameBeforeUpdate: typeof import('./composable/containers/baseContainerName').nameBeforeUpdate
   const narrowBellWiden: typeof import('./composable/cloud/cloudScope').narrowBellWiden
   const narrowedLevels: typeof import('./composable/logs/viewContext').narrowedLevels
   const newerThanOnScreen: typeof import('./composable/logs/logWindow').newerThanOnScreen
@@ -307,20 +344,26 @@ declare global {
   const onUnmounted: typeof import('vue').onUnmounted
   const onUpdated: typeof import('vue').onUpdated
   const onWatcherCleanup: typeof import('vue').onWatcherCleanup
+  const openFinding: typeof import('./composable/cloud/cloudFindings').openFinding
   const orderHosts: typeof import('./composable/nav/hostOrder').orderHosts
   const ownerMembershipLabel: typeof import('./stores/k8s').ownerMembershipLabel
   const ownsViewContext: typeof import('@/composable/logs/viewContext').ownsViewContext
+  const parseAt: typeof import('./composable/logs/timeRange').parseAt
   const parseLogJson: typeof import('./utils/index').parseLogJson
   const parseMessage: typeof import('./composable/logs/loadBetween').parseMessage
   const parseRange: typeof import('./composable/logs/timeRange').parseRange
   const parseSince: typeof import('./composable/logs/timeRange').parseSince
   const parseTime: typeof import('./composable/logs/timeRange').parseTime
+  const partsOf: typeof import('./composable/containers/pastContainers').partsOf
+  const pastLog: typeof import('./composable/containers/pastContainers').pastLog
+  const pastLogReader: typeof import('./composable/containers/pastContainers').pastLogReader
   const pausableWatch: typeof import('@vueuse/core').pausableWatch
   const payloadMode: typeof import('./composable/editor/templateEditor').payloadMode
   const persistentVisibleKeysForContainer: typeof import('./composable/app/storage').persistentVisibleKeysForContainer
   const pinnedContainers: typeof import('./composable/app/storage').pinnedContainers
   const pinnedHosts: typeof import('./composable/app/storage').pinnedHosts
   const postContainerLogs: typeof import('./composable/logs/containerLogs').postContainerLogs
+  const previousStart: typeof import('./composable/logs/appStarts').previousStart
   const problemAt: typeof import('./composable/cloud/alertsTimeline').problemAt
   const provide: typeof import('vue').provide
   const provideLocal: typeof import('@vueuse/core').provideLocal
@@ -339,8 +382,10 @@ declare global {
   const reactiveComputed: typeof import('@vueuse/core').reactiveComputed
   const reactiveOmit: typeof import('@vueuse/core').reactiveOmit
   const reactivePick: typeof import('@vueuse/core').reactivePick
+  const readCloud: typeof import('./composable/cloud/readCloud').readCloud
   const readSetupResume: typeof import('./composable/setup/setup').readSetupResume
   const readUpdateProgress: typeof import('./composable/containers/containerActions').readUpdateProgress
+  const readingFrom: typeof import('./composable/logs/appStarts').readingFrom
   const readonly: typeof import('vue').readonly
   const ref: typeof import('vue').ref
   const refAutoReset: typeof import('@vueuse/core').refAutoReset
@@ -350,6 +395,10 @@ declare global {
   const refThrottled: typeof import('@vueuse/core').refThrottled
   const refWithControl: typeof import('@vueuse/core').refWithControl
   const relativeTimeTick: typeof import('./composable/ui/timeTicker').relativeTimeTick
+  const rememberVisit: typeof import('./composable/logs/lastVisit').rememberVisit
+  const repeatedJumps: typeof import('./composable/logs/logJump').repeatedJumps
+  const replacedAt: typeof import('./composable/logs/replacedContainers').replacedAt
+  const replacementMarks: typeof import('./composable/logs/replacedContainers').replacementMarks
   const repositionMarkers: typeof import('./composable/logs/updateMarkers').repositionMarkers
   const resetSeenFindings: typeof import('./composable/cloud/cloudFindings').resetSeenFindings
   const resolveComponent: typeof import('vue').resolveComponent
@@ -360,6 +409,7 @@ declare global {
   const routeKind: typeof import('./composable/logs/viewContext').routeKind
   const rowAt: typeof import('./composable/cloud/alertsTimeline').rowAt
   const runBounded: typeof import('./composable/containers/bulkContainerActions').runBounded
+  const runningVersion: typeof import('./composable/containers/imageUpdate').runningVersion
   const safeRedirect: typeof import('./composable/ui/safeRedirect').safeRedirect
   const scalableService: typeof import('./composable/containers/scaleService').scalableService
   const scrollContextKey: typeof import('./composable/logs/scrollContext').scrollContextKey
@@ -381,26 +431,28 @@ declare global {
   const setupCanRestartNow: typeof import('./composable/setup/setup').setupCanRestartNow
   const setupEnvSnippet: typeof import('./composable/setup/setup').setupEnvSnippet
   const setupHasPending: typeof import('./composable/setup/setup').setupHasPending
-  const setupLoginConfigured: typeof import('./composable/setup/setup').setupLoginConfigured
-  const setupLoginErrorKey: typeof import('./composable/setup/setup').setupLoginErrorKey
+  const setupPasswordValid: typeof import('./composable/setup/setup').setupPasswordValid
   const setupPendingChanges: typeof import('./composable/setup/setup').setupPendingChanges
-  const setupResumeDone: typeof import('./composable/setup/setup').setupResumeDone
+  const setupSaveErrorKey: typeof import('./composable/setup/setup').setupSaveErrorKey
   const setupShouldAutoOpen: typeof import('./composable/setup/setup').setupShouldAutoOpen
-  const setupStepConfigured: typeof import('./composable/setup/setup').setupStepConfigured
-  const setupSteps: typeof import('./composable/setup/setup').setupSteps
   const setupToggles: typeof import('./composable/setup/setup').setupToggles
   const setupUpdateTimes: typeof import('./composable/setup/setup').setupUpdateTimes
+  const setupUsernameValid: typeof import('./composable/setup/setup').setupUsernameValid
   const shallowReactive: typeof import('vue').shallowReactive
   const shallowReadonly: typeof import('vue').shallowReadonly
   const shallowRef: typeof import('vue').shallowRef
+  const shareBefore: typeof import('./composable/logs/volumeWindow').shareBefore
   const sharedNamePrefix: typeof import('./composable/logs/logContext').sharedNamePrefix
+  const sharedWorkload: typeof import('./composable/containers/rolloutRestart').sharedWorkload
   const shellAllowedOn: typeof import('./composable/containers/hostRestrictions').shellAllowedOn
   const shortImageRef: typeof import('./utils/index').shortImageRef
   const shortcutKeys: typeof import('./composable/ui/keys').shortcutKeys
   const shortcutLabel: typeof import('./composable/ui/keys').shortcutLabel
   const showAllContainers: typeof import('./stores/settings').showAllContainers
   const showAppIcons: typeof import('./stores/settings').showAppIcons
+  const showCloudLinkFailed: typeof import('./composable/cloud/cloudLink').showCloudLinkFailed
   const showImageUpdateAlert: typeof import('./stores/settings').showImageUpdateAlert
+  const showLogVolume: typeof import('./stores/settings').showLogVolume
   const showStd: typeof import('./stores/settings').showStd
   const showTimestamp: typeof import('./stores/settings').showTimestamp
   const similarSearch: typeof import('./composable/logs/similarSearch').similarSearch
@@ -408,22 +460,34 @@ declare global {
   const size: typeof import('./stores/settings').size
   const smallerScrollbars: typeof import('./stores/settings').smallerScrollbars
   const softWrap: typeof import('./stores/settings').softWrap
+  const soleApp: typeof import('./composable/nav/sidebarApps').soleApp
   const spanMiddle: typeof import('./composable/cloud/metricsTime').spanMiddle
   const splitImageTag: typeof import('./utils/index').splitImageTag
+  const startBefore: typeof import('./composable/logs/appStarts').startBefore
   const startCloudLink: typeof import('./composable/cloud/cloudLink').startCloudLink
   const startUsageReporting: typeof import('./composable/app/usage').startUsageReporting
+  const startsAfterGap: typeof import('./composable/logs/logWindow').startsAfterGap
+  const steadyStatus: typeof import('./composable/containers/attention').steadyStatus
   const storeToRefs: typeof import('pinia').storeToRefs
+  const storedLine: typeof import('./composable/cloud/removedContainerLogs').storedLine
   const stripImageDigest: typeof import('./utils/index').stripImageDigest
+  const stripStart: typeof import('./composable/logs/volumeWindow').stripStart
   const stripVersion: typeof import('./utils/index').stripVersion
+  const sumHistory: typeof import('./composable/containers/appStats').sumHistory
+  const sumStats: typeof import('./composable/containers/appStats').sumStats
+  const swappingNames: typeof import('./composable/logs/logContext').swappingNames
+  const swarmService: typeof import('./composable/containers/scaleService').swarmService
   const syncRef: typeof import('@vueuse/core').syncRef
   const syncRefs: typeof import('@vueuse/core').syncRefs
   const syntaxHighlightJson: typeof import('./utils/index').syntaxHighlightJson
+  const tagOf: typeof import('./composable/containers/imageUpdate').tagOf
   const takeLinkAlert: typeof import('./composable/cloud/askAfterLink').takeLinkAlert
   const takeLinkQuestion: typeof import('./composable/cloud/askAfterLink').takeLinkQuestion
   const templateRef: typeof import('@vueuse/core').templateRef
   const terminalFontSize: typeof import('./stores/settings').terminalFontSize
   const throttledRef: typeof import('@vueuse/core').throttledRef
   const throttledWatch: typeof import('@vueuse/core').throttledWatch
+  const timeAtShare: typeof import('./composable/logs/volumeWindow').timeAtShare
   const timeRangeRoute: typeof import('./composable/logs/timeRange').timeRangeRoute
   const toCloudQuery: typeof import('./composable/logs/search').toCloudQuery
   const toElapsed: typeof import('./utils/index').toElapsed
@@ -435,8 +499,10 @@ declare global {
   const toValue: typeof import('vue').toValue
   const toViewLogLine: typeof import('./composable/logs/viewContext').toViewLogLine
   const toViewLogLines: typeof import('./composable/logs/viewContext').toViewLogLines
+  const totalLimits: typeof import('./composable/containers/appStats').totalLimits
   const trackUsage: typeof import('./composable/app/usage').trackUsage
   const triggerRef: typeof import('vue').triggerRef
+  const tryCloudLink: typeof import('./composable/cloud/cloudLink').tryCloudLink
   const tryFormatJson: typeof import('./utils/index').tryFormatJson
   const tryOnBeforeMount: typeof import('@vueuse/core').tryOnBeforeMount
   const tryOnBeforeUnmount: typeof import('@vueuse/core').tryOnBeforeUnmount
@@ -455,6 +521,9 @@ declare global {
   const useAnchoredPopover: typeof import('./composable/ui/popover').useAnchoredPopover
   const useAnimate: typeof import('@vueuse/core').useAnimate
   const useAnnouncements: typeof import('./stores/announcements').useAnnouncements
+  const useAppForwarding: typeof import('./composable/containers/appForwarding').useAppForwarding
+  const useAppStats: typeof import('./composable/containers/appStats').useAppStats
+  const useAppStream: typeof import('./composable/logs/eventStreams').useAppStream
   const useArrayDifference: typeof import('@vueuse/core').useArrayDifference
   const useArrayEvery: typeof import('@vueuse/core').useArrayEvery
   const useArrayFilter: typeof import('@vueuse/core').useArrayFilter
@@ -550,13 +619,17 @@ declare global {
   const useFindingsScope: typeof import('./composable/cloud/cloudFindings').useFindingsScope
   const useFocus: typeof import('@vueuse/core').useFocus
   const useFocusWithin: typeof import('@vueuse/core').useFocusWithin
+  const useForwardToApp: typeof import('./composable/containers/appForwarding').useForwardToApp
   const useFps: typeof import('@vueuse/core').useFps
   const useFullscreen: typeof import('@vueuse/core').useFullscreen
   const useFuzzySearch: typeof import('./composable/app/fuzzySearch').useFuzzySearch
   const useGamepad: typeof import('@vueuse/core').useGamepad
   const useGeolocation: typeof import('@vueuse/core').useGeolocation
+  const useGoToMoment: typeof import('./composable/logs/logJump').useGoToMoment
+  const useGoToTime: typeof import('./composable/logs/timeRangeMenu').useGoToTime
   const useGroupedStream: typeof import('./composable/logs/eventStreams').useGroupedStream
   const useHistoricalContainerLog: typeof import('./composable/logs/historicalLogs').useHistoricalContainerLog
+  const useHomeFindings: typeof import('./composable/containers/homeFindings').useHomeFindings
   const useHostGroupStream: typeof import('./composable/logs/eventStreams').useHostGroupStream
   const useHostStream: typeof import('./composable/logs/eventStreams').useHostStream
   const useHosts: typeof import('./stores/hosts').useHosts
@@ -573,6 +646,8 @@ declare global {
   const useK8sStore: typeof import('./stores/k8s').useK8sStore
   const useKeyModifier: typeof import('@vueuse/core').useKeyModifier
   const useLastChanged: typeof import('@vueuse/core').useLastChanged
+  const useLastVisit: typeof import('./composable/logs/lastVisit').useLastVisit
+  const useLastVisitMarker: typeof import('./composable/logs/lastVisit').useLastVisitMarker
   const useLetterShortcut: typeof import('./composable/ui/letterShortcut').useLetterShortcut
   const useLink: typeof import('vue-router/auto').useLink
   const useListFilter: typeof import('./composable/ui/listFilter').useListFilter
@@ -580,6 +655,7 @@ declare global {
   const useLocalStorage: typeof import('@vueuse/core').useLocalStorage
   const useLogFilterParams: typeof import('./composable/logs/logContext').useLogFilterParams
   const useLogFilterSummary: typeof import('./composable/logs/logFilterSummary').useLogFilterSummary
+  const useLogGroup: typeof import('./composable/containers/logGroup').useLogGroup
   const useLogHistogram: typeof import('./composable/logs/logHistogram').useLogHistogram
   const useLogJump: typeof import('./composable/logs/logJump').useLogJump
   const useLogLoader: typeof import('./composable/logs/logLoader').useLogLoader
@@ -591,9 +667,11 @@ declare global {
   const useMediaQuery: typeof import('@vueuse/core').useMediaQuery
   const useMemoize: typeof import('@vueuse/core').useMemoize
   const useMemory: typeof import('@vueuse/core').useMemory
+  const useMemoryDays: typeof import('./composable/containers/memoryDay').useMemoryDays
   const useMergedStream: typeof import('./composable/logs/eventStreams').useMergedStream
   const useMetricsClock: typeof import('./composable/cloud/metricsTime').useMetricsClock
   const useModel: typeof import('vue').useModel
+  const useMomentLogs: typeof import('./composable/logs/momentLogs').useMomentLogs
   const useMounted: typeof import('@vueuse/core').useMounted
   const useMouse: typeof import('@vueuse/core').useMouse
   const useMouseInElement: typeof import('@vueuse/core').useMouseInElement
@@ -610,6 +688,7 @@ declare global {
   const usePageLeave: typeof import('@vueuse/core').usePageLeave
   const useParallax: typeof import('@vueuse/core').useParallax
   const useParentElement: typeof import('@vueuse/core').useParentElement
+  const usePastContainers: typeof import('./composable/containers/pastContainers').usePastContainers
   const usePerformanceObserver: typeof import('@vueuse/core').usePerformanceObserver
   const usePermission: typeof import('@vueuse/core').usePermission
   const usePinnedColumnsInUrl: typeof import('./composable/containers/pinnedColumns').usePinnedColumnsInUrl
@@ -638,6 +717,7 @@ declare global {
   const useResolvedTheme: typeof import('./composable/app/theme').useResolvedTheme
   const useRolloutRestart: typeof import('./composable/containers/rolloutRestart').useRolloutRestart
   const useRoute: typeof import('vue-router/auto').useRoute
+  const useRouteApp: typeof import('./composable/containers/routeApp').useRouteApp
   const useRouter: typeof import('vue-router/auto').useRouter
   const useSQLEditorField: typeof import('./composable/editor/useSQLEditorField').useSQLEditorField
   const useSSRWidth: typeof import('@vueuse/core').useSSRWidth
@@ -711,6 +791,7 @@ declare global {
   const useVisibleFilter: typeof import('./composable/logs/visible').useVisibleFilter
   const useVisibleKeysByContainer: typeof import('./composable/logs/visible').useVisibleKeysByContainer
   const useVisiblePinnedLogs: typeof import('./composable/containers/pinnedColumns').useVisiblePinnedLogs
+  const useVisitTime: typeof import('./composable/logs/lastVisit').useVisitTime
   const useWakeLock: typeof import('@vueuse/core').useWakeLock
   const useWebMCP: typeof import('@vueuse/core').useWebMCP
   const useWebNotification: typeof import('@vueuse/core').useWebNotification
@@ -720,8 +801,10 @@ declare global {
   const useWindowFocus: typeof import('@vueuse/core').useWindowFocus
   const useWindowScroll: typeof import('@vueuse/core').useWindowScroll
   const useWindowSize: typeof import('@vueuse/core').useWindowSize
+  const versionedNames: typeof import('./composable/logs/logContext').versionedNames
   const visibleKeysForContainer: typeof import('./composable/app/storage').visibleKeysForContainer
   const volumeColumns: typeof import('./composable/cloud/searchVolume').volumeColumns
+  const volumeWindow: typeof import('./composable/logs/volumeWindow').volumeWindow
   const waitDays: typeof import('./composable/containers/updatePolicy').waitDays
   const watch: typeof import('vue').watch
   const watchArray: typeof import('@vueuse/core').watchArray
@@ -739,10 +822,14 @@ declare global {
   const watchTriggerable: typeof import('@vueuse/core').watchTriggerable
   const watchWithFilter: typeof import('@vueuse/core').watchWithFilter
   const whenever: typeof import('@vueuse/core').whenever
+  const widerBars: typeof import('./composable/logs/volumeWindow').widerBars
   const willAutoUpdate: typeof import('./composable/containers/updatePolicy').willAutoUpdate
   const windowClock: typeof import('./composable/cloud/metricsTime').windowClock
   const windowReachesUpdate: typeof import('./composable/logs/updateMarkers').windowReachesUpdate
   const withBase: typeof import('./stores/config').withBase
+  const withFindings: typeof import('./composable/containers/homeFindings').withFindings
+  const withProject: typeof import('./composable/nav/sidebarApps').withProject
+  const withStored: typeof import('./composable/logs/volumeWindow').withStored
   const writeSetupResume: typeof import('./composable/setup/setup').writeSetupResume
 }
 // for type re-export
@@ -811,6 +898,12 @@ declare global {
   export type { VolumeBucket, VolumeColumn } from './composable/cloud/searchVolume'
   import('./composable/cloud/searchVolume')
   // @ts-ignore
+  export type { StoredVolume } from './composable/cloud/storedVolume'
+  import('./composable/cloud/storedVolume')
+  // @ts-ignore
+  export type { Attention } from './composable/containers/attention'
+  import('./composable/containers/attention')
+  // @ts-ignore
   export type { BulkAction, BulkPlan } from './composable/containers/bulkContainerActions'
   import('./composable/containers/bulkContainerActions')
   // @ts-ignore
@@ -820,8 +913,17 @@ declare global {
   export type { UpdateProgress } from './composable/containers/containerActions'
   import('./composable/containers/containerActions')
   // @ts-ignore
+  export type { HomeAttention } from './composable/containers/homeFindings'
+  import('./composable/containers/homeFindings')
+  // @ts-ignore
   export type { ImageUpdateStatus, ImageUpdateResult, ImageVersionReason } from './composable/containers/imageUpdate'
   import('./composable/containers/imageUpdate')
+  // @ts-ignore
+  export type { MemoryHistory, MemoryDay } from './composable/containers/memoryDay'
+  import('./composable/containers/memoryDay')
+  // @ts-ignore
+  export type { PastPage } from './composable/containers/pastContainers'
+  import('./composable/containers/pastContainers')
   // @ts-ignore
   export type { RemovedPage, RemovedFilter, NameRow } from './composable/containers/removedHistory'
   import('./composable/containers/removedHistory')
@@ -841,8 +943,17 @@ declare global {
   export type { TemplateEditorOptions, TemplateVariable, PayloadMode } from './composable/editor/templateEditor'
   import('./composable/editor/templateEditor')
   // @ts-ignore
+  export type { Deploy, AppPage } from './composable/logs/appPage'
+  import('./composable/logs/appPage')
+  // @ts-ignore
   export type { SearchStatus, LogStreamSource } from './composable/logs/eventStreams'
   import('./composable/logs/eventStreams')
+  // @ts-ignore
+  export type { LastVisit } from './composable/logs/lastVisit'
+  import('./composable/logs/lastVisit')
+  // @ts-ignore
+  export type { LogContext } from './composable/logs/logContext'
+  import('./composable/logs/logContext')
   // @ts-ignore
   export type { HistogramWindow, LogHistogram } from './composable/logs/logHistogram'
   import('./composable/logs/logHistogram')
@@ -871,13 +982,16 @@ declare global {
   export type { VisibleKeysSource } from './composable/logs/visible'
   import('./composable/logs/visible')
   // @ts-ignore
+  export type { AppRow } from './composable/nav/sidebarApps'
+  import('./composable/nav/sidebarApps')
+  // @ts-ignore
   export type { AlertType, AlertPrefill, AlertFormOptions, ContainerResult, SaveBlocker } from './composable/notifications/alertForm'
   import('./composable/notifications/alertForm')
   // @ts-ignore
   export type { SelfUpdatePhase } from './composable/setup/selfUpdate'
   import('./composable/setup/selfUpdate')
   // @ts-ignore
-  export type { SetupError, SetupStepId, SetupStepState, AutoUpdateMode, AutoUpdateReason, SetupAutoUpdate, SetupAutoPrune, AutoPruneRun, SetupAgent, SetupAgentCert, SetupStatus, SetupNextResult, SetupStepHandle, SetupCloudFacts, SetupPendingChange, SetupErrorCode } from './composable/setup/setup'
+  export type { SetupError, AutoUpdateMode, AutoUpdateReason, SetupAutoUpdate, SetupAutoPrune, AutoPruneRun, SetupAgent, SetupAgentCert, SetupStatus, SetupResume, SetupPendingChange, SetupErrorCode } from './composable/setup/setup'
   import('./composable/setup/setup')
   // @ts-ignore
   export type { ScrollSample } from './composable/ui/compactOnScroll'
@@ -908,11 +1022,15 @@ declare module 'vue' {
   interface GlobalComponents {}
   interface ComponentCustomProperties {
     readonly AIM_IDLE: UnwrapRef<typeof import('./composable/ui/pointerAim')['AIM_IDLE']>
+    readonly APP_ALERTS: UnwrapRef<typeof import('./composable/notifications/alertForm')['APP_ALERTS']>
+    readonly BECAME_UNHEALTHY: UnwrapRef<typeof import('./composable/notifications/alertForm')['BECAME_UNHEALTHY']>
     readonly BULK_CONCURRENCY: UnwrapRef<typeof import('./composable/containers/bulkContainerActions')['BULK_CONCURRENCY']>
     readonly COMPACT_OFFSET_PX: UnwrapRef<typeof import('./composable/ui/compactOnScroll')['COMPACT_OFFSET_PX']>
     readonly COOLDOWN_STOPS: UnwrapRef<typeof import('./composable/notifications/alertForm')['COOLDOWN_STOPS']>
+    readonly DAY: UnwrapRef<typeof import('./composable/logs/volumeWindow')['DAY']>
     readonly DEFAULT_SETTINGS: UnwrapRef<typeof import('./stores/settings')['DEFAULT_SETTINGS']>
     readonly DEFAULT_UPDATE_CONTAINERS_MODE: UnwrapRef<typeof import('./composable/containers/updatePolicy')['DEFAULT_UPDATE_CONTAINERS_MODE']>
+    readonly EXITED_WITH_ERROR: UnwrapRef<typeof import('./composable/notifications/alertForm')['EXITED_WITH_ERROR']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
     readonly FETCH_PAGE: UnwrapRef<typeof import('./composable/logs/logLoader')['FETCH_PAGE']>
     readonly K8sNamespace: UnwrapRef<typeof import('./stores/k8s')['K8sNamespace']>
@@ -922,6 +1040,7 @@ declare module 'vue' {
     readonly MARKER_START_SLACK_MS: UnwrapRef<typeof import('./composable/logs/updateMarkers')['MARKER_START_SLACK_MS']>
     readonly MAX_ASKED: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['MAX_ASKED']>
     readonly MAX_BUCKETS: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['MAX_BUCKETS']>
+    readonly MAX_COUNTED: UnwrapRef<typeof import('./composable/cloud/storedVolume')['MAX_COUNTED']>
     readonly MAX_PATTERN_LINES: UnwrapRef<typeof import('./composable/cloud/patternMemory')['MAX_PATTERN_LINES']>
     readonly MIN_CLOUD_POINTS: UnwrapRef<typeof import('./composable/cloud/liveMetrics')['MIN_CLOUD_POINTS']>
     readonly NOT_RUNNING_ERROR: UnwrapRef<typeof import('./composable/containers/containerActions')['NOT_RUNNING_ERROR']>
@@ -938,6 +1057,7 @@ declare module 'vue' {
     readonly SETTINGS_PAGE_LABELS: UnwrapRef<typeof import('./composable/app/settingsPages')['SETTINGS_PAGE_LABELS']>
     readonly SETUP_RESUME_KEY: UnwrapRef<typeof import('./composable/setup/setup')['SETUP_RESUME_KEY']>
     readonly SHOWN_STATUSES: UnwrapRef<typeof import('./composable/cloud/patternMemory')['SHOWN_STATUSES']>
+    readonly SIMPLE_LOGIN_SNIPPET: UnwrapRef<typeof import('./composable/setup/setup')['SIMPLE_LOGIN_SNIPPET']>
     readonly SetupError: UnwrapRef<typeof import('./composable/setup/setup')['SetupError']>
     readonly TEMPLATE_VARIABLES: UnwrapRef<typeof import('./composable/editor/templateEditor')['TEMPLATE_VARIABLES']>
     readonly TIMELINE_WINDOWS: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['TIMELINE_WINDOWS']>
@@ -955,7 +1075,11 @@ declare module 'vue' {
     readonly alertTargetFor: UnwrapRef<typeof import('./composable/notifications/alertForm')['alertTargetFor']>
     readonly alertToFinish: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['alertToFinish']>
     readonly allLevels: UnwrapRef<typeof import('./composable/logs/logContext')['allLevels']>
+    readonly allStarts: UnwrapRef<typeof import('./composable/logs/appStarts')['allStarts']>
     readonly analyticsLogsParams: UnwrapRef<typeof import('./composable/logs/analyticsTable')['analyticsLogsParams']>
+    readonly appOfRemoved: UnwrapRef<typeof import('./composable/containers/appForwarding')['appOfRemoved']>
+    readonly appPageKey: UnwrapRef<typeof import('./composable/logs/appPage')['appPageKey']>
+    readonly appRows: UnwrapRef<typeof import('./composable/nav/sidebarApps')['appRows']>
     readonly appendBatch: UnwrapRef<typeof import('./composable/logs/logWindow')['appendBatch']>
     readonly appendContainerRefs: UnwrapRef<typeof import('./composable/logs/containerRefs')['appendContainerRefs']>
     readonly appendRangeParams: UnwrapRef<typeof import('./composable/logs/timeRange')['appendRangeParams']>
@@ -963,15 +1087,18 @@ declare module 'vue' {
     readonly asyncComputed: UnwrapRef<typeof import('@vueuse/core')['asyncComputed']>
     readonly attachEvents: UnwrapRef<typeof import('./composable/cloud/cloudAlerts')['attachEvents']>
     readonly attachPatternMemory: UnwrapRef<typeof import('./composable/cloud/patternMemory')['attachPatternMemory']>
+    readonly attention: UnwrapRef<typeof import('./composable/containers/attention')['attention']>
     readonly autoResetRef: UnwrapRef<typeof import('@vueuse/core')['autoResetRef']>
     readonly autoUpdates: UnwrapRef<typeof import('./composable/containers/updatePolicy')['autoUpdates']>
-    readonly automaticRedirect: UnwrapRef<typeof import('./stores/settings')['automaticRedirect']>
-    readonly baseContainerName: UnwrapRef<typeof import('./composable/containers/removedContainer')['baseContainerName']>
+    readonly axisTimes: UnwrapRef<typeof import('./composable/logs/volumeWindow')['axisTimes']>
+    readonly baseContainerName: UnwrapRef<typeof import('./composable/containers/baseContainerName')['baseContainerName']>
     readonly bucketEnd: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['bucketEnd']>
     readonly buildTimeline: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['buildTimeline']>
     readonly buildViewContext: UnwrapRef<typeof import('./composable/logs/viewContext')['buildViewContext']>
     readonly bulkPlan: UnwrapRef<typeof import('./composable/containers/bulkContainerActions')['bulkPlan']>
     readonly bulkReplan: UnwrapRef<typeof import('./composable/containers/bulkContainerActions')['bulkReplan']>
+    readonly byRunningThenLabel: UnwrapRef<typeof import('./composable/nav/sidebarApps')['byRunningThenLabel']>
+    readonly canAlertOn: UnwrapRef<typeof import('./composable/notifications/alertForm')['canAlertOn']>
     readonly canHover: UnwrapRef<typeof import('./composable/ui/media')['canHover']>
     readonly canSelfUpdate: UnwrapRef<typeof import('./composable/setup/selfUpdate')['canSelfUpdate']>
     readonly canUpdate: UnwrapRef<typeof import('./composable/containers/imageUpdate')['canUpdate']>
@@ -999,8 +1126,11 @@ declare module 'vue' {
     readonly consumeLoggedOut: UnwrapRef<typeof import('./composable/app/loginRedirect')['consumeLoggedOut']>
     readonly containerLiveSeries: UnwrapRef<typeof import('./composable/cloud/liveMetrics')['containerLiveSeries']>
     readonly containerWorkload: UnwrapRef<typeof import('./composable/containers/rolloutRestart')['containerWorkload']>
+    readonly containersStreamUrl: UnwrapRef<typeof import('./composable/logs/eventStreams')['containersStreamUrl']>
     readonly controlledComputed: UnwrapRef<typeof import('@vueuse/core')['controlledComputed']>
     readonly controlledRef: UnwrapRef<typeof import('@vueuse/core')['controlledRef']>
+    readonly copyName: UnwrapRef<typeof import('./composable/logs/appPage')['copyName']>
+    readonly countNew: UnwrapRef<typeof import('./composable/logs/lastVisit')['countNew']>
     readonly cpuBars: UnwrapRef<typeof import('./composable/cloud/chatVisuals')['cpuBars']>
     readonly cpuPeak: UnwrapRef<typeof import('./composable/cloud/chatVisuals')['cpuPeak']>
     readonly crashed: UnwrapRef<typeof import('./composable/containers/removedHistory')['crashed']>
@@ -1029,6 +1159,7 @@ declare module 'vue' {
     readonly createTemplatePromise: UnwrapRef<typeof import('@vueuse/core')['createTemplatePromise']>
     readonly createUnrefFn: UnwrapRef<typeof import('@vueuse/core')['createUnrefFn']>
     readonly createUsageBatcher: UnwrapRef<typeof import('./composable/app/usage')['createUsageBatcher']>
+    readonly cursorAt: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['cursorAt']>
     readonly customRef: UnwrapRef<typeof import('vue')['customRef']>
     readonly dateLocale: UnwrapRef<typeof import('./stores/settings')['dateLocale']>
     readonly debouncedRef: UnwrapRef<typeof import('@vueuse/core')['debouncedRef']>
@@ -1036,7 +1167,9 @@ declare module 'vue' {
     readonly defineAsyncComponent: UnwrapRef<typeof import('vue')['defineAsyncComponent']>
     readonly defineComponent: UnwrapRef<typeof import('vue')['defineComponent']>
     readonly defineStore: UnwrapRef<typeof import('pinia')['defineStore']>
+    readonly deployMarks: UnwrapRef<typeof import('./composable/logs/replacedContainers')['deployMarks']>
     readonly deployOf: UnwrapRef<typeof import('./composable/cloud/recentDeploys')['deployOf']>
+    readonly dismissedHomeAsk: UnwrapRef<typeof import('./composable/app/storage')['dismissedHomeAsk']>
     readonly dismissedImageUpdates: UnwrapRef<typeof import('./composable/app/storage')['dismissedImageUpdates']>
     readonly dismissedLinkHint: UnwrapRef<typeof import('./composable/app/storage')['dismissedLinkHint']>
     readonly drawerContext: UnwrapRef<typeof import('./composable/app/drawer')['drawerContext']>
@@ -1044,6 +1177,7 @@ declare module 'vue' {
     readonly dropLinkAsk: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['dropLinkAsk']>
     readonly eagerComputed: UnwrapRef<typeof import('@vueuse/core')['eagerComputed']>
     readonly effectScope: UnwrapRef<typeof import('vue')['effectScope']>
+    readonly endedAt: UnwrapRef<typeof import('./composable/containers/pastContainers')['endedAt']>
     readonly errorKey: UnwrapRef<typeof import('./composable/logs/repeatedError')['errorKey']>
     readonly escapeHtml: UnwrapRef<typeof import('./utils/index')['escapeHtml']>
     readonly extendRef: UnwrapRef<typeof import('@vueuse/core')['extendRef']>
@@ -1052,6 +1186,9 @@ declare module 'vue' {
     readonly fetchFindings: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['fetchFindings']>
     readonly fetchPatternContext: UnwrapRef<typeof import('./composable/cloud/patternMemory')['fetchPatternContext']>
     readonly fetchRemoved: UnwrapRef<typeof import('./composable/containers/removedHistory')['fetchRemoved']>
+    readonly fetchStoredLines: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['fetchStoredLines']>
+    readonly fetchStoredVolume: UnwrapRef<typeof import('./composable/cloud/storedVolume')['fetchStoredVolume']>
+    readonly fillsTooLittle: UnwrapRef<typeof import('./composable/logs/volumeWindow')['fillsTooLittle']>
     readonly findRepeatedError: UnwrapRef<typeof import('./composable/logs/repeatedError')['findRepeatedError']>
     readonly findingMoment: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['findingMoment']>
     readonly findingsUrl: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['findingsUrl']>
@@ -1069,6 +1206,7 @@ declare module 'vue' {
     readonly formatRange: UnwrapRef<typeof import('./composable/logs/timeRange')['formatRange']>
     readonly formatRate: UnwrapRef<typeof import('./utils/index')['formatRate']>
     readonly formatTime: UnwrapRef<typeof import('./composable/logs/timeRange')['formatTime']>
+    readonly fromFirstLine: UnwrapRef<typeof import('./composable/logs/volumeWindow')['fromFirstLine']>
     readonly getActivePinia: UnwrapRef<typeof import('pinia')['getActivePinia']>
     readonly getCurrentInstance: UnwrapRef<typeof import('vue')['getCurrentInstance']>
     readonly getCurrentScope: UnwrapRef<typeof import('vue')['getCurrentScope']>
@@ -1086,8 +1224,10 @@ declare module 'vue' {
     readonly hasIcon: UnwrapRef<typeof import('./utils/index')['hasIcon']>
     readonly hashCode: UnwrapRef<typeof import('./utils/index')['hashCode']>
     readonly hiddenColumns: UnwrapRef<typeof import('./stores/settings')['hiddenColumns']>
+    readonly hiddenContainers: UnwrapRef<typeof import('./composable/logs/appPage')['hiddenContainers']>
     readonly highlightErrors: UnwrapRef<typeof import('./stores/settings')['highlightErrors']>
     readonly hitToLogEvent: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['hitToLogEvent']>
+    readonly hostDrives: UnwrapRef<typeof import('./stores/hosts')['hostDrives']>
     readonly hostPinKey: UnwrapRef<typeof import('./composable/nav/hostOrder')['hostPinKey']>
     readonly hostStats: UnwrapRef<typeof import('./composable/cloud/hostMetrics')['hostStats']>
     readonly hourStyle: UnwrapRef<typeof import('./stores/settings')['hourStyle']>
@@ -1101,8 +1241,8 @@ declare module 'vue' {
     readonly injectLocal: UnwrapRef<typeof import('@vueuse/core')['injectLocal']>
     readonly insertMarker: UnwrapRef<typeof import('./composable/logs/updateMarkers')['insertMarker']>
     readonly ioChart: UnwrapRef<typeof import('./composable/cloud/metricCharts')['ioChart']>
+    readonly isAppPinned: UnwrapRef<typeof import('./composable/containers/pinnedContainer')['isAppPinned']>
     readonly isBareKeyFree: UnwrapRef<typeof import('./composable/ui/letterShortcut')['isBareKeyFree']>
-    readonly isContainerPinned: UnwrapRef<typeof import('./composable/containers/pinnedContainer')['isContainerPinned']>
     readonly isDataIcon: UnwrapRef<typeof import('./utils/index')['isDataIcon']>
     readonly isDefined: UnwrapRef<typeof import('@vueuse/core')['isDefined']>
     readonly isEmptyHistogram: UnwrapRef<typeof import('./composable/logs/logHistogram')['isEmptyHistogram']>
@@ -1125,6 +1265,8 @@ declare module 'vue' {
     readonly isViewContextOwner: UnwrapRef<typeof import('./composable/logs/viewContext')['isViewContextOwner']>
     readonly isolate: UnwrapRef<typeof import('./utils/index')['isolate']>
     readonly labelPolicy: UnwrapRef<typeof import('./composable/containers/updatePolicy')['labelPolicy']>
+    readonly labelStream: UnwrapRef<typeof import('./composable/containers/logGroup')['labelStream']>
+    readonly latestStart: UnwrapRef<typeof import('./composable/logs/appStarts')['latestStart']>
     readonly levelChart: UnwrapRef<typeof import('./composable/cloud/metricCharts')['levelChart']>
     readonly levelDot: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['levelDot']>
     readonly levelPill: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['levelPill']>
@@ -1147,10 +1289,13 @@ declare module 'vue' {
     readonly mapWritableState: UnwrapRef<typeof import('pinia')['mapWritableState']>
     readonly markCloudWelcomePending: UnwrapRef<typeof import('./composable/cloud/cloudWelcome')['markCloudWelcomePending']>
     readonly markFindingsSeen: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['markFindingsSeen']>
+    readonly markLastVisit: UnwrapRef<typeof import('./composable/logs/lastVisit')['markLastVisit']>
     readonly markLoggedOut: UnwrapRef<typeof import('./composable/app/loginRedirect')['markLoggedOut']>
     readonly markRaw: UnwrapRef<typeof import('vue')['markRaw']>
+    readonly markReplaced: UnwrapRef<typeof import('./composable/logs/replacedContainers')['markReplaced']>
     readonly matchesActionLabels: UnwrapRef<typeof import('./composable/containers/actionLabels')['matchesActionLabels']>
     readonly memoryBars: UnwrapRef<typeof import('./composable/cloud/chatVisuals')['memoryBars']>
+    readonly memoryDayOf: UnwrapRef<typeof import('./composable/containers/memoryDay')['memoryDayOf']>
     readonly menuWidth: UnwrapRef<typeof import('./stores/settings')['menuWidth']>
     readonly mergeAlerts: UnwrapRef<typeof import('./composable/cloud/cloudAlerts')['mergeAlerts']>
     readonly mergeByTime: UnwrapRef<typeof import('./composable/logs/logLoader')['mergeByTime']>
@@ -1160,7 +1305,10 @@ declare module 'vue' {
     readonly mergeRemoved: UnwrapRef<typeof import('./composable/containers/removedHistory')['mergeRemoved']>
     readonly mergeTop: UnwrapRef<typeof import('./composable/cloud/hostMetrics')['mergeTop']>
     readonly messageKeyOf: UnwrapRef<typeof import('./composable/logs/similarSearch')['messageKeyOf']>
+    readonly momentOf: UnwrapRef<typeof import('./composable/logs/timeRange')['momentOf']>
+    readonly momentRoute: UnwrapRef<typeof import('./composable/containers/appForwarding')['momentRoute']>
     readonly movingAverage: UnwrapRef<typeof import('./stores/settings')['movingAverage']>
+    readonly nameBeforeUpdate: UnwrapRef<typeof import('./composable/containers/baseContainerName')['nameBeforeUpdate']>
     readonly narrowedLevels: UnwrapRef<typeof import('./composable/logs/viewContext')['narrowedLevels']>
     readonly newerThanOnScreen: UnwrapRef<typeof import('./composable/logs/logWindow')['newerThanOnScreen']>
     readonly newestOnScreen: UnwrapRef<typeof import('./composable/logs/logWindow')['newestOnScreen']>
@@ -1191,13 +1339,17 @@ declare module 'vue' {
     readonly onUnmounted: UnwrapRef<typeof import('vue')['onUnmounted']>
     readonly onUpdated: UnwrapRef<typeof import('vue')['onUpdated']>
     readonly onWatcherCleanup: UnwrapRef<typeof import('vue')['onWatcherCleanup']>
+    readonly openFinding: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['openFinding']>
     readonly orderHosts: UnwrapRef<typeof import('./composable/nav/hostOrder')['orderHosts']>
     readonly ownerMembershipLabel: UnwrapRef<typeof import('./stores/k8s')['ownerMembershipLabel']>
+    readonly parseAt: UnwrapRef<typeof import('./composable/logs/timeRange')['parseAt']>
     readonly parseLogJson: UnwrapRef<typeof import('./utils/index')['parseLogJson']>
     readonly parseMessage: UnwrapRef<typeof import('./composable/logs/loadBetween')['parseMessage']>
     readonly parseRange: UnwrapRef<typeof import('./composable/logs/timeRange')['parseRange']>
     readonly parseSince: UnwrapRef<typeof import('./composable/logs/timeRange')['parseSince']>
     readonly parseTime: UnwrapRef<typeof import('./composable/logs/timeRange')['parseTime']>
+    readonly partsOf: UnwrapRef<typeof import('./composable/containers/pastContainers')['partsOf']>
+    readonly pastLog: UnwrapRef<typeof import('./composable/containers/pastContainers')['pastLog']>
     readonly pausableWatch: UnwrapRef<typeof import('@vueuse/core')['pausableWatch']>
     readonly payloadMode: UnwrapRef<typeof import('./composable/editor/templateEditor')['payloadMode']>
     readonly persistentVisibleKeysForContainer: UnwrapRef<typeof import('./composable/app/storage')['persistentVisibleKeysForContainer']>
@@ -1221,8 +1373,10 @@ declare module 'vue' {
     readonly reactiveComputed: UnwrapRef<typeof import('@vueuse/core')['reactiveComputed']>
     readonly reactiveOmit: UnwrapRef<typeof import('@vueuse/core')['reactiveOmit']>
     readonly reactivePick: UnwrapRef<typeof import('@vueuse/core')['reactivePick']>
+    readonly readCloud: UnwrapRef<typeof import('./composable/cloud/readCloud')['readCloud']>
     readonly readSetupResume: UnwrapRef<typeof import('./composable/setup/setup')['readSetupResume']>
     readonly readUpdateProgress: UnwrapRef<typeof import('./composable/containers/containerActions')['readUpdateProgress']>
+    readonly readingFrom: UnwrapRef<typeof import('./composable/logs/appStarts')['readingFrom']>
     readonly readonly: UnwrapRef<typeof import('vue')['readonly']>
     readonly ref: UnwrapRef<typeof import('vue')['ref']>
     readonly refAutoReset: UnwrapRef<typeof import('@vueuse/core')['refAutoReset']>
@@ -1232,6 +1386,8 @@ declare module 'vue' {
     readonly refThrottled: UnwrapRef<typeof import('@vueuse/core')['refThrottled']>
     readonly refWithControl: UnwrapRef<typeof import('@vueuse/core')['refWithControl']>
     readonly relativeTimeTick: UnwrapRef<typeof import('./composable/ui/timeTicker')['relativeTimeTick']>
+    readonly rememberVisit: UnwrapRef<typeof import('./composable/logs/lastVisit')['rememberVisit']>
+    readonly repeatedJumps: UnwrapRef<typeof import('./composable/logs/logJump')['repeatedJumps']>
     readonly repositionMarkers: UnwrapRef<typeof import('./composable/logs/updateMarkers')['repositionMarkers']>
     readonly resetSeenFindings: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['resetSeenFindings']>
     readonly resolveComponent: UnwrapRef<typeof import('vue')['resolveComponent']>
@@ -1241,6 +1397,7 @@ declare module 'vue' {
     readonly routeKind: UnwrapRef<typeof import('./composable/logs/viewContext')['routeKind']>
     readonly rowAt: UnwrapRef<typeof import('./composable/cloud/alertsTimeline')['rowAt']>
     readonly runBounded: UnwrapRef<typeof import('./composable/containers/bulkContainerActions')['runBounded']>
+    readonly runningVersion: UnwrapRef<typeof import('./composable/containers/imageUpdate')['runningVersion']>
     readonly safeRedirect: UnwrapRef<typeof import('./composable/ui/safeRedirect')['safeRedirect']>
     readonly scalableService: UnwrapRef<typeof import('./composable/containers/scaleService')['scalableService']>
     readonly scrollContextKey: UnwrapRef<typeof import('./composable/logs/scrollContext')['scrollContextKey']>
@@ -1262,26 +1419,27 @@ declare module 'vue' {
     readonly setupCanRestartNow: UnwrapRef<typeof import('./composable/setup/setup')['setupCanRestartNow']>
     readonly setupEnvSnippet: UnwrapRef<typeof import('./composable/setup/setup')['setupEnvSnippet']>
     readonly setupHasPending: UnwrapRef<typeof import('./composable/setup/setup')['setupHasPending']>
-    readonly setupLoginConfigured: UnwrapRef<typeof import('./composable/setup/setup')['setupLoginConfigured']>
-    readonly setupLoginErrorKey: UnwrapRef<typeof import('./composable/setup/setup')['setupLoginErrorKey']>
+    readonly setupPasswordValid: UnwrapRef<typeof import('./composable/setup/setup')['setupPasswordValid']>
     readonly setupPendingChanges: UnwrapRef<typeof import('./composable/setup/setup')['setupPendingChanges']>
-    readonly setupResumeDone: UnwrapRef<typeof import('./composable/setup/setup')['setupResumeDone']>
+    readonly setupSaveErrorKey: UnwrapRef<typeof import('./composable/setup/setup')['setupSaveErrorKey']>
     readonly setupShouldAutoOpen: UnwrapRef<typeof import('./composable/setup/setup')['setupShouldAutoOpen']>
-    readonly setupStepConfigured: UnwrapRef<typeof import('./composable/setup/setup')['setupStepConfigured']>
-    readonly setupSteps: UnwrapRef<typeof import('./composable/setup/setup')['setupSteps']>
     readonly setupToggles: UnwrapRef<typeof import('./composable/setup/setup')['setupToggles']>
     readonly setupUpdateTimes: UnwrapRef<typeof import('./composable/setup/setup')['setupUpdateTimes']>
+    readonly setupUsernameValid: UnwrapRef<typeof import('./composable/setup/setup')['setupUsernameValid']>
     readonly shallowReactive: UnwrapRef<typeof import('vue')['shallowReactive']>
     readonly shallowReadonly: UnwrapRef<typeof import('vue')['shallowReadonly']>
     readonly shallowRef: UnwrapRef<typeof import('vue')['shallowRef']>
     readonly sharedNamePrefix: UnwrapRef<typeof import('./composable/logs/logContext')['sharedNamePrefix']>
+    readonly sharedWorkload: UnwrapRef<typeof import('./composable/containers/rolloutRestart')['sharedWorkload']>
     readonly shellAllowedOn: UnwrapRef<typeof import('./composable/containers/hostRestrictions')['shellAllowedOn']>
     readonly shortImageRef: UnwrapRef<typeof import('./utils/index')['shortImageRef']>
     readonly shortcutKeys: UnwrapRef<typeof import('./composable/ui/keys')['shortcutKeys']>
     readonly shortcutLabel: UnwrapRef<typeof import('./composable/ui/keys')['shortcutLabel']>
     readonly showAllContainers: UnwrapRef<typeof import('./stores/settings')['showAllContainers']>
     readonly showAppIcons: UnwrapRef<typeof import('./stores/settings')['showAppIcons']>
+    readonly showCloudLinkFailed: UnwrapRef<typeof import('./composable/cloud/cloudLink')['showCloudLinkFailed']>
     readonly showImageUpdateAlert: UnwrapRef<typeof import('./stores/settings')['showImageUpdateAlert']>
+    readonly showLogVolume: UnwrapRef<typeof import('./stores/settings')['showLogVolume']>
     readonly showStd: UnwrapRef<typeof import('./stores/settings')['showStd']>
     readonly showTimestamp: UnwrapRef<typeof import('./stores/settings')['showTimestamp']>
     readonly similarSearch: UnwrapRef<typeof import('./composable/logs/similarSearch')['similarSearch']>
@@ -1289,15 +1447,25 @@ declare module 'vue' {
     readonly size: UnwrapRef<typeof import('./stores/settings')['size']>
     readonly smallerScrollbars: UnwrapRef<typeof import('./stores/settings')['smallerScrollbars']>
     readonly softWrap: UnwrapRef<typeof import('./stores/settings')['softWrap']>
+    readonly soleApp: UnwrapRef<typeof import('./composable/nav/sidebarApps')['soleApp']>
     readonly spanMiddle: UnwrapRef<typeof import('./composable/cloud/metricsTime')['spanMiddle']>
     readonly splitImageTag: UnwrapRef<typeof import('./utils/index')['splitImageTag']>
+    readonly startBefore: UnwrapRef<typeof import('./composable/logs/appStarts')['startBefore']>
     readonly startCloudLink: UnwrapRef<typeof import('./composable/cloud/cloudLink')['startCloudLink']>
     readonly startUsageReporting: UnwrapRef<typeof import('./composable/app/usage')['startUsageReporting']>
+    readonly startsAfterGap: UnwrapRef<typeof import('./composable/logs/logWindow')['startsAfterGap']>
+    readonly steadyStatus: UnwrapRef<typeof import('./composable/containers/attention')['steadyStatus']>
     readonly storeToRefs: UnwrapRef<typeof import('pinia')['storeToRefs']>
+    readonly storedLine: UnwrapRef<typeof import('./composable/cloud/removedContainerLogs')['storedLine']>
     readonly stripImageDigest: UnwrapRef<typeof import('./utils/index')['stripImageDigest']>
+    readonly stripStart: UnwrapRef<typeof import('./composable/logs/volumeWindow')['stripStart']>
     readonly stripVersion: UnwrapRef<typeof import('./utils/index')['stripVersion']>
+    readonly sumHistory: UnwrapRef<typeof import('./composable/containers/appStats')['sumHistory']>
+    readonly sumStats: UnwrapRef<typeof import('./composable/containers/appStats')['sumStats']>
+    readonly swarmService: UnwrapRef<typeof import('./composable/containers/scaleService')['swarmService']>
     readonly syncRef: UnwrapRef<typeof import('@vueuse/core')['syncRef']>
     readonly syncRefs: UnwrapRef<typeof import('@vueuse/core')['syncRefs']>
+    readonly tagOf: UnwrapRef<typeof import('./composable/containers/imageUpdate')['tagOf']>
     readonly takeLinkAlert: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['takeLinkAlert']>
     readonly takeLinkQuestion: UnwrapRef<typeof import('./composable/cloud/askAfterLink')['takeLinkQuestion']>
     readonly terminalFontSize: UnwrapRef<typeof import('./stores/settings')['terminalFontSize']>
@@ -1313,8 +1481,10 @@ declare module 'vue' {
     readonly toValue: UnwrapRef<typeof import('vue')['toValue']>
     readonly toViewLogLine: UnwrapRef<typeof import('./composable/logs/viewContext')['toViewLogLine']>
     readonly toViewLogLines: UnwrapRef<typeof import('./composable/logs/viewContext')['toViewLogLines']>
+    readonly totalLimits: UnwrapRef<typeof import('./composable/containers/appStats')['totalLimits']>
     readonly trackUsage: UnwrapRef<typeof import('./composable/app/usage')['trackUsage']>
     readonly triggerRef: UnwrapRef<typeof import('vue')['triggerRef']>
+    readonly tryCloudLink: UnwrapRef<typeof import('./composable/cloud/cloudLink')['tryCloudLink']>
     readonly tryOnBeforeMount: UnwrapRef<typeof import('@vueuse/core')['tryOnBeforeMount']>
     readonly tryOnBeforeUnmount: UnwrapRef<typeof import('@vueuse/core')['tryOnBeforeUnmount']>
     readonly tryOnMounted: UnwrapRef<typeof import('@vueuse/core')['tryOnMounted']>
@@ -1332,6 +1502,9 @@ declare module 'vue' {
     readonly useAnchoredPopover: UnwrapRef<typeof import('./composable/ui/popover')['useAnchoredPopover']>
     readonly useAnimate: UnwrapRef<typeof import('@vueuse/core')['useAnimate']>
     readonly useAnnouncements: UnwrapRef<typeof import('./stores/announcements')['useAnnouncements']>
+    readonly useAppForwarding: UnwrapRef<typeof import('./composable/containers/appForwarding')['useAppForwarding']>
+    readonly useAppStats: UnwrapRef<typeof import('./composable/containers/appStats')['useAppStats']>
+    readonly useAppStream: UnwrapRef<typeof import('./composable/logs/eventStreams')['useAppStream']>
     readonly useArrayDifference: UnwrapRef<typeof import('@vueuse/core')['useArrayDifference']>
     readonly useArrayEvery: UnwrapRef<typeof import('@vueuse/core')['useArrayEvery']>
     readonly useArrayFilter: UnwrapRef<typeof import('@vueuse/core')['useArrayFilter']>
@@ -1425,15 +1598,16 @@ declare module 'vue' {
     readonly useFindingsScope: UnwrapRef<typeof import('./composable/cloud/cloudFindings')['useFindingsScope']>
     readonly useFocus: UnwrapRef<typeof import('@vueuse/core')['useFocus']>
     readonly useFocusWithin: UnwrapRef<typeof import('@vueuse/core')['useFocusWithin']>
+    readonly useForwardToApp: UnwrapRef<typeof import('./composable/containers/appForwarding')['useForwardToApp']>
     readonly useFps: UnwrapRef<typeof import('@vueuse/core')['useFps']>
     readonly useFullscreen: UnwrapRef<typeof import('@vueuse/core')['useFullscreen']>
     readonly useFuzzySearch: UnwrapRef<typeof import('./composable/app/fuzzySearch')['useFuzzySearch']>
     readonly useGamepad: UnwrapRef<typeof import('@vueuse/core')['useGamepad']>
     readonly useGeolocation: UnwrapRef<typeof import('@vueuse/core')['useGeolocation']>
-    readonly useGroupedStream: UnwrapRef<typeof import('./composable/logs/eventStreams')['useGroupedStream']>
+    readonly useGoToMoment: UnwrapRef<typeof import('./composable/logs/logJump')['useGoToMoment']>
+    readonly useGoToTime: UnwrapRef<typeof import('./composable/logs/timeRangeMenu')['useGoToTime']>
     readonly useHistoricalContainerLog: UnwrapRef<typeof import('./composable/logs/historicalLogs')['useHistoricalContainerLog']>
-    readonly useHostGroupStream: UnwrapRef<typeof import('./composable/logs/eventStreams')['useHostGroupStream']>
-    readonly useHostStream: UnwrapRef<typeof import('./composable/logs/eventStreams')['useHostStream']>
+    readonly useHomeFindings: UnwrapRef<typeof import('./composable/containers/homeFindings')['useHomeFindings']>
     readonly useHosts: UnwrapRef<typeof import('./stores/hosts')['useHosts']>
     readonly useI18n: UnwrapRef<typeof import('vue-i18n')['useI18n']>
     readonly useId: UnwrapRef<typeof import('vue')['useId']>
@@ -1448,6 +1622,8 @@ declare module 'vue' {
     readonly useK8sStore: UnwrapRef<typeof import('./stores/k8s')['useK8sStore']>
     readonly useKeyModifier: UnwrapRef<typeof import('@vueuse/core')['useKeyModifier']>
     readonly useLastChanged: UnwrapRef<typeof import('@vueuse/core')['useLastChanged']>
+    readonly useLastVisit: UnwrapRef<typeof import('./composable/logs/lastVisit')['useLastVisit']>
+    readonly useLastVisitMarker: UnwrapRef<typeof import('./composable/logs/lastVisit')['useLastVisitMarker']>
     readonly useLetterShortcut: UnwrapRef<typeof import('./composable/ui/letterShortcut')['useLetterShortcut']>
     readonly useLink: UnwrapRef<typeof import('vue-router/auto')['useLink']>
     readonly useListFilter: UnwrapRef<typeof import('./composable/ui/listFilter')['useListFilter']>
@@ -1455,6 +1631,7 @@ declare module 'vue' {
     readonly useLocalStorage: UnwrapRef<typeof import('@vueuse/core')['useLocalStorage']>
     readonly useLogFilterParams: UnwrapRef<typeof import('./composable/logs/logContext')['useLogFilterParams']>
     readonly useLogFilterSummary: UnwrapRef<typeof import('./composable/logs/logFilterSummary')['useLogFilterSummary']>
+    readonly useLogGroup: UnwrapRef<typeof import('./composable/containers/logGroup')['useLogGroup']>
     readonly useLogHistogram: UnwrapRef<typeof import('./composable/logs/logHistogram')['useLogHistogram']>
     readonly useLogJump: UnwrapRef<typeof import('./composable/logs/logJump')['useLogJump']>
     readonly useLogLoader: UnwrapRef<typeof import('./composable/logs/logLoader')['useLogLoader']>
@@ -1466,25 +1643,25 @@ declare module 'vue' {
     readonly useMediaQuery: UnwrapRef<typeof import('@vueuse/core')['useMediaQuery']>
     readonly useMemoize: UnwrapRef<typeof import('@vueuse/core')['useMemoize']>
     readonly useMemory: UnwrapRef<typeof import('@vueuse/core')['useMemory']>
-    readonly useMergedStream: UnwrapRef<typeof import('./composable/logs/eventStreams')['useMergedStream']>
+    readonly useMemoryDays: UnwrapRef<typeof import('./composable/containers/memoryDay')['useMemoryDays']>
     readonly useMetricsClock: UnwrapRef<typeof import('./composable/cloud/metricsTime')['useMetricsClock']>
     readonly useModel: UnwrapRef<typeof import('vue')['useModel']>
+    readonly useMomentLogs: UnwrapRef<typeof import('./composable/logs/momentLogs')['useMomentLogs']>
     readonly useMounted: UnwrapRef<typeof import('@vueuse/core')['useMounted']>
     readonly useMouse: UnwrapRef<typeof import('@vueuse/core')['useMouse']>
     readonly useMouseInElement: UnwrapRef<typeof import('@vueuse/core')['useMouseInElement']>
     readonly useMousePressed: UnwrapRef<typeof import('@vueuse/core')['useMousePressed']>
     readonly useMutationObserver: UnwrapRef<typeof import('@vueuse/core')['useMutationObserver']>
-    readonly useNamespaceStream: UnwrapRef<typeof import('./composable/logs/eventStreams')['useNamespaceStream']>
     readonly useNavigatorLanguage: UnwrapRef<typeof import('@vueuse/core')['useNavigatorLanguage']>
     readonly useNetwork: UnwrapRef<typeof import('@vueuse/core')['useNetwork']>
     readonly useNow: UnwrapRef<typeof import('@vueuse/core')['useNow']>
     readonly useObjectUrl: UnwrapRef<typeof import('@vueuse/core')['useObjectUrl']>
     readonly useOffsetPagination: UnwrapRef<typeof import('@vueuse/core')['useOffsetPagination']>
     readonly useOnline: UnwrapRef<typeof import('@vueuse/core')['useOnline']>
-    readonly useOwnerStream: UnwrapRef<typeof import('./composable/logs/eventStreams')['useOwnerStream']>
     readonly usePageLeave: UnwrapRef<typeof import('@vueuse/core')['usePageLeave']>
     readonly useParallax: UnwrapRef<typeof import('@vueuse/core')['useParallax']>
     readonly useParentElement: UnwrapRef<typeof import('@vueuse/core')['useParentElement']>
+    readonly usePastContainers: UnwrapRef<typeof import('./composable/containers/pastContainers')['usePastContainers']>
     readonly usePerformanceObserver: UnwrapRef<typeof import('@vueuse/core')['usePerformanceObserver']>
     readonly usePermission: UnwrapRef<typeof import('@vueuse/core')['usePermission']>
     readonly usePinnedColumnsInUrl: UnwrapRef<typeof import('./composable/containers/pinnedColumns')['usePinnedColumnsInUrl']>
@@ -1513,6 +1690,7 @@ declare module 'vue' {
     readonly useResolvedTheme: UnwrapRef<typeof import('./composable/app/theme')['useResolvedTheme']>
     readonly useRolloutRestart: UnwrapRef<typeof import('./composable/containers/rolloutRestart')['useRolloutRestart']>
     readonly useRoute: UnwrapRef<typeof import('vue-router/auto')['useRoute']>
+    readonly useRouteApp: UnwrapRef<typeof import('./composable/containers/routeApp')['useRouteApp']>
     readonly useRouter: UnwrapRef<typeof import('vue-router/auto')['useRouter']>
     readonly useSQLEditorField: UnwrapRef<typeof import('./composable/editor/useSQLEditorField')['useSQLEditorField']>
     readonly useSSRWidth: UnwrapRef<typeof import('@vueuse/core')['useSSRWidth']>
@@ -1527,7 +1705,6 @@ declare module 'vue' {
     readonly useSearchFilter: UnwrapRef<typeof import('./composable/logs/search')['useSearchFilter']>
     readonly useSelfUpdate: UnwrapRef<typeof import('./composable/setup/selfUpdate')['useSelfUpdate']>
     readonly useSelfUpdateCheck: UnwrapRef<typeof import('./composable/setup/selfUpdate')['useSelfUpdateCheck']>
-    readonly useServiceStream: UnwrapRef<typeof import('./composable/logs/eventStreams')['useServiceStream']>
     readonly useSessionStorage: UnwrapRef<typeof import('@vueuse/core')['useSessionStorage']>
     readonly useSetup: UnwrapRef<typeof import('./composable/setup/setup')['useSetup']>
     readonly useSetupRestart: UnwrapRef<typeof import('./composable/setup/setup')['useSetupRestart']>
@@ -1538,7 +1715,6 @@ declare module 'vue' {
     readonly useSpeechRecognition: UnwrapRef<typeof import('@vueuse/core')['useSpeechRecognition']>
     readonly useSpeechSynthesis: UnwrapRef<typeof import('@vueuse/core')['useSpeechSynthesis']>
     readonly useSseReconnect: UnwrapRef<typeof import('./composable/ui/sseReconnect')['useSseReconnect']>
-    readonly useStackStream: UnwrapRef<typeof import('./composable/logs/eventStreams')['useStackStream']>
     readonly useStaleUI: UnwrapRef<typeof import('./composable/app/staleUI')['useStaleUI']>
     readonly useStepper: UnwrapRef<typeof import('@vueuse/core')['useStepper']>
     readonly useStickyEntity: UnwrapRef<typeof import('./composable/logs/stickyEntity')['useStickyEntity']>
@@ -1586,6 +1762,7 @@ declare module 'vue' {
     readonly useVisibleFilter: UnwrapRef<typeof import('./composable/logs/visible')['useVisibleFilter']>
     readonly useVisibleKeysByContainer: UnwrapRef<typeof import('./composable/logs/visible')['useVisibleKeysByContainer']>
     readonly useVisiblePinnedLogs: UnwrapRef<typeof import('./composable/containers/pinnedColumns')['useVisiblePinnedLogs']>
+    readonly useVisitTime: UnwrapRef<typeof import('./composable/logs/lastVisit')['useVisitTime']>
     readonly useWakeLock: UnwrapRef<typeof import('@vueuse/core')['useWakeLock']>
     readonly useWebMCP: UnwrapRef<typeof import('@vueuse/core')['useWebMCP']>
     readonly useWebNotification: UnwrapRef<typeof import('@vueuse/core')['useWebNotification']>
@@ -1595,6 +1772,7 @@ declare module 'vue' {
     readonly useWindowFocus: UnwrapRef<typeof import('@vueuse/core')['useWindowFocus']>
     readonly useWindowScroll: UnwrapRef<typeof import('@vueuse/core')['useWindowScroll']>
     readonly useWindowSize: UnwrapRef<typeof import('@vueuse/core')['useWindowSize']>
+    readonly versionedNames: UnwrapRef<typeof import('./composable/logs/logContext')['versionedNames']>
     readonly visibleKeysForContainer: UnwrapRef<typeof import('./composable/app/storage')['visibleKeysForContainer']>
     readonly volumeColumns: UnwrapRef<typeof import('./composable/cloud/searchVolume')['volumeColumns']>
     readonly waitDays: UnwrapRef<typeof import('./composable/containers/updatePolicy')['waitDays']>
@@ -1614,10 +1792,13 @@ declare module 'vue' {
     readonly watchTriggerable: UnwrapRef<typeof import('@vueuse/core')['watchTriggerable']>
     readonly watchWithFilter: UnwrapRef<typeof import('@vueuse/core')['watchWithFilter']>
     readonly whenever: UnwrapRef<typeof import('@vueuse/core')['whenever']>
+    readonly widerBars: UnwrapRef<typeof import('./composable/logs/volumeWindow')['widerBars']>
     readonly willAutoUpdate: UnwrapRef<typeof import('./composable/containers/updatePolicy')['willAutoUpdate']>
     readonly windowClock: UnwrapRef<typeof import('./composable/cloud/metricsTime')['windowClock']>
     readonly windowReachesUpdate: UnwrapRef<typeof import('./composable/logs/updateMarkers')['windowReachesUpdate']>
     readonly withBase: UnwrapRef<typeof import('./stores/config')['withBase']>
+    readonly withFindings: UnwrapRef<typeof import('./composable/containers/homeFindings')['withFindings']>
+    readonly withProject: UnwrapRef<typeof import('./composable/nav/sidebarApps')['withProject']>
     readonly writeSetupResume: UnwrapRef<typeof import('./composable/setup/setup')['writeSetupResume']>
   }
 }

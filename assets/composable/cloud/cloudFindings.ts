@@ -1,3 +1,4 @@
+import { promiseTimeout } from "@vueuse/core";
 import type { MaybeRefOrGetter } from "vue";
 import type { LogMoment } from "@/composable/logs/logJump";
 
@@ -22,7 +23,7 @@ export interface CloudFinding {
   locked: boolean;
   headline: string;
   why?: string;
-  /** Absent when locked, when fixLocked, or when the review wrote none. */
+  /** Absent when locked, when the plan leaves it out, or when the review wrote none. */
   fix?: string;
   /** The on-screen containers this finding is about. */
   containers: FindingContainer[];
@@ -41,8 +42,6 @@ export interface CloudFinding {
 
 export interface CloudFindingsResult {
   findings: CloudFinding[];
-  /** Plan gate decided in Cloud. Never infer it from a missing fix. */
-  fixLocked: boolean;
   /** The list stops short: Cloud hit its limit, or the scope named more
    *  containers than are looked up. */
   truncated?: boolean;
@@ -57,6 +56,9 @@ export interface CloudFindingsResult {
 
 type Scope = { host: string; id: string; name?: string }[];
 
+/** The finding whose details the panel has open. Shared, so a finding shown elsewhere can open there. */
+export const openFinding = ref<string>();
+
 /** "Show me the lines" for one finding on one container: its newest line, or
  *  the last scan when the review never recorded one. */
 export function findingMoment(f: CloudFinding, c: FindingContainer): LogMoment {
@@ -70,15 +72,29 @@ export function findingsUrl(containers: Scope, filter: FindingsFilter) {
   return withBase(`/api/cloud/findings?${params}`);
 }
 
+async function readFindings(url: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`findings: ${res.status}`);
+  return res.json();
+}
+
+// The home page's list and the dot on the Cloud strip ask at the same moment, so a request
+// still on its way is shared.
+const asking = new Map<string, ReturnType<typeof readFindings>>();
+
 /** A finding has no whole-instance list in Dozzle (that lives in Cloud), so an
  *  empty scope gets no findings, only the review schedule. */
 export async function fetchFindings(containers: Scope, filter: FindingsFilter): Promise<CloudFindingsResult> {
-  const res = await fetch(findingsUrl(containers, filter));
-  if (!res.ok) throw new Error(`findings: ${res.status}`);
-  const body = await res.json();
+  const url = findingsUrl(containers, filter);
+  let asked = asking.get(url);
+  if (!asked) {
+    asked = readFindings(url).finally(() => asking.delete(url));
+    asking.set(url, asked);
+  }
+  const body = await asked;
   return {
-    findings: body.findings ?? [],
-    fixLocked: !!body.fixLocked,
+    // a copy, since the panel takes a row out of its own list
+    findings: [...(body.findings ?? [])],
     truncated: !!body.truncated,
     canIgnore: !!body.canIgnore,
     lastScanAt: body.lastScanAt ?? 0,
@@ -92,6 +108,8 @@ export async function setFindingIgnored(id: string, ignored: boolean) {
     method: ignored ? "POST" : "DELETE",
     headers: { "Content-Type": "application/json" },
   });
+  // An answer still on its way may be from before this.
+  asking.clear();
   return res.ok;
 }
 
@@ -190,7 +208,6 @@ export function useCloudFindings(filter: MaybeRefOrGetter<FindingsFilter>) {
   const { showToast } = useToast();
 
   const findings = ref<CloudFinding[]>([]);
-  const fixLocked = ref(false);
   const truncated = ref(false);
   const canIgnore = ref(false);
   const lastScanAt = ref(0);
@@ -207,7 +224,6 @@ export function useCloudFindings(filter: MaybeRefOrGetter<FindingsFilter>) {
       const result = await fetchFindings(containers.value, toValue(filter));
       if (mine !== request) return;
       findings.value = result.findings;
-      fixLocked.value = result.fixLocked;
       truncated.value = !!result.truncated;
       canIgnore.value = !!result.canIgnore;
       lastScanAt.value = result.lastScanAt;
@@ -269,7 +285,6 @@ export function useCloudFindings(filter: MaybeRefOrGetter<FindingsFilter>) {
 
   return {
     findings,
-    fixLocked,
     truncated,
     canIgnore,
     lastScanAt,
@@ -288,6 +303,7 @@ export function useCloudFindings(filter: MaybeRefOrGetter<FindingsFilter>) {
  *  tab's dot. */
 export function useUnseenFindings(enabled: MaybeRefOrGetter<boolean> = true) {
   const containers = useFindingsScope();
+  const route = useRoute();
   const latest = ref<CloudFinding[]>([]);
   const names = computed(() => new Set(containers.value.map((c) => c.name)));
 
@@ -299,6 +315,10 @@ export function useUnseenFindings(enabled: MaybeRefOrGetter<boolean> = true) {
       const mine = ++request;
       latest.value = [];
       if (!key) return;
+      // A log page names its containers a moment after it opens. Until then the scope is the
+      // whole instance, and that answer would be thrown away.
+      if (isLogRoute(route)) await promiseTimeout(300);
+      if (mine !== request) return;
       try {
         const { findings } = await fetchFindings(containers.value, "new");
         if (mine === request) latest.value = findings;

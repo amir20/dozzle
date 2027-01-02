@@ -17,7 +17,6 @@ export type Settings = {
   // Was collapseCloudRail. Renamed when the rail became the app's nav, so a strip
   // someone hid when it only held cloud panels does not now hide settings and logout.
   collapseRail: boolean;
-  automaticRedirect: "instant" | "delayed" | "none";
   locale: string;
   groupContainers: "always" | "at-least-2" | "never";
   showImageUpdateAlert: boolean;
@@ -28,6 +27,8 @@ export type Settings = {
   lineStyle: "raw" | "readable";
   // Lines in a row that say the same thing show once, with how many times.
   foldRepeats: boolean;
+  // The strip of lines over time above an app's log.
+  showLogVolume: boolean;
   terminalFontSize: number;
   // dashboard table columns the user switched off; the name column cannot be
   hiddenColumns: string[];
@@ -48,7 +49,6 @@ export const DEFAULT_SETTINGS: Settings = {
   softWrap: true,
   collapseNav: false,
   collapseRail: false,
-  automaticRedirect: "delayed",
   locale: "",
   groupContainers: "at-least-2",
   showImageUpdateAlert: false,
@@ -56,6 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   highlightErrors: true,
   lineStyle: "raw",
   foldRepeats: false,
+  showLogVolume: true,
   terminalFontSize: 13,
   // Stored as what is hidden, so a column added later shows up unless it is listed here.
   hiddenColumns: ["uptime", "diskio"],
@@ -63,14 +64,6 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export const settings = useProfileStorage("settings", DEFAULT_SETTINGS);
-
-// @ts-ignore: automaticRedirect is now a string enum, but might be a boolean in older data
-if (settings.value.automaticRedirect === true) {
-  settings.value.automaticRedirect = "delayed";
-  // @ts-ignore: automaticRedirect is now a string enum, but might be a boolean in older data
-} else if (settings.value.automaticRedirect === false) {
-  settings.value.automaticRedirect = "none";
-}
 
 export const {
   collapseNav,
@@ -89,12 +82,12 @@ export const {
   size,
   search,
   locale,
-  automaticRedirect,
   groupContainers,
   showAppIcons,
   highlightErrors,
   lineStyle,
   foldRepeats,
+  showLogVolume,
   terminalFontSize,
   hiddenColumns,
   movingAverage,

@@ -13,7 +13,7 @@ const { defaultBrowserType: _, ...pixel5 } = devices["Pixel 5"];
 async function openContainer(page: Page) {
   const row = page.locator("tr").filter({ has: page.getByTitle(CONTAINER, { exact: true }) });
   await row.getByTitle(CONTAINER, { exact: true }).click();
-  await expect(page).toHaveURL(/\/container\//);
+  await expect(page).toHaveURL(/\/app\//);
 }
 
 test.describe("mobile shell", () => {
@@ -80,7 +80,7 @@ test.describe("mobile shell", () => {
     expect(box.width).toBeGreaterThanOrEqual(viewport.width - 24);
 
     // The row's text also carries its keyboard shortcut, so match the row, not the label.
-    await sheet.locator("a", { hasText: "Clear" }).click();
+    await sheet.locator("button", { hasText: "Clear" }).click();
     await expect(sheet).toBeHidden();
   });
 });

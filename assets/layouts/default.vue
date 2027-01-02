@@ -45,7 +45,6 @@
   <CloudDrawer v-if="railAvailable" />
   <CloudRail v-if="railMounted" />
   <CloudRailHandle v-else-if="railCollapsed" />
-  <WelcomeModal v-if="cloudSurfaceMounted" />
   <!-- A dialog sits in the top layer, so the body's safe-area padding never reaches it. On a phone
        with a side status column (iPhone Duo) the palette's close button ended up underneath it. -->
   <dialog
@@ -68,7 +67,7 @@
   </SideDrawer>
   <!-- The phone's cloud sheet floats its own tab bar at the bottom edge. -->
   <ToastModal :above-tab-bar="showTabBar || (isMobile && !!cloudPanel)" />
-  <SetupWizard />
+  <FirstRun />
 </template>
 
 <script lang="ts" setup>
@@ -93,6 +92,7 @@ import { useFuzzySearch } from "@/composable/app/fuzzySearch";
 
 // Pulls fuse.js (~48 KB) with it, and the palette only renders once the user opens it.
 const FuzzySearchModal = defineAsyncComponent(() => import("@/components/search/FuzzySearchModal.vue"));
+const FirstRun = defineAsyncComponent(() => import("@/components/shell/FirstRun.vue"));
 // Only rendered for pinned columns; the route's own view imports it when it needs it.
 const ContainerLog = defineAsyncComponent(() => import("@/components/views/ContainerLog.vue"));
 
@@ -125,7 +125,6 @@ watch(railAvailable, (ok) => ok || closeRail());
 
 const modal = ref<HTMLDialogElement>();
 const { open, openSearch: showFuzzySearch, closeSearch } = useFuzzySearch();
-const { mounted: cloudSurfaceMounted } = useCloudSurface();
 const searchParams = new URLSearchParams(window.location.search);
 
 onMounted(startUsageReporting);
@@ -197,6 +196,8 @@ function onResized({ panes, event, index }: { panes: { size: number }[]; event?:
 :deep(.splitpanes--vertical > .splitpanes__splitter) {
   @apply bg-base-100 relative min-w-[5px];
   transition: background-color 150ms ease-out;
+  /* It comes before the log and never moves, so a browser holding the reader's place would hold this instead. */
+  overflow-anchor: none;
 }
 
 /* Grab zone reaches a few pixels past the visible divider so the drag is

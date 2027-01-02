@@ -11,12 +11,9 @@ import {
   agentImage,
   setupEnvSnippet,
   setupHasPending,
-  setupLoginConfigured,
-  setupResumeDone,
+  setupPasswordValid,
   setupShouldAutoOpen,
   setupUpdateTimes,
-  setupStepConfigured,
-  setupSteps,
   setupToggles,
   SetupError,
   useSetup,
@@ -40,89 +37,12 @@ function status(overrides: Partial<SetupStatus> = {}): SetupStatus {
   };
 }
 
-const unlinked = { linked: false, canLink: true };
-
-describe("setupSteps", () => {
-  test("fresh install sees every step", () => {
-    expect(setupSteps(status(), unlinked)).toEqual(["login", "actions", "cloud", "restart"]);
-  });
-
-  test("locked auth provider skips login", () => {
-    const s = status({ locked: { authProvider: true, enableActions: false, enableShell: false } });
-    expect(setupSteps(s, unlinked)).toEqual(["actions", "cloud", "restart"]);
-  });
-
-  test("one locked toggle keeps the actions step", () => {
-    const s = status({ locked: { authProvider: false, enableActions: true, enableShell: false } });
-    expect(setupSteps(s, unlinked)).toContain("actions");
-  });
-
-  test("both toggles locked drops the actions step", () => {
-    const s = status({ locked: { authProvider: false, enableActions: true, enableShell: true } });
-    expect(setupSteps(s, unlinked)).toEqual(["login", "cloud", "restart"]);
-  });
-
-  test("hosts shows only when agents can be added live", () => {
-    expect(setupSteps(status({ canAddAgents: true }), unlinked)).toEqual([
-      "login",
-      "actions",
-      "cloud",
-      "hosts",
-      "restart",
-    ]);
-    expect(setupSteps(status({ canAddAgents: false }), unlinked)).not.toContain("hosts");
-  });
-
-  test("cloud is skipped when already linked", () => {
-    expect(setupSteps(status(), { linked: true, canLink: true })).not.toContain("cloud");
-  });
-
-  test("cloud is skipped when the user cannot link", () => {
-    expect(setupSteps(status(), { linked: false, canLink: false })).not.toContain("cloud");
-  });
-
-  describe("update", () => {
-    const autoUpdate = {
-      mode: "off" as const,
-      time: "03:00",
-      supported: true,
-      image: "amir20/dozzle:latest",
-      currentVersion: "v9.0.0",
-    };
-
-    test("shows after cloud when actions are on", () => {
-      expect(setupSteps(status({ enableActions: true, autoUpdate }), unlinked)).toEqual([
-        "login",
-        "actions",
-        "cloud",
-        "update",
-        "restart",
-      ]);
-    });
-
-    // Listed either way so people see what actions unlock; the wizard greys it out.
-    test("still listed when actions are off", () => {
-      expect(setupSteps(status({ autoUpdate }), unlinked)).toContain("update");
-    });
-
-    test("still listed when actions are on but pending off", () => {
-      const s = status({ enableActions: true, pending: { enableActions: false }, autoUpdate });
-      expect(setupSteps(s, unlinked)).toContain("update");
-    });
-
-    test("hidden outside server mode", () => {
-      expect(setupSteps(status({ mode: "swarm", enableActions: true, autoUpdate }), unlinked)).not.toContain("update");
-    });
-
-    test("hidden when the server does not report auto-update", () => {
-      expect(setupSteps(status({ enableActions: true }), unlinked)).not.toContain("update");
-    });
-  });
-
-  test("restart is always last", () => {
-    const s = status({ locked: { authProvider: true, enableActions: true, enableShell: true } });
-    expect(setupSteps(s, { linked: true, canLink: false })).toEqual(["restart"]);
-  });
+// bcrypt counts bytes, so a short-looking password can still be too long.
+test("setupPasswordValid counts bytes, not characters", () => {
+  expect(setupPasswordValid("seven77")).toBe(false);
+  expect(setupPasswordValid("correct-horse")).toBe(true);
+  expect(setupPasswordValid("é".repeat(36))).toBe(true);
+  expect(setupPasswordValid("é".repeat(37))).toBe(false);
 });
 
 describe("setupUpdateTimes", () => {
@@ -141,77 +61,6 @@ describe("setupUpdateTimes", () => {
 
   test("ignores garbage", () => {
     expect(setupUpdateTimes("25:99")).toHaveLength(24);
-  });
-});
-
-describe("setupLoginConfigured", () => {
-  test("none with nothing pending is not configured", () => {
-    expect(setupLoginConfigured(status())).toBe(false);
-  });
-  test("a running provider is configured", () => {
-    expect(setupLoginConfigured(status({ authProvider: "simple" }))).toBe(true);
-  });
-  test("a saved provider waiting for restart is configured", () => {
-    expect(setupLoginConfigured(status({ pending: { authProvider: "simple" } }))).toBe(true);
-  });
-});
-
-describe("setupStepConfigured", () => {
-  test("actions count once either toggle is on, running or pending", () => {
-    expect(setupStepConfigured("actions", status())).toBe(false);
-    expect(setupStepConfigured("actions", status({ enableActions: true }))).toBe(true);
-    expect(setupStepConfigured("actions", status({ pending: { enableShell: true } }))).toBe(true);
-  });
-  test("turning actions off again leaves the step unconfigured", () => {
-    expect(setupStepConfigured("actions", status({ enableActions: true, pending: { enableActions: false } }))).toBe(
-      false,
-    );
-  });
-  test("login follows setupLoginConfigured", () => {
-    expect(setupStepConfigured("login", status({ authProvider: "simple" }))).toBe(true);
-  });
-  test("auto-update counts once a schedule is saved", () => {
-    const autoUpdate = {
-      mode: "off" as const,
-      time: "03:00",
-      supported: true,
-      image: "x:latest",
-      currentVersion: "v1",
-    };
-    expect(setupStepConfigured("update", status({ autoUpdate }))).toBe(false);
-    expect(setupStepConfigured("update", status({ autoUpdate: { ...autoUpdate, mode: "weekly" } }))).toBe(true);
-    expect(setupStepConfigured("update", status())).toBe(false);
-  });
-  test("hosts count once an agent is listed", () => {
-    expect(setupStepConfigured("hosts", status())).toBe(false);
-    expect(setupStepConfigured("hosts", status({ agents: [] }))).toBe(false);
-    const agent = { endpoint: "10.0.0.5:7007", address: "10.0.0.5:7007", locked: true };
-    expect(setupStepConfigured("hosts", status({ agents: [agent] }))).toBe(true);
-  });
-  test("an added host is never pending, so it never asks for a restart", () => {
-    const agent = { endpoint: "10.0.0.5:7007", address: "10.0.0.5:7007", locked: false };
-    expect(setupHasPending(status({ agents: [agent] }))).toBe(false);
-  });
-  test("cloud and restart are never pre-marked", () => {
-    expect(setupStepConfigured("cloud", status({ enableActions: true }))).toBe(false);
-    expect(setupStepConfigured("restart", status({ authProvider: "simple" }))).toBe(false);
-  });
-});
-
-describe("setupResumeDone", () => {
-  test("cloud is done only once it is linked, not for having opened the Cloud page", () => {
-    expect(setupResumeDone("cloud", status(), false)).toBe(false);
-    expect(setupResumeDone("cloud", status(), true)).toBe(true);
-  });
-  test("a skipped login stays undone across the resume", () => {
-    expect(setupResumeDone("login", status(), true)).toBe(false);
-    expect(setupResumeDone("login", status({ pending: { authProvider: "simple" } }), false)).toBe(true);
-  });
-  test("actions has no skip, so passing it was an answer", () => {
-    expect(setupResumeDone("actions", status(), false)).toBe(true);
-  });
-  test("hosts follows what is configured", () => {
-    expect(setupResumeDone("hosts", status({ agents: [] }), false)).toBe(false);
   });
 });
 
@@ -261,12 +110,12 @@ describe("setupShouldAutoOpen", () => {
   });
   test("stays closed with auth on unless resuming", () => {
     expect(setupShouldAutoOpen({ ...base, authProvider: "simple" })).toBe(false);
-    expect(setupShouldAutoOpen({ ...base, authProvider: "simple", resume: "actions" })).toBe(true);
+    expect(setupShouldAutoOpen({ ...base, authProvider: "simple", resume: "restart" })).toBe(true);
   });
   test("never opens in swarm, k8s or hideMenu", () => {
-    expect(setupShouldAutoOpen({ ...base, mode: "swarm", resume: "actions" })).toBe(false);
+    expect(setupShouldAutoOpen({ ...base, mode: "swarm", resume: "restart" })).toBe(false);
     expect(setupShouldAutoOpen({ ...base, mode: "k8s" })).toBe(false);
-    expect(setupShouldAutoOpen({ ...base, hideMenu: true, resume: "actions" })).toBe(false);
+    expect(setupShouldAutoOpen({ ...base, hideMenu: true, resume: "restart" })).toBe(false);
   });
 });
 

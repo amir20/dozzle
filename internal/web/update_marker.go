@@ -22,7 +22,12 @@ func newUpdateMarkers(records *container.UpdateRecords) *updateMarkers {
 func (m *updateMarkers) opened(services []*container.ContainerService) []container.UpdateRecord {
 	var out []container.UpdateRecord
 	for _, s := range services {
-		m.shown[markerKey{s.Container.Host, s.Container.ID}] = true
+		key := markerKey{s.Container.Host, s.Container.ID}
+		// It started while the stream was opening, and was marked then.
+		if m.shown[key] {
+			continue
+		}
+		m.shown[key] = true
 		if u, ok := m.records.Latest(s.Container.Host, s.Container.ID); ok {
 			out = append(out, u)
 		}

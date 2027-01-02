@@ -1,7 +1,7 @@
 ---
 title: Intégration MCP
 description: Activez le serveur MCP de Dozzle pour que des assistants IA comme Claude et Copilot lisent les logs et statistiques de vos conteneurs Docker, et configurez clients et authentification.
-sourceHash: f03983a15776
+sourceHash: 1662f8aa9b3a
 ---
 
 # Intégration MCP
@@ -54,7 +54,7 @@ Par défaut, les deux outils de logs lisent les 5 dernières minutes. `since_min
 Un assistant peut vous donner un lien vers la ligne exacte dont il parle. Chaque entrée de log a un `id`, et une réponse qui contient des entrées fournit un seul modèle de lien valable pour toutes :
 
 ```
-https://dozzle.example.com/container/abc123def456/time/{timestamp}?logId={id}
+https://dozzle.example.com/app/abc123def456/shop/web?at={timestamp}&logId={id}
 ```
 
 Une fois complété avec le `timestamp` et l'`id` de l'entrée, il ouvre Dozzle sur cette ligne. `list_containers` renvoie aussi une `url` pour chaque conteneur.

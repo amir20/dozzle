@@ -5,7 +5,7 @@ import FuzzySearchModal from "./FuzzySearchModal.vue";
 
 import { Container } from "@/models/Container";
 import { lightTheme } from "@/stores/settings";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { router } from "@/modules/router";
@@ -13,6 +13,8 @@ import { router } from "@/modules/router";
 import EventSource from "@/testing/eventSourceMock";
 import { useCloudConfig } from "@/composable/cloud/cloudConfig";
 import { useCloudRail } from "@/composable/cloud/cloudRail";
+import { useSearchFilter } from "@/composable/logs/search";
+import { publishViewContext, type ViewContext } from "@/composable/logs/viewContext";
 import { useImageUpdates } from "@/composable/containers/imageUpdate";
 import config from "@/stores/config";
 import { compact } from "@/stores/settings";
@@ -22,7 +24,13 @@ vi.mock("vue-router");
 
 vi.mock("@/stores/config", () => ({
   __esModule: true,
-  default: { base: "", hosts: [{ name: "localhost", id: "localhost" }], enableActions: true },
+  default: {
+    base: "",
+    hosts: [{ name: "localhost", id: "localhost" }],
+    enableActions: true,
+    enableCloud: true,
+    canLinkCloud: true,
+  },
   withBase: (path: string) => path,
 }));
 
@@ -125,6 +133,24 @@ describe("<FuzzySearchModal />", () => {
     expect(useRouter().push).toHaveBeenCalledWith("/settings/cloud");
   });
 
+  test.each([false, true])("someone who can't set up log search is not offered it (linked: %s)", async (linked) => {
+    const { cloudConfig } = useCloudConfig();
+    cloudConfig.value = linked ? { prefix: "", linked, streamLogs: false } : null;
+    Object.assign(config, { canLinkCloud: false });
+    try {
+      const wrapper = createFuzzySearchModal();
+      expect(wrapper.html()).not.toContain("/settings/cloud");
+      expect(wrapper.text()).not.toContain("cloud-search.connect-to-enable");
+      await wrapper.find("input").setValue("nothing-matches-this");
+      expect(wrapper.text()).not.toContain("cloud-search.search-logs-for");
+      await wrapper.find("input").trigger("keydown.enter", { shiftKey: true });
+      expect(useRouter().push).not.toHaveBeenCalled();
+    } finally {
+      cloudConfig.value = null;
+      Object.assign(config, { canLinkCloud: true });
+    }
+  });
+
   test("typing does not run a cloud search behind the palette", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}"));
     vi.stubGlobal("fetch", fetchMock);
@@ -144,7 +170,7 @@ describe("<FuzzySearchModal />", () => {
     }
   });
 
-  test("a question puts Ask first, a name keeps it last", async () => {
+  test("a question puts Ask first, a name keeps it after the results", async () => {
     useCloudConfig().cloudConfig.value = { linked: true, streamLogs: true } as never;
     try {
       const wrapper = createFuzzySearchModal();
@@ -155,7 +181,7 @@ describe("<FuzzySearchModal />", () => {
 
       await wrapper.find("input").setValue("foo");
       expect(order()[0]).toBe("containers");
-      expect(order().at(-1)).toBe("ask");
+      expect(order().slice(-2)).toEqual(["ask", "logs"]);
     } finally {
       useCloudConfig().cloudConfig.value = null;
     }
@@ -189,8 +215,129 @@ describe("<FuzzySearchModal />", () => {
     const wrapper = createFuzzySearchModal();
     await wrapper.find("input").setValue("baz");
     await wrapper.find("input").trigger("keydown.enter");
-    expect(useRouter().push).toHaveBeenCalledWith({ name: "/container/[id]", params: { id: "567" } });
+    expect(useRouter().push).toHaveBeenCalledWith("/app/host/baz");
     expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
+  describe("on a page that shows a log", () => {
+    const find = useSearchFilter();
+    const scope = effectScope();
+    beforeEach(() => {
+      find.resetSearch();
+      const containers = [{ id: "567", name: "baz", host: "host" }];
+      scope.run(() => publishViewContext(computed(() => ({ containers }) as unknown as ViewContext)));
+    });
+    afterAll(() => scope.stop());
+
+    const search = async (text: string) => {
+      const wrapper = createFuzzySearchModal([containerFixture({ id: "789", name: "qux", host: "localhost" })]);
+      await wrapper.find("input").setValue(text);
+      return wrapper;
+    };
+
+    test("enter finds text that names no app in this log", async () => {
+      find.inverseFilter.value = true;
+      // "teat" is a fuzzy match for the app "test", and "localhost" is where an app runs: neither names one.
+      for (const text of ["timeout", "teat", "localhost"]) {
+        find.searchQueryFilter.value = "";
+        const wrapper = await search(text);
+        await wrapper.find("input").trigger("keydown.enter");
+        expect(find.searchQueryFilter.value).toBe(text);
+        expect(wrapper.emitted("close")).toHaveLength(1);
+      }
+      expect(find.showSearch.value).toBe(true);
+      expect(find.inverseFilter.value).toBe(false);
+      expect(useRouter().push).not.toHaveBeenCalled();
+    });
+
+    test("enter still opens an app that is named, with find one row above it", async () => {
+      const wrapper = await search("foo b");
+      expect(wrapper.find("[data-testid=find-in-log]").exists()).toBe(true);
+      await wrapper.find("input").trigger("keydown.enter");
+      expect(useRouter().push).toHaveBeenCalledWith("/app/host/foo%20bar");
+
+      const again = await search("foo b");
+      await again.find("input").trigger("keydown.up");
+      await again.find("input").trigger("keydown.enter");
+      expect(find.searchQueryFilter.value).toBe("foo b");
+    });
+
+    test("a range of time has no find box, so find is not offered", async () => {
+      route.name = "/container/[id].time.[datetime]";
+      expect((await search("timeout")).find("[data-testid=find-in-log]").exists()).toBe(false);
+    });
+  });
+
+  test("lists an app with several copies once, found by what a copy is called", async () => {
+    const labels = { "com.docker.compose.project": "shop", "com.docker.compose.service": "web" };
+    const copy = (n: number, init = {}) =>
+      containerFixture({ id: `w${n}`, name: `shop-web-${n}`, host: "host", labels, ...init });
+    const wrapper = createFuzzySearchModal([copy(1), copy(2), copy(3, { state: "exited" })]);
+    expect(wrapper.findAll("[data-testid=copies]").map((el) => el.text())).toEqual(["×3"]);
+
+    await wrapper.find("input").setValue("shop-web-2");
+    expect(wrapper.findAll("ul [data-name]").map((el) => el.text())).toEqual(["web"]);
+    expect(wrapper.find("[data-testid=project]").text()).toBe("shop");
+    // Restarting or pinning would have to pick a copy, so the app is only opened.
+    await wrapper.find("input").trigger("keydown.tab");
+    expect(wrapper.find("[data-testid=drill-crumb]").exists()).toBe(false);
+    await wrapper.find("input").trigger("keydown.enter");
+    expect(useRouter().push).toHaveBeenCalledWith("/app/host/shop/web");
+  });
+
+  test("typing finds stopped and restarting apps, which are not suggested before", async () => {
+    const wrapper = createFuzzySearchModal([
+      containerFixture({ id: "n", name: "nightly-backup", host: "host", state: "exited", exitCode: 1 }),
+      containerFixture({ id: "c", name: "crash-loop", host: "host", state: "restarting" }),
+    ]);
+    const found = () => wrapper.findAll("ul [data-name]").map((el) => el.text());
+    expect(found()).not.toContain("nightly-backup");
+    await wrapper.find("input").setValue("nightly");
+    expect(found()).toEqual(["nightly-backup"]);
+    await wrapper.find("input").setValue("crash-loop");
+    expect(found()).toEqual(["crash-loop"]);
+  });
+
+  test("an app with one failed copy still ranks with what runs", async () => {
+    const labels = { "com.docker.compose.project": "shop", "com.docker.compose.service": "web" };
+    const copy = (n: number, init = {}) =>
+      containerFixture({ id: `w${n}`, name: `shop-web-${n}`, host: "host", labels, ...init });
+    const wrapper = createFuzzySearchModal([copy(1), copy(2, { state: "exited", exitCode: 1 })]);
+    const found = () => wrapper.findAll("ul [data-name]").map((el) => el.text());
+    expect(found()).toEqual(["web", "test", "foo bar", "baz"]);
+  });
+
+  test("an app shows the copy in trouble, and a port row its health", async () => {
+    const labels = { "com.docker.compose.project": "shop", "com.docker.compose.service": "web" };
+    const copy = (n: number, init = {}) =>
+      containerFixture({ id: `w${n}`, name: `shop-web-${n}`, host: "host", labels, ...init });
+    const broken = { health: "unhealthy", created: new Date(0), ports: ["0.0.0.0:8080->80/tcp"] };
+    const wrapper = createFuzzySearchModal([copy(1, broken), copy(2)]);
+    const status = () => wrapper.findAll("li [data-status]").map((el) => el.attributes("data-status"));
+    await wrapper.find("input").setValue("shop-web");
+    expect(status()).toEqual(["unhealthy"]);
+    await wrapper.find("input").setValue(":8080");
+    expect(status()).toEqual(["unhealthy"]);
+  });
+
+  test("a service is its app, and a stack shows only when it holds several", async () => {
+    const task = (stack: string, service: string) =>
+      containerFixture({
+        id: `${stack}-${service}`,
+        name: `${stack}_${service}.1.x8d0qk2`,
+        host: "host",
+        labels: {
+          "com.docker.stack.namespace": stack,
+          "com.docker.swarm.service.name": `${stack}_${service}`,
+        },
+      });
+    const wrapper = createFuzzySearchModal([task("solo", "api"), task("duo", "api"), task("duo", "db")]);
+    const found = async (q: string) => {
+      await wrapper.find("input").setValue(q);
+      return wrapper.findAll("ul [data-name]").map((el) => el.text());
+    };
+    expect(await found("solo")).toEqual(["solo_api.1.x8d0qk2"]);
+    expect((await found("duo")).sort()).toEqual(["duo", "duo_api.1.x8d0qk2", "duo_db.1.x8d0qk2"]);
   });
 
   test("offers no merge when nothing is streaming", async () => {
@@ -321,7 +468,7 @@ describe("<FuzzySearchModal />", () => {
     expect(texts(wrapper)).toContain("toolbar.inspect");
 
     await wrapper.find("input").trigger("keydown.enter");
-    expect(useRouter().push).toHaveBeenCalledWith({ name: "/container/[id]", params: { id: "567" } });
+    expect(useRouter().push).toHaveBeenCalledWith("/app/host/baz");
   });
 
   test("escape leaves the action list and restores the query", async () => {

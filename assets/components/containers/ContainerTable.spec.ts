@@ -3,12 +3,14 @@
  */
 import { createTestingPinia } from "@pinia/testing";
 import { mount } from "@vue/test-utils";
-import { defineComponent, ref } from "vue";
+import { computed, defineComponent, ref } from "vue";
 import { createI18n } from "vue-i18n";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { containerFixture } from "@/testing/containerFixture";
 import EventSource from "@/testing/eventSourceMock";
 import type { Container } from "@/models/Container";
+import type { ContainerState } from "@/types/Container";
+import { groupApps } from "@/models/appKey";
 import type { Host } from "@/stores/hosts";
 import ContainerTable from "./ContainerTable.vue";
 
@@ -51,12 +53,14 @@ function makeContainers(host: string, prefix: string, count: number): Container[
   );
 }
 
-function mountTable(initialContainers: Container[]) {
+function mountTable(initialContainers: Container[], ready = true) {
   const containersRef = ref(initialContainers);
   const HostWrapper = defineComponent({
     components: { ContainerTable },
-    setup: () => ({ containers: containersRef }),
-    template: `<ContainerTable :containers="containers" />`,
+    setup: () => ({
+      apps: computed(() => groupApps(containersRef.value as Container[], { hostName: (id) => id, stopped: true })),
+    }),
+    template: `<ContainerTable :apps="apps" />`,
   });
 
   const wrapper = mount(HostWrapper, {
@@ -65,10 +69,16 @@ function mountTable(initialContainers: Container[]) {
         createTestingPinia({
           createSpy: vi.fn,
           initialState: {
-            container: { ready: true },
+            container: { ready },
           },
         }),
-        createI18n({ legacy: false, locale: "en", missingWarn: false, fallbackWarn: false }),
+        createI18n({
+          legacy: false,
+          locale: "en",
+          missingWarn: false,
+          fallbackWarn: false,
+          messages: { en: { "app-trouble": { failed: "Exit code {code}", unhealthy: "Unhealthy" } } },
+        }),
       ],
       stubs: {
         RouterLink: { template: "<a><slot /></a>" },
@@ -89,6 +99,14 @@ function mountTable(initialContainers: Container[]) {
 
   return { wrapper, containersRef, rowNames };
 }
+
+test("the placeholder rows are only for when there is nothing to show yet", () => {
+  global.EventSource = EventSource;
+  expect(mountTable([], false).wrapper.findAll("tbody tr[role=status]")).toHaveLength(5);
+  const { wrapper, rowNames } = mountTable(makeContainers("host-a", "alpha", 2), false);
+  expect(wrapper.find("tbody tr[role=status]").exists()).toBe(false);
+  expect(rowNames()).toHaveLength(2);
+});
 
 describe("<ContainerTable /> pagination", () => {
   beforeEach(async () => {
@@ -164,6 +182,111 @@ describe("<ContainerTable /> pagination", () => {
     containersRef.value = makeContainers("host-a", "alpha", 5);
     await wrapper.vm.$nextTick();
     expect(rowNames()).toHaveLength(5);
+    wrapper.unmount();
+  });
+});
+
+describe("<ContainerTable /> apps", () => {
+  beforeEach(async () => {
+    global.EventSource = EventSource;
+    localStorage.clear();
+    await setHosts({ "host-a": makeHost("host-a", "Host A") });
+  });
+
+  const service = (project: string, name: string, copies: number, init = {}) =>
+    Array.from({ length: copies }, (_, i) =>
+      containerFixture({
+        id: `${project}-${name}-${i}`,
+        name: `${project}-${name}-${i + 1}`,
+        host: "host-a",
+        labels: { "com.docker.compose.project": project, "com.docker.compose.service": name },
+        created: new Date(1_700_000_000_000),
+        ...(i === 0 ? init : {}),
+      }),
+    );
+  const text = (el: { text: () => string }) => el.text().replace(/\s+/g, " ");
+
+  test("copies share a row, and the project is named only where two apps share a name", () => {
+    const { wrapper, rowNames } = mountTable([
+      ...service("shop", "web", 3),
+      ...service("blog", "web", 2),
+      ...service("shop", "db", 2),
+      ...service("shop", "cache", 1),
+    ]);
+    expect(rowNames().sort()).toEqual(["db×2", "shop-cache-1", "web×2", "web×3"]);
+    expect(
+      wrapper
+        .findAll("[data-testid=where]")
+        .map((w) => w.text())
+        .sort(),
+    ).toEqual(["blog", "shop"]);
+    wrapper.unmount();
+  });
+
+  test("two rows that read the same are told apart, whatever their apps are called", () => {
+    const { wrapper, rowNames } = mountTable([
+      ...service("shop", "db", 1, { name: "postgres" }),
+      ...service("blog", "data", 1, { name: "postgres" }),
+    ]);
+    expect(rowNames()).toEqual(["postgres", "postgres"]);
+    expect(
+      wrapper
+        .findAll("[data-testid=where]")
+        .map((w) => w.text())
+        .sort(),
+    ).toEqual(["blog", "shop"]);
+    wrapper.unmount();
+  });
+
+  test("starts on what needs attention, and a third click on a header goes back to it", async () => {
+    const { wrapper, rowNames } = mountTable([
+      ...service("a", "one", 1),
+      ...service("b", "two", 2, { health: "unhealthy" }),
+      ...service("c", "three", 1, { state: "exited", exitCode: 0 }),
+      ...service("d", "four", 1, { state: "exited", exitCode: 2 }),
+    ]);
+    const first = ["two×2", "d-four-1", "a-one-1", "c-three-1"];
+    expect(rowNames()).toEqual(first);
+    expect(wrapper.findAll("[data-testid=trouble]").map(text)).toEqual(["1/2 Unhealthy", "Exit code 2"]);
+
+    const name = wrapper.get("thead th");
+    await name.trigger("click");
+    expect(rowNames()).toEqual(["a-one-1", "c-three-1", "d-four-1", "two×2"]);
+    await name.trigger("click");
+    expect(rowNames()).toEqual(["two×2", "d-four-1", "c-three-1", "a-one-1"]);
+    await name.trigger("click");
+    expect(rowNames()).toEqual(first);
+    wrapper.unmount();
+  });
+
+  test("a row follows its app when a copy is replaced, without waiting for the next sort", async () => {
+    const { wrapper, containersRef, rowNames } = mountTable(service("shop", "web", 1));
+    containersRef.value = service("shop", "web", 2);
+    await wrapper.vm.$nextTick();
+    expect(rowNames()).toEqual(["web×2"]);
+    wrapper.unmount();
+  });
+
+  test("an app in a crash loop keeps its place and its mark while it runs for a moment", async () => {
+    const looping = (state: ContainerState) => [
+      ...service("a", "one", 1, { created: new Date(1_800_000_000_000) }),
+      ...service("b", "two", 1, { state, startedAt: new Date() }),
+    ];
+    const { wrapper, containersRef, rowNames } = mountTable(looping("restarting"));
+    expect(rowNames()).toEqual(["b-two-1", "a-one-1"]);
+    containersRef.value = looping("running");
+    await wrapper.vm.$nextTick();
+    expect(rowNames()).toEqual(["b-two-1", "a-one-1"]);
+    expect(wrapper.findAll("[data-testid=trouble]")).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  test("a volume the copies share counts once", async () => {
+    const volumes = [{ name: "data", destination: "/data", size: 2048, links: 2 }];
+    const copies = service("shop", "web", 2);
+    for (const c of copies) Object.assign(c, { volumes, sizeRw: 512 });
+    const { wrapper } = mountTable(copies);
+    expect(wrapper.get("tbody td:last-child").text()).toBe("3 KB");
     wrapper.unmount();
   });
 });

@@ -1,6 +1,5 @@
 <template>
-  <!-- Login: the same choice in the setup wizard and on Settings → Security. The wizard's
-       footer saves it; Settings brings its own button. -->
+  <!-- Settings → Security: a login, the proxy's, or a provider's. -->
   <div class="flex flex-col gap-5">
     <!-- Already running with a provider. -->
     <template v-if="state === 'on'">
@@ -12,7 +11,7 @@
             </div>
           </template>
         </ReadOnlyRow>
-        <div v-if="standalone" class="p-2">
+        <div class="p-2">
           <a
             href="https://dozzle.dev/guide/authentication"
             target="_blank"
@@ -50,16 +49,10 @@
           </template>
         </ReadOnlyRow>
       </div>
-      <!-- In Settings the restart banner above says the same, with the same snippet. -->
-      <template v-if="!status.canRestart && !standalone">
-        <p class="text-sm">{{ $t("setup.login.manual-restart") }}</p>
-        <SetupSnippet :code="setupEnvSnippet(status)" />
-      </template>
     </template>
 
     <!-- No login, and nothing here can change that. -->
     <template v-else-if="state === 'off'">
-      <SetupAccessNotice v-if="notices && !status.locked.authProvider" :status="status" />
       <div class="border-base-content/15 bg-base-200/40 divide-base-content/10 divide-y rounded-lg border">
         <ReadOnlyRow :label="$t('settings.login-off')" value="auth: none">
           <template #icon>
@@ -74,10 +67,6 @@
 
     <!-- Pick one. -->
     <template v-else>
-      <!-- Said up front, so nobody fills in the form only to have it refused. -->
-      <InlineNotice v-if="notices && !status.canWrite" type="warning">{{
-        $t("setup.error.window-closed")
-      }}</InlineNotice>
       <div role="tablist" class="tabs tabs-box tabs-sm w-fit">
         <button
           v-for="tab in tabs"
@@ -96,9 +85,9 @@
       <template v-if="method === 'account'">
         <template v-if="status.usersFileExists">
           <InlineNotice type="info">{{ $t("setup.login.users-exist") }}</InlineNotice>
-          <SetupSnippet :code="simpleSnippet" />
+          <SetupSnippet :code="SIMPLE_LOGIN_SNIPPET" />
         </template>
-        <form v-else class="grid gap-3 sm:grid-cols-2" @submit.prevent="onSubmit">
+        <form v-else class="grid gap-3 sm:grid-cols-2" @submit.prevent="save">
           <label class="flex flex-col gap-1">
             <span class="text-sm font-medium">{{ $t("setup.login.username") }}</span>
             <input
@@ -145,7 +134,7 @@
             {{ $t("setup.login.mismatch") }}
           </p>
           <p v-else class="text-base-content/40 text-xs sm:col-span-2">{{ $t("setup.login.password-hint") }}</p>
-          <!-- Enter submits. In the wizard the visible button is the footer's Next. -->
+          <!-- Enter submits. The visible button sits below the form. -->
           <button type="submit" class="hidden" aria-hidden="true" tabindex="-1"></button>
         </form>
 
@@ -206,7 +195,7 @@
         </a>
       </template>
 
-      <div v-if="standalone && saveLabel">
+      <div v-if="saveLabel">
         <!-- Plain while the restart banner above offers its own primary Restart. -->
         <button
           type="button"
@@ -228,19 +217,7 @@
 <script lang="ts" setup>
 import type { SetupStatus } from "@/composable/setup/setup";
 
-const {
-  status,
-  standalone = false,
-  notices = true,
-} = defineProps<{
-  status: SetupStatus;
-  // False when the page already shows the access notice for every form on it.
-  notices?: boolean;
-  // Settings: a button of its own, a docs link once login is on, and a plain status
-  // where nothing can be saved. The wizard drives saving from its footer.
-  standalone?: boolean;
-}>();
-const emit = defineEmits<{ submit: [] }>();
+const { status } = defineProps<{ status: SetupStatus }>();
 
 const { t } = useI18n();
 const { createAccount, useProxy: saveProxy } = useSetup();
@@ -253,12 +230,10 @@ const tabs = computed<{ id: LoginMethod; label: string }[]>(() => [
   { id: "oidc", label: t("setup.login.tab-oidc") },
 ]);
 
-// The wizard skips this step when a flag fixes the provider, and warns inside the
-// chooser when the window is closed. Settings shows every install, so it says so instead.
 const state = computed<"on" | "pending" | "off" | "choose">(() => {
   if (status.authProvider !== "none") return "on";
   if (status.pending.authProvider) return "pending";
-  if (standalone && (status.locked.authProvider || !setupCanEdit(status))) return "off";
+  if (status.locked.authProvider || !setupCanEdit(status)) return "off";
   return "choose";
 });
 
@@ -269,11 +244,8 @@ const confirm = ref("");
 // Flagged once the confirmation can no longer become the password, not while it is
 // still being typed out.
 const mismatch = computed(() => confirm.value !== "" && !password.value.startsWith(confirm.value));
-const usernameValid = computed(() => /^[A-Za-z0-9_.-]{1,64}$/.test(username.value));
-// bcrypt hashes no more than 72 bytes, so the server refuses a longer one.
-const passwordValid = computed(
-  () => password.value.length >= 8 && new TextEncoder().encode(password.value).length <= 72,
-);
+const usernameValid = computed(() => setupUsernameValid(username.value));
+const passwordValid = computed(() => setupPasswordValid(password.value));
 const accountValid = computed(() => usernameValid.value && passwordValid.value && password.value === confirm.value);
 
 // Whether this tab has anything to save: OIDC and an existing users file are set up
@@ -285,16 +257,11 @@ const saveLabel = computed(() => {
   return method.value === "account" ? t("setup.login.create-account") : t("setup.login.use-proxy");
 });
 
-// What Settings' restart banner checks before it shows its Restart button.
+// What the restart banner checks before it shows its Restart button.
 const restartOffered = computed(() => setupPendingChanges(status).length > 0 && setupCanRestartNow(status));
 
 const saving = ref(false);
 const error = ref("");
-
-const simpleSnippet = `services:
-  dozzle:
-    environment:
-      DOZZLE_AUTH_PROVIDER: simple`;
 
 const oidcSnippet = `services:
   dozzle:
@@ -304,10 +271,9 @@ const oidcSnippet = `services:
       DOZZLE_AUTH_OIDC_CLIENT_ID: dozzle
       DOZZLE_AUTH_OIDC_CLIENT_SECRET: secret`;
 
-// Saves the account or the proxy choice. It applies after a restart, which the caller
-// starts: the wizard right away, Settings from its banner.
-async function save(): Promise<boolean> {
-  if (!canSave.value) return false;
+// Saves the account or the proxy choice. It applies after the restart the banner offers.
+async function save() {
+  if (!canSave.value) return;
   error.value = "";
   saving.value = true;
   try {
@@ -320,19 +286,10 @@ async function save(): Promise<boolean> {
     } else {
       await saveProxy();
     }
-    return true;
   } catch (e) {
-    error.value = t(setupLoginErrorKey(e));
-    return false;
+    error.value = t(setupSaveErrorKey(e));
   } finally {
     saving.value = false;
   }
 }
-
-function onSubmit() {
-  if (standalone) save();
-  else emit("submit");
-}
-
-defineExpose({ method, savable, canSave, saveLabel, save, saving, error });
 </script>

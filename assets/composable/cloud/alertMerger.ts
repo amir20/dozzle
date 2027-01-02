@@ -5,9 +5,11 @@ import {
   LoadMoreLogEntry,
   AlertLogEntry,
   CloudEventLogEntry,
+  ContainerEventLogEntry,
   DeployLogEntry,
   SkippedLogsEntry,
   RangeEdgeLogEntry,
+  LastVisitLogEntry,
 } from "@/models/LogEntry";
 import { Container } from "@/models/Container";
 import { useCloudAlerts, mergeAlerts, attachEvents, mergeCloudEvents, mergeDeploys, forgetPlaced } from "./cloudAlerts";
@@ -36,9 +38,11 @@ export function isStreamLog(entry: LogEntry<LogMessage>): boolean {
     entry instanceof LoadMoreLogEntry ||
     entry instanceof AlertLogEntry ||
     entry instanceof CloudEventLogEntry ||
+    entry instanceof ContainerEventLogEntry ||
     entry instanceof DeployLogEntry ||
     entry instanceof SkippedLogsEntry ||
-    entry instanceof RangeEdgeLogEntry
+    entry instanceof RangeEdgeLogEntry ||
+    entry instanceof LastVisitLogEntry
   );
 }
 
@@ -109,6 +113,11 @@ export function useAlertMerger(
     return { from: Math.min(range.from, at), to: Math.max(range.to, at) };
   }
 
+  // The lines can be of containers the view no longer has: removed ones, read back from Cloud.
+  const containerIDs = (logs: LogEntry<LogMessage>[]) => [
+    ...new Set([...containers.value.map((c) => c.id), ...logs.map((l) => l.containerID).filter(Boolean)]),
+  ];
+
   /**
    * Decorates a freshly loaded, time-sorted run of logs with any Dozzle Cloud
    * alerts that fired inside it.
@@ -127,7 +136,6 @@ export function useAlertMerger(
   ): Promise<LogEntry<LogMessage>[]> {
     if (!alertsAvailable.value || logs.length === 0) return logs;
     try {
-      const ids = containers.value.map((c) => c.id);
       // Scanned rather than read off the ends: the historical view assembles
       // its opening window from two overlapping range queries, so the newest
       // line is not reliably the last one. Taking logs[last] there could close
@@ -140,7 +148,7 @@ export function useAlertMerger(
         if (t > latest) latest = t;
       }
       const range = widenToAnchor({ from: earliest, to: latest + 1 });
-      const { alerts, events } = await fetchAlerts(ids, new Date(range.from), new Date(range.to), {
+      const { alerts, events } = await fetchAlerts(containerIDs(logs), new Date(range.from), new Date(range.to), {
         events: true,
       });
       if (!stillWanted()) return logs;
@@ -208,12 +216,7 @@ export function useAlertMerger(
 
       const memoryLines = memoryAvailable.value ? linesNeedingMemory(logs) : [];
       const [{ alerts, events }, memoryHits] = await Promise.all([
-        fetchAlerts(
-          containers.value.map((c) => c.id),
-          from,
-          to,
-          { events: wantEvents },
-        ),
+        fetchAlerts(containerIDs(logs), from, to, { events: wantEvents }),
         fetchPatternContext(memoryLines, from, to),
       ]);
 

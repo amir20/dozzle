@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { mount } from "@vue/test-utils";
+import { mount, RouterLinkStub } from "@vue/test-utils";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { computed, nextTick, ref } from "vue";
 import { createI18n } from "vue-i18n";
@@ -30,7 +30,7 @@ const scope = ref([{ host: "h1", id: "a1", name: "api" }]);
 vi.mock("@/stores/config", () => ({
   __esModule: true,
   // canLinkCloud says nothing about this reader's role; the response does.
-  default: { canLinkCloud: true, hosts: [] },
+  default: { canLinkCloud: true, enableCloud: true, hosts: [] },
   withBase: (p: string) => p,
 }));
 vi.mock("@/composable/cloud/cloudScope", () => ({
@@ -70,8 +70,11 @@ const i18n = createI18n({
         "last-review": "Last reviewed {when}",
         "first-review": "First review {when}, {time}",
         "first-review-hint": "No findings yet. They show up here after the first review.",
+        "empty-ignored": "Nothing ignored.",
+        "filter-ignored": "ignored tab",
         "empty-reviewed": "Nothing noticed on {name} in the last review.",
       },
+      cloud: { welcome: { "streaming-off": "Log streaming is off." } },
       "cloud-rail": { "scope-n": "{n} containers" },
     },
   },
@@ -89,6 +92,7 @@ afterEach(() => {
   truncated.value = false;
   lastScanAt.value = 0;
   nextScanAt.value = 0;
+  useCloudConfig().cloudConfig.value = null;
   scope.value = [{ host: "h1", id: "a1", name: "api" }];
   vi.useRealTimers();
 });
@@ -123,6 +127,29 @@ describe("<RailFindings />", () => {
     expect(schedule).toContain("Next review in 3 hours, 03:00 PM");
     expect(schedule).toContain("Last reviewed 21 hours ago");
     expect(wrapper.text()).toContain("Nothing noticed on api in the last review.");
+  });
+
+  // Cloud keeps its schedule while it receives nothing, so neither line would be true.
+  test("with streaming off it says so instead of promising a review", async () => {
+    useCloudConfig().cloudConfig.value = { prefix: "x", linked: true, streamLogs: false };
+    lastScanAt.value = Date.now() * 1e6;
+    nextScanAt.value = Date.now() * 1e6 + 3_600_000 * 1e6;
+    findings.value = [];
+    const wrapper = mount(RailFindings, {
+      global: { plugins: [i18n], stubs: { RelativeTime: true, RouterLink: RouterLinkStub } },
+    });
+    expect(wrapper.find("[data-schedule]").exists()).toBe(false);
+    expect(wrapper.find("[data-streaming-off]").text()).toContain("Log streaming is off.");
+    expect(wrapper.findComponent(RouterLinkStub).props("to")).toBe("/settings/cloud");
+    expect(wrapper.text()).not.toContain("Nothing noticed");
+
+    const ignored = wrapper.findAll('[role="tab"]').find((tab) => tab.text() === "ignored tab")!;
+    await ignored.trigger("click");
+    expect(wrapper.text()).toContain("Nothing ignored.");
+
+    findings.value = [finding];
+    await nextTick();
+    expect(wrapper.text()).toContain("disk filling up");
   });
 
   // Before any review there is no answer, so the empty line must not read as one.

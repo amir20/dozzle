@@ -48,6 +48,15 @@ describe("<Search />", () => {
     expect(search.searchQueryFilter.value).toBe("abc");
   });
 
+  test("takes the focus when it opens, so it can be typed in or closed", async () => {
+    const wrapper = mount(Search, { attachTo: document.body, global: { plugins: [createI18n({})] } });
+    search.showSearch.value = true;
+    await nextTick();
+    await nextTick();
+    expect(document.activeElement).toBe(wrapper.find("input").element);
+    wrapper.unmount();
+  });
+
   test("toggles the inverse filter", async () => {
     const wrapper = mountSearch();
     expect(search.inverseFilter.value).toBe(false);

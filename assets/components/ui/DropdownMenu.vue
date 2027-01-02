@@ -34,15 +34,10 @@ type DropdownItem = {
 
 const model = defineModel<T>();
 
-const {
-  options,
-  defaultLabel = "",
-  plain = false,
-} = defineProps<{
+const { options, plain = false } = defineProps<{
   options: DropdownItem[];
-  defaultLabel?: string;
   plain?: boolean;
 }>();
 
-const label = computed(() => options.find((item) => item.value === model.value)?.label ?? defaultLabel);
+const label = computed(() => options.find((item) => item.value === model.value)?.label);
 </script>

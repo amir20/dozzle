@@ -11,7 +11,8 @@ export function parseMessage(data: string): LogEntry<LogMessage> {
  * One page of lines from any number of containers in one request, merged by time.
  * `min` applies to each container; `lastSeenId` matches only the container that
  * line belongs to. `startId` applies to every container, and one that never sees
- * that id sends nothing, so pass it with a single container only.
+ * that id sends nothing, so pass it with a single container only. `leaving` stops
+ * the read when the view that asked goes away.
  */
 export async function loadBetween(
   containers: Container[],
@@ -23,7 +24,8 @@ export async function loadBetween(
     startId,
     min,
     maxStart,
-  }: { lastSeenId?: number; startId?: number; min?: number; maxStart?: number } = {},
+    leaving,
+  }: { lastSeenId?: number; startId?: number; min?: number; maxStart?: number; leaving?: AbortSignal } = {},
 ) {
   const abortController = new AbortController();
   const signal = abortController.signal;
@@ -39,8 +41,12 @@ export async function loadBetween(
   if (startId) query.set("startId", String(startId));
 
   const stopWatcher = watchOnce(params, () => abortController.abort("stream changed"));
-  const response = await postContainerLogs(query, { signal });
-  stopWatcher();
+  const leave = () => abortController.abort("view left");
+  leaving?.addEventListener("abort", leave);
+  const response = await postContainerLogs(query, { signal }).finally(() => {
+    stopWatcher();
+    leaving?.removeEventListener("abort", leave);
+  });
   if (!response.ok) throw new Error(`loading logs failed: ${response.status} ${(await response.text()).trim()}`);
   const logs = await response.text();
 

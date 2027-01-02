@@ -12,17 +12,6 @@ export type UsageKey =
   | "pinned.open"
   | "wizard.shown"
   | "wizard.finished"
-  | "wizard.skip.login"
-  | "wizard.skip.actions"
-  | "wizard.skip.hosts"
-  | "wizard.skip.cloud"
-  | "wizard.skip.update"
-  | "wizard.step.login"
-  | "wizard.step.actions"
-  | "wizard.step.cloud"
-  | "wizard.step.hosts"
-  | "wizard.step.update"
-  | "wizard.step.restart"
   | "cloud.welcome"
   | "cloud.connect"
   | "cloud.offer.repeat.shown"
@@ -37,7 +26,11 @@ export type UsageKey =
   | "memory.chip.open"
   | "megaphone.open"
   | "megaphone.update"
-  | "megaphone.release";
+  | "megaphone.release"
+  | "home.attention"
+  | "home.updates"
+  | "home.hosts"
+  | "home.apps";
 
 export const USAGE_FLUSH_INTERVAL = 5 * 60 * 1000;
 const MINUTE = 60 * 1000;

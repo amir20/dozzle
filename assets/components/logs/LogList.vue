@@ -11,6 +11,7 @@
         :id="item.id.toString()"
         :data-time="item.date.getTime()"
         :data-log-level="rowLevel(item)"
+        :data-from-cloud="item.fromCloud || undefined"
         class="group/entry"
         :class="{ 'log-permalink-target': permalinkLogId === item.id.toString() }"
       >
@@ -19,6 +20,16 @@
           :log-entry="item"
           v-bind="run ? { fold: run, onToggleFold: () => toggleRun(run.id) } : {}"
         />
+      </li>
+      <li
+        v-if="lastFromCloud && (item === lastFromCloud || folded?.includes(lastFromCloud))"
+        :data-time="item.date.getTime()"
+        class="text-base-content/70 justify-center gap-2 font-sans text-xs"
+        data-testid="from-cloud-edge"
+      >
+        <mdi:arrow-up class="size-3.5" />
+        <mdi:cloud-outline class="text-info size-4" />
+        {{ $t("removed-container.above-from-cloud") }}
       </li>
       <li v-if="offer && (item === offer.line || folded?.includes(offer.line))" :data-time="item.date.getTime()">
         <RepeatedErrorOffer :error="offer" :messages @hide="offerHidden = true" />
@@ -34,6 +45,7 @@ import {
   ComplexLogEntry,
   DeployLogEntry,
   SimpleLogEntry,
+  LoadMoreLogEntry,
   type LogEntry,
   type LogMessage,
 } from "@/models/LogEntry";
@@ -42,7 +54,7 @@ import { nextRepeatedError, type RepeatedError } from "@/composable/logs/repeate
 import { foldRepeats } from "@/stores/settings";
 import { isStopped } from "@/models/Container";
 
-const { progress, currentDate, available } = useScrollContext();
+const { progress, currentDate, available, visible } = useScrollContext();
 
 const { messages, offerCloud = false } = defineProps<{
   messages: LogEntry<LogMessage>[];
@@ -116,6 +128,9 @@ const rows = computed<Row[]>(() => {
   });
 });
 
+// Under it a row says so: where the lines Dozzle Cloud kept end and the ones still here begin.
+const lastFromCloud = computed(() => messages.findLast((m) => m.fromCloud));
+
 // ─── An error that keeps coming back ─────────────────────────────────────
 //
 // Unlinked, the error that repeats most in these lines gets one row under it that
@@ -154,7 +169,7 @@ const isSet = (date: Date) => date.getFullYear() > 1;
 // continuously instead of stepping a row at a time.
 function measure() {
   const ul = list.value;
-  if (!ul || containers.value.length !== 1) return;
+  if (!ul) return;
   const rows = ul.children;
   if (rows.length === 0) return;
 
@@ -165,25 +180,41 @@ function measure() {
   const header = view?.querySelector("[data-scroll-header]")?.getBoundingClientRect();
   const top = Math.max(scroller?.top ?? 0, header?.bottom ?? 0, 0);
   const bottom = Math.min(scroller?.bottom ?? window.innerHeight, window.innerHeight);
-  const line = (top + bottom) / 2;
 
-  // Rows are in time order, so the last one starting above the line is found
+  // Rows are in time order, so the last one starting above a line is found
   // by bisection: a handful of layout reads per frame however long the list.
-  let lo = 0;
-  let hi = rows.length - 1;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (rows[mid].getBoundingClientRect().top <= line) lo = mid;
-    else hi = mid - 1;
-  }
+  const rowAt = (y: number) => {
+    let lo = 0;
+    let hi = rows.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (rows[mid].getBoundingClientRect().top <= y) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  };
+  // The rows that load more, at either end, are dated when they were made.
+  const firstLine = messages[0] instanceof LoadMoreLogEntry ? 1 : 0;
+  const lastLine = rows.length - (messages.length > 1 && messages.at(-1) instanceof LoadMoreLogEntry ? 2 : 1);
+  const timeAt = (row: number) => Number(rows[row]?.getAttribute("data-time") || NaN);
 
+  const from = timeAt(Math.max(rowAt(top), firstLine));
+  const to = timeAt(Math.min(rowAt(bottom), lastLine));
+  const shown = visible.value;
+  if (from <= to && (shown?.from.getTime() !== from || shown.to.getTime() !== to)) {
+    visible.value = { from: new Date(from), to: new Date(to) };
+  }
+  if (containers.value.length !== 1) return;
+
+  const line = (top + bottom) / 2;
+  const lo = rowAt(line);
   const row = rows[lo];
   const rect = row.getBoundingClientRect();
-  const from = Number(row.getAttribute("data-time") || NaN);
+  const start = Number(row.getAttribute("data-time") || NaN);
   const next = Number(rows[lo + 1]?.getAttribute("data-time") || NaN);
-  if (!Number.isFinite(from)) return;
+  if (!Number.isFinite(start)) return;
   const through = rect.height > 0 ? Math.min(Math.max((line - rect.top) / rect.height, 0), 1) : 0;
-  const time = Number.isFinite(next) ? from + (next - from) * through : from;
+  const time = Number.isFinite(next) ? start + (next - start) * through : start;
 
   const container = containers.value[0];
   // Only a container that is down for good has an end.
@@ -212,6 +243,16 @@ useMutationObserver(list, schedule, { childList: true });
 // touching the rows.
 watch(() => [containers.value[0]?.state, containers.value[0]?.finishedAt], schedule);
 </script>
+<style>
+/* Safari moves the view a few frames after lines went in above it, which shows as a jump.
+   LoadMoreLogItem holds the place there instead. */
+@supports (font: -apple-system-body) {
+  html:has([data-logs]),
+  [data-scrolling] {
+    overflow-anchor: none;
+  }
+}
+</style>
 <style scoped>
 @reference "@/main.css";
 /* The list carries dir="ltr": log output reads left to right whatever the UI language,
@@ -241,6 +282,12 @@ ul {
       &:hover {
         background-color: color-mix(in oklab, var(--color-base-content) 8%, transparent);
       }
+    }
+
+    /* Lines read back from Dozzle Cloud carry its colour down the edge, so it stays
+       plain where they came from however far up the reader is. */
+    &[data-from-cloud] {
+      box-shadow: inset 2px 0 var(--color-info);
     }
 
     &.log-permalink-target {
@@ -277,6 +324,21 @@ ul {
 
   &.large {
     @apply text-[1em];
+  }
+
+  /* Rows off screen are not laid out or painted, which is most of the work in a long log. Their
+     height is a guess until they are first seen, so only where the browser holds the reader's
+     place, which Safari does too late, and not for lines that do not wrap: those give the log
+     its width. */
+  @supports (overflow-anchor: auto) and (not (font: -apple-system-body)) {
+    &:not(.disable-wrap) > li {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 2em;
+      /* The actions button is taller than a compact row, which would clip it. */
+      &:hover {
+        content-visibility: visible;
+      }
+    }
   }
 
   &.compact {

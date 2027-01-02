@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { defineComponent, reactive } from "vue";
+import { defineComponent, reactive, ref } from "vue";
 import { mount } from "@vue/test-utils";
 import { createI18n } from "vue-i18n";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -10,12 +10,13 @@ import type { Level } from "@/models/LogEntry";
 
 import { useContainerLogs } from "./containerLogs";
 import { useToast } from "@/composable/app/toast";
+import { appPageKey, type AppPage } from "./appPage";
 import { loggingContextKey } from "./logContext";
 import { useSearchFilter } from "./search";
 
 vi.mock("@/stores/config", () => ({
   __esModule: true,
-  default: { base: "", enableDownload: true },
+  default: { base: "", hosts: [], enableDownload: true },
   withBase: (path: string) => path,
 }));
 
@@ -23,7 +24,7 @@ const { toasts } = useToast();
 
 const container = (id: string, host = "local") => ({ id, name: id, host }) as unknown as Container;
 
-function mountLogs(containers: Container[], name?: string, levels?: Level[]) {
+function mountLogs(containers: Container[], name?: string, levels?: Level[], hidden: string[] = []) {
   let api: ReturnType<typeof useContainerLogs>;
   mount(
     defineComponent({
@@ -37,6 +38,7 @@ function mountLogs(containers: Container[], name?: string, levels?: Level[]) {
         plugins: [createI18n({})],
         provide: levels
           ? {
+              [appPageKey]: { hiddenIds: ref(new Set(hidden)) } as unknown as AppPage,
               [loggingContextKey]: reactive({
                 streamConfig: { stdout: true, stderr: true },
                 levels: new Set(levels),
@@ -71,6 +73,12 @@ describe("useContainerLogs", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  test("leaves out the copies the reader has hidden", async () => {
+    const { copyLogs } = mountLogs([container("a"), container("b")], undefined, ["info"], ["b"]);
+    await copyLogs();
+    expect((fetchMock.mock.calls[0][1].body as URLSearchParams).getAll("container")).toEqual(["local/a"]);
   });
 
   test("copy is one request for every container, in view order, copied as returned", async () => {

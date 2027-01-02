@@ -1,19 +1,19 @@
 ---
 title: Speicherbelegung der Container
 description: Wie Dozzle den Speicherplatz jedes Docker-Containers und seiner Volumes misst, was nicht mitgezählt wird, und wie du ungenutzte Images, Volumes und Build-Cache aufräumst.
-sourceHash: c752f7a4fa99
+sourceHash: 108315543cae
 ---
 
 # Speicherbelegung der Container
 
-Die Spalte **Datenträger** in der Containerliste zeigt, wie viel Speicherplatz jeder Container belegt, für laufende und gestoppte Container gleichermaßen. Sie addiert zwei Dinge, die Docker messen kann: was der Container in sein eigenes Dateisystem geschrieben hat, und die Docker-Volumes, die er einbindet. Fahre mit der Maus über den Wert, um jeden Teil zu sehen.
+Die Spalte **Datenträger** in der App-Liste auf der Startseite zeigt, wie viel Speicherplatz jede App belegt, für laufende und gestoppte Apps gleichermaßen. Sie addiert zwei Dinge, die Docker messen kann: was die Container der App in ihr eigenes Dateisystem geschrieben haben, und die Docker-Volumes, die sie einbinden. Kopien einer App werden zusammengezählt. Fahre mit der Maus über den Wert, um jeden Teil zu sehen.
 
 Die Größen sind in binären Einheiten, sodass Dockers `20.5kB` hier als `20 KB` erscheint.
 
 ## Was gezählt wird
 
 - **Die beschreibbare Schicht**: jede Datei, die ein Container außerhalb seiner Mounts anlegt oder ändert, etwa temporäre Dateien, Caches oder Pakete, die nach dem Start installiert wurden. Das ist der erste Wert in der Spalte `SIZE` von `docker ps -s`.
-- **Volumes**, benannte wie anonyme, die der Container einbindet. Das sind die Größen, die `docker system df -v` auflistet. Ein Volume, das mehrere Container nutzen, zählt bei jedem von ihnen, und der Tooltip weist darauf hin, dass es geteilt ist.
+- **Volumes**, benannte wie anonyme, die der Container einbindet. Das sind die Größen, die `docker system df -v` auflistet. Ein Volume, das sich Kopien derselben App teilen, zählt einmal. Eines, das sich verschiedene Apps teilen, zählt bei jeder von ihnen, und der Tooltip weist darauf hin, dass es geteilt ist.
 
 Nicht gezählt werden:
 

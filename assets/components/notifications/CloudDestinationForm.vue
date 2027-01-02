@@ -58,16 +58,12 @@
       -->
       <div v-else-if="cloudStatusError" class="flex flex-col items-start gap-3 p-4">
         <p class="text-sm">
-          {{
-            cloudStatusError === "auth"
-              ? $t("notifications.destination-form.cloud-relink")
-              : $t("notifications.destination-form.cloud-unavailable")
-          }}
+          {{ cloudStatusError === "auth" ? $t("cloud.error") : $t("cloud.error-unavailable") }}
         </p>
         <button
-          v-if="cloudStatusError === 'auth'"
+          v-if="cloudStatusError === 'auth' && canLink"
           class="btn btn-primary btn-sm"
-          @click="startCloudLink('notifications')"
+          @click="tryCloudLink('notifications')"
         >
           <mdi:link-variant class="text-base" />
           {{ $t("cloud.relink-instance") }}
@@ -118,13 +114,13 @@
         <CloudPitch />
       </ul>
 
-      <div class="flex gap-2 p-4">
+      <div class="flex flex-wrap gap-2 p-4">
         <a :href="cloudUrl" target="_blank" rel="noreferrer noopener" class="btn btn-sm">
           {{ $t("cloud.learn-more") }}
         </a>
-        <button class="btn btn-primary btn-sm" @click="startCloudLink('notifications')">
+        <button class="btn btn-primary btn-sm" @click="tryCloudLink('notifications')">
           <mdi:link-variant class="text-base" />
-          {{ $t("notifications.destination-form.link-cloud-button") }}
+          {{ $t("setup.cloud.connect") }}
         </button>
       </div>
     </div>
@@ -155,6 +151,7 @@ const { t } = useI18n();
 const cloudUrl = config.cloudUrl;
 const cloudSettingsUrl = `${cloudUrl}/settings`;
 
+const { canLink } = useCloudSurface();
 const { cloudStatus, cloudStatusError, isLoadingCloudStatus, fetchCloudStatus } = useCloudConfig();
 
 const accent = computed(() => {

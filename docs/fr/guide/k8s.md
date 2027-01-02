@@ -1,7 +1,7 @@
 ---
 title: Prise en charge de Kubernetes
 description: Exécutez Dozzle dans Kubernetes pour consulter les logs des pods, avec la configuration RBAC, Metrics API et kubelet pour les statistiques, les redémarrages, namespaces et filtres.
-sourceHash: fc5eee4b43b9
+sourceHash: 0b3f45948005
 ---
 
 # Prise en charge de Kubernetes
@@ -207,7 +207,7 @@ Supprimer des pods demande une permission que le rôle en lecture seule ci-dessu
 
 ### Redémarrage progressif
 
-Redémarrer les pods un par un n'est pas le bon outil pour un workload à plusieurs réplicas. Un conteneur qui appartient à un Deployment, un StatefulSet ou un DaemonSet propose aussi l'action **Redémarrer Deployment** (ou StatefulSet, ou DaemonSet) dans son menu, et la même action figure dans le menu de la vue fusionnée du workload dans la barre latérale. Elle fait la même chose que `kubectl rollout restart` : le contrôleur remplace tous les pods selon la stratégie de déploiement du workload, donc `maxUnavailable` est respecté. Un pod en `imagePullPolicy: Always` retélécharge son image au passage, c'est ainsi qu'un tag `:latest` récupère une nouvelle image.
+Redémarrer les pods un par un n'est pas le bon outil pour un workload à plusieurs réplicas. Un conteneur qui appartient à un Deployment, un StatefulSet ou un DaemonSet propose aussi l'action **Redémarrer Deployment** (ou StatefulSet, ou DaemonSet) dans son menu, et la même action figure dans le menu de la page du workload. Elle fait la même chose que `kubectl rollout restart` : le contrôleur remplace tous les pods selon la stratégie de déploiement du workload, donc `maxUnavailable` est respecté. Un pod en `imagePullPolicy: Always` retélécharge son image au passage, c'est ainsi qu'un tag `:latest` récupère une nouvelle image.
 
 Les Jobs, les CronJobs et les ReplicaSets isolés ne peuvent pas être redéployés, l'action n'apparaît donc pas pour eux. Comme toutes les autres actions, elle ne s'applique qu'aux workloads dont les pods passent les filtres de Dozzle.
 

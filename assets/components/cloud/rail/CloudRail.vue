@@ -19,6 +19,17 @@
     :style="{ width: `${RAIL_WIDTH}px` }"
     :aria-label="$t('cloud-rail.title')"
   >
+    <button
+      type="button"
+      class="text-base-content/60"
+      :class="TRIGGER"
+      :title="$t('placeholder.search')"
+      :aria-label="$t('placeholder.search')"
+      data-testid="rail-search"
+      @click="openSearch"
+    >
+      <mdi:magnify class="size-5" />
+    </button>
     <template v-if="available">
       <CloudMark />
       <div class="bg-base-content/10 my-2 h-px w-6"></div>
@@ -95,6 +106,7 @@
 
 <script lang="ts" setup>
 import { RAIL_WIDTH } from "@/composable/cloud/cloudRail";
+import { useFuzzySearch } from "@/composable/app/fuzzySearch";
 
 // A btn-sm square is 2rem, and the column's gap-1 adds a quarter.
 const STEP = 36;
@@ -104,6 +116,7 @@ const TRIGGER = "icon-btn btn btn-ghost btn-square btn-sm hover:text-base-conten
 
 const { panel, available, toggleRail, hideRail } = useCloudRail();
 const { canLink } = useCloudSurface();
+const { openSearch } = useFuzzySearch();
 // Only a linked strip asks Cloud for the findings dot; unlinked there are no panels to dot.
 const items = useRailItems(available);
 const active = computed(() => items.value.findIndex((item) => item.id === panel.value));

@@ -3,6 +3,7 @@ import { htmlToText } from "@/utils/format";
 import { allLevels } from "./logContext";
 import {
   GroupedLogEntry,
+  LastVisitLogEntry,
   LoadMoreLogEntry,
   RangeEdgeLogEntry,
   SkippedLogsEntry,
@@ -93,7 +94,12 @@ export function toViewLogLines(entries: LogEntry<LogMessage>[], withContainer: b
     const entry = entries[i];
     // Placeholders are chrome, not log: the assistant reading "load more" as a
     // line is worse than the gap it stands for.
-    if (entry instanceof SkippedLogsEntry || entry instanceof LoadMoreLogEntry || entry instanceof RangeEdgeLogEntry)
+    if (
+      entry instanceof SkippedLogsEntry ||
+      entry instanceof LoadMoreLogEntry ||
+      entry instanceof RangeEdgeLogEntry ||
+      entry instanceof LastVisitLogEntry
+    )
       continue;
     const line = toViewLogLine(entry, withContainer);
     budget -= line.message.length;
@@ -138,20 +144,23 @@ const publishedLines = shallowRef<Ref<LogEntry<LogMessage>[]>>();
  * its own. */
 export function buildViewContext(scroll: { currentDate: Date }): ComputedRef<ViewContext> {
   const route = useRoute();
-  const { containers, levels, historical } = useLoggingContext();
+  const { containers, levels, historical, caughtUp } = useLoggingContext();
   const { appliedSearchFilter, isSearching } = useSearchFilter();
 
   return computed(() => {
     const visible = containers.value ?? [];
+    // Told as the views Cloud already knows: an app is its one container, or several merged.
+    const one = route.name === "/app/[...path]" && visible.length === 1 ? visible[0].id : undefined;
+    const kind = routeKind(route.name);
     return {
-      kind: routeKind(route.name),
-      target: typeof route.params.id === "string" ? route.params.id : undefined,
+      kind: kind !== "app" ? kind : one ? "container" : "merged",
+      target: one ?? (typeof route.params.id === "string" ? route.params.id : undefined),
       containers: visible.map(({ id, name, host }) => ({ id, name, host })),
       hosts: [...new Set(visible.map(({ host }) => host))],
       search: isSearching.value ? appliedSearchFilter.value : undefined,
       levels: narrowedLevels(levels.value),
       visibleAt: scroll.currentDate.toISOString(),
-      historical: historical.value,
+      historical: historical.value || !caughtUp.value,
     };
   });
 }

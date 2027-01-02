@@ -697,8 +697,7 @@ func TestStore_startWithoutFilterSkipsList(t *testing.T) {
 func TestStore_createThenStartNotifiesOnce(t *testing.T) {
 	client := new(mockedClient)
 	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{}, nil)
-	client.On("FindContainer", mock.Anything, "5678").Return(loadedContainer("5678", "created"), nil).Once()
-	client.On("FindContainer", mock.Anything, "5678").Return(loadedContainer("5678", "running"), nil)
+	client.On("FindContainer", mock.Anything, "5678").Return(loadedContainer("5678", "running"), nil).Once()
 	client.On("Host").Return(Host{ID: "localhost"})
 	feed := feedEvents(client)
 
@@ -1552,6 +1551,22 @@ func TestStore_refreshSkipsDestroyHandledDuringList(t *testing.T) {
 	assert.Empty(t, missed)
 }
 
+// Each container with a volume has a tracker, which would stay for good.
+func TestStore_destroyForgetsTheVolumeTracker(t *testing.T) {
+	client := new(mockedClient)
+	client.On("Host").Return(Host{ID: "localhost"})
+	store := bareStore(t, client)
+	store.volumeMonitor = newVolumeMonitor(store)
+	gone := loadedContainer("gone", "running")
+	gone.Mounts = []Mount{{Destination: "/data"}}
+	store.containers.Store(gone.ID, &gone)
+	store.volumeMonitor.observe(&gone, ContainerStat{ID: gone.ID})
+	require.Equal(t, 1, store.volumeMonitor.trackers.Size())
+
+	store.handleEvent(ContainerEvent{Name: "destroy", ActorID: gone.ID})
+	assert.Zero(t, store.volumeMonitor.trackers.Size())
+}
+
 // applyMountStats swaps the pointer every minute. That is not the loop changing the
 // container, so a refresh still removes it when it is gone and still trusts the list.
 func TestStore_mountStatsSwapIsNotALoopChange(t *testing.T) {
@@ -1888,4 +1903,235 @@ func TestStore_subscribeWithoutStats(t *testing.T) {
 
 	store.SubscribeEvents(t.Context(), make(chan ContainerEvent, 1))
 	assert.Eventually(t, func() bool { return stats.starts.Load() == 1 }, time.Second, 5*time.Millisecond, "a plain subscriber still starts stats")
+}
+
+// Docker sends no die for a container stopped while it waits to be started again.
+func TestStore_crashLoopIsRestartingUntilStopped(t *testing.T) {
+	client := new(mockedClient)
+	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{loadedContainer("1234", "running")}, nil)
+	client.On("Host").Return(Host{ID: "localhost"})
+	feed := feedEvents(client)
+	store := NewStore(t.Context(), client, newCaptureStatsCollector(), ContainerLabels{})
+	events := make(chan ContainerEvent, 16)
+	store.SubscribeEvents(t.Context(), events)
+
+	send := func(name, restarting string) *Container {
+		feed <- ContainerEvent{Name: name, ActorID: "1234", Host: "localhost", ActorAttributes: map[string]string{"exitCode": "3", "restarting": restarting}}
+		waitForEvent(t, events, name)
+		c, ok := store.containers.Load("1234")
+		require.True(t, ok)
+		return c
+	}
+	c := send("die", "true")
+	assert.Equal(t, "restarting", c.State)
+	assert.Equal(t, 3, *RemovedFrom(*c, time.Now()).ExitCode)
+	assert.Equal(t, "exited", send("stop", "").State)
+	assert.Equal(t, "exited", send("die", "false").State)
+}
+
+// Docker sends nothing when a restart it promised fails, on a taken port for example.
+func TestStore_failedRestartReadsAsExited(t *testing.T) {
+	client := new(mockedClient)
+	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{loadedContainer("1234", "running")}, nil)
+	client.On("Host").Return(Host{ID: "localhost"})
+	client.On("FindContainer", mock.Anything, "1234").Return(loadedContainer("1234", "exited"), nil)
+	feed := feedEvents(client)
+	timing := defaultStoreTiming
+	timing.restartCheck = 20 * time.Millisecond
+	store := newStore(t.Context(), client, newCaptureStatsCollector(), ContainerLabels{}, timing)
+	events := make(chan ContainerEvent, 16)
+	store.SubscribeEvents(t.Context(), events)
+
+	feed <- ContainerEvent{Name: "die", ActorID: "1234", Host: "localhost", ActorAttributes: map[string]string{"exitCode": "3", "restarting": "true"}}
+	updated := waitForEvent(t, events, "update")
+	assert.Equal(t, "exited", updated.Container.State)
+	assert.Equal(t, 3, updated.Container.ExitCode)
+	c, _ := store.containers.Load("1234")
+	assert.Equal(t, "exited", c.State)
+}
+
+// An open tab reads the exit code off the die, and shows a crash by it.
+func TestStore_missedDieCarriesExitCode(t *testing.T) {
+	for _, state := range []string{"running", "restarting"} {
+		t.Run(state, func(t *testing.T) { missedDie(t, state) })
+	}
+}
+
+func missedDie(t *testing.T, state string) {
+	client := new(mockedClient)
+	client.On("Host").Return(Host{ID: "localhost"})
+	crashed := loadedContainer("1", "exited")
+	crashed.ExitCode = 1
+	client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{crashed}, nil)
+	store := bareStore(t, client)
+	before := loadedContainer("1", state)
+	store.containers.Store("1", &before)
+
+	missed, err := store.refresh(true)
+	require.NoError(t, err)
+	require.Len(t, missed, 1)
+	assert.Equal(t, "die", missed[0].Name)
+	assert.Equal(t, "1", missed[0].ActorAttributes["exitCode"])
+}
+
+// filterClient answers a list only once every lookup of the test is waiting for it.
+type filterClient struct {
+	mockedClient
+	lists atomic.Int32
+}
+
+func (c *filterClient) ListContainers(ctx context.Context, filter ContainerLabels) ([]Container, error) {
+	if filter.Exists() {
+		c.lists.Add(1)
+		time.Sleep(time.Second)
+	}
+	return []Container{{ID: "a", FullyLoaded: true}, {ID: "b", FullyLoaded: true}}, nil
+}
+
+// A merged log looks up every container at once; each used to list the whole host.
+func TestStore_FindContainer_sharesTheFilterList(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		client := &filterClient{}
+		client.On("ContainerEvents", mock.Anything, mock.Anything).Return(nil).Run(func(args mock.Arguments) {
+			<-args.Get(0).(context.Context).Done()
+		})
+		client.On("Host").Return(Host{ID: "localhost"})
+		ctx, cancel := context.WithCancel(t.Context())
+		store := NewStore(ctx, client, &fakeStatsCollector{}, ContainerLabels{})
+		labels := ContainerLabels{"label": {"team=a"}}
+
+		var wg sync.WaitGroup
+		for _, id := range []string{"a", "b", "a", "b"} {
+			wg.Go(func() {
+				found, err := store.FindContainer(ctx, id, labels)
+				assert.NoError(t, err)
+				assert.Equal(t, id, found.ID)
+			})
+		}
+		wg.Wait()
+		assert.Equal(t, int32(1), client.lists.Load())
+
+		cancel()
+		synctest.Wait()
+	})
+}
+
+// `docker create` sends no start, so the container is looked up a moment later.
+func TestStore_createWithoutStartIsAdded(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		client := new(mockedClient)
+		client.On("ListContainers", mock.Anything, mock.Anything).Return([]Container{}, nil)
+		client.On("FindContainer", mock.Anything, "5678").Return(loadedContainer("5678", "created"), nil)
+		client.On("Host").Return(Host{ID: "localhost"})
+		feed := feedEvents(client)
+
+		ctx, cancel := context.WithCancel(t.Context())
+		store := NewStore(ctx, client, &fakeStatsCollector{}, ContainerLabels{})
+		time.Sleep(5 * time.Second) // past the list that follows the first connect
+		feed <- ContainerEvent{Name: "create", ActorID: "5678"}
+		time.Sleep(5 * time.Second)
+
+		c, ok := store.containers.Load("5678")
+		require.True(t, ok)
+		assert.Equal(t, "created", c.State)
+		client.AssertNumberOfCalls(t, "FindContainer", 1)
+		cancel()
+		synctest.Wait()
+	})
+}
+
+// hungClient is a daemon that stops answering for a while, just as a container starts.
+type hungClient struct {
+	mockedClient
+	started, hung atomic.Bool
+	listsToo      bool
+}
+
+func (c *hungClient) ListContainers(ctx context.Context, _ ContainerLabels) ([]Container, error) {
+	if c.hung.Load() && c.listsToo {
+		<-ctx.Done()
+	}
+	time.Sleep(time.Millisecond)
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	if !c.started.Load() {
+		return []Container{}, nil
+	}
+	return []Container{{ID: "5678", State: "running"}}, nil
+}
+
+func (c *hungClient) FindContainer(ctx context.Context, id string) (Container, error) {
+	if c.hung.Load() {
+		<-ctx.Done()
+		return Container{}, ctx.Err()
+	}
+	return loadedContainer(id, "running"), nil
+}
+
+func TestStore_startWhileTheDaemonHangsIsNotLost(t *testing.T) {
+	for name, listsToo := range map[string]bool{"inspect hangs": false, "everything hangs": true} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				client := &hungClient{listsToo: listsToo}
+				client.On("Host").Return(Host{ID: "localhost"})
+				feed := feedEvents(&client.mockedClient)
+
+				ctx, cancel := context.WithCancel(t.Context())
+				store := NewStore(ctx, client, &fakeStatsCollector{}, ContainerLabels{})
+				time.Sleep(5 * time.Second)
+				client.started.Store(true)
+				client.hung.Store(true)
+				feed <- ContainerEvent{Name: "start", ActorID: "5678"}
+				time.Sleep(25 * time.Second)
+				client.hung.Store(false)
+				time.Sleep(time.Minute)
+
+				_, ok := store.containers.Load("5678")
+				assert.True(t, ok)
+				cancel()
+				synctest.Wait()
+			})
+		})
+	}
+}
+
+// Waiting per stat, one stalled tab held everyone to four stats a second between them.
+func TestStatFanout_stalledSubscriberDoesNotSlowOthers(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		stalled, stop := context.WithCancel(ctx)
+		defer stop()
+		fanout := NewStatFanout()
+		fanout.Subscribe(stalled, make(chan ContainerStat))
+		healthy := make(chan ContainerStat, 1000)
+		fanout.Subscribe(ctx, healthy)
+
+		start := time.Now()
+		for range 1000 {
+			fanout.Broadcast(ContainerStat{ID: "1234"})
+			time.Sleep(time.Millisecond)
+		}
+		assert.Len(t, healthy, 1000)
+		assert.Less(t, time.Since(start), 2*time.Second)
+		cancel()
+		synctest.Wait()
+	})
+}
+
+// An update names the container, not its history, which every subscriber already has.
+func TestStore_updateLeavesOutTheStatsHistory(t *testing.T) {
+	store := bareStore(t, nil)
+	c := loadedContainer("1234", "running")
+	store.containers.Store(c.ID, &c)
+	events := make(chan ContainerEvent, 1)
+	store.subscribers.Store(t.Context(), &eventSubscriber{ch: events, name: "test"})
+
+	store.applyMountStats(c.ID, map[string]MountStat{"/data": {Destination: "/data"}})
+
+	sent := (<-events).Container
+	assert.Nil(t, sent.Stats)
+	assert.Contains(t, sent.MountStats, "/data")
+	kept, _ := store.containers.Load(c.ID)
+	assert.NotNil(t, kept.Stats)
 }

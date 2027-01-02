@@ -1,7 +1,7 @@
 ---
 title: Profil par défaut
 description: Fournissez un profile.json par défaut pour que les utilisateurs nouveaux et anonymes de Dozzle démarrent avec votre thème, vos horodatages, le regroupement de la barre latérale et d'autres réglages.
-sourceHash: 3059321bba13
+sourceHash: f9efe1a0d7d0
 ---
 
 # Profil par défaut
@@ -37,8 +37,7 @@ Si le fichier n'existe pas, Dozzle démarre avec ses valeurs par défaut interne
     "hourStyle": "auto",
     "dateLocale": "auto",
     "locale": "en",
-    "groupContainers": "at-least-2",
-    "automaticRedirect": "delayed"
+    "groupContainers": "at-least-2"
   },
   "pinned": [],
   "visibleKeys": [],
@@ -67,7 +66,6 @@ Tous les champs sont facultatifs : n'incluez que ceux que vous voulez remplacer.
 | `dateLocale`        | chaîne  | Format de date/heure : `auto`, `en-US`, `en-GB`, `de-DE`, `en-CA`          |
 | `locale`            | chaîne  | Langue de l'interface (par ex. `en`, `fr`, `de`)                           |
 | `groupContainers`   | chaîne  | Regroupement dans la barre latérale : `always`, `at-least-2`, `never`      |
-| `automaticRedirect` | chaîne  | Redirection vers un nouveau conteneur : `instant`, `delayed`, `none`       |
 
 Les valeurs hors de ces ensembles ne sont pas acceptées, donc `groupContainers: "stack"` ou un `dateLocale` valant `fr-FR` ne feront pas ce que vous attendez.
 

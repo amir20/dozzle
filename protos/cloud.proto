@@ -80,6 +80,13 @@ service CloudToolService {
   // Scoped server-side to the (user_id, api_key_id) on the connection.
   rpc GetHostMetrics(GetHostMetricsRequest) returns (GetHostMetricsResponse);
 
+  // Dozzle-initiated unary call: one line of memory per container, for a table
+  // of every app on the instance. Asking GetContainerMetrics once per row would
+  // be a call each. Dozzle keeps only the containers its reader may see. A
+  // Cloud without this RPC answers Unimplemented.
+  // Scoped server-side to the (user_id, api_key_id) on the connection.
+  rpc GetMemoryHistory(GetMemoryHistoryRequest) returns (GetMemoryHistoryResponse);
+
   // Dozzle-initiated unary call, made once per ToolStream connection before
   // the log streamer starts: where each container's log stream should resume,
   // so lines written while the link was down are sent instead of lost. Cloud
@@ -483,6 +490,32 @@ message GetContainerMetricsResponse {
   // The bucket width cloud actually used, so the panel can say "1m averages"
   // rather than implying every point is a sample.
   int64 bucket_ns = 2;
+}
+
+message GetMemoryHistoryRequest {
+  // The window to read, unix nanoseconds. An empty until means now.
+  int64 since_ts_ns = 1;
+  int64 until_ts_ns = 2;
+  // How many buckets to cut the window into, server-capped.
+  int32 buckets = 3;
+}
+
+message GetMemoryHistoryResponse {
+  repeated MemoryHistory containers = 1;
+  // When the first bucket starts and how wide each one is. The window can come
+  // back shorter than asked for: a plan keeps only so much.
+  int64 since_ts_ns = 2;
+  int64 bucket_ns = 3;
+}
+
+// One container's memory, keyed like StatsBatchEntry. A Swarm task's name comes
+// without its task id, so the line goes on through a redeploy.
+message MemoryHistory {
+  string host_id = 1;
+  string container_name = 2;
+  // Average bytes per bucket, oldest first, one for every bucket of the window.
+  // -1 where nothing was recorded.
+  repeated int64 memory_usage = 3;
 }
 
 message GetHostMetricsRequest {
@@ -1112,6 +1145,8 @@ message NotificationResult {
 // window_start_ns work as in a search; regex and include_volume are ignored.
 // A Cloud older than browse mode answers it with an empty result or
 // InvalidArgument, which Dozzle treats as no stored lines.
+// container_ids browses several containers as one log, and after_ts_ns reads
+// onwards from a moment, oldest first.
 message SearchLogsRequest {
   // Substring/word-filter query. Empty without container_id -> empty result.
   // Empty with container_id -> browse mode (above).
@@ -1133,6 +1168,12 @@ message SearchLogsRequest {
   // The query was typed into Dozzle's in-log find, which runs every query as a
   // regex. Cloud decides how to run it, so changing that needs no Dozzle release.
   bool regex = 7;
+  // Browse mode only, instead of container_id: the containers an app ran in,
+  // read as one log. At most 200; more is InvalidArgument.
+  repeated string container_ids = 8;
+  // Browse mode only: return the first lines at or after this moment, oldest
+  // first, and page on with next_after_ts_ns. 0 = read back from the newest.
+  int64 after_ts_ns = 9;
 }
 
 message SearchLogsResponse {
@@ -1151,6 +1192,9 @@ message SearchLogsResponse {
   int64 window_start_ns = 6;
   // Every match in the window. Unset when Cloud could not count it in time.
   optional int64 total = 7;
+  // With after_ts_ns: pass back as after_ts_ns to fetch the next page. 0 when
+  // has_more is false.
+  int64 next_after_ts_ns = 8;
 }
 
 message SearchVolumeBucket {

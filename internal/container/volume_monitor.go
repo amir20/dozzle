@@ -20,8 +20,10 @@ const (
 	// happening, so newly started containers get an initial reading and
 	// out-of-band host changes are eventually picked up.
 	idleRefreshInterval = 60 * time.Second
-	volumeWorkerCount   = 2
-	volumeQueueSize     = 64
+	// writeRefreshInterval spaces out the refreshes a busy writer triggers.
+	writeRefreshInterval = 10 * time.Second
+	volumeWorkerCount    = 2
+	volumeQueueSize      = 64
 )
 
 // volumeTracker is shared between the stat-producing path (observe) and the
@@ -77,8 +79,8 @@ func (v *volumeMonitor) observe(c *Container, stat ContainerStat) {
 	}
 
 	lastNanos := t.lastCheckNanos.Load()
-	idle := lastNanos == 0 || time.Since(time.Unix(0, lastNanos)) >= idleRefreshInterval
-	if !idle && delta < writeThresholdBytes {
+	elapsed := time.Since(time.Unix(0, lastNanos)) // since 1970 when it was never checked
+	if elapsed < writeRefreshInterval || elapsed < idleRefreshInterval && delta < writeThresholdBytes {
 		return
 	}
 
@@ -107,6 +109,13 @@ func (v *volumeMonitor) worker(ctx context.Context) {
 			v.refresh(id)
 		}
 	}
+}
+
+func (v *volumeMonitor) forget(id string) {
+	if v == nil {
+		return
+	}
+	v.trackers.Delete(id)
 }
 
 func (v *volumeMonitor) refresh(id string) {

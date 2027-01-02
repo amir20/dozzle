@@ -5,6 +5,7 @@ import { setupLayouts } from "virtual:generated-layouts";
 import config from "@/stores/config";
 import { guardSettingsRoutes, isSettingsPageSwitch, settingsPages } from "@/composable/app/settingsPages";
 import { isLogRoute } from "@/composable/app/mobileShell";
+import { momentRoute } from "@/composable/containers/appForwarding";
 
 export const router = createRouter({
   history: createWebHistory(withBase("/")),
@@ -32,14 +33,15 @@ const isStaleChunkError = (error: unknown) =>
 
 // Every page chunk together is ~50 KB brotli, a quarter of the entry chunk, but importing one
 // cold still blocks the navigation long enough to read as lag. Warming them once the app is idle
-// makes every later navigation resolve straight from the module cache, on mobile too.
-export const prefetchRoutes = (router: Router) => {
+// makes every later navigation resolve straight from the module cache, on mobile too. One page at
+// a time: over plain HTTP the browser has six connections, and the event and log streams need two.
+export const prefetchRoutes = async (router: Router) => {
   const loaders = router
     .getRoutes()
     .map((route) => route.components?.default)
     .filter((component): component is () => Promise<unknown> => typeof component === "function");
 
-  return Promise.all(loaders.map((load) => load().catch(() => {})));
+  for (const load of loaders) await load().catch(() => {});
 };
 
 const whenIdle = (callback: () => void) =>
@@ -51,6 +53,15 @@ export const install = (app: App) => {
 
   router.beforeEach(() => {
     navigating = true;
+  });
+  // Every link by container id lands on its app, without the container page in between.
+  router.beforeEach((to) => {
+    if (to.name === "/container/[id].time.[datetime]") {
+      return momentRoute(to.params.id, to.params.datetime, to.query);
+    }
+    if (to.name !== "/container/[id]") return;
+    const path = useContainerStore().soleCopyRoute(to.params.id);
+    if (path) return { path, query: to.query, hash: to.hash };
   });
   guardSettingsRoutes(router, settingsPages(config));
   router.afterEach(() => {
@@ -79,9 +90,14 @@ export const install = (app: App) => {
 
   // Save-Data means the browser is asking us not to spend bytes speculatively.
   if (!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {
-    whenIdle(() => {
+    const prefetch = () => {
       prefetching = true;
       prefetchRoutes(router).finally(() => (prefetching = false));
-    });
+    };
+    // The page being opened goes first. One that fails to load is handled by onError above.
+    router.isReady().then(
+      () => whenIdle(prefetch),
+      () => {},
+    );
   }
 };
