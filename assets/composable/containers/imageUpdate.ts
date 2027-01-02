@@ -125,7 +125,7 @@ export const followedImage = (container: Container) =>
   (isImageId(container.image) && container.labels?.["dev.dozzle.self-update.image"]) || container.image;
 
 // A bare image id, or a digest with no tag before it, has only its hash to go by.
-const tagOf = (ref: string) => (isImageId(ref) || /(^|\/)[^/:@]+@/.test(ref) ? shortDigest(ref) : imageTag(ref));
+export const tagOf = (ref: string) => (isImageId(ref) || /(^|\/)[^/:@]+@/.test(ref) ? shortDigest(ref) : imageTag(ref));
 
 /** The version a container runs, as its page names it. */
 export const runningVersion = (container: Container) =>

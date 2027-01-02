@@ -1377,4 +1377,4 @@ removed-container:
   local-only: "{name} togs bort {time}."
   loading-from-cloud: "Läser in äldre loggar från Dozzle Cloud"
   above-from-cloud: "Loggarna ovanför kommer från Dozzle Cloud"
-  load-failed: "Kunde inte läsa in loggarna från Dozzle Cloud."
+  load-failed: "Kunde inte läsa in loggarna."

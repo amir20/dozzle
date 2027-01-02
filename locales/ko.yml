@@ -1381,4 +1381,4 @@ removed-container:
   local-only: "{name}이(가) {time} 제거되었습니다."
   loading-from-cloud: "Dozzle Cloud에서 이전 로그를 불러오는 중"
   above-from-cloud: "위의 로그는 Dozzle Cloud에서 가져왔습니다"
-  load-failed: "Dozzle Cloud에서 로그를 불러오지 못했습니다."
+  load-failed: "로그를 불러오지 못했습니다."

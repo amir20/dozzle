@@ -11,19 +11,24 @@
       v-if="show"
       class="rounded-box border-base-content/10 bg-base-200 flex items-center gap-2.5 border py-1.5 ps-3 pe-2.5 shadow-md"
     >
-      <template v-if="available">
+      <span v-if="cloud" class="text-base-content/80 flex items-center gap-2 text-xs whitespace-nowrap" role="status">
+        <mdi:cloud-outline class="text-info size-4" />
+        {{ $t("removed-container.loading-from-cloud") }}
+        <span class="loading loading-spinner loading-xs text-primary"></span>
+      </span>
+      <template v-else-if="available">
         <RelativeTime :date="date" class="text-base-content/80 text-xs whitespace-nowrap" />
         <div class="bg-base-content/25 size-1 shrink-0 rounded-full" role="presentation"></div>
       </template>
 
-      <div class="w-24 shrink-0" role="presentation">
+      <div v-if="!cloud" class="w-24 shrink-0" role="presentation">
         <IndeterminateBar v-if="indeterminate" color="primary" />
         <div v-else class="bg-base-content/15 h-1 overflow-hidden rounded-full">
           <div class="bg-primary h-full rounded-full" :style="{ width: `${eased * 100}%` }"></div>
         </div>
       </div>
 
-      <span v-if="available" class="text-base-content/50 w-8 text-end font-mono text-[0.65rem] tabular-nums">
+      <span v-if="available && !cloud" class="text-base-content/50 w-8 text-end font-mono text-[0.65rem] tabular-nums">
         {{ Math.round(eased * 100) }}%
       </span>
     </div>
@@ -32,6 +37,7 @@
 
 <script lang="ts" setup>
 const {
+  cloud = false,
   indeterminate = false,
   available = true,
   show = true,
@@ -49,6 +55,8 @@ const {
   show?: boolean;
   progress: number;
   date?: Date;
+  /** The lines on their way come from Dozzle Cloud. */
+  cloud?: boolean;
 }>();
 
 const target = computed(() => Math.min(Math.max(progress, 0), 1));

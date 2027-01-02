@@ -26,40 +26,49 @@ export function fromFirstLine(h: LogHistogram): LogHistogram {
 
 /** Whether the lines fill so little of the time counted that it is worth counting again from their start. */
 export const fillsTooLittle = (lines: LogHistogram, counted: LogHistogram) =>
-  counted.total.length * counted.width > SHORTEST * 1.5 && lines.total.length < counted.total.length / 3;
+  counted.total.length * counted.width > SHORTEST * 1.5 && lines.total.length < counted.total.length / 4;
 
-// The last bar ends where the counts do, not where it would be full.
-const endOf = (h: LogHistogram, now: Date) => Math.min(h.start.getTime() + h.total.length * h.width, now.getTime());
-
-/** How much of the log, in lines, comes before a moment: 0 at its first line, 1 at the newest. */
-export function shareBefore(h: LogHistogram, now: Date, at: Date): number {
-  const all = h.total.reduce((sum, n) => sum + n, 0);
-  const end = endOf(h, now);
-  if (all === 0 || at.getTime() >= end) return 1;
-  let before = 0;
-  for (const [i, lines] of h.total.entries()) {
-    const from = h.start.getTime() + i * h.width;
-    const through = (at.getTime() - from) / (Math.min(from + h.width, end) - from);
-    if (through < 1) return (before + lines * Math.max(0, through)) / all;
-    before += lines;
-  }
-  return 1;
+/** Fewer, wider bars: each one `factor` of the old, and on the same times however the counts moved on. */
+export function widerBars(h: LogHistogram, factor: number): LogHistogram {
+  if (factor <= 1) return h;
+  const width = h.width * factor;
+  const first = Math.floor(h.start.getTime() / width);
+  const at = (i: number) => Math.floor((h.start.getTime() + i * h.width) / width) - first;
+  const sums = (counts: number[]) => {
+    const wide = Array<number>(at(counts.length - 1) + 1).fill(0);
+    counts.forEach((n, i) => (wide[at(i)] += n));
+    return wide;
+  };
+  return { ...h, start: new Date(first * width), width, total: sums(h.total), errors: sums(h.errors) };
 }
 
-/** The bars with far more errors than the rest, by the time in the middle of each. An app that always logs some has none. */
-export function errorBursts(h: LogHistogram): Date[] {
-  const usual = h.errors.reduce((sum, n) => sum + n, 0) / h.errors.length;
-  return h.errors.flatMap((n, i) => (n > usual * 3 ? [new Date(h.start.getTime() + (i + 0.5) * h.width)] : []));
-}
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+export const DAY = 24 * HOUR;
+const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720].map((n) => n * MINUTE);
 
-/** The moment with that share of the lines before it. Never within a quiet stretch. */
-export function timeAtShare(h: LogHistogram, now: Date, share: number): Date {
-  let left = share * h.total.reduce((sum, n) => sum + n, 0);
-  const end = endOf(h, now);
-  for (const [i, lines] of h.total.entries()) {
-    const from = h.start.getTime() + i * h.width;
-    if (lines > 0 && left < lines) return new Date(from + (left / lines) * (Math.min(from + h.width, end) - from));
-    left -= lines;
+/**
+ * The times to name under the bars, none closer than `gap` ms: round clock times, or from
+ * days on the middle of each day.
+ */
+export function axisTimes(from: number, to: number, gap: number): { at: number; day: boolean }[] {
+  const step = STEPS.find((step) => step >= gap);
+  const midnight = new Date(from).setHours(0, 0, 0, 0);
+  const times = [];
+  if (step) {
+    // From each midnight anew: a day the clocks change is an hour longer or shorter.
+    for (const day = new Date(midnight); day.getTime() <= to;) {
+      let at = day.getTime();
+      day.setDate(day.getDate() + 1);
+      do {
+        if (at >= from && at <= to) times.push({ at, day: false });
+        at += step;
+      } while (day.getTime() - at >= step);
+    }
+    return times;
   }
-  return new Date(end);
+  const day = new Date(midnight + DAY / 2);
+  for (; day.getTime() <= to; day.setDate(day.getDate() + Math.ceil(gap / DAY)))
+    if (day.getTime() >= from) times.push({ at: day.getTime(), day: true });
+  return times;
 }

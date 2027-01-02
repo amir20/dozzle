@@ -6,15 +6,16 @@ import { baseContainerName } from "@/composable/containers/baseContainerName";
 export type LogContext = {
   streamConfig: { stdout: boolean; stderr: boolean };
   containers: Container[];
-  loadingMore: boolean;
+  /** `cloud` while the lines come from Dozzle Cloud. */
+  loadingMore: boolean | "cloud";
   hasComplexLogs: boolean;
   levels: Set<Level>;
   showContainerName: boolean;
   showHostname: boolean;
   // Prefix every container in the view shares, dropped from the name tag.
   namePrefix: string;
-  // See swappingNames.
-  swapping: ReadonlyMap<string, string>;
+  // See versionedNames.
+  versioned: ReadonlyMap<string, string>;
   historical: boolean;
   // False while a view opened on a moment in the past has not read on to now yet.
   caughtUp: boolean;
@@ -36,11 +37,13 @@ export const provideLoggingContext = (
   {
     showContainerName = false,
     showHostname = false,
+    oneApp = false,
     historical = false,
     timeRange = { kind: "live" },
   }: {
     showContainerName?: boolean;
     showHostname?: boolean;
+    oneApp?: MaybeRef<boolean>;
     historical?: boolean;
     timeRange?: MaybeRef<TimeRange>;
   } = {},
@@ -54,7 +57,7 @@ export const provideLoggingContext = (
     showContainerName,
     showHostname,
     namePrefix: computed(() => sharedNamePrefix(containers.value)),
-    swapping: computed(() => swappingNames(containers.value)),
+    versioned: computed(() => versionedNames(containers.value, toValue(oneApp))),
     historical,
     caughtUp: !momentOf(toValue(timeRange)),
     timeRange,
@@ -86,16 +89,16 @@ export function sharedNamePrefix(containers: Container[]): string {
 }
 
 /**
- * The names two containers go by while an update swaps one version for the other, so that only the
- * version tells their lines apart. Each with what to show before the version: nothing when every
- * container in the view has that name.
+ * The names whose lines need the version to tell them apart: an update is swapping one container
+ * for another, or the copies of one app run several. Each with what to show before the version:
+ * nothing when every container in the view has that name.
  */
-export function swappingNames(containers: Container[]): Map<string, string> {
+export function versionedNames(containers: Container[], oneApp = false): Map<string, string> {
   const byName = Map.groupBy(containers, (c) => baseContainerName(c.name));
   const prefix = sharedNamePrefix(containers);
   return new Map(
     [...byName]
-      .filter(([, same]) => new Set(same.map(runningVersion)).size > 1)
+      .filter(([, same]) => new Set((oneApp ? containers : same).map(runningVersion)).size > 1)
       .map(([name]) => [name, byName.size > 1 ? `${name.slice(prefix.length)} ` : ""]),
   );
 }
@@ -112,7 +115,7 @@ export const useLoggingContext = () => {
       showContainerName: false,
       showHostname: false,
       namePrefix: "",
-      swapping: new Map(),
+      versioned: new Map(),
       historical: false,
       caughtUp: true,
       timeRange: { kind: "live" } as TimeRange,

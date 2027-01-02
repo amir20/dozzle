@@ -21,6 +21,11 @@ import (
 // short enough that the (debounced) UI stays responsive.
 const cloudSearchTimeout = 3 * time.Second
 
+// cloudReadTimeout is for what a page of a log waits on, once, rather than every
+// keystroke: stored lines, removed containers and line counts. It leaves room for
+// Cloud to be dialed again and to read far back.
+const cloudReadTimeout = 10 * time.Second
+
 // browseLimit is the page size, and its cap, for browse mode.
 const browseLimit = 200
 
@@ -118,7 +123,11 @@ func (h *handler) cloudSearchLogs(w http.ResponseWriter, r *http.Request) {
 	// Set by the in-log find handoff. Cloud owns what a find query means.
 	regex := r.URL.Query().Get("regex") == "1" && !browse
 
-	ctx, cancel := context.WithTimeout(r.Context(), cloudSearchTimeout)
+	timeout := cloudSearchTimeout
+	if browse {
+		timeout = cloudReadTimeout
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), timeout)
 	defer cancel()
 
 	result, err := h.config.Cloud.SearchLogs(ctx, cloud.SearchLogsQuery{
@@ -140,6 +149,7 @@ func (h *handler) cloudSearchLogs(w http.ResponseWriter, r *http.Request) {
 		// DeadlineExceeded when the server-side deadline trips. status.Code
 		// walks the %w wrap chain, so both map to a 504.
 		if errors.Is(err, context.DeadlineExceeded) || status.Code(err) == codes.DeadlineExceeded {
+			log.Warn().Dur("after", timeout).Bool("browse", browse).Msg("cloud search timed out")
 			writeError(w, http.StatusGatewayTimeout, "cloud search timed out")
 			return
 		}

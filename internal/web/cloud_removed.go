@@ -58,7 +58,7 @@ func (h *handler) cloudRemoved(w http.ResponseWriter, r *http.Request) {
 		query.Exclude = append(query.Exclude, c.ID)
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), cloudSearchTimeout)
+	ctx, cancel := context.WithTimeout(r.Context(), cloudReadTimeout)
 	defer cancel()
 	page, err := h.config.Cloud.ListRemoved(ctx, query)
 	if err != nil {
@@ -66,6 +66,7 @@ func (h *handler) cloudRemoved(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, cloud.ErrNotConfigured):
 			writeError(w, http.StatusServiceUnavailable, "cloud not configured")
 		case errors.Is(err, context.DeadlineExceeded) || status.Code(err) == codes.DeadlineExceeded:
+			log.Warn().Dur("after", cloudReadTimeout).Msg("cloud removed containers timed out")
 			writeError(w, http.StatusGatewayTimeout, "cloud removed containers timed out")
 		case status.Code(err) == codes.Unimplemented:
 			writeJSON(w, http.StatusOK, empty)

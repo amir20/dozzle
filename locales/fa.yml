@@ -1387,4 +1387,4 @@ removed-container:
   local-only: "{name} {time} حذف شد."
   loading-from-cloud: "در حال بارگیری لاگ‌های قدیمی‌تر از Dozzle Cloud"
   above-from-cloud: "لاگ‌های بالا از Dozzle Cloud هستند"
-  load-failed: "لاگ‌ها از Dozzle Cloud بارگذاری نشدند."
+  load-failed: "لاگ‌ها بارگذاری نشدند."

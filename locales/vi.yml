@@ -1377,4 +1377,4 @@ removed-container:
   local-only: "{name} đã bị xóa {time}."
   loading-from-cloud: "Đang tải log cũ hơn từ Dozzle Cloud"
   above-from-cloud: "Các log phía trên đến từ Dozzle Cloud"
-  load-failed: "Không thể tải log từ Dozzle Cloud."
+  load-failed: "Không thể tải log."

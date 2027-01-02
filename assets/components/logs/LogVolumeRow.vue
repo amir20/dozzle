@@ -1,6 +1,6 @@
 <template>
-  <!-- Only the page of an app or a group has the strip, and an upright phone has no room for it. -->
-  <template v-if="page && fitsVolumeStrip">
+  <!-- Only the page of an app or a group has the strip. -->
+  <template v-if="page">
     <li v-if="heading" class="section">{{ $t("toolbar.section-display") }}</li>
     <li>
       <button type="button" @click="showLogVolume = !showLogVolume">

@@ -49,9 +49,10 @@ const { messages, opened, loading, error, searchStatus } = streamSource(toRef(()
 // shortcut: of several copies only the first is asked where its nearest lines are, ask them all if that is missed.
 const firstContainer = computed(() => containers.value[0]);
 // Edge rows are not lines: a range holding only its two edges is empty.
+const failed = computed(() => messages.value.some((m) => m instanceof LoadMoreLogEntry && m.past === "failed"));
 const emptyRange = computed(() => {
   const range = timeRange.value;
-  if (range.kind === "live" || loading.value || messages.value.some(isStreamLog)) return undefined;
+  if (range.kind === "live" || failed.value || loading.value || messages.value.some(isStreamLog)) return undefined;
   return range;
 });
 
@@ -76,7 +77,8 @@ const stopped = computed(() => containers.value.length > 0 && containers.value.e
 const streaming = refAutoReset(false, 2000);
 watch(messages, () => (streaming.value = true));
 
-const noLogs = computed(() => messages.value.every((m) => m instanceof LoadMoreLogEntry));
+// A read that failed says nothing about whether there are lines.
+const noLogs = computed(() => !failed.value && messages.value.every((m) => m instanceof LoadMoreLogEntry));
 const waitingForMoreLog = refAutoReset(false, 3000);
 watchImmediate(loading, () => (waitingForMoreLog.value = true));
 const showsEmpty = computed(

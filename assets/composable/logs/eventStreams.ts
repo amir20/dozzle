@@ -113,6 +113,11 @@ type History = {
 const LATE_MS = 1000;
 // While a log opens the copies answer one after another, so any older line is late.
 const OPENING_MS = 3000;
+// What a log of several containers opens with, as many as Docker sends of one.
+const OPENING_LINES = 100;
+// Older lines wait this long for the copies' own, which come in more than one piece, and for one that sends nothing.
+const SETTLE_MS = 300;
+const ANSWER_MS = 1000;
 
 function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, history?: History) {
   const messages: ShallowRef<LogEntry<LogMessage>[]> = shallowRef([]);
@@ -141,6 +146,10 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
   const at = momentOf(timeRange.value);
   let initial = true;
   let openedAt = 0;
+  // The first line trimOpening left. A replay must not bring back what it took.
+  let openedFrom = 0;
+  // Someone went on to older lines, so the top of the log is theirs from then on.
+  let readingOlder = false;
   // Whether the window still holds that moment.
   let anchored = true;
   // Where the stream took over from a view that read on from the past.
@@ -170,6 +179,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     {
       readPast: history && ((row) => readPast(row, history.past)),
       floor,
+      opening: openingDone,
       loadedOlder: (reachedStart) => {
         messages.value = repositionMarkers(messages.value);
         settleMarkers({ reachedStart });
@@ -220,7 +230,11 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     // As in readPast: a search stays with what the server can search.
     const reads = () => cloudKeepsLogs.value && !appliedSearchFilter.value;
     return {
-      onFrom: async (from: Date) => (reads() ? onFrom(from) : { lines: [] }),
+      onFrom: async (from: Date) => {
+        if (!reads()) return { lines: [] };
+        if ((await history.past()).length > 0) loadingMore.value = "cloud";
+        return onFrom(from);
+      },
       older: async () => {
         if (!reads()) return { lines: [], more: false };
         olderThanMoment = backFrom(at);
@@ -305,7 +319,42 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
       messages.value = trimmed && canLoadOlder() ? [new LoadMoreLogEntry(since, loadOlderLogs), ...appended] : appended;
     }
     settleMarkers({ opening: wasInitial });
+    trimOpening();
     if (wasInitial) decorateWithAlerts();
+  }
+
+  // Every container sends its last lines, and together they are many screens nobody asked for.
+  // The newest of them all open the log; the rest load like any older lines.
+  function trims() {
+    const several = (history?.containers ?? allContainers).value.length > 1;
+    if (at || readingOlder || !several || scrollingPaused.value || Date.now() - openedAt >= OPENING_MS) return false;
+    // A search, or a level left out, brings older lines on purpose.
+    return !appliedSearchFilter.value && levels.value.size === allLevels.length;
+  }
+
+  // Older lines that load while the opening is still being cut would be cut off again.
+  async function openingDone(row: LoadMoreLogEntry) {
+    const answering = () => {
+      const open = Date.now() - openedAt;
+      if (open < SETTLE_MS) return true;
+      // More than it opens with: some copy may still send its own. A short log is not kept waiting as long.
+      if (open >= ANSWER_MS && messages.value.length <= OPENING_LINES) return false;
+      const answered = new Set(messages.value.map((m) => m.containerID));
+      return !(history?.containers ?? allContainers).value.every((c) => answered.has(c.id));
+    };
+    while (messages.value[0] === row && trims() && answering()) await new Promise((resolve) => setTimeout(resolve, 50));
+    if (messages.value[0] === row) readingOlder = true;
+  }
+
+  function trimOpening() {
+    if (!trims()) return;
+    const [top, ...lines] = messages.value;
+    if (!(top instanceof LoadMoreLogEntry) || lines.length <= OPENING_LINES) return;
+    windowTrimmed(lines.slice(0, -OPENING_LINES));
+    const kept = lines.slice(-OPENING_LINES);
+    openedFrom = kept[0].date.getTime();
+    // The same row: older lines may already be waiting for it.
+    messages.value = [top, ...kept];
   }
 
   const sameUpdate = (marker: DeployLogEntry) => (m: LogEntry<LogMessage>) =>
@@ -353,6 +402,8 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     flushBuffer.cancel();
     messages.value = [];
     buffer = [];
+    openedFrom = 0;
+    readingOlder = false;
     pendingMarkers = [];
     olderThanMoment = undefined;
   }
@@ -372,7 +423,8 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     // A view fed only by backfill never flushed, and would still treat the next batch
     // as the opening one that replaces the window.
     initial = false;
-    resuming = newerThanOnScreen(messages.value);
+    const newer = newerThanOnScreen(messages.value);
+    resuming = (line) => line.date.getTime() >= openedFrom && newer(line);
     // With a search or a level left out nothing is replayed: the backfill brings what was missed.
     const narrowed = appliedSearchFilter.value || levels.value.size < allLevels.length;
     afterGap = narrowed ? null : startsAfterGap(messages.value, replayFrom);
@@ -389,6 +441,7 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
       loadOlderLogs,
       withAlerts,
       past: pastAround(at),
+      reopen: openMoment,
       startsLater(oldest) {
         if (isSearching.value || oldest.getTime() - at.getTime() < 60_000) return;
         const time = clockWithDay.value.format(oldest);
@@ -538,6 +591,8 @@ function useLogStream(url: Ref<string>, container?: Ref<Container | undefined>, 
     };
     es.onopen = () => {
       reconnect.onOpen();
+      // The row for older lines can be there, and load, before any line is.
+      if (initial) openedAt = Date.now();
       loading.value = false;
       opened.value = true;
       error.value = false;

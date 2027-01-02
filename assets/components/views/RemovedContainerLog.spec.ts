@@ -124,7 +124,7 @@ describe("removed container view", () => {
   });
 
   test("a failed load offers a retry and does not claim Cloud has nothing", async () => {
-    responses = [{ status: 504 }];
+    responses = [{ status: 504 }, { status: 504 }];
     const wrapper = await render({ cloud: true });
     expect(wrapper.text()).toContain("removed-container.load-failed");
     expect(wrapper.emitted("loaded")).toBeUndefined();
@@ -239,6 +239,7 @@ describe("useRemovedContainerLogs", () => {
         body: { hits: [hit(9000), hit(8000)], hasMore: true, nextBefore: String(8000 * NS), windowStart: NS },
       },
       { status: 504 },
+      { status: 504 },
       { status: 200, body: { hits: [hit(5000)], hasMore: false, windowStart: NS } },
     ];
     const scope = effectScope();
@@ -251,7 +252,7 @@ describe("useRemovedContainerLogs", () => {
     expect(logs.startReached.value).toBe(false);
 
     await logs.loadOlder();
-    expect(requested[2]).toContain(`before=${8000 * NS}`);
+    expect(requested[3]).toContain(`before=${8000 * NS}`);
     expect(logs.olderFailed.value).toBe(false);
     expect(logs.startReached.value).toBe(true);
     scope.stop();

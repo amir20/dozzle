@@ -1381,4 +1381,4 @@ removed-container:
   local-only: "{name} 已於{time}移除。"
   loading-from-cloud: "正在從 Dozzle Cloud 載入較舊的日誌"
   above-from-cloud: "以上日誌來自 Dozzle Cloud"
-  load-failed: "無法從 Dozzle Cloud 載入日誌。"
+  load-failed: "無法載入日誌。"

@@ -61,7 +61,7 @@ export function useLogLoader(
   messages: ShallowRef<LogEntry<LogMessage>[]>,
   containers: Ref<Container[]>,
   params: Ref<URLSearchParams>,
-  loadingMore: Ref<boolean>,
+  loadingMore: Ref<boolean | "cloud">,
   {
     floor,
     startEdge,
@@ -69,6 +69,7 @@ export function useLogLoader(
     markersTrimmed,
     anchor,
     readPast,
+    opening,
   }: {
     // The start the person picked; nothing older is loaded.
     floor?: Ref<Date | undefined>;
@@ -83,6 +84,8 @@ export function useLogLoader(
     anchor?: () => Date | undefined;
     // Starts reading what came before every container here, one page a call.
     readPast?: (row: LoadMoreLogEntry) => () => Promise<PastPage>;
+    // Resolves once nothing is cut off the top of a log that is still opening.
+    opening?: (row: LoadMoreLogEntry) => Promise<void>;
   } = {},
 ) {
   const { withAlerts, decorateVisible, forgetTrimmed } = useAlertMerger(messages, containers, params, anchor);
@@ -117,9 +120,9 @@ export function useLogLoader(
   // Loads overlap, like scrolling up while a skipped run expands, so the
   // indicator stays on until the last one finishes.
   let inFlight = 0;
-  function started() {
+  function started(from: true | "cloud" = true) {
     inFlight++;
-    loadingMore.value = true;
+    loadingMore.value = from;
   }
   function finished() {
     if (--inFlight === 0) loadingMore.value = false;
@@ -130,6 +133,10 @@ export function useLogLoader(
   async function loadOlderLogs(entry: LoadMoreLogEntry): Promise<boolean | "start"> {
     if (!(messages.value[0] instanceof LoadMoreLogEntry)) throw new Error("No loadMoreLogEntry on first item");
     if (containers.value.length === 0) return false;
+    if (opening) {
+      await opening(entry);
+      if (messages.value[0] !== entry) return false;
+    }
 
     const [loader, ...existingLogs] = messages.value;
 
@@ -193,6 +200,8 @@ export function useLogLoader(
     // containers reach their start. With many, one line each would mostly be lines already on screen.
     const min = start ? undefined : Math.max(5, Math.ceil(100 / fetching.length));
 
+    // Asked again after a failure.
+    if (loader.past === "failed") loader.past = undefined;
     try {
       started();
       // lastSeenId pins the cursor's own container to the line on screen, and
@@ -221,6 +230,7 @@ export function useLogLoader(
       return older.length > 0 || (reachedStart.size > reachedBefore && "start");
     } catch (err) {
       console.error(err);
+      loader.past = "failed";
       return false;
     } finally {
       finished();
@@ -237,7 +247,7 @@ export function useLogLoader(
     // Asked again after a failure or a stop.
     if (loader.past === "failed" || loader.past === "stopped") loader.past = "cloud";
     try {
-      started();
+      started(loader.past === "cloud" ? "cloud" : true);
       const { lines, more, stopped } = await next();
       const older = await withAlerts(lines.filter(notOnScreen(messages.value)), () => messages.value[0] === loader);
       await loader.whenStill?.();

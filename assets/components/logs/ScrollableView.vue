@@ -19,23 +19,22 @@
          scroller when `scrollable` is set, so sticky would fail on the pages
          where the document scrolls instead, and a split pane means the column
          is not the window either. -->
-    <div
-      class="pointer-events-none fixed z-20 flex -translate-x-1/2 justify-center max-md:hidden"
-      :style="readoutStyle"
-    >
+    <div class="pointer-events-none fixed z-20 flex -translate-x-1/2 justify-center" :style="readoutStyle">
       <ScrollProgress
-        :indeterminate="loadingMore"
-        :show="scrollContext.paused && (loadingMore || (isScrolling && scrollContext.available && !counted))"
-        :available="scrollContext.available"
+        :indeterminate="!!loadingMore"
+        :cloud="loadingMore === 'cloud'"
+        :show="
+          scrollContext.paused &&
+          ((!!loadingMore && !!slow) || (isScrolling && scrollContext.available && !page && !isMobile))
+        "
+        :available="scrollContext.available && !page"
         :progress="scrollContext.progress"
         :date="scrollContext.currentDate"
       />
     </div>
     <LogScrollbar
-      v-if="counted"
-      :volume="counted"
-      :now="page!.now.value"
-      :deploys="page!.deploys.value"
+      v-if="!scrollable"
+      :content="scrollableContent"
       :moving="isScrolling"
       :top="Math.max(headerBounds.bottom.value, 0)"
       :right="mainBounds.right.value"
@@ -71,7 +70,6 @@
 
 <script lang="ts" setup>
 import { appPageKey } from "@/composable/logs/appPage";
-import { isEmptyHistogram } from "@/composable/logs/logHistogram";
 
 const { scrollable = false, ownsViewContext = true } = defineProps<{
   scrollable?: boolean;
@@ -83,12 +81,8 @@ const { scrollable = false, ownsViewContext = true } = defineProps<{
 // A pinned column is a second view beside the main one, never the page itself.
 const showBack = computed(() => isMobile.value && ownsViewContext);
 
-// The page scrolls, and what its app logged over everything available is known.
+// An app's page says where it is above the log and beside it.
 const page = inject(appPageKey, undefined);
-const counted = computed(() => {
-  const volume = scrollable ? undefined : page?.volume?.value;
-  return volume && !isEmptyHistogram(volume) ? volume : undefined;
-});
 
 const hasMore = ref(false);
 const scrollObserver = ref<HTMLElement>();
@@ -137,6 +131,8 @@ const readoutStyle = computed(() => ({
 const scrollContext = provideScrollContext();
 
 const { loadingMore, historical, caughtUp } = useLoggingContext();
+// Most loads are done well before the reader gets there.
+const slow = refDebounced(loadingMore, 400);
 provideViewContextOwner(ownsViewContext);
 if (ownsViewContext) publishViewContext(buildViewContext(scrollContext));
 

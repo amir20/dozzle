@@ -25,7 +25,7 @@ var histogramWidths = []time.Duration{
 const (
 	defaultHistogramBuckets = 60
 	minHistogramBuckets     = 10
-	maxHistogramBuckets     = 240
+	maxHistogramBuckets     = 400
 )
 
 // histogramWidth is the narrowest width that splits span into at most buckets.

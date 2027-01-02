@@ -1380,4 +1380,4 @@ removed-container:
   local-only: "{name} 已于{time}移除。"
   loading-from-cloud: "正在从 Dozzle Cloud 加载更早的日志"
   above-from-cloud: "以上日志来自 Dozzle Cloud"
-  load-failed: "无法从 Dozzle Cloud 加载日志。"
+  load-failed: "无法加载日志。"

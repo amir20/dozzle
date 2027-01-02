@@ -1383,4 +1383,4 @@ removed-container:
   local-only: "أُزيلت {name} {time}."
   loading-from-cloud: "جارٍ تحميل السجلات الأقدم من Dozzle Cloud"
   above-from-cloud: "السجلات أعلاه من Dozzle Cloud"
-  load-failed: "تعذّر تحميل السجلات من Dozzle Cloud."
+  load-failed: "تعذّر تحميل السجلات."

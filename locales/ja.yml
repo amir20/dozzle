@@ -1381,4 +1381,4 @@ removed-container:
   local-only: "{name} は{time}に削除されました。"
   loading-from-cloud: "Dozzle Cloud から古いログを読み込み中"
   above-from-cloud: "ここより上のログは Dozzle Cloud のものです"
-  load-failed: "Dozzle Cloud からログを読み込めませんでした。"
+  load-failed: "ログを読み込めませんでした。"

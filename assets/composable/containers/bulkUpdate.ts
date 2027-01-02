@@ -42,7 +42,8 @@ let streamed: BulkUpdateJob | null = null;
 
 function hold() {
   holds++;
-  if (!source) {
+  // The server only has it with actions on.
+  if (!source && config.enableActions) {
     source = new EventSource(withBase("/api/updates/stream"));
     source.addEventListener("bulk-update", (e) => {
       const next = JSON.parse((e as MessageEvent).data) as BulkUpdateJob;

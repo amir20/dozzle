@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	pb "github.com/amir20/dozzle/proto/cloud"
 	"google.golang.org/grpc"
@@ -65,6 +66,10 @@ type SearchLogHit struct {
 // is available (the user hasn't linked Cloud yet). Callers map this to a 503.
 var ErrNotConfigured = errors.New("cloud: no API key configured")
 
+// unaryIdleTimeout closes the connection before Cloud's own edge does, at five
+// minutes. Otherwise the first read after a break can go out on a dead one.
+const unaryIdleTimeout = 4 * time.Minute
+
 // unaryServiceClient returns a (lazily dialed) reusable gRPC client. The
 // underlying conn is shared across every Dozzle-initiated unary call so we pay
 // the TLS handshake once per process — not once per keystroke or scroll.
@@ -80,7 +85,7 @@ func (c *Client) unaryServiceClient() (pb.CloudToolServiceClient, error) {
 	} else {
 		creds = grpc.WithTransportCredentials(credentials.NewClientTLSFromCert(nil, ""))
 	}
-	conn, err := grpc.NewClient(c.target, creds)
+	conn, err := grpc.NewClient(c.target, creds, grpc.WithIdleTimeout(unaryIdleTimeout))
 	if err != nil {
 		return nil, fmt.Errorf("cloud: dial: %w", err)
 	}

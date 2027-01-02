@@ -1,105 +1,125 @@
 /**
  * @vitest-environment jsdom
  */
-import { mount } from "@vue/test-utils";
-import { beforeEach, expect, test, vi } from "vitest";
+import { enableAutoUnmount, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { nextTick, ref } from "vue";
-import { showLogVolume } from "@/stores/settings";
+import { loggingContextKey } from "@/composable/logs/logContext";
 import LogScrollbar from "./LogScrollbar.vue";
 
-const goTo = vi.fn();
-vi.mock("vue-router", async (original) => ({ ...(await original<object>()), useRoute: () => ({ query: {} }) }));
-vi.mock("@/composable/logs/logJump", async (original) => ({
+// jsdom has no layout: a page of 5000px in a window of 1004, which leaves the track 1000.
+let resized = () => {};
+vi.mock("@vueuse/core", async (original) => ({
   ...(await original<object>()),
-  useGoToMoment: () => goTo,
+  useResizeObserver: (_: unknown, callback: () => void) => (resized = callback),
 }));
 
-vi.mock("@/composable/ui/media", async (original) => ({ ...(await original<object>()), fitsVolumeStrip: ref(true) }));
+let y = 0;
+let pageHeight = 5020;
+const scrollTo = vi.fn(({ top }: { top: number }) => void (y = top));
 
-const at = (minutes: number) => new Date(Date.UTC(2026, 11, 30, 12, 0) + minutes * 60_000);
-// 100 lines a minute for ten minutes.
-const volume = { start: at(0), width: 60_000, total: Array(10).fill(100), errors: Array(10).fill(0) };
-
-function render(from: number, to: number, paused = true, shown = {}) {
-  Object.defineProperty(window, "innerHeight", { value: 1004, configurable: true });
-  const visible = ref({ from: at(from), to: at(to) });
+function render(errors: number[] = [], historical = false) {
+  const content = document.createElement("ul");
+  for (const at of errors) {
+    const row = document.createElement("li");
+    row.dataset.logLevel = "error";
+    row.getBoundingClientRect = () => ({ top: at - y }) as DOMRect;
+    content.append(row);
+  }
   const wrapper = mount(LogScrollbar, {
-    props: { volume, now: at(10), deploys: [], moving: false, top: 0, right: 800, ...shown },
+    props: { content, moving: false, top: 0, right: 800 },
     global: {
       mocks: { $t: (key: string) => key },
-      provide: { [scrollContextKey as symbol]: { visible, paused: ref(paused) } },
+      provide: {
+        [scrollContextKey as symbol]: { visible: ref({ from: new Date(), to: new Date() }), paused: ref(!historical) },
+        [loggingContextKey as symbol]: { historical: ref(historical) },
+      },
     },
   });
+  resized();
   const track = wrapper.find<HTMLElement>("[data-testid=log-scrollbar]");
   track.element.setPointerCapture = () => {};
-  const pointer = (type: string, clientY: number) =>
-    track.element.dispatchEvent(Object.assign(new MouseEvent(type, { clientY, bubbles: true }), { pointerId: 1 }));
-  const thumb = () => {
-    const { top, height } = wrapper.find<HTMLElement>("[data-testid=log-scrollbar-thumb]").element.style;
-    return [parseFloat(top), parseFloat(height)].map(Math.round);
+  return {
+    content,
+    track,
+    time: () => wrapper.find("[data-testid=log-scrollbar-time]").text(),
+    pointer: async (type: string, clientY: number) => {
+      track.element.dispatchEvent(Object.assign(new MouseEvent(type, { clientY, bubbles: true }), { pointerId: 1 }));
+      await nextTick();
+    },
+    thumb: () => {
+      const { top, height } = wrapper.find<HTMLElement>("[data-testid=log-scrollbar-thumb]").element.style;
+      return [parseFloat(top), parseFloat(height)].map(Math.round);
+    },
+    marks: () =>
+      wrapper.findAll<HTMLElement>("[data-testid=log-scrollbar-mark]").map((m) => parseFloat(m.element.style.top)),
   };
-  const marks = () =>
-    wrapper
-      .findAll<HTMLElement>("[data-testid=log-scrollbar-mark]")
-      .map((mark) => [mark.classes().find((c) => /^bg-/.test(c)), parseFloat(mark.element.style.top)]);
-  return { visible, pointer, thumb, marks };
 }
 
+enableAutoUnmount(afterEach);
 beforeEach(() => {
-  goTo.mockClear();
-  showLogVolume.value = true;
+  y = 0;
+  pageHeight = 5020;
+  scrollTo.mockClear();
+  vi.stubGlobal("scrollTo", scrollTo);
+  Object.defineProperty(window, "innerHeight", { value: 1004, configurable: true });
+  Object.defineProperty(window, "scrollY", { configurable: true, get: () => y });
+  Object.defineProperty(document.documentElement, "scrollHeight", { configurable: true, get: () => pageHeight });
 });
 
-test("sits where the lines on screen are in the whole log", async () => {
-  const { thumb, visible } = render(4, 5);
-  expect(thumb()).toEqual([400, 100]);
-  visible.value = { from: at(0), to: at(1) };
+test("is as big as the share of the page on screen, and never too small to hold", async () => {
+  const { thumb } = render();
   await nextTick();
-  expect(thumb()).toEqual([0, 100]);
-});
-
-test("stays at the end while the log is followed", () => {
-  expect(render(8, 9, false).thumb()).toEqual([900, 100]);
-});
-
-test("dragging it opens the log on the moment it was let go at", async () => {
-  const { pointer, thumb } = render(4, 5);
-  pointer("pointerdown", 450);
-  pointer("pointermove", 250);
+  expect(thumb()).toEqual([0, 200]);
+  pageHeight = 200_000;
+  resized();
   await nextTick();
-  expect(thumb()).toEqual([200, 100]);
-  expect(goTo).not.toHaveBeenCalled();
-  pointer("pointerup", 250);
-  expect(goTo).toHaveBeenCalledExactlyOnceWith(at(2));
+  expect(thumb()).toEqual([0, 40]);
 });
 
-test("dragging it to the end goes live", () => {
-  const { pointer } = render(4, 5);
-  pointer("pointerdown", 450);
-  pointer("pointermove", 990);
-  pointer("pointerup", 990);
-  expect(goTo).toHaveBeenCalledExactlyOnceWith(undefined);
+test("dragging it scrolls the page along, from where it was held", async () => {
+  const { pointer, thumb } = render();
+  await nextTick();
+  await pointer("pointerdown", 50);
+  expect(scrollTo).not.toHaveBeenCalled();
+  await pointer("pointermove", 450);
+  // 400 of the 800px it can move, over the 4016px the page can.
+  expect(y).toBe(2008);
+  expect(thumb()).toEqual([400, 200]);
 });
 
-test("a press that moves nothing leaves the log where it is", () => {
-  const { pointer } = render(4, 5);
-  pointer("pointerdown", 450);
-  pointer("pointerup", 450);
-  expect(goTo).not.toHaveBeenCalled();
+test("pressing beside it brings it there", async () => {
+  const { pointer } = render();
+  await nextTick();
+  await pointer("pointerdown", 999);
+  expect(y).toBe(4016);
 });
 
-test("marks a burst of errors, and the updates only without the volume strip, once each", () => {
-  const errors = [1, 1, 1, 1, 90, 1, 1, 1, 1, 1];
-  const deploys = [at(-5), at(1.98), at(2)].map((date) => ({ at: +date }));
-  const marks = () => render(4, 5, true, { volume: { ...volume, errors }, deploys }).marks();
-  expect(marks()).toEqual([["bg-error", 448]]);
-  showLogVolume.value = false;
-  expect(marks()).toEqual([
-    ["bg-error", 448],
-    ["bg-info", 196],
-  ]);
+test("marks the errors on the page, once where they are close", async () => {
+  const { marks } = render([2510, 2512, 4518]);
+  await nextTick();
+  expect(marks()).toEqual([496, 896]);
 });
 
-test("an app that always logs errors has no marks", () => {
-  expect(render(4, 5, true, { volume: { ...volume, errors: Array(10).fill(40) } }).marks()).toEqual([]);
+test("is gone when the lines fit", async () => {
+  pageHeight = 1004;
+  const { track } = render();
+  await nextTick();
+  expect(track.element.style.display).toBe("none");
+});
+
+test("the marks follow lines that come and go in a log that stays as tall", async () => {
+  const { content, marks } = render([1000]);
+  await nextTick();
+  const [before] = marks();
+  content.firstElementChild!.getBoundingClientRect = () => ({ top: 500 }) as DOMRect;
+  content.append(document.createElement("li"));
+  await vi.waitFor(() => expect(marks()[0]).toBeLessThan(before));
+});
+
+test("names the time in a log that is over, where nothing is live", async () => {
+  const { pointer, time } = render([], true);
+  await nextTick();
+  await pointer("pointerdown", 50);
+  expect(time()).not.toContain("live");
 });

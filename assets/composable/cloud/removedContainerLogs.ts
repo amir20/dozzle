@@ -1,4 +1,5 @@
 import type { CloudLogHit } from "./cloudLogSearch";
+import { readCloud } from "./readCloud";
 import { asLogEntry, type Level, type LogEntry, type LogEvent, type LogMessage } from "@/models/LogEntry";
 
 interface BrowseResponse {
@@ -73,7 +74,7 @@ export async function fetchStoredLines(
   query.set("limit", "200");
   if (before) query.set("before", before);
   if (after) query.set("after", after);
-  const res = await fetch(withBase(`/api/cloud/search/logs?${query}`), { signal });
+  const res = await readCloud(`/api/cloud/search/logs?${query}`, signal);
   if (res.status === 204) return {};
   if (!res.ok) throw new Error(`cloud browse failed: ${res.status}`);
   return (await res.json()) as BrowseResponse;

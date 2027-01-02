@@ -1,4 +1,5 @@
 import type { LogHistogram } from "@/composable/logs/logHistogram";
+import { readCloud } from "./readCloud";
 import { volumeColumns, type VolumeBucket } from "./searchVolume";
 
 /** What Dozzle Cloud stored for some containers over time, and when each one's first line was. */
@@ -12,10 +13,13 @@ export const MAX_COUNTED = 200;
 
 /** Counts the stored lines of these containers, newest first, over everything Cloud has. Undefined when it has none. */
 export async function fetchStoredVolume(ids: string[]): Promise<StoredVolume | undefined> {
-  const res = await fetch(withBase(`/api/cloud/logs/volume?ids=${ids.slice(0, MAX_COUNTED).join()}`));
+  const res = await readCloud(`/api/cloud/logs/volume?ids=${ids.slice(0, MAX_COUNTED).join()}`);
   if (!res.ok) throw new Error(`log volume: ${res.status}`);
-  const body: { volume: VolumeBucket[]; stepNs: number; containers: { id: string; first: number }[] } =
-    await res.json();
+  const body: {
+    volume: VolumeBucket[];
+    stepNs: number;
+    containers: { id: string; first: number }[];
+  } = await res.json();
   const columns = volumeColumns(body.volume, body.stepNs, Date.now());
   if (!columns.length) return undefined;
   return {

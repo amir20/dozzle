@@ -1381,4 +1381,4 @@ removed-container:
   local-only: "{name} został usunięty {time}."
   loading-from-cloud: "Wczytywanie starszych logów z Dozzle Cloud"
   above-from-cloud: "Logi powyżej pochodzą z Dozzle Cloud"
-  load-failed: "Nie udało się wczytać logów z Dozzle Cloud."
+  load-failed: "Nie udało się wczytać logów."

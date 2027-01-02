@@ -22,13 +22,14 @@ vi.mock("@/stores/container", async () => {
     useContainerStore: defineStore("log-item-test-containers", () => {
       const containers = shallowRef<Container[]>([]);
       const currentContainer = (id: Ref<string>) => computed(() => containers.value.find((c) => c.id === id.value));
-      const removedById = () => computed(() => undefined);
+      const removedById = (id: Ref<string>) =>
+        computed(() => (id.value === "gone" ? { id: "gone", name: "myapp-web-1", image: "nginx:1.2" } : undefined));
       return { containers, currentContainer, removedById };
     }),
   };
 });
 
-function mountItem(containerID: string, namePrefix = "", swapping = new Map<string, string>()) {
+function mountItem(containerID: string, namePrefix = "", versioned = new Map<string, string>()) {
   setActivePinia(createPinia());
   const store = useContainerStore();
   store.containers = [
@@ -49,7 +50,7 @@ function mountItem(containerID: string, namePrefix = "", swapping = new Map<stri
           showContainerName: true,
           showHostname: true,
           namePrefix,
-          swapping,
+          versioned,
           historical: false,
           caughtUp: true,
         }),
@@ -83,6 +84,10 @@ describe("<LogItem />", () => {
     const tag = (before: string) => mountItem("known", "", new Map([["myapp-web-1", before]])).find("[title]");
     expect(tag("").text()).toBe("latest");
     expect(tag("web-1 ").text()).toBe("web-1 latest");
+  });
+
+  test("names the version of a container that is gone too", () => {
+    expect(mountItem("gone", "", new Map([["myapp-web-1", ""]])).text()).toContain("1.2");
   });
 
   // An update replaces a container under a new id while the lines it already
