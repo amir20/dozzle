@@ -1,5 +1,4 @@
 import { existsSync, readFileSync } from "fs";
-import { createRequire } from "module";
 import { fileURLToPath } from "url";
 import { defineConfig, type HeadConfig } from "vitepress";
 import llmstxt from "vitepress-plugin-llms";
@@ -9,9 +8,9 @@ import { de } from "./locales/de";
 import { es } from "./locales/es";
 import { fr } from "./locales/fr";
 import { zh } from "./locales/zh";
+import versionData from "./version.data";
 
-const require = createRequire(import.meta.url);
-const pkg = require("../../package.json");
+const version = versionData.load();
 
 // Same file the app and theme/index.ts use, so the navbar follows Docker's current symbol.
 const dockerSvg = readFileSync(
@@ -36,7 +35,7 @@ const locales = Object.fromEntries(
       label: t.label,
       lang: t.lang,
       description: t.description,
-      themeConfig: buildThemeConfig(base, t, pkg.version),
+      themeConfig: buildThemeConfig(base, t, version),
     },
   ]),
 );
@@ -93,7 +92,7 @@ const softwareJsonLd = (description: string) =>
     url: SITE,
     applicationCategory: "DeveloperApplication",
     operatingSystem: "Docker, Docker Swarm, Kubernetes, Podman",
-    softwareVersion: pkg.version,
+    softwareVersion: version,
     license: "https://opensource.org/licenses/MIT",
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     author: { "@type": "Person", name: "Amir Raminfar", url: "https://github.com/amir20" },
