@@ -1380,4 +1380,4 @@ removed-container:
   local-only: "{name} a été supprimé {time}."
   loading-from-cloud: "Chargement des journaux plus anciens depuis Dozzle Cloud"
   above-from-cloud: "Les journaux ci-dessus viennent de Dozzle Cloud"
-  load-failed: "Impossible de charger les journaux depuis Dozzle Cloud."
+  load-failed: "Impossible de charger les journaux."

@@ -44,6 +44,32 @@ describe("useLogHistogram", () => {
     expect((await count("a", "b")).data.value?.total).toEqual([1, 2, 3]);
   });
 
+  test("counts the rest when one of several cannot be read, and fails when none can", async () => {
+    answers.a = counts([1, 2, 3], [0, 1, 0]);
+    answers.b = () => new Response("no such driver", { status: 500 });
+    const some = await count("a", "b");
+    expect([some.data.value?.total, some.failed.value]).toEqual([[1, 2, 3], false]);
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    answers.a = answers.b;
+    const none = await count("a", "b");
+    expect([none.data.value, none.failed.value]).toEqual([undefined, true]);
+  });
+
+  test("asks for two at a time, so the lines themselves don't wait behind it", async () => {
+    let open = 0;
+    let most = 0;
+    for (const _ of Array(5))
+      fetch.mockImplementationOnce(async () => {
+        most = Math.max(most, ++open);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        open--;
+        return counts([1], [0])();
+      });
+    const { data } = await count("a", "b", "c", "d", "e");
+    await vi.advanceTimersByTimeAsync(100);
+    expect([data.value?.total, most]).toEqual([[5], 2]);
+  });
+
   test("is left out while any host cannot count", async () => {
     answers.a = counts([1], [0]);
     answers.b = () => new Response("", { status: 501 });

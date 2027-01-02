@@ -23,7 +23,7 @@
       :class="{ 'max-md:mb-24': !logEntry.rememberScrollPosition }"
       data-testid="load-again"
     >
-      <template v-if="past === 'failed' && cloudConfig?.linked">{{ $t("removed-container.load-failed") }}</template>
+      <template v-if="past === 'failed'">{{ $t("removed-container.load-failed") }}</template>
       <button type="button" class="btn btn-xs" @click="loadUnlessBusy()">
         {{
           past === "failed"

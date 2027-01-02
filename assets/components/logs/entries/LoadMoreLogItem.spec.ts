@@ -367,12 +367,12 @@ describe("LoadMoreLogItem past the oldest container still here", () => {
     expect(loader).toHaveBeenCalledTimes(2);
   });
 
-  test("does not blame Dozzle Cloud where it is not used", async () => {
+  test("says what failed, with or without Dozzle Cloud", async () => {
     useCloudConfig().cloudConfig.value = null;
     const { wrapper } = setup(async (entry) => {
       entry.past = "failed";
     });
     await fire();
-    expect(wrapper.find("[data-testid=load-again]").text()).toBe("button.retry");
+    expect(wrapper.find("[data-testid=load-again]").text()).toBe("removed-container.load-failedbutton.retry");
   });
 });

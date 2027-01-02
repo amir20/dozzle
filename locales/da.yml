@@ -1380,4 +1380,4 @@ removed-container:
   local-only: "{name} blev fjernet {time}."
   loading-from-cloud: "Henter ældre logs fra Dozzle Cloud"
   above-from-cloud: "Logs herover kommer fra Dozzle Cloud"
-  load-failed: "Kunne ikke hente logs fra Dozzle Cloud."
+  load-failed: "Kunne ikke hente logs."

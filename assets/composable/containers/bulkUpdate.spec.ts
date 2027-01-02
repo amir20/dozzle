@@ -3,7 +3,7 @@ import { useBulkUpdate } from "./bulkUpdate";
 
 vi.mock("@/stores/container", () => ({ useContainerStore: () => ({ containers: [] }) }));
 vi.mock("@/stores/config", () => ({
-  default: { base: "" },
+  default: { base: "", enableActions: true },
   withBase: (path: string) => path,
 }));
 const { showToast } = vi.hoisted(() => ({ showToast: vi.fn() }));

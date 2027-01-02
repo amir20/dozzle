@@ -200,6 +200,8 @@ export function useLogLoader(
     // containers reach their start. With many, one line each would mostly be lines already on screen.
     const min = start ? undefined : Math.max(5, Math.ceil(100 / fetching.length));
 
+    // Asked again after a failure.
+    if (loader.past === "failed") loader.past = undefined;
     try {
       started();
       // lastSeenId pins the cursor's own container to the line on screen, and
@@ -228,6 +230,7 @@ export function useLogLoader(
       return older.length > 0 || (reachedStart.size > reachedBefore && "start");
     } catch (err) {
       console.error(err);
+      loader.past = "failed";
       return false;
     } finally {
       finished();

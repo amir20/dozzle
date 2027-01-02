@@ -141,12 +141,13 @@ const drawn = computed(() => {
   return { from: start, to: new Date(Math.min(start.getTime() + total.length * width, now.value.getTime())) };
 });
 
-// A day more than a week is not worth turning a page for.
+// A day more than a week is not worth turning a page for, nor a week a few bars wide: Docker can keep years.
 const paged = computed(
   () =>
     !!drawn.value &&
     stripWidth.value > 0 &&
     stripWidth.value < FITS_ALL_PX &&
+    volume.value!.width <= DAY / 4 &&
     drawn.value.to.getTime() - drawn.value.from.getTime() > WEEK + DAY,
 );
 

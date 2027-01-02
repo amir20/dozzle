@@ -1382,4 +1382,4 @@ removed-container:
   local-only: "{name} {time} kaldırıldı."
   loading-from-cloud: "Eski günlükler Dozzle Cloud'dan yükleniyor"
   above-from-cloud: "Yukarıdaki günlükler Dozzle Cloud'dan"
-  load-failed: "Günlükler Dozzle Cloud'dan yüklenemedi."
+  load-failed: "Günlükler yüklenemedi."

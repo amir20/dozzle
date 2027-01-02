@@ -16,8 +16,6 @@ import { showLogVolume } from "@/stores/settings";
 // counts on the strip nor the filters picked have anything to do with it.
 const { app } = defineProps<{ app: App }>();
 
-const shown = computed(() => showLogVolume.value);
-
 // Two hours each over a month. The strip adds them up to what fits, and a week of them is still bars.
 const BARS = 400;
 // Without Cloud every line on disk is read to count them, two containers at a time on each host. A
@@ -47,12 +45,12 @@ const countedByCloud = computed(
 let tooShort = "";
 const created = computed(() => Math.min(...app.all.map((c) => c.created.getTime())));
 watch(
-  [available, () => ids.value.join(), now, shown],
+  [available, () => ids.value.join(), now, showLogVolume],
   async (_, __, onCleanup) => {
     let stale = false;
     onCleanup(() => (stale = true));
     let answer: StoredVolume | undefined;
-    if (!shown.value) return;
+    if (!showLogVolume.value) return;
     const key = ids.value.join();
     if (available.value && countedByCloud.value && key !== tooShort) {
       asking.value = !stored.value;
@@ -98,7 +96,7 @@ const {
   failed,
 } = useLogHistogram(
   computed(() => app.all),
-  computed(() => (!shown.value || asking.value || stored.value || uncounted.value ? undefined : range.value)),
+  computed(() => (!showLogVolume.value || asking.value || stored.value || uncounted.value ? undefined : range.value)),
   BARS,
   app.group && MAX_GROUP_WAIT_MS,
 );
@@ -125,7 +123,7 @@ useIntervalFn(() => {
     : app.group || counts.value?.scannedFrom
       ? REFRESH_MS
       : Math.min(width * REFRESH_BARS, REFRESH_MS);
-  if (shown.value && !document.hidden && at.getTime() - now.value.getTime() >= due) now.value = at;
+  if (showLogVolume.value && !document.hidden && at.getTime() - now.value.getTime() >= due) now.value = at;
 }, 15_000);
 
 const hidden = computed(() => !volume.value && (unsupported.value || failed.value || (uncounted.value && asked.value)));

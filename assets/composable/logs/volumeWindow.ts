@@ -56,7 +56,15 @@ export function axisTimes(from: number, to: number, gap: number): { at: number; 
   const midnight = new Date(from).setHours(0, 0, 0, 0);
   const times = [];
   if (step) {
-    for (let at = midnight; at <= to; at += step) if (at >= from) times.push({ at, day: false });
+    // From each midnight anew: a day the clocks change is an hour longer or shorter.
+    for (const day = new Date(midnight); day.getTime() <= to;) {
+      let at = day.getTime();
+      day.setDate(day.getDate() + 1);
+      do {
+        if (at >= from && at <= to) times.push({ at, day: false });
+        at += step;
+      } while (day.getTime() - at >= step);
+    }
     return times;
   }
   const day = new Date(midnight + DAY / 2);

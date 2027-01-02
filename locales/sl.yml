@@ -1384,4 +1384,4 @@ removed-container:
   local-only: "{name} je bil odstranjen {time}."
   loading-from-cloud: "Nalaganje starejših dnevnikov iz Dozzle Cloud"
   above-from-cloud: "Zgornji dnevniki so iz Dozzle Cloud"
-  load-failed: "Dnevnikov iz Dozzle Cloud ni bilo mogoče naložiti."
+  load-failed: "Dnevnikov ni bilo mogoče naložiti."

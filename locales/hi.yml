@@ -1377,4 +1377,4 @@ removed-container:
   local-only: "{name} {time} हटाया गया।"
   loading-from-cloud: "Dozzle Cloud से पुराने लॉग लोड हो रहे हैं"
   above-from-cloud: "ऊपर के लॉग Dozzle Cloud से हैं"
-  load-failed: "Dozzle Cloud से लॉग लोड नहीं हो सके।"
+  load-failed: "लॉग लोड नहीं हो सके।"

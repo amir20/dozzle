@@ -15,7 +15,7 @@ export type LogHistogram = {
   after?: Date;
 };
 
-type Response = {
+type HistogramBody = {
   start: string;
   width: number;
   total: number[];
@@ -27,7 +27,7 @@ type Response = {
 
 const optionalDate = (value?: string) => (value ? new Date(value) : undefined);
 
-const toHistogram = (body: Response): LogHistogram => ({
+const toHistogram = (body: HistogramBody): LogHistogram => ({
   start: new Date(body.start),
   width: body.width * 1000,
   total: body.total,
@@ -55,6 +55,26 @@ function addHistograms([first, ...rest]: LogHistogram[]): LogHistogram {
 }
 
 export const isEmptyHistogram = (h: LogHistogram) => h.total.every((n) => n === 0);
+
+// A browser keeps about six connections to a server on plain HTTP. The live streams hold some, and
+// the lines the reader asks for need one while a big log is still being counted.
+const AT_ONCE = 2;
+
+/** What each answer was, or why there is none, in the same order. */
+async function askEach(urls: string[], signal: AbortSignal) {
+  const answers: (Response | Error)[] = [];
+  let next = 0;
+  const ask = async () => {
+    while (next < urls.length) {
+      const i = next++;
+      answers[i] = await fetch(urls[i], { signal }).catch((e) => e as Error);
+      // Counting on after the time is up would only keep the disks busy.
+      signal.throwIfAborted();
+    }
+  };
+  await Promise.all(Array.from({ length: AT_ONCE }, ask));
+  return answers;
+}
 
 /**
  * Lines per bucket across a window, counted next to the log by the server. Several
@@ -94,20 +114,21 @@ export function useLogHistogram(
     const list = [containers.value].flat();
     loading.value = true;
     try {
-      const responses = await Promise.all(
-        list.map(({ host, id }) =>
-          fetch(withBase(`/api/hosts/${host}/containers/${id}/logs/histogram?${params}`), { signal: limited }),
-        ),
+      const answers = await askEach(
+        list.map(({ host, id }) => withBase(`/api/hosts/${host}/containers/${id}/logs/histogram?${params}`)),
+        limited,
       );
-      if (responses.some((r) => r.status === 501)) {
+      if (answers.some((r) => r instanceof Response && r.status === 501)) {
         unsupported.value = true;
         data.value = undefined;
         return;
       }
-      // One of several can be removed between the list and this; the others still count.
-      const found = list.length > 1 ? responses.filter((r) => r.status !== 404) : responses;
-      const bad = found.find((r) => !r.ok);
-      if (bad) throw new Error(await bad.text());
+      // One of several can be gone by now, or have a log driver that cannot be read; the others still count.
+      const found = answers.filter((r): r is Response => r instanceof Response && r.ok);
+      if (found.length === 0) {
+        const bad = answers.find((r) => list.length === 1 || !(r instanceof Response) || r.status !== 404);
+        if (bad) throw bad instanceof Response ? new Error(await bad.text()) : bad;
+      }
       const histograms = await Promise.all(found.map(async (r) => toHistogram(await r.json())));
       if (histograms.length) data.value = addHistograms(histograms);
       failed.value = false;

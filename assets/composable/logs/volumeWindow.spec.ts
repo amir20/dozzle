@@ -64,3 +64,15 @@ test("names round clock times, and days by their middle", () => {
     [30, 12, true],
   ]);
 });
+
+test("starts each day's clock times at its own midnight when the clocks change", () => {
+  const zone = process.env.TZ;
+  process.env.TZ = "America/New_York";
+  try {
+    const from = +new Date(2026, 2, 8);
+    const hours = axisTimes(from, from + 44 * 3_600_000, 6 * 3_600_000).map(({ at }) => new Date(at).getHours());
+    expect(hours).toEqual([0, 7, 13, 0, 6, 12, 18]);
+  } finally {
+    process.env.TZ = zone;
+  }
+});
