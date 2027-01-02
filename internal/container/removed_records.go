@@ -102,7 +102,7 @@ func (rr *RemovedRecords) Add(r RemovedContainer) {
 	defer rr.mu.Unlock()
 	kept := slices.DeleteFunc(rr.byHost[r.Host], func(old RemovedContainer) bool { return old.ID == r.ID })
 	kept = append(kept, r)
-	rr.byHost[r.Host] = rr.trim(kept)
+	rr.setHost(r.Host, rr.trim(kept))
 	rr.notify()
 }
 
@@ -143,7 +143,7 @@ func (rr *RemovedRecords) Seed(records []RemovedContainer, live []Container) {
 		r.Replaced = running[r.Host][r.Workload]
 		held = append(held, r)
 		slices.SortStableFunc(held, func(a, b RemovedContainer) int { return a.RemovedAt.Compare(b.RemovedAt) })
-		rr.byHost[r.Host] = rr.trim(held)
+		rr.setHost(r.Host, rr.trim(held))
 		changed = true
 	}
 	if changed {
@@ -221,7 +221,7 @@ func (rr *RemovedRecords) List() []RemovedContainer {
 	all := []RemovedContainer{}
 	for host, records := range rr.byHost {
 		records = rr.trim(records)
-		rr.byHost[host] = records
+		rr.setHost(host, records)
 		all = append(all, records...)
 	}
 	slices.SortStableFunc(all, func(a, b RemovedContainer) int { return b.RemovedAt.Compare(a.RemovedAt) })
@@ -232,13 +232,25 @@ func (rr *RemovedRecords) List() []RemovedContainer {
 func (rr *RemovedRecords) Find(host, id string) (RemovedContainer, bool) {
 	rr.mu.Lock()
 	defer rr.mu.Unlock()
-	records := rr.trim(rr.byHost[host])
-	rr.byHost[host] = records
+	existing, ok := rr.byHost[host]
+	if !ok {
+		return RemovedContainer{}, false
+	}
+	records := rr.trim(existing)
+	rr.setHost(host, records)
 	i := slices.IndexFunc(records, func(r RemovedContainer) bool { return r.ID == id })
 	if i < 0 {
 		return RemovedContainer{}, false
 	}
 	return records[i], true
+}
+
+func (rr *RemovedRecords) setHost(host string, records []RemovedContainer) {
+	if len(records) == 0 {
+		delete(rr.byHost, host)
+		return
+	}
+	rr.byHost[host] = records
 }
 
 // RunName is the name it ran under, before a recreate moved it aside to remove it.
