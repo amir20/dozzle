@@ -2,14 +2,15 @@
   <div v-if="version.includes('-') && page.relativePath.includes('guide/')" class="info custom-block mb-8!">
     <p class="custom-block-title">{{ text.title }}</p>
     <p>
-      {{ text.body }} <code>amir20/dozzle:main</code>.
+      {{ text.body }} <code>amir20/dozzle:main</code>{{ localeIndex === "zh" ? "。" : "." }}
       <a v-if="!page.relativePath.endsWith('whats-new.md')" :href="text.href">{{ text.link }}</a>
     </p>
   </div>
 </template>
 
 <script setup lang="ts">
-// Gone by itself once package.json is no longer on a beta. Then this file can be deleted.
+// Gone by itself once package.json is no longer on a beta. Then this file can be deleted,
+// and the "What's Coming in v12" titles (guide/whats-new.md and locales/*.ts) go back to "What's New in v12".
 import { computed } from "vue";
 import { useData } from "vitepress";
 import { version } from "../../../../package.json";
