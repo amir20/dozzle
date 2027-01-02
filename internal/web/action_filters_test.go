@@ -216,11 +216,13 @@ func Test_actionFilters_refuseHostAndInstanceWideActions(t *testing.T) {
 	assert.False(t, h.setupCanWrite(req.WithContext(auth.WithUser(req.Context(), adminWithActionFilters))))
 }
 
-// The page gets the action labels to hide buttons with, and no clean up.
+// The page gets the action labels to hide buttons with, and no clean up when
+// the user is confined by either a label filter or action_filters.
 func Test_actionFilters_pageConfig(t *testing.T) {
-	h := actionFiltersHandler(&projectHosts{client: &recordingActions{}})
-	render := func(user auth.User) map[string]any {
+	renderWithProvider := func(provider AuthProvider, user auth.User) map[string]any {
 		t.Helper()
+		h := actionFiltersHandler(&projectHosts{client: &recordingActions{}})
+		h.config.Authorization.Provider = provider
 		rr := serveAs(user, h.executeTemplate, http.MethodGet, "")
 		require.Equal(t, http.StatusOK, rr.Code)
 		_, inner, ok := strings.Cut(rr.Body.String(), `id="config__json">`)
@@ -231,11 +233,22 @@ func Test_actionFilters_pageConfig(t *testing.T) {
 		return config
 	}
 
-	config := render(devWithActionFilters)
+	config := renderWithProvider(SIMPLE, devWithActionFilters)
 	assert.Equal(t, []any{"com.docker.compose.project=a"}, config["actionLabels"])
 	assert.Equal(t, true, config["enableActions"])
 	assert.Equal(t, false, config["enableCleanup"])
 
-	config = render(devWithoutActionFilters)
+	config = renderWithProvider(SIMPLE, devWithoutActionFilters)
 	assert.NotContains(t, config, "actionLabels")
+	assert.Equal(t, true, config["enableActions"])
+	assert.Equal(t, false, config["enableCleanup"], "label-filtered user is refused by pruneHost and listReclaimable")
+
+	admin := auth.User{Username: "ops", Roles: auth.All}
+	noCleanup := auth.User{Username: "ops", Roles: auth.ParseRole("actions,^cleanup")}
+	for _, provider := range []AuthProvider{SIMPLE, OIDC, FORWARD_PROXY} {
+		assert.Equal(t, true, renderWithProvider(provider, admin)["enableCleanup"], string(provider))
+		assert.Equal(t, false, renderWithProvider(provider, noCleanup)["enableCleanup"], string(provider))
+		assert.Equal(t, false, renderWithProvider(provider, devWithoutActionFilters)["enableCleanup"], string(provider))
+		assert.Equal(t, false, renderWithProvider(provider, adminWithActionFilters)["enableCleanup"], string(provider))
+	}
 }
