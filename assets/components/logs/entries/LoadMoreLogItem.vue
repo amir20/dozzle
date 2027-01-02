@@ -18,11 +18,12 @@
       {{ cloudConfig?.linked ? $t("error.removed-logs-stream") : $t("error.removed-logs-connect") }}
     </RouterLink>
     <span
-      v-else-if="past === 'failed' || past === 'stopped'"
+      v-else-if="waits && !isLoading"
       class="text-base-content/70 m-2 flex items-center gap-2 font-sans text-xs"
+      :class="{ 'max-md:mb-24': !logEntry.rememberScrollPosition }"
       data-testid="load-again"
     >
-      <template v-if="past === 'failed'">{{ $t("removed-container.load-failed") }}</template>
+      <template v-if="past === 'failed' && cloudConfig?.linked">{{ $t("removed-container.load-failed") }}</template>
       <button type="button" class="btn btn-xs" @click="loadUnlessBusy()">
         {{
           past === "failed"
@@ -46,6 +47,7 @@ const { logEntry } = defineProps<{
 const { cloudConfig } = useCloudConfig();
 const isLoading = ref(false);
 const past = computed(() => logEntry.past);
+const waits = computed(() => past.value === "failed" || past.value === "stopped");
 const root = ref<HTMLElement>();
 
 // Older lines are asked for this many screens before the reader gets to them.
@@ -173,7 +175,7 @@ async function loadUnlessBusy() {
 let asked: number | undefined;
 const loadAhead = useThrottleFn(
   () => {
-    const missing = busy ? undefined : missingAhead(scrollerOf());
+    const missing = busy || waits.value ? undefined : missingAhead(scrollerOf());
     if (missing === undefined || missing === asked) return;
     asked = missing;
     loadUnlessBusy();
@@ -185,7 +187,7 @@ useEventListener(document, "scroll", loadAhead, { capture: true, passive: true }
 useIntersectionObserver(
   root,
   async (entries) => {
-    if (entries[0].intersectionRatio > 0) await loadUnlessBusy();
+    if (entries[0].intersectionRatio > 0 && !waits.value) await loadUnlessBusy();
   },
   { root: pane, rootMargin: `${AHEAD * 100}% 0px 0px` },
 );

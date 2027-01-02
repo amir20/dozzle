@@ -19,14 +19,15 @@
          scroller when `scrollable` is set, so sticky would fail on the pages
          where the document scrolls instead, and a split pane means the column
          is not the window either. -->
-    <div
-      class="pointer-events-none fixed z-20 flex -translate-x-1/2 justify-center max-md:hidden"
-      :style="readoutStyle"
-    >
+    <div class="pointer-events-none fixed z-20 flex -translate-x-1/2 justify-center" :style="readoutStyle">
       <ScrollProgress
-        :indeterminate="loadingMore"
-        :show="scrollContext.paused && (loadingMore || (isScrolling && scrollContext.available && !page))"
-        :available="scrollContext.available"
+        :indeterminate="!!loadingMore"
+        :cloud="loadingMore === 'cloud'"
+        :show="
+          scrollContext.paused &&
+          ((!!loadingMore && !!slow) || (isScrolling && scrollContext.available && !page && !isMobile))
+        "
+        :available="scrollContext.available && !page"
         :progress="scrollContext.progress"
         :date="scrollContext.currentDate"
       />
@@ -130,6 +131,8 @@ const readoutStyle = computed(() => ({
 const scrollContext = provideScrollContext();
 
 const { loadingMore, historical, caughtUp } = useLoggingContext();
+// Most loads are done well before the reader gets there.
+const slow = refDebounced(loadingMore, 400);
 provideViewContextOwner(ownsViewContext);
 if (ownsViewContext) publishViewContext(buildViewContext(scrollContext));
 

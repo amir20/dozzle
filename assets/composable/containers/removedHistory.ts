@@ -3,6 +3,7 @@ import type { Container } from "@/models/Container";
 import type { AppRow } from "@/composable/nav/sidebarApps";
 import type { RemovedContainer } from "@/types/generated/container";
 import { useCloudSearchHandoff } from "@/composable/cloud/cloudLogSearch";
+import { readCloud } from "@/composable/cloud/readCloud";
 import { baseContainerName } from "@/composable/containers/baseContainerName";
 
 /** One page of /api/cloud/containers/removed. Mirrors cloud.RemovedPage in Go. */
@@ -23,7 +24,7 @@ export async function fetchRemoved(
 ): Promise<RemovedPage> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filter)) if (value) params.set(key, String(value));
-  const res = await fetch(withBase(`/api/cloud/containers/removed?${params}`), { signal });
+  const res = await readCloud(`/api/cloud/containers/removed?${params}`, signal);
   if (!res.ok) throw new Error(`removed containers: ${res.status}`);
   const body = await res.json();
   return {

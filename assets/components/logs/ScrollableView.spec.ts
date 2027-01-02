@@ -3,7 +3,8 @@
  */
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { nextTick } from "vue";
+import { nextTick, reactive } from "vue";
+import { loggingContextKey } from "@/composable/logs/logContext";
 import ScrollableView from "./ScrollableView.vue";
 
 // jsdom has no layout: the observers are fired by hand over a page `height` tall, scrolled to `y`.
@@ -39,10 +40,11 @@ async function scrollTo(to: number) {
 }
 const endSeen = () => observers.end!([{ intersectionRatio: end() <= WINDOW ? 1 : 0 }]);
 
-function open() {
+function open(context = reactive({ loadingMore: false as boolean | "cloud", historical: false, caughtUp: true })) {
   const wrapper = mount(ScrollableView, {
     global: {
       mocks: { $t: (key: string) => key },
+      provide: { [loggingContextKey as symbol]: context },
       stubs: { ScrollProgress: true, MobileBackButton: true, LogScrollbar: true },
     },
   });
@@ -111,5 +113,27 @@ describe("ScrollableView following the newest line", () => {
     await nextTick();
     expect(paused()).toBe(false);
     expect(atBottom()).toBe(true);
+  });
+
+  test("says when a reader is waiting on Dozzle Cloud, not on every quick load", async () => {
+    vi.useFakeTimers();
+    try {
+      const context = reactive({ loadingMore: false as boolean | "cloud", historical: false, caughtUp: true });
+      const { wrapper } = open(context);
+      const loader = () => wrapper.findComponent({ name: "ScrollProgress" }).attributes();
+      await scrollTo(200);
+      endSeen();
+      context.loadingMore = "cloud";
+      await vi.advanceTimersByTimeAsync(200);
+      expect(loader()).toMatchObject({ cloud: "true", show: "false" });
+      await vi.advanceTimersByTimeAsync(300);
+      expect(loader()).toMatchObject({ cloud: "true", show: "true" });
+      context.loadingMore = false;
+      await nextTick();
+      expect(loader().show).toBe("false");
+      wrapper.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

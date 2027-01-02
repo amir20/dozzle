@@ -50,7 +50,7 @@ func (h *handler) cloudLogVolume(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), cloudSearchTimeout)
+	ctx, cancel := context.WithTimeout(r.Context(), cloudReadTimeout)
 	defer cancel()
 	volume, err := h.config.Cloud.GetLogVolume(ctx, ids)
 	if err != nil {
@@ -58,6 +58,7 @@ func (h *handler) cloudLogVolume(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, cloud.ErrNotConfigured):
 			writeError(w, http.StatusServiceUnavailable, "cloud not configured")
 		case errors.Is(err, context.DeadlineExceeded) || status.Code(err) == codes.DeadlineExceeded:
+			log.Warn().Dur("after", cloudReadTimeout).Msg("cloud log volume timed out")
 			writeError(w, http.StatusGatewayTimeout, "cloud log volume timed out")
 		case status.Code(err) == codes.Unimplemented:
 			writeJSON(w, http.StatusOK, empty)

@@ -6,7 +6,8 @@ import { baseContainerName } from "@/composable/containers/baseContainerName";
 export type LogContext = {
   streamConfig: { stdout: boolean; stderr: boolean };
   containers: Container[];
-  loadingMore: boolean;
+  /** `cloud` while the lines come from Dozzle Cloud. */
+  loadingMore: boolean | "cloud";
   hasComplexLogs: boolean;
   levels: Set<Level>;
   showContainerName: boolean;

@@ -382,6 +382,7 @@ declare global {
   const reactiveComputed: typeof import('@vueuse/core').reactiveComputed
   const reactiveOmit: typeof import('@vueuse/core').reactiveOmit
   const reactivePick: typeof import('@vueuse/core').reactivePick
+  const readCloud: typeof import('./composable/cloud/readCloud').readCloud
   const readSetupResume: typeof import('./composable/setup/setup').readSetupResume
   const readUpdateProgress: typeof import('./composable/containers/containerActions').readUpdateProgress
   const readingFrom: typeof import('./composable/logs/appStarts').readingFrom
@@ -1371,6 +1372,7 @@ declare module 'vue' {
     readonly reactiveComputed: UnwrapRef<typeof import('@vueuse/core')['reactiveComputed']>
     readonly reactiveOmit: UnwrapRef<typeof import('@vueuse/core')['reactiveOmit']>
     readonly reactivePick: UnwrapRef<typeof import('@vueuse/core')['reactivePick']>
+    readonly readCloud: UnwrapRef<typeof import('./composable/cloud/readCloud')['readCloud']>
     readonly readSetupResume: UnwrapRef<typeof import('./composable/setup/setup')['readSetupResume']>
     readonly readUpdateProgress: UnwrapRef<typeof import('./composable/containers/containerActions')['readUpdateProgress']>
     readonly readingFrom: UnwrapRef<typeof import('./composable/logs/appStarts')['readingFrom']>

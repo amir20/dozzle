@@ -143,3 +143,23 @@ func Test_streamEvents_removed_containers_withheld_from_restricted_users(t *test
 	assert.Contains(t, unfiltered, "event: removed-containers")
 	assert.Contains(t, unfiltered, "prod-secret")
 }
+
+// A page of a log waits for Cloud once, and can be the read that finds the connection closed.
+func Test_cloudSearchLogs_browse_waits_longer_than_a_keystroke(t *testing.T) {
+	h, _ := browseHandler(t, nil, nil)
+	var left time.Duration
+	h.config.Cloud.SearchLogs = func(ctx context.Context, _ cloud.SearchLogsQuery) (*cloud.SearchLogResult, error) {
+		deadline, _ := ctx.Deadline()
+		left = time.Until(deadline)
+		return nil, context.DeadlineExceeded
+	}
+	get := func(query string) int {
+		rr := httptest.NewRecorder()
+		h.cloudSearchLogs(rr, httptest.NewRequest(http.MethodGet, "/api/cloud/search/logs?"+query, nil))
+		return rr.Code
+	}
+	assert.Equal(t, http.StatusGatewayTimeout, get("containerId=gone123"))
+	assert.Greater(t, left, cloudSearchTimeout)
+	assert.Equal(t, http.StatusGatewayTimeout, get("q=boom"))
+	assert.LessOrEqual(t, left, cloudSearchTimeout)
+}

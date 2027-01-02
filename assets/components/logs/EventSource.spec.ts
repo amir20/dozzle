@@ -854,6 +854,61 @@ describe("<ContainerEventSource />", () => {
       wrapper.unmount();
     });
 
+    // The row at the top is on screen from the start, so its first load goes out while copies still answer.
+    test("older lines asked for while the log opens go in, and stay", async () => {
+      const { wrapper, emit, lines } = await open(allLevels);
+      for (let id = 100; id < 220; id++) emit("a", id);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(lines()[0]).toBe("a120");
+      const older = { ts: 1560336942459 + 50, m: "a50", id: 50, rm: "a50", c: "a" };
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: string) =>
+          String(input).includes("/containers/logs")
+            ? new Response(JSON.stringify(older))
+            : Response.json({ events: [] }),
+        ),
+      );
+      // @ts-ignore
+      const load = (wrapper.vm.messages[0] as LoadMoreLogEntry).loadMore();
+      await vi.advanceTimersByTimeAsync(200);
+      for (let id = 100; id < 220; id++) emit("b", id);
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(await load).toBeTruthy();
+      expect(lines()).toHaveLength(101);
+      expect(lines()[0]).toBe("a50");
+      wrapper.unmount();
+    });
+
+    test("is cut to 100 lines too when older ones were asked for before every copy answered", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: string) =>
+          String(input).includes("/containers/logs") ? new Response("") : Response.json({ events: [] }),
+        ),
+      );
+      const streamSource = (() => useAppStream(app, shallowRef(new Set()))) as unknown as typeof useContainerStream;
+      const wrapper = createLogEventSource({ streamSource, levels: allLevels });
+      const source = sources[Object.keys(sources).findLast((k) => k.includes("app=") && k.includes("levels=unknown"))!];
+      const emit = (c: string, id: number) =>
+        source.emitMessage({
+          data: `{"ts":${1560336942459 + id}, "m":"${c}${id}", "id":${id}, "rm": "${c}${id}", "c": "${c}"}`,
+        });
+      source.emitOpen();
+      // @ts-ignore
+      const top = () => wrapper.vm.messages[0] as LoadMoreLogEntry;
+      // The row is on screen before any line is.
+      const load = top().loadMore();
+      emit("a", 1);
+      await vi.advanceTimersByTimeAsync(200);
+      for (let id = 2; id < 200; id++) emit("b", id);
+      await vi.advanceTimersByTimeAsync(4000);
+      await load;
+      // @ts-ignore
+      expect(wrapper.vm.messages).toHaveLength(101);
+      wrapper.unmount();
+    });
+
     test("a quiet copy's lines the opening left out do not come back with a dropped connection", async () => {
       const { wrapper, emit, lines } = await open(allLevels);
       for (let id = 10; id < 120; id++) emit("a", id);

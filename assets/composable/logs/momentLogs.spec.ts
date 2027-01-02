@@ -37,6 +37,7 @@ type Options = Parameters<typeof useMomentLogs>[0];
 function setup(ids: string[], more: Pick<Options, "past" | "startsLater"> = {}) {
   const messages = shallowRef<LogEntry<LogMessage>[]>([]);
   const goLive = vi.fn();
+  const reopen = vi.fn();
   const scope = effectScope();
   const { open } = scope.run(() =>
     useMomentLogs({
@@ -48,12 +49,13 @@ function setup(ids: string[], more: Pick<Options, "past" | "startsLater"> = {}) 
       loadOlderLogs: async () => false,
       withAlerts: async (logs) => logs,
       goLive,
+      reopen,
       ...more,
     }),
   )!;
   const texts = () => messages.value.filter((m) => !(m instanceof LoadMoreLogEntry)).map((m) => m.message);
   const bottom = () => messages.value.at(-1) as LoadMoreLogEntry;
-  return { messages, goLive, open, scope, texts, bottom };
+  return { messages, goLive, reopen, open, scope, texts, bottom };
 }
 
 beforeEach(() => {
@@ -139,12 +141,16 @@ describe("useMomentLogs", () => {
     expect(goLive).toHaveBeenCalledWith(at);
   });
 
-  test("a failed load still opens the live log", async () => {
+  test("a failed load says so and can be tried again, rather than show the live log", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(loadBetween).mockRejectedValue(new Error("offline"));
-    const { open, goLive } = setup(["a"]);
+    const { open, goLive, messages, bottom, reopen } = setup(["a"]);
     await open();
-    expect(goLive).toHaveBeenCalledWith();
+    expect(goLive).not.toHaveBeenCalled();
+    expect(messages.value).toHaveLength(1);
+    expect(bottom().past).toBe("failed");
+    await bottom().loadMore();
+    expect(reopen).toHaveBeenCalledOnce();
   });
 
   test("a view that was left opens no stream", async () => {
@@ -211,17 +217,63 @@ describe("useMomentLogs", () => {
     expect(goLive).toHaveBeenCalledOnce();
   });
 
-  test("opens on the lines still here while Dozzle Cloud cannot answer", async () => {
+  test("stops at the moment when Dozzle Cloud fails, and goes on from there once it answers", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    written = every("a", 500, 10, 100);
-    const startsLater = vi.fn();
+    const gone = every("gone", 2_000, 5, 100);
+    written = [...every("a", 500, 3, 100), ...every("a", 5_000, 3, 100)];
+    const onFrom = vi.fn().mockRejectedValueOnce(new Error("504")).mockResolvedValue({ lines: gone });
+    const { open, goLive, texts, bottom } = setup(["a"], {
+      past: { onFrom, older: async () => ({ lines: [], more: false }) },
+    });
+    await open();
+    // Lines from later on would pass for the moment asked for.
+    expect(texts()).toEqual(["a500", "a600", "a700"]);
+    expect(bottom().past).toBe("failed");
+    expect(goLive).not.toHaveBeenCalled();
+    await bottom().loadMore();
+    expect(texts()).toEqual([...written.slice(0, 3), ...gone, ...written.slice(3)].map((l) => l.message));
+    expect(goLive).toHaveBeenCalledOnce();
+  });
+
+  test("with nothing to show while Dozzle Cloud fails, offers to open the moment again", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    written = every("a", 5_000, 3, 100);
     const down = async () => Promise.reject(new Error("504"));
-    const { open, goLive, texts } = setup(["a"], { past: { onFrom: down, older: down }, startsLater });
+    const { open, goLive, messages, bottom, reopen } = setup(["a"], { past: { onFrom: down, older: down } });
+    await open();
+    expect(messages.value).toEqual([expect.objectContaining({ past: "failed" })]);
+    expect(goLive).not.toHaveBeenCalled();
+    await bottom().loadMore();
+    expect(reopen).toHaveBeenCalledOnce();
+  });
+
+  test("shows the moment, and that older lines failed, when only those did", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    written = every("a", 1_000, 3, 100);
+    const startsLater = vi.fn();
+    const older = async () => Promise.reject(new Error("504"));
+    const { open, goLive, texts, messages } = setup(["a"], {
+      past: { onFrom: async () => ({ lines: [] }), older },
+      startsLater,
+    });
     await open();
     expect(texts()).toEqual(written.map((l) => l.message));
-    expect(goLive).toHaveBeenCalledWith(at);
+    expect((messages.value[0] as LoadMoreLogEntry).past).toBe("failed");
+    expect(goLive).toHaveBeenCalledOnce();
     // Older ones may well be there.
     expect(startsLater).not.toHaveBeenCalled();
+  });
+
+  test("reads Dozzle Cloud on both sides of the moment at once", async () => {
+    let answer = (_: { lines: [] }) => {};
+    const older = vi.fn(async () => ({ lines: [], more: false }));
+    const onFrom = () => new Promise<{ lines: [] }>((resolve) => (answer = resolve));
+    written = [line("a", 5_000)];
+    const done = setup(["a"], { past: { onFrom, older } }).open();
+    await flushPromises();
+    expect(older).toHaveBeenCalledOnce();
+    answer({ lines: [] });
+    await done;
   });
 
   test("does not go into the containers that are gone while this one has older lines", async () => {

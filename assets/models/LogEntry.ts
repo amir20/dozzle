@@ -451,6 +451,8 @@ export class LoadMoreLogEntry extends LogEntry<string> {
   /** The id of the line every container's log is whole from. Above it, older lines still go in between. */
   declare public wholeFrom?: () => number | undefined;
 
+  declare private loading?: Promise<boolean | "start">;
+
   constructor(
     date: Date,
     // Resolves true when the load brought lines, or "start" when it only reached a
@@ -465,7 +467,11 @@ export class LoadMoreLogEntry extends LogEntry<string> {
     return LoadMoreLogItem;
   }
 
-  async loadMore(): Promise<boolean | "start"> {
+  /** One load at a time: the row can be drawn anew, as in another place, while one is on its way. */
+  loadMore(): Promise<boolean | "start"> {
+    return (this.loading ??= this.load().finally(() => (this.loading = undefined)));
+  }
+  private async load() {
     return (await this.loader(this)) || false;
   }
 }

@@ -344,10 +344,35 @@ describe("LoadMoreLogItem past the oldest container still here", () => {
       entry.past = how;
       return false;
     });
+    useCloudConfig().cloudConfig.value = { linked: true } as never;
     const { wrapper } = setup(loader);
     await fire();
     expect(wrapper.find("[data-testid=load-again]").text().includes("load-failed")).toBe(how === "failed");
+    // Neither a scroll past it nor the row coming back on screen asks by itself.
+    await fire();
+    expect(loader).toHaveBeenCalledTimes(1);
     await wrapper.find("button").trigger("click");
     expect(loader).toHaveBeenCalledTimes(2);
+  });
+
+  test("drawn twice, it still loads once at a time", async () => {
+    let done = (_: boolean) => {};
+    const loader = vi.fn(() => new Promise<boolean>((resolve) => (done = resolve)));
+    const entry = new LoadMoreLogEntry(new Date(), loader);
+    const loads = [entry.loadMore(), entry.loadMore()];
+    expect(loader).toHaveBeenCalledOnce();
+    done(true);
+    expect(await Promise.all(loads)).toEqual([true, true]);
+    void entry.loadMore();
+    expect(loader).toHaveBeenCalledTimes(2);
+  });
+
+  test("does not blame Dozzle Cloud where it is not used", async () => {
+    useCloudConfig().cloudConfig.value = null;
+    const { wrapper } = setup(async (entry) => {
+      entry.past = "failed";
+    });
+    await fire();
+    expect(wrapper.find("[data-testid=load-again]").text()).toBe("button.retry");
   });
 });

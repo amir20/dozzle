@@ -20,7 +20,7 @@ type MomentOptions = {
   messages: ShallowRef<LogEntry<LogMessage>[]>;
   containers: Ref<Container[]>;
   params: Ref<URLSearchParams>;
-  loadingMore: Ref<boolean>;
+  loadingMore: Ref<boolean | "cloud">;
   loadOlderLogs: (entry: LoadMoreLogEntry) => Promise<boolean | "start">;
   withAlerts: (logs: LogEntry<LogMessage>[]) => Promise<LogEntry<LogMessage>[]>;
   /**
@@ -32,6 +32,8 @@ type MomentOptions = {
   past?: { onFrom: ReturnType<typeof pastLog>["onFrom"]; older: () => Promise<PastPage> };
   /** Nothing goes back to the moment: the oldest line there is comes after it. */
   startsLater?: (oldest: Date) => void;
+  /** Opens the moment again, after a read that failed. */
+  reopen: () => void;
 };
 
 /**
@@ -39,8 +41,19 @@ type MomentOptions = {
  * scroll as in the live view, newer ones below a page at a time until they reach now.
  */
 export function useMomentLogs(options: MomentOptions) {
-  const { at, messages, containers, params, loadingMore, loadOlderLogs, withAlerts, goLive, past, startsLater } =
-    options;
+  const {
+    at,
+    messages,
+    containers,
+    params,
+    loadingMore,
+    loadOlderLogs,
+    withAlerts,
+    goLive,
+    past,
+    startsLater,
+    reopen,
+  } = options;
   // Every line up to here is on screen.
   let readTo = at;
   // Bumped by each open and on the way out, so a page still loading is dropped.
@@ -51,14 +64,24 @@ export function useMomentLogs(options: MomentOptions) {
     leaving.abort();
   });
 
-  // Opening, the lines still here are shown even while Dozzle Cloud cannot answer.
-  let down = false;
-  const unlessDown = <T>(page?: Promise<T>) =>
-    page?.catch((e) => {
+  // Opening, Dozzle Cloud can fail on the lines before the moment, or on the ones from it on.
+  let failed = { before: false, after: false };
+  const unlessDown = async <T>(side: keyof typeof failed, page?: Promise<T>) => {
+    const mine = failed;
+    try {
+      return await page;
+    } catch (e) {
       console.warn(e);
-      down = true;
+      mine[side] = true;
       return undefined;
-    });
+    }
+  };
+
+  function failedRow() {
+    const row = new LoadMoreLogEntry(new Date(), async () => reopen());
+    row.past = "failed";
+    return row;
+  }
 
   // Each container sends its own page, and a full one may have more after it. Lines past
   // the earliest such end wait for the next page, or they would show above ones not read yet.
@@ -73,9 +96,10 @@ export function useMomentLogs(options: MomentOptions) {
           maxStart: asked,
           leaving: leaving.signal,
         }),
-        opening ? unlessDown(past?.onFrom(from)) : past?.onFrom(from),
+        opening ? unlessDown("after", past?.onFrom(from)) : past?.onFrom(from),
       ]);
       if (signal.aborted || mine !== turn) return undefined;
+      if (opening && failed.after) return { lines: [], from, reachedNow: false, stopped: false };
       const logs = gone?.lines.length ? mergeByTime(gone.lines, here) : here;
       const pages = Map.groupBy(here, (line) => line.containerID);
       const ends = [...pages.values()].filter((p) => p.length >= asked).map((p) => p.at(-1)!.date.getTime());
@@ -100,38 +124,45 @@ export function useMomentLogs(options: MomentOptions) {
   async function open() {
     const opened = ++turn;
     readTo = at;
-    down = false;
+    failed = { before: false, after: false };
     loadingMore.value = true;
     try {
       const min = Math.max(1, Math.ceil(PAGE / containers.value.length));
-      const [older, newer] = await Promise.all([
-        loadBetween(containers.value, params, new Date(at.getTime() - 5 * 60_000), at, {
+      const readBack = async () => {
+        const { logs, signal } = await loadBetween(containers.value, params, new Date(at.getTime() - 5 * 60_000), at, {
           min,
           leaving: leaving.signal,
-        }),
-        readForward(true),
-      ]);
-      if (opened !== turn || older.signal.aborted || !newer) return;
-      // With every line still here above it on screen, what came before is in the containers that are gone.
-      const atStart = reachedStartIn(containers.value, older.logs, min).size === containers.value.length;
-      const before =
-        atStart && past ? mergeByTime((await unlessDown(past.older()))?.lines ?? [], older.logs) : older.logs;
-      if (opened !== turn) return;
+        });
+        if (signal.aborted || opened !== turn) return undefined;
+        // With every line still here above it on screen, what came before is in the containers that are gone.
+        const atStart = reachedStartIn(containers.value, logs, min).size === containers.value.length;
+        return atStart && past ? mergeByTime((await unlessDown("before", past.older()))?.lines ?? [], logs) : logs;
+      };
+      const [before, newer] = await Promise.all([readBack(), readForward(true)]);
+      if (opened !== turn || !before || !newer) return;
       const merged = mergeByTime(before, newer.lines.filter(notOnScreen(before)));
-      if (before.length === 0 && merged.length > 0 && !down) startsLater?.(merged[0].date);
+      if (before.length === 0 && merged.length > 0 && !failed.before) startsLater?.(merged[0].date);
       const lines = newer.reachedNow ? merged : await withAlerts(merged);
       if (opened !== turn) return;
+      if (lines.length === 0 && (failed.before || failed.after)) {
+        messages.value = [failedRow()];
+        return;
+      }
       if (lines.length === 0 && newer.reachedNow) return goLive();
       // A row's id is its date and its key, so the two loaders are a millisecond apart.
       const now = Date.now();
+      const top = new LoadMoreLogEntry(new Date(now), loadOlderLogs);
       const bottom = newer.reachedNow ? [] : [new LoadMoreLogEntry(new Date(now + 1), loadNewerLogs, false)];
+      if (failed.before) top.past = "failed";
+      // The log stops at the moment then, rather than pass lines from another time off as it.
+      if (failed.after) bottom[0].past = "failed";
       if (newer.stopped) bottom[0].past = "stopped";
-      messages.value = [new LoadMoreLogEntry(new Date(now), loadOlderLogs), ...lines, ...bottom];
+      messages.value = [top, ...lines, ...bottom];
       if (newer.reachedNow) goLive(newer.from);
     } catch (error) {
       if (opened !== turn) return;
       console.error(error);
-      goLive();
+      messages.value = [failedRow()];
     } finally {
       if (opened === turn) loadingMore.value = false;
     }
