@@ -18,6 +18,7 @@ import WhyDozzle from "./components/WhyDozzle.vue";
 import Testimonials from "./components/Testimonials.vue";
 import FinalCta from "./components/FinalCta.vue";
 import SponsoredBy from "./components/SponsoredBy.vue";
+import V12Notice from "./components/V12Notice.vue";
 import IPhoneShowcase from "./components/IPhoneShowcase.vue";
 
 // Docker's 2026 symbol, shared with the app's icon so there is one copy of it.
@@ -37,6 +38,7 @@ export default {
     return h(DefaultTheme.Layout, null, {
       "home-hero-info-before": () => h(HeroAnnouncement),
       "home-hero-image": () => h(HeroDemo),
+      "doc-before": () => h(V12Notice),
       "sidebar-nav-after": () => h(BuyMeCoffee),
       "home-hero-actions-after": () => [h(TourVideo), h(Stats), h(HeroTrust)],
       "home-hero-after": () => [h(InstallCommand), h(Supported)],
